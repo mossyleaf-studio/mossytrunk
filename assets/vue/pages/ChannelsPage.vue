@@ -6,7 +6,7 @@ import AppLayout from '../layouts/AppLayout.vue';
 import PageHelp from '../components/layout/PageHelp.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
 import SalesChannels from '../components/channels/SalesChannels.vue';
@@ -58,7 +58,7 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
             <EmptyState v-else-if="!loadError">{{ t('channels.empty') }}</EmptyState>
         </BaseCard>
 
-        <FormModal v-model:open="modalOpen" :context="editing?.name" :title="editing ? t('channels.editTitle') : t('channels.add')">
+        <BaseModal v-model:open="modalOpen" :context="editing?.name" :title="editing ? t('channels.editTitle') : t('channels.add')">
             <SalesChannelForm
                 v-if="modalOpen"
                 :key="editing?.id ?? 'new'"
@@ -68,6 +68,6 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
                 @saved="onSaved"
                 @cancel="modalOpen = false"
             />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>

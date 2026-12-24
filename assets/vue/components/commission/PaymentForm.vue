@@ -32,7 +32,7 @@ async function onSubmit() {
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <FormField as="group" :label="t('commissions.payment.day')" :error="errors.paidOn">
-                <BaseDatePicker v-model="form.paidOn" />
+                <BaseDatePicker required v-model="form.paidOn" />
             </FormField>
             <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>

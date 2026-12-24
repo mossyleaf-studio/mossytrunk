@@ -56,7 +56,9 @@
         "empty": "Aucun événement.",
         "ongoing": "En cours",
         "committedExpenses": "Dépenses engagées",
-        "result": "Résultat"
+        "result": "Résultat",
+        "when": "Quand",
+        "event": "Événement"
     },
     "report": {
         "committedExpenses": "Dépenses engagées",

@@ -68,8 +68,10 @@
     },
     "where": {
         "title": "Where it sold",
-        "units": "{count} sold | {count} sold",
         "offEvent": "Outside events",
-        "absent": "—: not on sale during the event (arrived after, or already sold out)."
+        "absent": "—: not on sale during the event (arrived after, or already sold out).",
+        "event": "Event",
+        "share": "Share of sales",
+        "sold": "Sold"
     }
 }

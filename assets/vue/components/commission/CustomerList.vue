@@ -11,7 +11,6 @@ const { t } = useI18n();
 defineProps<{ customers: Customer[]; error?: Error }>();
 const emit = defineEmits<{ edit: [customer: Customer]; remove: [customer: Customer]; retry: [] }>();
 
-const rowsOf = (slot: object) => (slot as { rows: Customer[] }).rows;
 </script>
 
 <template>
@@ -25,8 +24,8 @@ const rowsOf = (slot: object) => (slot as { rows: Customer[] }).rows;
                 <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('commissions.actions') }}</span></th>
             </tr>
         </template>
-        <template #default="slot">
-            <tr v-for="customer in rowsOf(slot)" :key="customer.id">
+        <template #default="{ rows }">
+            <tr v-for="customer in rows" :key="customer.id">
                 <td class="data-table__cell--truncate customer-list__name" :title="customer.name">
                     <span class="data-table__name">{{ customer.name }}</span>
                     <span v-if="customer.business.contactName" class="data-table__code">{{ customer.business.contactName }}</span>

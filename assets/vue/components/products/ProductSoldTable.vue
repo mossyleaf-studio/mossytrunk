@@ -25,7 +25,7 @@ const column = computed(() => (supply.value && !props.product.variants.length ? 
         <template v-if="rows.length > 1" #actions>
             <span class="product-sold__total">{{ t('products.stockHistory.onHandCount', { count: product.onHand }) }}</span>
         </template>
-        <DataTable fit>
+        <DataTable fit :items="rows">
             <template #head>
                 <tr>
                     <th>{{ column }}</th>
@@ -33,17 +33,19 @@ const column = computed(() => (supply.value && !props.product.variants.length ? 
                     <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('products.sheet.detail') }}</span></th>
                 </tr>
             </template>
-            <tr v-for="row in rows" :key="row.variant ?? ''">
-                <td class="product-sold__name">{{ row.name }}</td>
-                <td class="data-table__cell--number">
-                    <StatusBadge v-if="row.negative" tone="danger">{{ t('products.sheet.negative') }}</StatusBadge>
-                    <StatusBadge v-else-if="row.low" tone="warning" :icon="TriangleAlert">{{ t('products.sheet.low') }}</StatusBadge>
-                    <strong class="product-sold__on-hand">{{ row.onHand }}</strong>
-                </td>
-                <td class="data-table__cell--actions">
-                    <BaseButton variant="link" :aria-label="t('products.sheet.stockDetail', { name: row.name })" @click="emit('detail', row.variant)">{{ t('products.sheet.detail') }}</BaseButton>
-                </td>
-            </tr>
+            <template #default="{ rows: shown }">
+                <tr v-for="row in shown" :key="row.variant ?? ''">
+                    <td class="product-sold__name">{{ row.name }}</td>
+                    <td class="data-table__cell--number">
+                        <StatusBadge v-if="row.negative" tone="danger">{{ t('products.sheet.negative') }}</StatusBadge>
+                        <StatusBadge v-else-if="row.low" tone="warning" :icon="TriangleAlert">{{ t('products.sheet.low') }}</StatusBadge>
+                        <strong class="product-sold__on-hand">{{ row.onHand }}</strong>
+                    </td>
+                    <td class="data-table__cell--actions">
+                        <BaseButton variant="link" :aria-label="t('products.sheet.stockDetail', { name: row.name })" @click="emit('detail', row.variant)">{{ t('products.sheet.detail') }}</BaseButton>
+                    </td>
+                </tr>
+            </template>
         </DataTable>
     </BaseCard>
 </template>

@@ -4,7 +4,7 @@ import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BackButton from '../ui/BackButton.vue';
 import BaseButton from '../ui/BaseButton.vue';
-import FormModal from '../ui/FormModal.vue';
+import BaseModal from '../ui/BaseModal.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import CategoryForm from './CategoryForm.vue';
 import CategoryList from './CategoryList.vue';
@@ -50,7 +50,7 @@ function onSaved(name) {
 </script>
 
 <template>
-    <FormModal v-model:open="open" size="lg" :context="editing?.name" :title="title">
+    <BaseModal v-model:open="open" size="lg" :context="editing?.name" :title="title">
         <Transition name="step" mode="out-in">
             <div v-if="!editing" key="list" class="categories-modal__step">
                 <p class="categories-modal__intro">{{ t('products.categories.intro') }}</p>
@@ -77,7 +77,7 @@ function onSaved(name) {
                 />
             </div>
         </Transition>
-    </FormModal>
+    </BaseModal>
 </template>
 
 <style scoped>

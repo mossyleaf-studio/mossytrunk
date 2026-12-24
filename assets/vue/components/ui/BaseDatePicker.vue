@@ -27,7 +27,7 @@ const { t } = useI18n();
 
 const props = defineProps({
     withTime: { type: Boolean, default: false },
-    clearable: { type: Boolean, default: false },
+    required: { type: Boolean, default: false },
 });
 const model = defineModel({ type: String, default: '' });
 const open = ref(false);
@@ -66,7 +66,7 @@ function clear(event) {
                 <DatePickerInput v-if="item.part === 'literal'" :part="item.part" class="date-picker__literal">{{ item.value }}</DatePickerInput>
                 <DatePickerInput v-else :part="item.part" class="date-picker__segment">{{ item.value }}</DatePickerInput>
             </template>
-            <button v-if="clearable && model" type="button" class="date-picker__trigger date-picker__clear" :aria-label="t('ui.datePicker.clear')" @click="clear">
+            <button v-if="!required && model" type="button" class="date-picker__trigger date-picker__clear" :aria-label="t('ui.datePicker.clear')" @click="clear">
                 <X size="1rem" aria-hidden="true" />
             </button>
             <DatePickerTrigger class="date-picker__trigger" :aria-label="t('ui.datePicker.open')">

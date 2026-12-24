@@ -16,14 +16,17 @@
         "longest": "Longest stock",
         "onHand": "Units in stock"
     },
-    "figures": "{sold} · {stock}",
-    "onHand": "{count} in stock",
     "lasts": "lasts {count} order | lasts {count} orders",
     "noSales": "not selling",
-    "showAll": "Show all {count} products",
-    "showLess": "Show the first {count}",
     "howCover": "“Lasts N orders”: how many orders the stock lasts at the product's pace, that is the units in stock × the orders placed while it was on sale ÷ the units sold, rounded down.",
     "howExample": "Example, {name}: {onHand} in stock × {exposure} orders ÷ {units} sold = {cover}.",
     "howLow": "Low stock: the stock lasts fewer orders than the busiest event of the period, {event}, which took {orders}.",
-    "howNoSales": "A product with no sale in the period has no pace: we cannot say how many orders its stock lasts."
+    "howNoSales": "A product with no sale in the period has no pace: we cannot say how many orders its stock lasts.",
+    "columns": {
+        "product": "Product",
+        "sold": "Sold",
+        "stock": "In stock",
+        "share": "Sold and in stock",
+        "cover": "Stock lasts"
+    }
 }

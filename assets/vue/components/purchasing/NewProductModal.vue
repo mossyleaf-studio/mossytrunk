@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import FormModal from '../ui/FormModal.vue';
+import BaseModal from '../ui/BaseModal.vue';
 import ProductForm from '../products/ProductForm.vue';
 import { useProductCrud } from '../../composables/useProductCrud.ts';
 import { useToast } from '../../composables/useToast.ts';
@@ -30,7 +30,7 @@ async function onSaved(name) {
 </script>
 
 <template>
-    <FormModal v-model:open="open" size="lg" :context="summary" :title="t('purchasing.form.newProductTitle')">
+    <BaseModal v-model:open="open" size="lg" :context="summary" :title="t('purchasing.form.newProductTitle')">
         <ProductForm v-if="open" v-model:summary="summary" :product="null" :submit="submit" @saved="onSaved" @cancel="open = false" />
-    </FormModal>
+    </BaseModal>
 </template>

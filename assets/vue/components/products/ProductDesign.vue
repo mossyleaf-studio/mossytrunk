@@ -8,6 +8,7 @@ import FieldError from '../ui/FieldError.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const props = defineProps({
@@ -22,6 +23,7 @@ const { t } = useI18n();
 const mode = ref(null);
 const form = reactive({ designId: '' });
 const { saving, errors, run } = useFormSubmit();
+const { settle } = useFormDirty(ref(false), () => form);
 
 const attachable = computed(() => props.designs.filter((design) => !design.renditions.some((rendition) => rendition.category.id === props.product.categoryId)));
 const designOptions = computed(() => attachable.value.map((d) => ({ value: d.id, label: d.name })));
@@ -34,6 +36,7 @@ watch(mode, () => {
 function onSubmit() {
     return run(async () => {
         const { designId } = await props.submit({ designId: mode.value === 'attach' ? form.designId : null });
+        settle();
         emit('designed', designId);
     });
 }
@@ -72,7 +75,7 @@ function onSubmit() {
 
 <style scoped>
 .product-design { display: flex; flex-direction: column; gap: var(--space-3); }
-.product-design__link { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); color: var(--color-text); text-decoration: none; transition: border-color var(--transition); }
+.product-design__link { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); color: var(--color-text); text-decoration: none; transition: border-color var(--transition); }
 .product-design__link:hover { border-color: var(--color-ink); }
 .product-design__link svg { flex: none; color: var(--color-accent); }
 .product-design__link strong { display: block; font-family: var(--font-display); font-size: var(--font-size-xl); font-weight: 400; }

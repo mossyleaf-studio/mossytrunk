@@ -13,7 +13,6 @@ const { t } = useI18n();
 defineProps<{ commissions: CommissionSummary[]; filtered: boolean; error?: Error }>();
 const emit = defineEmits<{ retry: []; reset: [] }>();
 
-const rowsOf = (slot: object) => (slot as { rows: CommissionSummary[] }).rows;
 </script>
 
 <template>
@@ -34,8 +33,8 @@ const rowsOf = (slot: object) => (slot as { rows: CommissionSummary[] }).rows;
                 <th>{{ t('commissions.list.payment') }}</th>
             </tr>
         </template>
-        <template #default="slot">
-            <tr v-for="commission in rowsOf(slot)" :key="commission.id">
+        <template #default="{ rows }">
+            <tr v-for="commission in rows" :key="commission.id">
                 <td class="commission-list__date">{{ formatDate(commission.date) }}</td>
                 <td class="data-table__cell--truncate commission-list__customer" :title="commission.customerName">{{ commission.customerName }}</td>
                 <td class="data-table__cell--truncate commission-list__title" :title="commission.title">

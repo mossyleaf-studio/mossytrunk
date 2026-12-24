@@ -5,7 +5,7 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 ## Sub-features
 
 - `load-failed`: when the events fail to load, a red notice "Impossible de charger les données." with the reason and a "Réessayer" button replaces both cards, never "Aucun événement à venir.".
-- `list-upcoming`: card "À venir": each event with "dans N jours" or "En cours", "Dépenses engagées", "Résultat"; empty "Aucun événement à venir. Créez-en un pour y rattacher des commandes."
+- `list-upcoming`: card "À venir": table Quand ("dans N jours" or "En cours"), Événement (over its place and dates), "Dépenses engagées", "Résultat"; empty "Aucun événement à venir. Créez-en un pour y rattacher des commandes."
 - `list-past`: card "Passés": sortable table Événement, Date, Jours, Commandes, CA, Dépenses, Résultat, Marge (share kept bar), Par jour; icon "Commande manquante probable (N)".
 - `new`: button "Nouveau marché ou salon": Nom and Lieu on one row, Dates (range), Préparation (days before; the aside "suit l'atelier : {n} jours" shows the workshop margin kept when empty), an empty submit shows "{n} champs à corriger." and focuses Nom, "Créer l'événement"; toast "Événement « … » créé."
 - `new-from-link`: `/events?new` opens the dialog directly (the dashboard's "Créer un événement").
@@ -17,7 +17,7 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 - `recap`: sold items by category (lines hors catalogue keep one row per name under "Sans catégorie", tagged "Hors catalogue", never merged into "Produit inconnu", so the recap adds up to the turnover), checkbox "Afficher le détail des articles", "Coût d'achat inconnu (0 €)".
 - `expenses`: table "Dépenses" (Libellé, Montant, Actions, Total); "Ajouter une dépense" (Libellé "Stand, train, hôtel…" and Montant on one row, switch "Répartir sur plusieurs événements" with Nombre d'événements / Jusqu'au); edit and delete per row; "partagée sur N événements".
 - `donations`: table "Dons"; "Ajouter un don" (Montant, Libellé); delete per row.
-- `discrepancies`: banner "Commande manquante probable : N article (≈ montant de ventes)" with the lines and "Classer l'écart" (a confirm box "Classer l’écart", buttons "Annuler" and "Classer"); the fixture's "Marché des créateurs" shows it.
+- `discrepancies`: banner "Commande manquante probable : N article (≈ montant de ventes)" with a table Article, Manquants, "Inventaire du" and "Classer l'écart" (a confirm box "Classer l’écart", buttons "Annuler" and "Classer"); the fixture's "Marché des créateurs" shows it.
 - `order-check`: `/events/{id}/check` "Vérification des commandes" (under the title the line "Cochez chaque commande quand elle est bonne…" and the toggle "Comment ça marche ?"): progress "Commandes vérifiées" (x / y), switch "Seulement les commandes à vérifier", one row per order with a tick "Commande {réf} vérifiée", "Remboursée", "Produit inconnu", "Arrêter pour l'instant", "Passer à l'inventaire", "Retour à l'événement", "Plus aucune commande à vérifier."
 - `stock-check`: `/events/{id}/stock-check` "Inventaire": search, switch "Seulement les articles vendus à l'événement (et les fournitures)", table Article, Vendus à l'événement, Stock attendu, Compté, Écart, "OK", "{n} articles comptés", "Enregistrer l'inventaire" (a refused save shows an error toast and the page stays on the count; the counts typed are kept in the browser per event and restored on reload until a save succeeds; the save button stays disabled after a success).
 - `back`: link "← Marchés & salons".

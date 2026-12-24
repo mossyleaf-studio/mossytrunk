@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import AgendaBlock from '../components/planning/AgendaBlock.vue';
 import PlanningTimeline from '../components/planning/PlanningTimeline.vue';
 import RestockForm from '../components/planning/RestockForm.vue';
@@ -108,9 +108,9 @@ onMounted(load);
             </BaseCard>
         </div>
 
-        <FormModal v-model:open="restockOpen" size="lg" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
+        <BaseModal v-model:open="restockOpen" size="lg" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
             <RestockForm :restock="editingRestock" @saved="onRestockSaved" @cancel="restockOpen = false" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

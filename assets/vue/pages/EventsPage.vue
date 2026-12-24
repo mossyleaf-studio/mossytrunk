@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import LoadFailure from '../components/ui/LoadFailure.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import EventComparison from '../components/events/EventComparison.vue';
@@ -45,9 +45,9 @@ onMounted(load);
             </BaseCard>
         </div>
 
-        <FormModal v-model:open="modalOpen" :title="t('events.page.new')">
+        <BaseModal v-model:open="modalOpen" :title="t('events.page.new')">
             <EventForm :submit="create" @saved="onSaved" @cancel="modalOpen = false" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

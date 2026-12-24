@@ -82,7 +82,7 @@ const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds
             <FormSection>
                 <FormRow>
                     <FormField as="group" :label="t('orders.form.date')" :error="errors.placedAt">
-                        <BaseDatePicker v-model="draft.placedAt.value" with-time />
+                        <BaseDatePicker required v-model="draft.placedAt.value" with-time />
                     </FormField>
                     <FormField v-if="channels.length > 1" as="group" :label="t('orders.form.channel')" :error="errors.channelId">
                         <BaseSelect v-model="draft.channelId.value" :options="channelOptions" :aria-label="t('orders.form.channel')" />

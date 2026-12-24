@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import ChannelPriceForm from '../components/channels/ChannelPriceForm.vue';
 import ProductByConcept from '../components/products/ProductByConcept.vue';
@@ -186,10 +186,10 @@ onMounted(reload);
         </template>
 
         <VariantStockModal v-if="redesigned" v-model:open="stockOpen" :product="product" :variant="stockVariant" :version="version" @restock="openRestock" />
-        <FormModal v-model:open="editOpen" size="lg" :context="productSummary" :title="t('products.page.editTitle')">
+        <BaseModal v-model:open="editOpen" size="lg" :context="productSummary" :title="t('products.page.editTitle')">
             <ProductForm v-if="product" v-model:summary="productSummary" :product="product" :channels="channels" :submit="submitProduct" @saved="onSaved" @cancel="editOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="channelPriceOpen" size="sm" :context="[product?.displayName, pricingFormat].filter(Boolean).join(' — ')" :title="t('channels.prices.editTitle', { channel: pricingChannel?.name ?? '' })">
+        </BaseModal>
+        <BaseModal v-model:open="channelPriceOpen" size="sm" :context="[product?.displayName, pricingFormat].filter(Boolean).join(' — ')" :title="t('channels.prices.editTitle', { channel: pricingChannel?.name ?? '' })">
             <ChannelPriceForm
                 v-if="channelPriceOpen && product && pricingChannel && mainChannel"
                 :key="`${pricingChannel.id}|${pricingFormat ?? ''}`"
@@ -201,9 +201,9 @@ onMounted(reload);
                 @saved="onChannelPriceSaved"
                 @cancel="channelPriceOpen = false"
             />
-        </FormModal>
-        <FormModal v-model:open="restockOpen" stacked :context="product?.displayName" :title="t('products.page.restockTitle')">
+        </BaseModal>
+        <BaseModal v-model:open="restockOpen" stacked :context="product?.displayName" :title="t('products.page.restockTitle')">
             <RestockForm v-if="product" :product="product" :variant="restockVariant" :submit="restock" @saved="onRestocked" @cancel="restockOpen = false" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>

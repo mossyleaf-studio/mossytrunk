@@ -13,7 +13,7 @@ import { formatDate, formatDateTime } from '../../composables/useDate.ts';
 import { formatContributionRate } from '../../composables/useMoney.ts';
 import { PERIOD_STATUSES, periodStatusLabel } from '../../composables/useAccounting.ts';
 import { defaultArtistYear } from '../../composables/useArtistAuthor.ts';
-import type { ArtistAuthorYear, PaidCommission } from '../../types/accounting.ts';
+import type { ArtistAuthorYear } from '../../types/accounting.ts';
 
 const URSSAF_URL = 'https://www.artistes-auteurs.urssaf.fr/aa/accueil';
 
@@ -25,7 +25,6 @@ const picked = ref<number>();
 const shown = computed(() => props.years.find((entry) => entry.year === picked.value) ?? defaultArtistYear(props.years));
 const options = computed(() => props.years.map((entry) => ({ value: String(entry.year), label: String(entry.year) })));
 
-const rowsOf = (slot: object) => (slot as { rows: PaidCommission[] }).rows;
 
 function send(action: 'declare' | 'withdraw', year: number) {
     picked.value = year;
@@ -70,8 +69,8 @@ function send(action: 'declare' | 'withdraw', year: number) {
                         <th class="data-table__cell--number">{{ t('accounting.artist.amount') }}</th>
                     </tr>
                 </template>
-                <template #default="slot">
-                    <tr v-for="commission in rowsOf(slot)" :key="commission.id">
+                <template #default="{ rows }">
+                    <tr v-for="commission in rows" :key="commission.id">
                         <td class="data-table__cell--truncate artist-author__commission" :title="commission.title"><a :href="`/commissions/${commission.id}`">{{ commission.title }}</a></td>
                         <td class="data-table__cell--truncate" :title="commission.customerName">{{ commission.customerName }}</td>
                         <td class="artist-author__date">{{ formatDate(commission.paidOn) }}</td>

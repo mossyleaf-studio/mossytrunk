@@ -7,7 +7,6 @@ import PageMenu from '../components/layout/PageMenu.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
-import FormModal from '../components/ui/FormModal.vue';
 import ProductBatchForm from '../components/products/ProductBatchForm.vue';
 import ProductFilters from '../components/products/ProductFilters.vue';
 import MoveVariantForm from '../components/products/MoveVariantForm.vue';
@@ -212,21 +211,21 @@ onMounted(() => Promise.all([load(), loadCategories(), services.load(), loadChan
             </SelectionBar>
         </BaseCard>
 
-        <FormModal v-model:open="modalOpen" size="lg" :context="productSummary" :title="modalTitle">
+        <BaseModal v-model:open="modalOpen" size="lg" :context="productSummary" :title="modalTitle">
             <ProductForm v-model:summary="productSummary" :product="editing" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="moveOpen" size="lg" :context="moving?.displayName" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
+        </BaseModal>
+        <BaseModal v-model:open="moveOpen" size="lg" :context="moving?.displayName" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
             <MoveVariantForm v-if="moving" :product="moving" :products="activeProducts" :submit="submitMove" @moved="onMoved" @cancel="moving = null" />
-        </FormModal>
-        <FormModal v-model:open="restockOpen" :context="restocking?.displayName" :title="t('products.page.restockTitle')">
+        </BaseModal>
+        <BaseModal v-model:open="restockOpen" :context="restocking?.displayName" :title="t('products.page.restockTitle')">
             <RestockForm v-if="restocking" :product="restocking" :submit="restock" @saved="onRestocked" @cancel="restocking = null" />
-        </FormModal>
+        </BaseModal>
         <BaseModal v-model:open="historyOpen" size="lg" :context="viewingStock?.displayName" :title="t('products.page.stockTitle')">
             <StockHistory v-if="viewingStock" :product="viewingStock" />
         </BaseModal>
         <CategoriesModal v-model:open="categoriesOpen" @saved="onCategorySaved" @renamed="load" @changed="load" />
-        <FormModal v-model:open="batchOpen" size="lg" :context="t('products.batch.intro', filters.selectedIds.value.length)" :title="t('products.page.batchTitle')" :focus-field="false">
+        <BaseModal v-model:open="batchOpen" size="lg" :context="t('products.batch.intro', filters.selectedIds.value.length)" :title="t('products.page.batchTitle')" :focus-field="false">
             <ProductBatchForm :count="filters.selectedIds.value.length" :products="selectedProducts" :channels="channels" :submit="submitBatch" @saved="onBatchSaved" @cancel="batchOpen = false" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>

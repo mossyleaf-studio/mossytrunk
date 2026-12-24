@@ -4,6 +4,7 @@ import { PackageSearch } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import Callout from '../ui/Callout.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
+import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatDateTime } from '../../composables/useDate.ts';
 
@@ -31,22 +32,32 @@ const missedSales = computed(() => open.value.reduce((sum, line) => sum + line.m
             <p class="stock-discrepancies__hint">
                 {{ t('stock.discrepancies.hint') }}
             </p>
-            <ul class="stock-discrepancies__lines">
-                <li v-for="line in open" :key="line.id" class="stock-discrepancies__line">
-                    <i18n-t keypath="stock.discrepancies.line" :plural="line.unexplained" tag="span" scope="global">
-                        <template #label><strong>{{ line.label }}</strong></template>
-                        <template #count>{{ line.unexplained }}</template>
-                    </i18n-t>
-                    <span class="stock-discrepancies__date">{{ t('stock.discrepancies.checkedAt', { date: formatDateTime(line.checkedAt) }) }}</span>
-                    <ConfirmButton
-                        variant="ghost"
-                        :label="t('stock.discrepancies.dismiss')"
-                        :title="t('stock.discrepancies.dismissTitle', { label: line.label })"
-                        :message="t('stock.discrepancies.dismissMessage')"
-                        @confirm="emit('dismiss', line)"
-                    />
-                </li>
-            </ul>
+            <DataTable fit :items="open">
+                <template #head>
+                    <tr>
+                        <th>{{ t('stock.discrepancies.article') }}</th>
+                        <th class="data-table__cell--number">{{ t('stock.discrepancies.missing') }}</th>
+                        <th>{{ t('stock.discrepancies.checkedOn') }}</th>
+                        <th class="data-table__cell--actions"><span class="visually-hidden">{{ t('stock.discrepancies.actions') }}</span></th>
+                    </tr>
+                </template>
+                <template #default="{ rows }">
+                    <tr v-for="line in rows" :key="line.id">
+                        <td><strong>{{ line.label }}</strong></td>
+                        <td class="data-table__cell--number">{{ line.unexplained }}</td>
+                        <td>{{ formatDateTime(line.checkedAt) }}</td>
+                        <td class="data-table__cell--actions">
+                            <ConfirmButton
+                                variant="ghost"
+                                :label="t('stock.discrepancies.dismiss')"
+                                :title="t('stock.discrepancies.dismissTitle', { label: line.label })"
+                                :message="t('stock.discrepancies.dismissMessage')"
+                                @confirm="emit('dismiss', line)"
+                            />
+                        </td>
+                    </tr>
+                </template>
+            </DataTable>
         </div>
     </Callout>
 </template>
@@ -56,7 +67,5 @@ const missedSales = computed(() => open.value.reduce((sum, line) => sum + line.m
 .stock-discrepancies__content { flex: 1; }
 .stock-discrepancies__title { margin: 0; color: var(--color-warning); font-size: 1rem; }
 .stock-discrepancies__hint { margin: var(--space-1) 0 var(--space-2); color: var(--color-text); font-size: var(--font-size-md); }
-.stock-discrepancies__lines { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.stock-discrepancies__line { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.stock-discrepancies__date { color: var(--color-muted); font-size: var(--font-size-sm); }
+.stock-discrepancies__content .data-table th { background: none; }
 </style>

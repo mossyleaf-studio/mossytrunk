@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
 import BackLink from '../components/ui/BackLink.vue';
@@ -169,7 +169,7 @@ onMounted(reload);
             </BaseCard>
         </div>
 
-        <FormModal v-model:open="editOpen" :context="channel?.name" :title="t('channels.editTitle')">
+        <BaseModal v-model:open="editOpen" :context="channel?.name" :title="t('channels.editTitle')">
             <SalesChannelForm
                 v-if="editOpen && channel"
                 :channel="channel"
@@ -178,11 +178,11 @@ onMounted(reload);
                 @saved="onSaved"
                 @cancel="editOpen = false"
             />
-        </FormModal>
-        <FormModal v-model:open="costOpen" :context="channel?.name" :title="editingCost ? t('channels.costs.editTitle') : t('channels.costs.add')">
+        </BaseModal>
+        <BaseModal v-model:open="costOpen" :context="channel?.name" :title="editingCost ? t('channels.costs.editTitle') : t('channels.costs.add')">
             <ChannelCostForm v-if="costOpen" :key="editingCost?.id ?? 'new'" :cost="editingCost" :submit="saveCost" @saved="onCostSaved" @cancel="costOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="priceOpen" size="sm" :context="[pricing?.displayName, pricingFormat].filter(Boolean).join(' — ')" :title="t('channels.prices.editTitle', { channel: channel?.name ?? '' })">
+        </BaseModal>
+        <BaseModal v-model:open="priceOpen" size="sm" :context="[pricing?.displayName, pricingFormat].filter(Boolean).join(' — ')" :title="t('channels.prices.editTitle', { channel: channel?.name ?? '' })">
             <ChannelPriceForm
                 v-if="priceOpen && pricing && channel && main"
                 :key="`${pricing.id}|${pricingFormat ?? ''}`"
@@ -194,8 +194,8 @@ onMounted(reload);
                 @saved="onPriceSaved"
                 @cancel="priceOpen = false"
             />
-        </FormModal>
-        <FormModal v-model:open="batchOpen" size="lg" :context="channel?.name" :title="t('channels.prices.batchTitle')">
+        </BaseModal>
+        <BaseModal v-model:open="batchOpen" size="lg" :context="channel?.name" :title="t('channels.prices.batchTitle')">
             <ChannelBatchPriceForm
                 v-if="batchOpen && channel"
                 :channel="channel"
@@ -205,7 +205,7 @@ onMounted(reload);
                 @saved="onBatchSaved"
                 @cancel="batchOpen = false"
             />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

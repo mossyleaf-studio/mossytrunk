@@ -6,7 +6,7 @@ import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import CustomerForm from '../components/commission/CustomerForm.vue';
 import CustomerList from '../components/commission/CustomerList.vue';
 import { useCustomers } from '../composables/useCustomers.ts';
@@ -52,7 +52,7 @@ onMounted(load);
             <EmptyState v-else>{{ t('commissions.empty') }}</EmptyState>
         </BaseCard>
 
-        <FormModal v-model:open="modalOpen" :context="editing?.name" :title="editing ? t('commissions.editTitle') : t('commissions.add')">
+        <BaseModal v-model:open="modalOpen" :context="editing?.name" :title="editing ? t('commissions.editTitle') : t('commissions.add')">
             <CustomerForm
                 v-if="modalOpen"
                 :key="editing?.id ?? 'new'"
@@ -61,6 +61,6 @@ onMounted(load);
                 @saved="onSaved"
                 @cancel="modalOpen = false"
             />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>

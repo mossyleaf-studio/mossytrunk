@@ -70,15 +70,15 @@ describe('ProductPalmares', () => {
         await choose('Articles vendus');
 
         expect(host.querySelector('.palmares__legend').textContent).toContain('Au plein tarif');
-        expect(host.querySelector('.palmares__row .palmares__figure').textContent).toBe('9');
+        expect(host.querySelector('.palmares__row .palmares__figure').textContent.trim()).toBe('9');
     });
 
     it('keeps one row control with its pressed state and no placeholder box', async () => {
         await mount();
 
-        const row = host.querySelector('.palmares__row');
-        expect(row.tagName).toBe('BUTTON');
-        expect(row.getAttribute('aria-pressed')).toBe('false');
+        const controls = host.querySelector('.palmares__row').querySelectorAll('button');
+        expect(controls).toHaveLength(1);
+        expect(controls[0].getAttribute('aria-pressed')).toBe('false');
         expect(host.textContent).not.toContain('Choisissez un produit');
     });
 });

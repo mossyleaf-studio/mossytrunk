@@ -13,12 +13,11 @@ test('events list splits upcoming and past events and shows each turnover and re
     expect(response.status()).toBe(201);
 
     await page.goto('/events');
-    const item = page.getByRole('listitem').filter({ hasText: event.name });
-    await expect(item).toContainText('Dépenses engagées');
-    await expect(item).toContainText('100,00');
     await expect(page.getByTestId(`event-result-${event.id}`)).toHaveText(/[−-]19,20/);
     const upcomingSection = page.getByRole('region', { name: 'À venir' });
     const pastSection = page.getByRole('region', { name: 'Passés' });
+    await expect(upcomingSection.getByRole('columnheader', { name: 'Dépenses engagées' })).toBeVisible();
+    await expect(upcomingSection.getByRole('row').filter({ hasText: event.name })).toContainText('100,00');
 
     await expect(upcomingSection.getByRole('link', { name: new RegExp(event.name) })).toBeVisible();
     await expect(upcomingSection.getByRole('link', { name: new RegExp(past.name) })).toHaveCount(0);

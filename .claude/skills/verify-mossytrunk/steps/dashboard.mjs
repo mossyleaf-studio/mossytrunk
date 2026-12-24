@@ -57,7 +57,7 @@ export default async ({ page, shot, choose }) => {
     console.log(`proof: chart tooltip reads ${(await tooltip.innerText()).replace(/\s+/g, ' ')}`);
     await shot('chart-tooltip');
 
-    const rows = page.getByRole('table').first().locator('tbody tr');
+    const rows = page.getByRole('region', { name: 'Détail par mois' }).getByRole('table').locator('tbody tr');
     const before = await rows.count();
     const showAll = page.getByRole('button', { name: /^Afficher les \d+ mois$/ });
     if (await showAll.count()) {

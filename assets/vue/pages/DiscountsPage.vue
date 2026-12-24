@@ -7,7 +7,7 @@ import AppLayout from '../layouts/AppLayout.vue';
 import PageHelp from '../components/layout/PageHelp.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import LoadFailure from '../components/ui/LoadFailure.vue';
 import DiscountRuleForm from '../components/discounts/DiscountRuleForm.vue';
 import DiscountRuleList from '../components/discounts/DiscountRuleList.vue';
@@ -118,10 +118,10 @@ onMounted(async () => {
             </CollapsibleRoot>
         </div>
 
-        <FormModal v-model:open="modalOpen" size="lg" :context="editing?.name" :title="modalTitle">
+        <BaseModal v-model:open="modalOpen" size="lg" :context="editing?.name" :title="modalTitle">
             <LoadFailure v-if="productsError" class="discounts-page__form-error" :error="productsError" @retry="loadProducts" />
             <DiscountRuleForm :rule="editing" :products="products" :categories="categories" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

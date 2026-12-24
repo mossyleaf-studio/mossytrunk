@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
-import FormModal from '../ui/FormModal.vue';
+import BaseModal from '../ui/BaseModal.vue';
 import DocumentDateForm from './DocumentDateForm.vue';
 import IssuedInvoiceDownload from './IssuedInvoiceDownload.vue';
 import IssuedInvoiceLabel from './IssuedInvoiceLabel.vue';
@@ -135,7 +135,7 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
                 <IssuedInvoices v-if="kind === 'invoice' && latestFirst.length > 1" class="commission-documents__issued" :commission-id="commissionId" :invoices="latestFirst.slice(1)" />
             </li>
         </ul>
-        <FormModal v-model:open="generationOpen" size="sm" :title="generation?.title ?? ''">
+        <BaseModal v-model:open="generationOpen" size="sm" :title="generation?.title ?? ''">
             <DocumentDateForm
                 v-if="generation"
                 :label="generation.label"
@@ -146,7 +146,7 @@ const onRemove = (kind: DocumentKind) => run(() => detach(props.commissionId, ki
                 @saved="onGenerated(generation.success)"
                 @cancel="generation = null"
             />
-        </FormModal>
+        </BaseModal>
     </BaseCard>
 </template>
 

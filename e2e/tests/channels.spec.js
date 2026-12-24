@@ -108,7 +108,7 @@ test('a channel offers supplies that are added to its orders, one by one or in b
     await choose(page, dialog.getByRole('combobox', { name: 'Fourniture', exact: true }), sleeveName);
     await dialog.getByRole('spinbutton', { name: 'Quantité' }).fill('2');
     await dialog.getByRole('button', { name: 'Ajouter la fourniture', exact: true }).click();
-    await expect(supplies).toContainText(`2 × ${sleeveName}`);
+    await expect(supplies.getByRole('row').filter({ hasText: sleeveName }).getByRole('cell').nth(1)).toHaveText('2');
     await expect(supplies).toContainText('0,20');
 
     await page.goto(`/orders?event=${event.id}`);
@@ -122,8 +122,9 @@ test('a channel offers supplies that are added to its orders, one by one or in b
     await expect(page.getByTestId('toast').last()).toContainText('Fourniture ajoutée à 2 commandes.');
 
     await page.goto(`/orders/${orders[0].id}`);
-    await expect(page.getByRole('region', { name: 'Fournitures' })).toContainText(`3 × ${sleeveName}`);
-    await expect(page.getByRole('region', { name: 'Fournitures' })).toContainText(`1 × ${flyerName}`);
+    const quantityOf = (name) => supplies.getByRole('row').filter({ hasText: name }).getByRole('cell').nth(1);
+    await expect(quantityOf(sleeveName)).toHaveText('3');
+    await expect(quantityOf(flyerName)).toHaveText('1');
     await page.goto(`/products/${sleeve.id}`);
     await expect(page.locator('.product-movements').getByRole('link', { name: 'Utilisée pour une commande' })).toHaveCount(2);
 

@@ -15,7 +15,7 @@ import SettingsSections from '../components/settings/SettingsSections.vue';
 import DocumentSettingsForm from '../components/settings/DocumentSettingsForm.vue';
 import DocumentTemplates from '../components/settings/DocumentTemplates.vue';
 import DisplaySettings from '../components/settings/DisplaySettings.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import type { ReferenceFormat } from '../types/referenceFormat.ts';
 import { firstError } from '../composables/loadErrors.ts';
 import { useSaved } from '../composables/useSaved.ts';
@@ -131,7 +131,7 @@ onMounted(reload);
                 </div>
             </div>
         </div>
-        <FormModal v-model:open="formatModalOpen" :title="t('settings.references.edit', { kind: formatKind })">
+        <BaseModal v-model:open="formatModalOpen" :title="t('settings.references.edit', { kind: formatKind })">
             <ReferenceFormatForm
                 v-if="editingFormat"
                 :key="editingFormat.kind"
@@ -141,7 +141,7 @@ onMounted(reload);
                 @saved="onFormatSaved"
                 @cancel="formatModalOpen = false"
             />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

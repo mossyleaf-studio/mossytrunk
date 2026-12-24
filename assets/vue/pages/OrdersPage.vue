@@ -5,7 +5,7 @@ import { RefreshCw } from '@lucide/vue';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import LoadFailure from '../components/ui/LoadFailure.vue';
 import FilterTags from '../components/ui/FilterTags.vue';
@@ -154,7 +154,7 @@ onMounted(async () => {
             </SelectionBar>
         </BaseCard>
 
-        <FormModal v-model:open="supplyOpen" size="md" :context="t('orders.selection.count', checkedIds.length)" :title="t('orders.supplies.add')">
+        <BaseModal v-model:open="supplyOpen" size="md" :context="t('orders.selection.count', checkedIds.length)" :title="t('orders.supplies.add')">
             <SupplyForm
                 v-if="supplyOpen && checkedChannel"
                 :supplies="checkedChannel.supplies"
@@ -163,11 +163,11 @@ onMounted(async () => {
                 @saved="onSuppliesAdded"
                 @cancel="supplyOpen = false"
             />
-        </FormModal>
-        <FormModal v-model:open="formOpen" :title="t('orders.page.new')" variant="large">
+        </BaseModal>
+        <BaseModal v-model:open="formOpen" :title="t('orders.page.new')" variant="large">
             <LoadFailure v-if="formError" class="orders-page__problem" :error="formError" @retry="reloadForm" />
             <OrderForm :products="products" :discount-rules="discountRules" :channels="channels" :events="events" :submit="place" @placed="onPlaced" @cancel="formOpen = false" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

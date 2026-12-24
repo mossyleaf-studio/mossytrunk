@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseCard from '../ui/BaseCard.vue';
 import ChartTip from '../ui/ChartTip.vue';
@@ -16,9 +16,7 @@ const props = defineProps({
 const emit = defineEmits(['select']);
 const { t } = useI18n();
 
-const FIRST = 15;
 const LEVELS = [1, 2, 3];
-const showAll = ref(false);
 
 const columns = computed(() => [
     ...props.analysis.events.map((event, index) => ({ key: event.id, event, orders: event.orders, units: (product) => product.byEvent[index] })),
@@ -31,7 +29,6 @@ const level = (units, orders) => (units > 0 && highest.value > 0 ? Math.max(1, M
 const bound = (step) => formatRate((highest.value * step) / 3);
 
 const ranked = computed(() => [...props.analysis.products].sort((a, b) => b.units - a.units || a.name.localeCompare(b.name)));
-const shown = computed(() => (showAll.value ? ranked.value : ranked.value.slice(0, FIRST)));
 const nameOf = (column) => (column.event ? column.event.name : t('reports-events.offEvent'));
 const tip = (column, units) => (units === null
     ? t('reports-events.tip.absent', { event: nameOf(column) })
@@ -57,7 +54,7 @@ const tip = (column, units) => (units === null
                 <p class="event-heat__how">{{ t('reports-events.how.total') }}</p>
             </FormDisclosure>
 
-            <DataTable fit dense>
+            <DataTable fit dense :items="ranked">
                 <template #head>
                     <tr>
                         <th scope="col" class="event-heat__sticky">{{ t('reports-events.product') }}</th>
@@ -73,35 +70,33 @@ const tip = (column, units) => (units === null
                         </th>
                     </tr>
                 </template>
-                <tr v-for="product in shown" :key="product.id" :class="['event-heat__row', { 'event-heat__row--selected': product.id === selectedId }]">
-                    <th scope="row" class="event-heat__sticky">
-                        <button
-                            type="button"
-                            class="event-heat__product"
-                            :aria-pressed="product.id === selectedId"
-                            :aria-label="t('reports.palmares.select', { name: product.name })"
-                            @click="emit('select', product)"
-                        >
-                            {{ product.name }}
-                            <span class="event-heat__category">{{ product.categoryName }}</span>
-                        </button>
-                    </th>
-                    <td v-for="column in columns" :key="column.key" class="data-table__cell--number">
-                        <ChartTip>
-                            <span
-                                :class="['event-heat__value', `event-heat__level--${column.units(product) === null ? 0 : level(column.units(product), column.orders)}`, { 'event-heat__value--absent': column.units(product) === null }]"
-                                tabindex="0"
-                            >{{ column.units(product) ?? '—' }}</span>
-                            <template #content>{{ tip(column, column.units(product)) }}</template>
-                        </ChartTip>
-                    </td>
-                    <td class="data-table__cell--number event-heat__total">{{ product.units }}</td>
-                </tr>
+                <template #default="{ rows }">
+                    <tr v-for="product in rows" :key="product.id" :class="['event-heat__row', { 'event-heat__row--selected': product.id === selectedId }]">
+                        <th scope="row" class="event-heat__sticky">
+                            <button
+                                type="button"
+                                class="event-heat__product"
+                                :aria-pressed="product.id === selectedId"
+                                :aria-label="t('reports.palmares.select', { name: product.name })"
+                                @click="emit('select', product)"
+                            >
+                                {{ product.name }}
+                                <span class="event-heat__category">{{ product.categoryName }}</span>
+                            </button>
+                        </th>
+                        <td v-for="column in columns" :key="column.key" class="data-table__cell--number">
+                            <ChartTip>
+                                <span
+                                    :class="['event-heat__value', `event-heat__level--${column.units(product) === null ? 0 : level(column.units(product), column.orders)}`, { 'event-heat__value--absent': column.units(product) === null }]"
+                                    tabindex="0"
+                                >{{ column.units(product) ?? '—' }}</span>
+                                <template #content>{{ tip(column, column.units(product)) }}</template>
+                            </ChartTip>
+                        </td>
+                        <td class="data-table__cell--number event-heat__total">{{ product.units }}</td>
+                    </tr>
+                </template>
             </DataTable>
-
-            <button v-if="ranked.length > FIRST" type="button" class="event-heat__more" @click="showAll = !showAll">
-                {{ showAll ? t('reports-events.showLess', { count: FIRST }) : t('reports-events.showAll', { count: ranked.length }) }}
-            </button>
         </div>
     </BaseCard>
 </template>
@@ -164,5 +159,4 @@ const tip = (column, units) => (units === null
 .event-heat__level--2 { background: var(--color-heat-2); }
 .event-heat__level--3 { background: var(--color-accent); color: var(--color-on-accent); }
 
-.event-heat__more { align-self: flex-start; padding: 0; border: none; border-bottom: 0.0625rem dotted currentColor; background: none; color: var(--color-muted); font: inherit; font-size: var(--font-size-md); cursor: pointer; }
 </style>

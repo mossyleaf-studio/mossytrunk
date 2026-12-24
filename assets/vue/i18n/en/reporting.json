@@ -3,7 +3,8 @@
         "result": "Result",
         "costs": "Costs",
         "note": "of each event's turnover",
-        "ratio": "{ratio} of {turnover}"
+        "ratio": "{ratio} of {turnover}",
+        "name": "Event"
     },
     "receipt": {
         "ratio": "{ratio} of turnover",

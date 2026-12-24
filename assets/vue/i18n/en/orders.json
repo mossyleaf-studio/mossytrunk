@@ -180,7 +180,9 @@
         "removeConfirm": "Remove the supply",
         "submit": "Add the supply",
         "cost": "cost {amount}",
-        "addShort": "Add"
+        "addShort": "Add",
+        "costColumn": "Cost",
+        "actions": "Actions"
     },
     "postage": {
         "edit": "Edit the postage",

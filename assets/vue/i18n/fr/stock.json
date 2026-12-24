@@ -41,11 +41,13 @@
     "discrepancies": {
         "title": "Commande manquante probable : {count} article (≈ {amount} de ventes) | Commande manquante probable : {count} articles (≈ {amount} de ventes)",
         "hint": "L'inventaire a trouvé moins d'articles que prévu. Ajoutez la commande oubliée pendant l'événement — le stock ne sera pas décompté une seconde fois — ou classez l'écart (casse, perte, cadeau).",
-        "line": "{label} : {count} manquant | {label} : {count} manquants",
-        "checkedAt": "inventaire du {date}",
         "dismiss": "Classer l'écart",
         "dismissMessage": "Il ne sera plus signalé comme une commande manquante.",
-        "dismissTitle": "Classer l'écart de {label} ?"
+        "dismissTitle": "Classer l'écart de {label} ?",
+        "article": "Article",
+        "missing": "Manquants",
+        "checkedOn": "Inventaire du",
+        "actions": "Actions"
     },
     "potential": {
         "title": "Stock à vendre",

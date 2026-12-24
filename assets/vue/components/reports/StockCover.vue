@@ -1,9 +1,10 @@
 <script setup>
-import { computed, ref, useId } from 'vue';
+import { computed } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseCard from '../ui/BaseCard.vue';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
+import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
 import Notice from '../ui/Notice.vue';
@@ -16,7 +17,6 @@ const props = defineProps({
 const emit = defineEmits(['select']);
 const { t, n } = useI18n();
 
-const FIRST = 15;
 const SHORTEST = 'shortest';
 const compare = (a, b) => (a === b ? 0 : a < b ? -1 : 1);
 const coverOf = (product) => product.coverOrders ?? Infinity;
@@ -31,13 +31,9 @@ const sort = computed({
     get: () => (Object.hasOwn(ORDERS, chosenSort.value) ? chosenSort.value : SHORTEST),
     set: (value) => { chosenSort.value = value; },
 });
-const showAll = ref(false);
-const uid = useId();
-const idOf = (product, part) => `${uid}-${product.id}-${part}`;
 
 const current = computed(() => props.analysis.period.current);
 const ordered = computed(() => [...props.analysis.products].sort((a, b) => ORDERS[sort.value](a, b) || b.units - a.units || a.name.localeCompare(b.name)));
-const shown = computed(() => (showAll.value ? ordered.value : ordered.value.slice(0, FIRST)));
 const example = computed(() => props.analysis.products.find((product) => product.coverOrders !== null && product.per100Orders !== null && product.onHand > 0));
 const countWhere = (state) => props.analysis.products.filter((product) => product.stock === state).length;
 const widest = computed(() => Math.max(1, ...props.analysis.products.map((product) => product.units + product.onHand)));
@@ -79,34 +75,40 @@ const share = (units) => `${(units / widest.value) * 100}%`;
                 </ChoiceGroup>
             </div>
 
-            <ol class="stock-cover__list">
-                <li v-for="product in shown" :key="product.id" class="stock-cover__item">
-                    <button
-                        type="button"
-                        :class="['stock-cover__row', { 'stock-cover__row--selected': product.id === selectedId }]"
-                        :aria-pressed="product.id === selectedId"
-                        :aria-label="t('reports.palmares.select', { name: product.name })"
-                        :aria-describedby="`${idOf(product, 'figures')} ${idOf(product, 'cover')}`"
-                        @click="emit('select', product)"
-                    >
-                        <span class="stock-cover__name">
-                            {{ product.name }}
-                            <span :id="idOf(product, 'figures')" class="stock-cover__meta">{{ t('reports-stock.figures', { sold: t('reports.palmares.units', { count: n(product.units) }, product.units), stock: t('reports-stock.onHand', { count: n(product.onHand) }) }) }}</span>
-                        </span>
-                        <span class="stock-cover__track" aria-hidden="true">
-                            <span v-if="product.units > 0" class="stock-cover__sold" :style="{ width: share(product.units) }" />
-                            <span v-if="product.onHand > 0" class="stock-cover__stock" :style="{ width: share(product.onHand) }" />
-                        </span>
-                        <span :id="idOf(product, 'cover')" class="stock-cover__cover">
-                            <StockStateBadge :state="product.stock" />
-                            <span v-if="product.stock !== 'out'" class="stock-cover__lasts">{{ product.coverOrders === null ? t('reports-stock.noSales') : t('reports-stock.lasts', { count: n(product.coverOrders) }, product.coverOrders) }}</span>
-                        </span>
-                    </button>
-                </li>
-            </ol>
-            <button v-if="ordered.length > FIRST" type="button" class="stock-cover__more" @click="showAll = !showAll">
-                {{ showAll ? t('reports-stock.showLess', { count: FIRST }) : t('reports-stock.showAll', { count: ordered.length }) }}
-            </button>
+            <DataTable fit fixed :items="ordered" class="stock-cover__table">
+                <template #head>
+                    <tr>
+                        <th class="stock-cover__col-name">{{ t('reports-stock.columns.product') }}</th>
+                        <th class="stock-cover__col-units data-table__cell--number">{{ t('reports-stock.columns.sold') }}</th>
+                        <th class="stock-cover__col-units data-table__cell--number">{{ t('reports-stock.columns.stock') }}</th>
+                        <th class="stock-cover__col-track"><span class="visually-hidden">{{ t('reports-stock.columns.share') }}</span></th>
+                        <th class="stock-cover__col-cover data-table__cell--number">{{ t('reports-stock.columns.cover') }}</th>
+                    </tr>
+                </template>
+                <template #default="{ rows }">
+                    <tr v-for="product in rows" :key="product.id" :class="['stock-cover__row', { 'stock-cover__row--selected': product.id === selectedId }]" @click="emit('select', product)">
+                        <td>
+                            <button type="button" class="stock-cover__name" :aria-pressed="product.id === selectedId" :aria-label="t('reports.palmares.select', { name: product.name })">
+                                {{ product.name }}
+                            </button>
+                        </td>
+                        <td class="data-table__cell--number">{{ n(product.units) }}</td>
+                        <td class="data-table__cell--number">{{ n(product.onHand) }}</td>
+                        <td class="stock-cover__col-track">
+                            <span class="stock-cover__track" aria-hidden="true">
+                                <span v-if="product.units > 0" class="stock-cover__sold" :style="{ width: share(product.units) }" />
+                                <span v-if="product.onHand > 0" class="stock-cover__stock" :style="{ width: share(product.onHand) }" />
+                            </span>
+                        </td>
+                        <td>
+                            <span class="stock-cover__cover">
+                                <StockStateBadge :state="product.stock" />
+                                <span v-if="product.stock !== 'out'" class="stock-cover__lasts">{{ product.coverOrders === null ? t('reports-stock.noSales') : t('reports-stock.lasts', { count: n(product.coverOrders) }, product.coverOrders) }}</span>
+                            </span>
+                        </td>
+                    </tr>
+                </template>
+            </DataTable>
         </div>
     </BaseCard>
 </template>
@@ -144,31 +146,13 @@ const share = (units) => `${(units / widest.value) * 100}%`;
 .stock-cover__swatch--stock,
 .stock-cover__stock { background: var(--color-border-strong); }
 
-.stock-cover__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-
-.stock-cover__row {
-    display: grid;
-    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 11rem;
-    align-items: center;
-    gap: var(--space-3);
-    width: 100%;
-    padding: var(--space-2);
-    border: none;
-    border-left: 0.125rem solid transparent;
-    border-radius: 0 var(--radius) var(--radius) 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: background var(--transition), border-color var(--transition);
-}
-
-.stock-cover__row:hover { background: var(--color-surface); }
-.stock-cover__row:focus-visible { outline-offset: -0.125rem; }
-.stock-cover__row--selected { border-left-color: var(--color-accent); background: var(--color-surface); }
-.stock-cover__name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.stock-cover__meta { color: var(--color-muted); font-size: var(--font-size-xs); }
+.stock-cover__col-units { width: 6rem; }
+.stock-cover__col-cover { width: 16rem; }
+.stock-cover__row { cursor: pointer; }
+.stock-cover .stock-cover__row td:first-child { border-left: 0.125rem solid transparent; }
+.stock-cover .stock-cover__row--selected td { background: var(--color-bg); }
+.stock-cover .stock-cover__row--selected td:first-child { border-left-color: var(--color-accent); }
+.stock-cover__name { width: 100%; padding: var(--space-1) 0; border: none; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .stock-cover__track { display: flex; gap: 0.125rem; height: 0.875rem; }
 .stock-cover__sold,
 .stock-cover__stock { flex: none; height: 100%; min-width: 0.125rem; }
@@ -177,13 +161,19 @@ const share = (units) => `${(units / widest.value) * 100}%`;
 .stock-cover__sold:only-child { border-radius: 0.125rem; }
 .stock-cover__stock:only-child { border-radius: 0.125rem; }
 .stock-cover__cover { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1) var(--space-2); }
-.stock-cover__lasts { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; white-space: nowrap; }
+.stock-cover__lasts { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
 
-.stock-cover__more { align-self: flex-start; padding: 0; border: none; border-bottom: 0.0625rem dotted currentColor; background: none; color: var(--color-muted); font: inherit; font-size: var(--font-size-md); cursor: pointer; }
+@media (max-width: 64rem) {
+    .stock-cover__col-track { display: none; }
+    .stock-cover__col-units { width: 4.5rem; }
+    .stock-cover__col-cover { width: 7.5rem; }
+    .stock-cover .stock-cover__table :is(th, td) { padding-inline: var(--space-2); }
+}
 
 @media (max-width: 40rem) {
-    .stock-cover__row { grid-template-columns: minmax(0, 1fr) auto; }
-    .stock-cover__track { grid-column: 1 / -1; grid-row: 2; }
-    .stock-cover__lasts { max-width: 7rem; white-space: normal; }
+    .stock-cover__col-units { width: 3.25rem; }
+    .stock-cover__col-cover { width: 6.5rem; }
+    .stock-cover .stock-cover__table :is(th, td) { padding-inline: var(--space-1); }
+    .stock-cover .stock-cover__table th { white-space: normal; }
 }
 </style>

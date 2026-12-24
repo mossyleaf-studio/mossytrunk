@@ -61,9 +61,9 @@ describe('BaseDatePicker', () => {
     });
 });
 
-describe('a clearable BaseDatePicker', () => {
+describe('the cross of a BaseDatePicker', () => {
     it.each([['given', '2026-12-10'], ['picked', '']])('empties a date %s and goes back to its first segment', async (_case, initial) => {
-        const model = mount(BaseDatePicker, { modelValue: initial }, { clearable: true });
+        const model = mount(BaseDatePicker, { modelValue: initial });
         model.modelValue = '2026-12-10';
         await settle();
 
@@ -76,7 +76,7 @@ describe('a clearable BaseDatePicker', () => {
         expect(button('Effacer la date')).toBeNull();
     });
 
-    it.each([['the date is empty', '', { clearable: true }], ['the date is required', '2026-12-10', {}]])('has no cross when %s', async (_case, modelValue, props) => {
+    it.each([['the date is empty', '', {}], ['the date is required', '2026-12-10', { required: true }]])('is absent when %s', async (_case, modelValue, props) => {
         mount(BaseDatePicker, { modelValue }, props);
         await settle();
 

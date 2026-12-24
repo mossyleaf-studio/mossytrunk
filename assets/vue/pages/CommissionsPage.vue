@@ -7,7 +7,7 @@ import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import ListToolbar from '../components/ui/ListToolbar.vue';
 import CommissionForm from '../components/commission/CommissionForm.vue';
 import CommissionList from '../components/commission/CommissionList.vue';
@@ -67,9 +67,9 @@ onMounted(reload);
             <CommissionList :commissions="visible" :filtered="commissions.length > 0" :error="commissionsError ?? undefined" @retry="loadCommissions" @reset="status = 'all'" />
         </BaseCard>
 
-        <FormModal v-model:open="commissionOpen" :title="t('commissions.newCommission')" variant="large">
+        <BaseModal v-model:open="commissionOpen" :title="t('commissions.newCommission')" variant="large">
             <CommissionForm v-if="commissionOpen" :customers="customers" :save-customer="addCustomer" :submit="create" @saved="onCommissionSaved" @cancel="commissionOpen = false" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

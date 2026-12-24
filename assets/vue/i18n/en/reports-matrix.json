@@ -11,7 +11,10 @@
     "apart": {
         "title": "Off the matrix",
         "lead": "Too early to judge or nothing sold: these products are not placed.",
-        "units": "{n} sold | {n} sold"
+        "product": "Product",
+        "category": "Category",
+        "sold": "Sold",
+        "verdict": "Verdict"
     },
     "past": "This period is over: pick a period that runs up to today to see the verdicts.",
     "limit": "limit",

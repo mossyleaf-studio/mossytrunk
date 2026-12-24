@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import FormModal from '../ui/FormModal.vue';
+import BaseModal from '../ui/BaseModal.vue';
 import CollectionForm from './CollectionForm.vue';
 import DesignForm from './DesignForm.vue';
 import ReleaseForm from '../planning/ReleaseForm.vue';
@@ -64,13 +64,13 @@ defineExpose({ newDesign, openCollection, openRelease: () => { releaseOpen.value
 </script>
 
 <template>
-    <FormModal v-model:open="designOpen" :title="t('designs.page.newDesign')">
+    <BaseModal v-model:open="designOpen" :title="t('designs.page.newDesign')">
         <DesignForm :collections="collections" :categories="categories" :collection-id="designCollectionId" :submit="actions.createDesign" :create-collection="createCollection" @saved="onDesignSaved" @cancel="designOpen = false" />
-    </FormModal>
-    <FormModal v-model:open="collectionOpen" size="sm" :context="editingCollection?.name" :title="editingCollection ? t('designs.page.editCollection') : t('designs.page.newCollection')">
+    </BaseModal>
+    <BaseModal v-model:open="collectionOpen" size="sm" :context="editingCollection?.name" :title="editingCollection ? t('designs.page.editCollection') : t('designs.page.newCollection')">
         <CollectionForm :collection="editingCollection" :submit="(payload) => actions.saveCollection(editingCollection?.id, payload)" @saved="onCollectionSaved" @cancel="collectionOpen = false" />
-    </FormModal>
-    <FormModal v-model:open="releaseOpen" :context="collection?.name" :title="release ? t('planning.form.editTitle') : t('planning.form.planTitle')">
+    </BaseModal>
+    <BaseModal v-model:open="releaseOpen" :context="collection?.name" :title="release ? t('planning.form.editTitle') : t('planning.form.planTitle')">
         <ReleaseForm
             v-if="collection"
             :owner="{ kind: 'collection', id: collection.id }"
@@ -78,5 +78,5 @@ defineExpose({ newDesign, openCollection, openRelease: () => { releaseOpen.value
             @saved="onReleaseSaved"
             @cancel="releaseOpen = false"
         />
-    </FormModal>
+    </BaseModal>
 </template>

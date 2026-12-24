@@ -5,9 +5,9 @@ import common from '../../i18n/fr/common.json';
 import ui from '../../i18n/fr/ui.json';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import BaseDatePicker from './BaseDatePicker.vue';
+import BaseModal from './BaseModal.vue';
 import BaseMoneyField from './BaseMoneyField.vue';
 import BaseNumberField from './BaseNumberField.vue';
-import FormModal from './FormModal.vue';
 
 let app;
 
@@ -33,7 +33,7 @@ async function mount(Field, initial) {
     });
     const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { common, ui } } });
     app = createApp({
-        render: () => h(FormModal, { title: 'Prix', open: open.value, 'onUpdate:open': (value) => { open.value = value; } }, () => h(Form)),
+        render: () => h(BaseModal, { title: 'Prix', open: open.value, 'onUpdate:open': (value) => { open.value = value; } }, () => h(Form)),
     }).use(i18n);
     app.mount(host);
     await settle();
@@ -58,7 +58,7 @@ const question = () => document.querySelector('[role="alertdialog"]');
 describe.each([
     ['BaseMoneyField', BaseMoneyField, 1250, '4,5', 450],
     ['BaseNumberField', BaseNumberField, 3, '7', 7],
-])('FormModal with a %s', (_name, Field, stored, typed, saved) => {
+])('BaseModal with a %s', (_name, Field, stored, typed, saved) => {
     it('asks before dropping what is typed in the focused field', async () => {
         const { open, form, input } = await mount(Field, stored);
         type(input, typed);
@@ -80,7 +80,7 @@ describe.each([
     });
 });
 
-describe('FormModal with a focused date segment', () => {
+describe('BaseModal with a focused date segment', () => {
     it('closes at once when nothing changed', async () => {
         const { open, input } = await mount(BaseDatePicker, '2026-12-24');
 

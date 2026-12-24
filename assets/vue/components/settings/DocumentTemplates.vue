@@ -3,7 +3,7 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import Callout from '../ui/Callout.vue';
-import FormModal from '../ui/FormModal.vue';
+import BaseModal from '../ui/BaseModal.vue';
 import { useMutation } from '../../composables/useMutation.ts';
 import { useToast } from '../../composables/useToast.ts';
 import type { DocumentKind } from '../../types/commission.ts';
@@ -91,7 +91,7 @@ onBeforeUnmount(release);
                 </div>
             </li>
         </ul>
-        <FormModal v-model:open="open" size="lg" :title="t('settings.documents.templates.previewTitle')">
+        <BaseModal v-model:open="open" size="lg" :title="t('settings.documents.templates.previewTitle')">
             <p v-if="!shown" class="document-templates__loading" role="status">{{ t('settings.documents.templates.previewLoading') }}</p>
             <template v-else>
                 <Callout v-if="shown.missingFonts.length > 0">
@@ -100,7 +100,7 @@ onBeforeUnmount(release);
                 <iframe class="document-templates__preview" :src="shown.url" :title="t('settings.documents.templates.previewTitle')" />
                 <BaseButton variant="secondary" :href="shown.url" download="preview.pdf" data-turbo="false">{{ t('settings.documents.templates.downloadPreview') }}</BaseButton>
             </template>
-        </FormModal>
+        </BaseModal>
     </div>
 </template>
 

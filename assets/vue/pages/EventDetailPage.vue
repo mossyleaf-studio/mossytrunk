@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import EventForm from '../components/events/EventForm.vue';
 import PageMenu from '../components/layout/PageMenu.vue';
@@ -147,18 +147,18 @@ onMounted(reload);
             </EventReport>
         </div>
 
-        <FormModal v-model:open="editOpen" :context="event?.name" :title="t('events.detail.editTitle')">
+        <BaseModal v-model:open="editOpen" :context="event?.name" :title="t('events.detail.editTitle')">
             <EventForm v-if="event" :event="event" :submit="update" @saved="onEventSaved" @cancel="editOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="expenseOpen" :context="event?.name" :title="editingExpense ? t('events.detail.editExpense') : t('events.detail.newExpense')">
+        </BaseModal>
+        <BaseModal v-model:open="expenseOpen" :context="event?.name" :title="editingExpense ? t('events.detail.editExpense') : t('events.detail.newExpense')">
             <ExpenseForm :expense="editingExpense" :submit="submitExpense" @saved="onExpenseSaved" @cancel="expenseOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="restockOpen" size="lg" :context="event?.name" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
+        </BaseModal>
+        <BaseModal v-model:open="restockOpen" size="lg" :context="event?.name" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
             <RestockForm v-if="event" :restock="editingRestock" :event="event" @saved="onRestockSaved" @cancel="restockOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="donationOpen" size="sm" :context="event?.name" :title="t('events.detail.newDonation')">
+        </BaseModal>
+        <BaseModal v-model:open="donationOpen" size="sm" :context="event?.name" :title="t('events.detail.newDonation')">
             <DonationForm :submit="receiveDonation" @saved="onDonationSaved" @cancel="donationOpen = false" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

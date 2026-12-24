@@ -11,7 +11,10 @@
     "apart": {
         "title": "Hors matrice",
         "lead": "Trop tôt pour juger ou rien vendu : ces produits ne sont pas placés.",
-        "units": "{n} vendu | {n} vendus"
+        "product": "Produit",
+        "category": "Catégorie",
+        "sold": "Vendus",
+        "verdict": "Verdict"
     },
     "past": "Cette période est terminée : choisissez une période qui va jusqu'à aujourd'hui pour voir les verdicts.",
     "limit": "limite",

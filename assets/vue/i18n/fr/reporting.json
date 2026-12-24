@@ -3,7 +3,8 @@
         "result": "Résultat",
         "costs": "Coûts",
         "note": "sur le chiffre d'affaires de chaque événement",
-        "ratio": "{ratio} de {turnover}"
+        "ratio": "{ratio} de {turnover}",
+        "name": "Événement"
     },
     "receipt": {
         "ratio": "{ratio} du chiffre d'affaires",

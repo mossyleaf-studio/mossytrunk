@@ -4,7 +4,7 @@ import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -195,12 +195,12 @@ onMounted(reload);
             </aside>
         </div>
 
-        <FormModal v-model:open="releaseOpen" :context="design?.name" :title="ownRelease ? t('planning.form.editTitle') : t('planning.form.planTitle')">
+        <BaseModal v-model:open="releaseOpen" :context="design?.name" :title="ownRelease ? t('planning.form.editTitle') : t('planning.form.planTitle')">
             <ReleaseForm :owner="{ kind: 'design', id: designId }" :release="ownRelease" @saved="onReleaseSaved" @cancel="releaseOpen = false" />
-        </FormModal>
-        <FormModal v-model:open="editOpen" :context="design?.name" :title="t('designs.detail.editTitle')">
+        </BaseModal>
+        <BaseModal v-model:open="editOpen" :context="design?.name" :title="t('designs.detail.editTitle')">
             <DesignForm v-if="design" :design="design" :collections="board?.collections ?? []" :submit="update" :create-collection="createCollection" @saved="onSaved" @cancel="editOpen = false" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

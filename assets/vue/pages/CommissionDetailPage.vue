@@ -7,7 +7,7 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import DataTable from '../components/ui/DataTable.vue';
-import FormModal from '../components/ui/FormModal.vue';
+import BaseModal from '../components/ui/BaseModal.vue';
 import MoneyAmount from '../components/ui/MoneyAmount.vue';
 import CommissionDocuments from '../components/commission/CommissionDocuments.vue';
 import CommissionForm from '../components/commission/CommissionForm.vue';
@@ -117,7 +117,7 @@ onMounted(reload);
             </BaseCard>
 
             <BaseCard>
-                <DataTable fit>
+                <DataTable fit :items="commission.lines">
                     <template #head>
                         <tr>
                             <th>{{ t('commissions.lines.name') }}</th>
@@ -126,25 +126,27 @@ onMounted(reload);
                             <th class="data-table__cell--number">{{ t('commissions.lines.total') }}</th>
                         </tr>
                     </template>
-                    <tr v-for="(line, index) in commission.lines" :key="index">
-                        <td class="commission-page__line"><span class="commission-page__name">{{ line.name }}</span><span v-if="line.details" class="commission-page__details">{{ line.details }}</span></td>
-                        <td class="data-table__cell--number">{{ line.quantity }}</td>
-                        <td class="data-table__cell--number"><MoneyAmount :cents="line.unitPrice" /></td>
-                        <td class="data-table__cell--number"><MoneyAmount :cents="line.total" /></td>
-                    </tr>
+                    <template #default="{ rows }">
+                        <tr v-for="(line, index) in rows" :key="index">
+                            <td class="commission-page__line"><span class="commission-page__name">{{ line.name }}</span><span v-if="line.details" class="commission-page__details">{{ line.details }}</span></td>
+                            <td class="data-table__cell--number">{{ line.quantity }}</td>
+                            <td class="data-table__cell--number"><MoneyAmount :cents="line.unitPrice" /></td>
+                            <td class="data-table__cell--number"><MoneyAmount :cents="line.total" /></td>
+                        </tr>
+                    </template>
                     <template #foot>
                         <tr>
                             <td colspan="3">{{ t('commissions.lines.total') }}</td>
                             <td class="data-table__cell--number"><MoneyAmount :cents="commission.total" /></td>
                         </tr>
                     </template>
-                </DataTable>
+                                </DataTable>
             </BaseCard>
 
             <CommissionDocuments :commission-id="commission.id" :documents="commission.documents" :invoices="commission.invoices" :quote-generated="commission.quoteGenerated" :paid="paid" :reload="load" />
         </div>
 
-        <FormModal v-model:open="editOpen" :context="commission?.title" :title="t('commissions.form.editTitle')" variant="large">
+        <BaseModal v-model:open="editOpen" :context="commission?.title" :title="t('commissions.form.editTitle')" variant="large">
             <CommissionForm
                 v-if="commission"
                 :commission="commission"
@@ -154,10 +156,10 @@ onMounted(reload);
                 @saved="onSaved"
                 @cancel="editOpen = false"
             />
-        </FormModal>
-        <FormModal v-model:open="paymentOpen" size="sm" :context="commission?.title" :title="t('commissions.payment.mark')">
+        </BaseModal>
+        <BaseModal v-model:open="paymentOpen" size="sm" :context="commission?.title" :title="t('commissions.payment.mark')">
             <PaymentForm v-if="paymentOpen" :submit="submitPayment" @saved="onPaid" @cancel="paymentOpen = false" />
-        </FormModal>
+        </BaseModal>
     </AppLayout>
 </template>
 

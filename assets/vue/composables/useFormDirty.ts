@@ -1,17 +1,14 @@
 import { onMounted, onUnmounted, watch, type Ref } from 'vue';
-import { injectModalReport, trackDirty } from './dirtyForms.ts';
+import { useDirtyReport } from './dirtyForms.ts';
 
 export function useFormDirty(dirty: Ref<boolean>, source: () => unknown, { tracked = true } = {}) {
-    const id = Symbol('form');
-    const report = injectModalReport();
+    const report = useDirtyReport();
     const snapshot = () => JSON.stringify(source(), (_key, value) => value === undefined ? null : value);
     let baseline = snapshot();
 
     const mark = (value: boolean) => {
         dirty.value = value;
-        if (!tracked) return;
-        trackDirty(id, value);
-        report?.(id, value);
+        if (tracked) report(value);
     };
 
     watch(source, () => {
