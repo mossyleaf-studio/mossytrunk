@@ -93,21 +93,39 @@ test('the receipt of the dashboard holds its hints in English on a phone', async
     expect((await page.evaluate(measureLayout)).filter((fault) => /receipt/.test(fault.element))).toEqual([]);
 });
 
+const splitWords = (element) => {
+    const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    const broken = [];
+    while (texts.nextNode()) {
+        for (const word of texts.currentNode.textContent.matchAll(/\S+/g)) {
+            range.setStart(texts.currentNode, word.index);
+            range.setEnd(texts.currentNode, word.index + word[0].length);
+            if (range.getClientRects().length > 1) broken.push(word[0]);
+        }
+    }
+    return broken;
+};
+
 test('a product name on the stock check keeps its words whole on a phone', async ({ page, request }) => {
     const product = await createProduct(request, { name: 'Aquarelle Champignon Holographique', buyingPrice: 150 });
     const event = await createEvent(request);
     await page.setViewportSize(SIZES.phone);
     await page.goto(`/events/${event.id}/stock-check`);
-    const broken = await page.getByRole('cell', { name: product.displayName }).evaluate((cell) => {
-        const text = cell.firstChild;
-        const range = document.createRange();
-        return [...text.textContent.matchAll(/\S+/g)].filter((word) => {
-            range.setStart(text, word.index);
-            range.setEnd(text, word.index + word[0].length);
-            return range.getClientRects().length > 1;
-        }).map((word) => word[0]);
-    });
-    expect(broken).toEqual([]);
+    expect(await page.getByRole('cell', { name: product.displayName }).evaluate(splitWords)).toEqual([]);
+});
+
+test('a supplier order movement of a product keeps its words whole on a phone', async ({ page, request }) => {
+    const category = await createCategory(request, unique('Affiche'), { variants: ['Naturel (manquant)'] });
+    const product = await createProduct(request, { name: unique('Affiche'), category, variants: ['Naturel (manquant)'] });
+    const supplier = await (await request.post('/api/suppliers', { data: { name: unique('Imprimerie Coopérative') } })).json();
+    const order = await (await request.post('/api/supplier-orders', { data: { supplierId: supplier.id, orderedOn: '2026-09-01', lines: [{ productId: product.id, variant: 'Naturel (manquant)', quantity: 500, totalPrice: 123_456 }] } })).json();
+    const { lines } = await (await request.get(`/api/supplier-orders/${order.id}`)).json();
+    expect((await request.post(`/api/supplier-orders/${order.id}/reception`, { data: { lines: [{ lineId: lines[0].id, received: 500 }] } })).ok()).toBe(true);
+    await page.setViewportSize(SIZES.phone);
+    await page.goto(`/products/${product.id}`);
+    const row = page.locator('.product-movements').getByRole('row').filter({ hasText: 'Commande fournisseur' });
+    expect(await row.evaluate(splitWords)).toEqual([]);
 });
 
 test('a table that scrolls sideways scrolls with the keyboard', async ({ page, request }) => {
