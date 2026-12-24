@@ -68,4 +68,22 @@ test('a commission gets its invoice from the template, then a replacement', asyn
     const download = page.waitForEvent('download');
     await page.getByRole('link', { name: 'Télécharger la facture n° 0007' }).click();
     expect((await download).suggestedFilename()).toMatch(/^facture-0007-/);
+
+    await page.goto('/settings');
+    await page.getByLabel('Fichier Word du devis').setInputFiles(template);
+    await expect(preview.getByRole('link', { name: 'Télécharger l’aperçu' })).toBeVisible();
+    await preview.getByRole('button', { name: 'Fermer' }).click();
+    await closeToast(page, 'Modèle de devis enregistré.');
+    await page.goto(`/commissions/${id}`);
+    await page.getByRole('button', { name: 'Générer le devis' }).click();
+    await fillDate(quote.getByRole('group', { name: 'Date du devis' }).first(), '2026-03-12');
+    await quote.getByRole('button', { name: 'Générer le devis' }).click();
+    await closeToast(page, 'Devis généré.');
+    const quoteRow = page.getByRole('listitem').filter({ hasText: 'Devis n° 0001' });
+    await expect(quoteRow.getByText('12 mars 2026')).toBeVisible();
+    await expect(quoteRow.getByText('PDF joint')).toHaveCount(0);
+    await page.reload();
+    await expect(quoteRow.getByText('12 mars 2026')).toBeVisible();
+    await quoteRow.getByRole('button', { name: 'Supprimer le devis' }).click();
+    await expect(page.getByRole('alertdialog').getByText('son numéro pourra être donné à un autre devis')).toBeVisible();
 });

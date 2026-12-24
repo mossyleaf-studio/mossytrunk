@@ -19,9 +19,13 @@ export interface CommissionSummary {
 
 export type DocumentKind = 'quote' | 'invoice';
 
-export interface IssuedInvoice {
+export interface IssuedDocument {
     number: number;
     issuedOn: string;
+    replaces?: number | null;
+}
+
+export interface IssuedInvoice extends IssuedDocument {
     replaces: number | null;
 }
 
@@ -36,5 +40,5 @@ export interface Commission {
     total: Cents;
     documents: DocumentKind[];
     invoices: IssuedInvoice[];
-    quoteGenerated: boolean;
+    quote: IssuedDocument | null;
 }

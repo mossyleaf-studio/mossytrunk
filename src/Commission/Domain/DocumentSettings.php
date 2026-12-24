@@ -33,9 +33,6 @@ class DocumentSettings
     #[ORM\Column(nullable: true)]
     private ?int $lastInvoiceNumber = null;
 
-    #[ORM\Column(options: ['default' => 0])]
-    private int $lastQuoteNumber = 0;
-
     private function __construct(Workspace $workspace)
     {
         $this->id = new Ulid();
@@ -61,10 +58,10 @@ class DocumentSettings
         $this->firstInvoiceNumber = $firstInvoiceNumber;
     }
 
-    public function takeNumber(DocumentKind $kind): int
+    public function takeNumber(DocumentKind $kind, ?int $highestQuoteNumber = null): int
     {
         if (DocumentKind::Quote === $kind) {
-            return ++$this->lastQuoteNumber;
+            return ($highestQuoteNumber ?? 0) + 1;
         }
 
         return $this->lastInvoiceNumber = null === $this->lastInvoiceNumber ? $this->firstInvoiceNumber : $this->lastInvoiceNumber + 1;

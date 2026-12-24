@@ -143,6 +143,15 @@ export default async ({ page, shot, widths }) => {
     };
     await dated('Générer le devis', 'Date du devis', 'quote-date');
     await toast(/Devis généré\./);
+    const quoteRow = page.getByRole('listitem').filter({ hasText: 'Devis n° 0001' });
+    await quoteRow.getByText(/^\d{1,2}(er)? \S+ \d{4}$/).waitFor();
+    await quoteRow.getByRole('button', { name: 'Supprimer le devis' }).click();
+    await shot('quote-delete-confirm');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le devis' }).click();
+    await toast(/Devis supprimé\./);
+    await dated('Générer le devis', 'Date du devis', 'quote-date-again');
+    await toast(/Devis généré\./);
+    await quoteRow.waitFor();
     await dated('Générer la facture', 'Date de la facture', 'invoice-date');
     await toast(/Facture générée\./);
     await widths('commission-generated');

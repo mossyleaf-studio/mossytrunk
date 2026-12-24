@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Commission\Domain\DocumentKind;
 use App\Tests\Support\Concurrency\ConcurrencyKernel;
 use App\Tests\Support\Concurrency\ConcurrentShop;
 
@@ -16,7 +17,8 @@ echo json_encode(match ($argv[1]) {
     'boot' => [],
     'setup' => $shop->open(),
     'invoicing-setup' => $shop->openInvoicing(),
-    'invoice' => $shop->invoice($argv[2], $argv[3]),
+    'invoice' => $shop->generate($argv[2], $argv[3], DocumentKind::Invoice),
+    'quote' => $shop->generate($argv[2], $argv[3], DocumentKind::Quote),
     'order' => $shop->order($argv[2], $argv[3], (int) $argv[4]),
     'sign-in' => $shop->signInAs($argv[2], $argv[3], $argv[4] ?? null),
     'connect-etsy' => $shop->connectEtsy($argv[2]),
