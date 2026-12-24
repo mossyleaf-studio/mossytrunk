@@ -57,6 +57,8 @@ const { t } = useI18n();
 
 <style scoped>
 .expense-list { container-type: inline-size; }
+.expense-list :deep(th),
+.expense-list :deep(td) { padding-inline: var(--space-2); }
 
 @container (max-width: 20rem) {
     .expense-list :deep(table),

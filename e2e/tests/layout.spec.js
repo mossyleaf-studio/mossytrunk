@@ -145,6 +145,7 @@ test('ordinary expense labels of a past event keep their words whole on a comput
             expect(await page.getByRole('cell', { name: label, exact: true }).evaluate(splitWords), `${viewport.width} px`).toEqual([]);
         }
         await expect(page.locator('.expense-list thead'), `${viewport.width} px`).toHaveCSS('display', 'table-header-group');
+        expect(await page.locator('.expense-list table').evaluate((table) => table.parentElement.scrollWidth - table.parentElement.clientWidth), `${viewport.width} px`).toBeLessThanOrEqual(0);
     }
 });
 
