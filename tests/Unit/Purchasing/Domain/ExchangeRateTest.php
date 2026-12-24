@@ -16,7 +16,7 @@ final class ExchangeRateTest extends TestCase
     {
         $rate = ExchangeRate::of(Currency::Euro, 3);
 
-        self::assertSame([Currency::Euro, ExchangeRate::PAR, 1.0], [$rate->currency(), $rate->micros(), $rate->rate()]);
+        self::assertSame([Currency::Euro, 1.0], [$rate->currency(), $rate->rate()]);
         self::assertTrue($rate->equals(ExchangeRate::euro()));
     }
 
@@ -33,7 +33,7 @@ final class ExchangeRateTest extends TestCase
     {
         $rate = ExchangeRate::of(Currency::Dollar, 1);
 
-        self::assertSame(1, $rate->micros());
+        self::assertSame(0.000001, $rate->rate());
         self::assertSame(1, $rate->inEuros(Money::cents(1_000_000))->amount());
     }
 

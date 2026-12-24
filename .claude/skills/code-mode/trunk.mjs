@@ -56,17 +56,17 @@ export async function phpstan(...paths) {
         'vendor/bin/phpstan', 'analyse', '--no-progress', '--memory-limit=1G', '--error-format=json', ...paths,
     ]));
     if (result.code > 1) throw new Error(result.err || result.out);
-    return phpstanErrors(result.out);
+    return phpstanErrors(result.out, paths.length > 0);
 }
 
-export function phpstanErrors(json) {
+export function phpstanErrors(json, partial = false) {
     const report = JSON.parse(json);
     return [
         ...report.errors.map((message) => ({ file: null, line: null, message })),
         ...Object.entries(report.files).flatMap(([file, { messages }]) => messages.map(({ line, message, identifier }) => ({
             file: file.replace(/^\/app\//, ''), line, message, identifier,
         }))),
-    ];
+    ].filter(({ identifier }) => !partial || identifier !== 'shipmonk.deadMethod');
 }
 
 export async function phpunit(...args) {

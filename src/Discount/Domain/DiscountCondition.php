@@ -149,11 +149,6 @@ class DiscountCondition
         });
     }
 
-    public function name(TargetNames $names): string
-    {
-        return implode(' / ', array_map(static fn (ConditionTarget $target): string => $target->name($names), $this->targets()));
-    }
-
     public function quantity(): int
     {
         return $this->quantity;

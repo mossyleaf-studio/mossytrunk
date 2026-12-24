@@ -14,11 +14,6 @@ final readonly class PriceAdjustment
     ) {
     }
 
-    public static function none(): self
-    {
-        return new self(0, 0);
-    }
-
     public static function byCents(int $cents): self
     {
         return new self($cents, 0);

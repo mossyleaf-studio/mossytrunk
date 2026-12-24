@@ -130,11 +130,6 @@ class User
         return $this->email;
     }
 
-    public function accountId(): ?string
-    {
-        return $this->accountId;
-    }
-
     public function workspace(): Workspace
     {
         return $this->workspace;

@@ -274,11 +274,6 @@ final class StockItemTest extends TestCase
         self::assertSame(2, $target->onHand());
     }
 
-    public function testAStockItemBelongsToItsProductsWorkspace(): void
-    {
-        self::assertSame($this->sticker->workspace(), $this->stock()->workspace());
-    }
-
     public function testCountingLessWithdrawsTheMissingUnits(): void
     {
         $stock = $this->stock();

@@ -224,11 +224,6 @@ class DiscountRule
         return $this->validity;
     }
 
-    public function workspace(): Workspace
-    {
-        return $this->workspace;
-    }
-
     private function upkeep(): DiscountConditions
     {
         return new DiscountConditions($this->conditions, $this->trigger());

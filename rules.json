@@ -237,7 +237,7 @@
     ],
     "fileLimits": {
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
-        "src/Discount/Domain/DiscountRule.php": 236,
+        "src/Discount/Domain/DiscountRule.php": 231,
         "src/Order/Domain/Order.php": 338,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 66,
@@ -248,10 +248,10 @@
         "tests/Functional/Planning/Application/RestockUseCasesTest.php": 418,
         "tests/Functional/Shared/Presentation/Api/QueryCountTest.php": 405,
         "tests/Unit/Discount/Domain/DiscountRuleTest.php": 452,
-        "tests/Unit/Order/Domain/OrderTest.php": 740,
-        "tests/Unit/Purchasing/Domain/SupplierOrderTest.php": 533,
+        "tests/Unit/Order/Domain/OrderTest.php": 733,
+        "tests/Unit/Purchasing/Domain/SupplierOrderTest.php": 532,
         "tests/Unit/Stock/Domain/StockCheckTest.php": 499,
-        "tests/Unit/Stock/Domain/StockItemTest.php": 523,
+        "tests/Unit/Stock/Domain/StockItemTest.php": 518,
         "tests/test_rules.py": 1479
     },
     "claudeMdMaxBytes": 20000,
@@ -523,7 +523,7 @@
     "classCrap": {
         "max": 40,
         "ratchet": {
-            "App\\Discount\\Domain\\DiscountRule": 37
+            "App\\Discount\\Domain\\DiscountRule": 35
         }
     },
     "mustCall": [

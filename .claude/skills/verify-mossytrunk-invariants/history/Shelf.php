@@ -347,7 +347,7 @@ final class Shelf
         foreach ($this->checks as $check) {
             foreach ($check->lines() as $line) {
                 if (null !== $event && $check->eventId()->equals($this->events[$event]->id()) && $line->isFor(new ItemKey($this->item($name)->product()->id(), $this->item($name)->variant()))) {
-                    $units += $line->unexplained();
+                    $units += $line->flagged() + $line->consumed();
                 }
             }
         }

@@ -4,9 +4,35 @@ parameters:
         - src
         - tests
         - fixtures
+    ignoreErrors:
+        -
+            identifier: shipmonk.deadMethod
+            message: '#\(all usages excluded by tests excluder\)$#'
+            path: src/*/Infrastructure/*/Fake*.php
+            reportUnmatched: false
     excludePaths:
         - tests/bootstrap.php
     symfony:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
     doctrine:
         objectManagerLoader: tests/object-manager.php
+    shipmonkDeadCode:
+        detect:
+            deadMethods: true
+            deadConstants: false
+            deadEnumCases: false
+            deadProperties:
+                neverRead: false
+                neverWritten: false
+        reportTransitivelyDeadMethodAsSeparateError: true
+        usageExcluders:
+            tests:
+                enabled: true
+                devPaths:
+                    - %currentWorkingDirectory%/tests
+
+services:
+    -
+        class: App\Tests\Support\PhpStan\ConstraintMethodUsageProvider
+        tags:
+            - shipmonk.deadCode.memberUsageProvider

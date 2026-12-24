@@ -61,16 +61,6 @@ class PlanningSettings
         $this->commissionMargin = CommissionEffort::margin($commissionMargin);
     }
 
-    public function id(): Ulid
-    {
-        return $this->id;
-    }
-
-    public function workspace(): Workspace
-    {
-        return $this->workspace;
-    }
-
     /**
      * @return list<PlannedStep>
      */
