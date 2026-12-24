@@ -46,6 +46,22 @@ final class ImportSumUpUnknownLinesTest extends KernelTestCase
         self::assertEqualsCanonicalizing([[null, 'Unknown product', 1_000], [null, 'Unknown product', 200]], array_map(static fn (array $line): array => [$line['productId'], $line['label'], $line['unitPrice']], $lines));
     }
 
+    public function testHiddenCharactersOfAVariantNameBecomeSpaces(): void
+    {
+        $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
+        self::getContainer()->get(FakeSumUpGateway::class)->willReturn([
+            ExternalSales::sumUp('TX-ODD', new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(1_600), [
+                ExternalSales::line('Print', Money::cents(700), 1, variant: "Bleu\0nuit\t"),
+                ExternalSales::line('Pin', Money::cents(900), 1, variant: "\x7F"),
+            ]),
+        ]);
+
+        self::assertSame(1, $this->import()->ordersImported);
+        $variants = array_column(array_map(static fn ($product): array => ['name' => $product->displayName, 'variants' => $product->variants], self::getContainer()->get(ListProductsHandler::class)()), 'variants', 'name');
+        self::assertSame(['Bleu nuit'], $variants['Print']);
+        self::assertSame([], $variants['Pin']);
+    }
+
     public function testAnUnknownProductLineIsLinkedLaterAndTakesStock(): void
     {
         $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
