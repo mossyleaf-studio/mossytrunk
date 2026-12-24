@@ -53,7 +53,7 @@ const selectedOption = computed({
                     @click="scope = shelf.key"
                 >
                     <span v-if="shelf.collection?.current" class="design-index__bench" role="img" :aria-label="t('designs.onBench')" />
-                    <span :class="['design-index__name', { 'design-index__name--loose': !shelf.collection }]">{{ nameOf(shelf) }}</span>
+                    <span :class="['design-index__name', { 'design-index__name--loose': !shelf.collection }]" :title="nameOf(shelf)">{{ nameOf(shelf) }}</span>
                     <span class="design-index__tally" :title="tallyHint(shelf)">{{ tally(shelf) }}</span>
                 </button>
             </li>

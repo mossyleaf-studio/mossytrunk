@@ -86,10 +86,21 @@ class GateTest(unittest.TestCase):
 
     def test_changed_front_code_is_typed_tested_and_built(self):
         commands = self.commands("assets/vue/a.ts", "assets/styles/a.css")
-        self.assertEqual(["rules", "typecheck", "vitest", "assets"], list(commands))
+        self.assertEqual(["rules", "typecheck", "vitest", "e2e"], list(commands))
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.js", commands["e2e"][-1])
         self.assertEqual(["related", "--run", "assets/vue/a.ts"], commands["vitest"][-3:])
         self.assertIn("audit", self.commands("package-lock.json"))
-        self.assertNotIn("assets", self.commands("assets/vue/a.ts", "e2e/tests/orders.spec.js"))
+        self.assertIn("assets", self.commands("webpack.config.js"))
+        self.assertNotIn("e2e", self.commands("webpack.config.js"))
+
+    def test_the_layout_spec_runs_once_beside_the_changed_specs_when_the_front_or_the_check_changed(self):
+        def specs(*changed):
+            return self.commands(*changed)["e2e"][-1]
+
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/orders.spec.js tests/layout.spec.js", specs("assets/vue/a.ts", "e2e/tests/orders.spec.js"))
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.js tests/layout-measure.spec.js", specs("assets/vue/a.ts", "e2e/tests/layout.spec.js"))
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.js tests/layout-measure.spec.js", specs("e2e/tests/support/measure.js"))
+        self.assertNotIn("e2e", self.commands("e2e/tests/support/api.js"))
 
     def test_only_the_changed_specs_and_journeys_run(self):
         commands = self.commands("e2e/tests/orders.spec.js", "e2e/tests/stock.spec.js", "e2e/tests/support/api.js", STEPS + "orders.mjs", STEPS + "tour.mjs")

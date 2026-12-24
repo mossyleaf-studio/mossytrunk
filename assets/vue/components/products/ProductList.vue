@@ -134,7 +134,7 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                 </td>
                 <td class="data-table__cell--number product-list__stock" :title="product.variants.length ? stockDetail(product) : null">
                     <StockBadge :units="stockOf(product).onHand" :low="stockOf(product).low" :negative="stockOf(product).negative" class="product-list__flag" />
-                    <button type="button" class="product-list__on-hand" :aria-label="t('products.list.stockHistory', { name: product.displayName })" @click="emit('history', product)">{{ stockOf(product).onHand }}</button>
+                    <button type="button" class="product-list__on-hand" :aria-label="t('products.list.stockHistory', { name: product.displayName, count: stockOf(product).onHand })" @click="emit('history', product)">{{ stockOf(product).onHand }}</button>
                 </td>
                 <td class="data-table__cell--number"><MoneyAmount v-if="knownCost(product)" :cents="product.stockUnitCost" /></td>
                 <td v-if="priced" class="data-table__cell--number">

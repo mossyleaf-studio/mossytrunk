@@ -101,3 +101,52 @@ export async function createPaidCommission(request, { title = unique('Portrait')
     expect((await request.post(`/api/commissions/${id}/payment`, { data: { paidOn } })).status()).toBe(200);
     return { id, title };
 }
+
+export const LONG_NAME = 'Anticonstitutionnellement_autocollants_holographiques_v2_final';
+
+async function post(request, url, data) {
+    const response = await request.post(url, { data });
+    expect(response.ok(), `${url}: ${await response.text()}`).toBe(true);
+    return response.status() === 204 ? null : response.json();
+}
+
+const daysFromNow = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+export async function createWorstCase(request) {
+    const category = await createCategory(request, LONG_NAME, { variants: [LONG_NAME, 'A5'] });
+    const product = await createProduct(request, { name: LONG_NAME, category, variants: [LONG_NAME, 'A5'], buyingPrice: 150 });
+    const past = await post(request, '/api/events', { name: LONG_NAME, location: LONG_NAME, startDate: daysFromNow(-30), endDate: daysFromNow(-29) });
+    const upcoming = await post(request, '/api/events', { name: LONG_NAME, location: LONG_NAME, startDate: daysFromNow(30), endDate: daysFromNow(31) });
+    await createDiscountRule(request, { name: LONG_NAME, conditions: [{ quantity: 3, targets: [{ kind: 'product', id: product.id }] }], action: { kind: 'fixedPrice', value: 1_000 } });
+
+    const channel = await post(request, '/api/sales-channels', { name: 'Boutique en ligne', kind: 'online' });
+    const lines = [{ productId: product.id, variant: LONG_NAME, quantity: 1 }, { productId: product.id, variant: 'A5', quantity: 120 }];
+    const order = await post(request, '/api/orders', { placedAt: `${daysFromNow(-30)}T10:00`, note: LONG_NAME, eventId: past.id, lines });
+    await post(request, '/api/orders', { placedAt: `${daysFromNow(-10)}T11:00`, note: LONG_NAME, channelId: channel.id, lines });
+
+    const supplier = await post(request, '/api/suppliers', { name: LONG_NAME, leadDays: 7 });
+    const supplierOrder = await post(request, '/api/supplier-orders', { supplierId: supplier.id, supplierReference: LONG_NAME, orderedOn: daysFromNow(-5), lines: [{ productId: product.id, variant: 'A5', quantity: 500, totalPrice: 123_456 }] });
+    await post(request, '/api/restocks', { supplierId: supplier.id, note: LONG_NAME, eventId: upcoming.id, leadDays: 7 });
+
+    const collection = await post(request, '/api/design-collections', { name: LONG_NAME, description: LONG_NAME });
+    const design = await post(request, '/api/designs', { name: LONG_NAME, collectionId: collection.id, notes: LONG_NAME, categoryIds: [category.id] });
+    await post(request, `/api/design-collections/${collection.id}/release`, { eventId: upcoming.id, steps: [{ label: LONG_NAME, days: 3 }] });
+
+    const customer = await post(request, '/api/customers', { kind: 'private', name: LONG_NAME });
+    const commission = await post(request, '/api/commissions', { customerId: customer.id, title: LONG_NAME, note: LONG_NAME, date: daysFromNow(-3), lines: [{ name: LONG_NAME, quantity: 1, unitPrice: 123_456 }] });
+    await post(request, `/api/commissions/${commission.id}/payment`, { paidOn: daysFromNow(-1) });
+    await addSumUp(request);
+
+    return {
+        product: `/products/${product.id}`,
+        'upcoming event': `/events/${upcoming.id}`,
+        'past event': `/events/${past.id}`,
+        'order check': `/events/${past.id}/check`,
+        'stock check': `/events/${past.id}/stock-check`,
+        order: `/orders/${order.id}`,
+        'supplier order': `/supplier-orders/${supplierOrder.id}`,
+        design: `/designs/${design.id}`,
+        commission: `/commissions/${commission.id}`,
+        'sales channel': `/channels/${channel.id}`,
+    };
+}

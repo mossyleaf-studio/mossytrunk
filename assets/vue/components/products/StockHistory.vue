@@ -67,8 +67,8 @@ onMounted(load);
 
 <style scoped>
 .stock-history { display: flex; flex-direction: column; gap: var(--space-4); }
-.stock-history__header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
-.stock-history__title { margin: 0; font-size: var(--font-size); }
+.stock-history__header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.stock-history__title { min-width: 0; overflow-wrap: anywhere; margin: 0; font-size: var(--font-size); }
 .stock-history__on-hand { margin-left: auto; color: var(--color-muted); font-size: var(--font-size-md); }
 .stock-history__lots { margin-top: var(--space-3); }
 .stock-history__date { white-space: nowrap; }

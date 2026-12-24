@@ -125,6 +125,8 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
 </template>
 
 <style scoped>
+.discount-rule-list :deep(.data-table__table) { min-width: 56rem; }
+.discount-rule-list :deep(th) { white-space: normal; }
 .discount-rule-list__col-name { width: 18%; }
 .discount-rule-list__col-figure { width: 10rem; }
 .discount-rule-list .discount-rule-list__col-figure { padding-inline: var(--space-3); }

@@ -1,15 +1,25 @@
 import { test, expect } from './support/test.js';
 import { expectCleanLayout, SIZES } from './support/layout.js';
-import { createEvent, createProduct, createCategory, placeOrder } from './support/api.js';
+import { createEvent, createProduct, createCategory, createWorstCase, placeOrder } from './support/api.js';
 import { unique } from './support/unique.js';
 import { expectAccessible } from './support/accessibility.js';
 
 const PAGES = ['/dashboard', '/events', '/planning', '/products', '/designs', '/orders', '/supplier-orders', '/channels', '/commissions', '/customers', '/discounts', '/reports/products', '/accounting', '/settings'];
 
 for (const path of PAGES) {
-    test(`nothing is cut off and nothing serious for axe on ${path}`, async ({ page }) => {
+    test(`nothing is cut off and nothing serious for axe on ${path}`, async ({ page, request }) => {
+        await createWorstCase(request);
         await expectCleanLayout(page, path);
         await expectAccessible(page, path);
+    });
+}
+
+const DETAIL_PAGES = ['product', 'upcoming event', 'past event', 'order check', 'stock check', 'order', 'supplier order', 'design', 'commission', 'sales channel'];
+
+for (const name of DETAIL_PAGES) {
+    test(`nothing is cut off on the ${name} page`, async ({ page, request }) => {
+        const paths = await createWorstCase(request);
+        await expectCleanLayout(page, paths[name]);
     });
 }
 

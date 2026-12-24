@@ -110,6 +110,7 @@ button.order-recap__row:focus-visible { outline-offset: -0.125rem; }
 .order-recap__chevron { color: var(--color-muted); transition: transform var(--transition); }
 .order-recap__row[data-state="open"] > .order-recap__chevron { transform: rotate(90deg); }
 
+.order-recap__label { min-width: 0; overflow-wrap: anywhere; }
 .order-recap__quantity,
 .order-recap__amount { text-align: right; }
 .order-recap__outside { margin-left: var(--space-1); color: var(--color-muted); }

@@ -55,9 +55,9 @@ const { t } = useI18n();
 <style scoped>
 .order-totals { display: flex; flex-direction: column; gap: var(--space-1); }
 .order-totals__rows { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
-.order-totals__row { display: flex; justify-content: space-between; gap: var(--space-3); }
+.order-totals__row { display: flex; justify-content: space-between; gap: var(--space-3); min-width: 0; overflow-wrap: anywhere; }
 .order-totals__row dd { margin: 0; }
-.order-totals__amount { display: inline-flex; align-items: center; gap: var(--space-1); }
+.order-totals__amount { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); }
 .order-totals__row--discount { color: var(--color-success); }
 .order-totals__rule { color: inherit; text-decoration: underline; text-underline-offset: 0.175rem; }
 .order-totals__rule:hover { text-decoration-thickness: 0.125rem; }

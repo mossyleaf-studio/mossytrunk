@@ -98,7 +98,7 @@
         "sales": "Ventes {year}",
         "actions": "Actions",
         "stockDetail": "{variant} : {count}",
-        "stockHistory": "Historique de la réserve de {name}",
+        "stockHistory": "Historique de la réserve de {name} : {count}",
         "unknownCost": "Coût d'achat inconnu : réapprovisionnez ce produit",
         "sold": "{count} vendu | {count} vendus",
         "restock": "Réapprovisionner {name}",

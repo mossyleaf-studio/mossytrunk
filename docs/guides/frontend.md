@@ -42,7 +42,7 @@ Read it before touching anything in `assets/vue/`, `templates/` or `assets/style
 
 Most front changes sent back by a review were layouts broken at a width nobody had opened.
 
-- **Open every screen and dialog you changed** with the `verify-mossytrunk` skill: a steps file that reaches each one, opens its folded blocks and calls `await widths('<name>')` there. It takes a full-page screenshot at 390, 1280 and 1440 px and lists what is cut, spills out of its box, scrolls sideways or wraps a short text on two lines.
+- **Open every screen and dialog you changed** with the `verify-mossytrunk` skill: a steps file that reaches each one, opens its folded blocks and calls `await widths('<name>')` there. It takes a full-page screenshot at 390, 1024, 1280 and 1440 px and lists what is cut, spills out of its box, runs over another element, scrolls sideways or wraps a short text on two lines.
 - **Fix every line your change caused**: a fixed track narrower than its pill, a column left with whatever the others leave, a date on two lines. A table may scroll sideways at 390, never at 1280 or 1440.
 - **Look at the screenshots too**, next to the ticket: order of the columns, place of the title, status and actions. At 390 nothing is hidden that has no other way in.
 - **Use hard data**: long names and a full list (`VERIFY_ACCOUNT=volume`), then the empty state.

@@ -216,7 +216,7 @@ export default async ({ page, shot, ports }) => {
         await dialog('products-new-supply', button('Nouvelle fourniture'), /fourniture/i);
         await button('Articles').click();
         await dialog('products-restock', menuAction('Sticker Brume', 'Réapprovisionner'), /Réapprovisionner/);
-        await dialog('products-stock-history', button('Historique de la réserve de Sticker Brume'), /Réserve/);
+        await dialog('products-stock-history', button(/^Historique de la réserve de Sticker Brume :/), /Réserve/);
         await dialog('products-edit', menuAction('Sticker Brume', 'Modifier'), 'Modifier le produit');
         await dialog('products-move-variant', menuAction('Print Forêt', 'Déplacer une variante'), /variante/i);
         await dialog('products-make-variant', menuAction('Pin\'s Escargot', 'Faire une variante'), /variante/i);
