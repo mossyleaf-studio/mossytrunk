@@ -23,9 +23,6 @@ final readonly class TickCommissionWorkHandler
     public function __invoke(string $commissionId, bool $done): void
     {
         $plan = $this->commissions->get(Ulid::fromString($commissionId));
-        if ($done === $plan->isDone()) {
-            return;
-        }
         $day = $this->calendar->today();
         $worked = $day->commissions->daysOf($plan);
         $ticked = clone $plan;

@@ -9,7 +9,7 @@ use App\Shared\Domain\BusinessTime;
 final class ReleaseShift
 {
     /**
-     * @param array<string, string> $starts the day each step left to do started on, by label
+     * @param array<string, string> $starts
      */
     public static function dayKeeping(Release $release, array $starts, int $designs, ?int $restDay, TakenDays $taken): \DateTimeImmutable
     {

@@ -26,9 +26,9 @@ final readonly class ReleaseView
         public ?array $event,
         public bool $past,
         public array $steps,
-        private array $agenda = [],
-        private int $designs = 1,
-        public bool $tight = false,
+        private array $agenda,
+        private int $designs,
+        public bool $tight,
     ) {
     }
 

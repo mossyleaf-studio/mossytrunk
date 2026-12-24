@@ -461,6 +461,36 @@
     "mutationTimeouts": {
         "src/Discount/Domain/DiscountCalculator.php": {
             "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever"
+        },
+        "src/Planning/Domain/BackwardHalfDays.php": {
+            "LogicalNot": "with no half day ever counted, the walk back through the calendar never ends",
+            "GreaterThanOrEqualToNegotiation": "with no half day ever counted, the walk back through the calendar never ends",
+            "LogicalAndAllSubExprNegation": "with no half day ever counted, the walk back through the calendar never ends",
+            "LogicalAndNegation": "with no half day ever counted, the walk back through the calendar never ends",
+            "LogicalOr": "with no half day ever counted, the walk back through the calendar never ends",
+            "LogicalOrNegation": "with no half day ever counted, the walk back through the calendar never ends"
+        },
+        "src/Planning/Domain/CommissionSchedule.php": {
+            "NotIdentical": "with no day ever free, the walk through the calendar never ends",
+            "LogicalNot": "with no day ever free, the walk through the calendar never ends",
+            "LogicalAndAllSubExprNegation": "with no day ever free, the walk through the calendar never ends",
+            "LogicalAndNegation": "with no day ever free, the walk through the calendar never ends"
+        },
+        "src/Planning/Domain/ReleaseShift.php": {
+            "UnwrapArrayReverse": "the search for a release day keeping every step left never finds one",
+            "Break_": "the search for a release day keeping every step left never finds one",
+            "LessThan": "the search for a release day keeping every step left never finds one",
+            "LogicalAnd": "the search for a release day keeping every step left never finds one",
+            "TrueValue": "the search for a release day keeping every step left never finds one"
+        },
+        "src/Planning/Application/CommissionWork/CommissionRescheduling.php": {
+            "NotIdentical": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "DecrementInteger": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "GreaterThanOrEqualTo": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "GreaterThanOrEqualToNegotiation": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "LogicalAndAllSubExprNegation": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "UnwrapArrayMap": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "MethodCallRemoval": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends"
         }
     },
     "mutationEscapes": {},

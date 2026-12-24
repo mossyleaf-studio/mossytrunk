@@ -22,7 +22,7 @@ final readonly class CommissionSchedule
      */
     public static function of(array $plans, ?int $restDay): self
     {
-        usort($plans, static fn (CommissionPlan $a, CommissionPlan $b): int => [!$a->isDone(), BusinessTime::day($a->startDay()), (string) $a->id()] <=> [!$b->isDone(), BusinessTime::day($b->startDay()), (string) $b->id()]);
+        usort($plans, static fn (CommissionPlan $a, CommissionPlan $b): int => [!$a->isDone(), BusinessTime::day($a->startDay()), $a->id()] <=> [!$b->isDone(), BusinessTime::day($b->startDay()), $b->id()]);
         $days = [];
         $taken = [];
         foreach ($plans as $plan) {

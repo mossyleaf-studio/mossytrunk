@@ -45,6 +45,13 @@ final class HinderedScheduleTest extends TestCase
         self::assertSame([['2026-07-07', '2026-07-07'], ['2026-07-08', '2026-07-08']], self::dates($this->schedule($steps, new TakenDays())));
     }
 
+    public function testDaysKeptUpToTheDayTheStepsEndOnAreKept(): void
+    {
+        $steps = [new PlannedStep('Photos', 1, done: true, pinnedStart: '2026-07-07', pinnedEnd: '2026-07-08')];
+
+        self::assertSame([['2026-07-07', '2026-07-08']], self::dates($this->schedule($steps, new TakenDays())));
+    }
+
     public function testAStepGivenALatestEndDoesNotEndAfterIt(): void
     {
         $steps = [new PlannedStep('Croquis', 2, pinnedEnd: '2026-07-04'), new PlannedStep('Photos', 1)];

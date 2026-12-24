@@ -87,6 +87,14 @@ final class CommissionPlanTest extends TestCase
         }
     }
 
+    public function testAThirdWorkSharesNoDayWithTheTwoBeforeIt(): void
+    {
+        $plans = [$this->plan(1, 0, '2026-11-10'), $this->plan(1, 0, '2026-11-10'), $this->plan(1, 0, '2026-11-10')];
+        $schedule = CommissionSchedule::of($plans, null);
+
+        self::assertSame(['2026-11-10', '2026-11-11', '2026-11-12'], array_map(static fn (CommissionPlan $plan): string => $schedule->startOf($plan)->format('Y-m-d'), $plans));
+    }
+
     public function testFinishedWorkKeepsTheDaysAlreadyWorkedAndFreesTheOthers(): void
     {
         $finished = $this->plan(3, 0, '2026-11-10');

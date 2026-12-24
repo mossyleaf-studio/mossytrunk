@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Planning\Domain;
 
+use App\Planning\Application\PlanningDay;
+use App\Planning\Application\ReleaseView;
 use App\Planning\Domain\Agenda;
 use App\Planning\Domain\AgendaCommission;
 use App\Planning\Domain\CommissionPlan;
@@ -53,8 +55,10 @@ final class CommissionReleaseTest extends TestCase
         self::assertEquals([new PlannedStep('Dessin', 2, done: true), new PlannedStep('Photos', 1)], $release->steps());
 
         $release->hold($held);
+        $release->tick('Dessin', true);
+        self::assertSame(['2026-07-02', '2026-07-03'], [$release->steps()[0]->pinnedStart, $release->steps()[0]->pinnedEnd]);
         $release->tick('Dessin', false);
-        self::assertNull($release->steps()[0]->pinnedEnd);
+        self::assertSame([null, null], [$release->steps()[0]->pinnedStart, $release->steps()[0]->pinnedEnd]);
     }
 
     public function testALatestEndSurvivesAReplanAndTheStoredStep(): void
@@ -92,6 +96,14 @@ final class CommissionReleaseTest extends TestCase
 
         $plan->finish([], BusinessTime::at('2026-07-10'));
         self::assertSame(StepState::Done, $on('2026-07-10'));
+    }
+
+    public function testOnlyAnEventReleaseStillToComeIsMarkedAsNoLongerFitting(): void
+    {
+        $day = new PlanningDay(BusinessTime::at('2026-07-09'), 3, null, CommissionSchedule::of([], null), new TakenDays(['2026-07-09' => 2]));
+        $view = ReleaseView::of($this->release([new PlannedStep('Dessin', 1)]), $day, 1, ['kind' => 'collection', 'id' => 'c', 'name' => 'Sous-bois'], null);
+
+        self::assertSame(['2026-07-08', false], [$view->steps[0]['start'], $view->tight]);
     }
 
     /**

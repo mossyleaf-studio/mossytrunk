@@ -48,17 +48,11 @@ final readonly class PlannedStep
         return new self($this->label, $this->days, $this->perDesign, $this->waiting, $done, $done ? $this->pinnedStart : null, $done ? $this->pinnedEnd : null);
     }
 
-    /**
-     * A finished step keeps the days it has.
-     */
     public function pinned(string $start, string $end): self
     {
         return $this->done && null === $this->pinnedStart ? $this->held($start, $end) : $this;
     }
 
-    /**
-     * Without a start, the end is only the latest day the step may end on.
-     */
     public function held(?string $start, ?string $end): self
     {
         return new self($this->label, $this->days, $this->perDesign, $this->waiting, $this->done, $start, $end);

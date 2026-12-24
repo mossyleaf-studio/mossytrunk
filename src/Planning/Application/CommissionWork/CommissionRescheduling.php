@@ -28,9 +28,6 @@ final readonly class CommissionRescheduling
     ) {
     }
 
-    /**
-     * What the releases become once the commission's work is $after (null: taken off the planning). Changes nothing.
-     */
     public function replacing(Ulid $commissionId, ?CommissionPlan $after): CommissionImpact
     {
         $day = $this->calendar->today();
@@ -82,8 +79,6 @@ final readonly class CommissionRescheduling
     }
 
     /**
-     * A commission reaching a step's days frees it from the latest end it was given.
-     *
      * @param list<PlannedStep>                    $steps
      * @param array<string, array{string, string}> $dates
      *
@@ -95,8 +90,6 @@ final readonly class CommissionRescheduling
     }
 
     /**
-     * The steps before the commission stay where they are when the release moves.
-     *
      * @param list<PlannedStep>                    $steps
      * @param array<string, array{string, string}> $dates
      *

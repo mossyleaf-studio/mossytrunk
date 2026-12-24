@@ -11,7 +11,7 @@ final readonly class CommissionImpact
 {
     /**
      * @param list<ReleaseChange> $changes
-     * @param list<ReleaseView>   $after   the releases once changed, in the order of the changes
+     * @param list<ReleaseView>   $after
      */
     public function __construct(
         private array $changes,

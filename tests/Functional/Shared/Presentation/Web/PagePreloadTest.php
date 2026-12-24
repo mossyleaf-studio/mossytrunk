@@ -72,6 +72,16 @@ final class PagePreloadTest extends WebTestCase
         self::assertSame(["/api/designs/$design", '/api/designs', '/api/categories', "/api/designs/$design/release"], array_keys($this->preloadedOn($client, "/designs/$design")));
     }
 
+    public function testTheCommissionPagePreloadsTheCommissionItsWorkAndTheCustomers(): void
+    {
+        $client = self::signedInClient();
+        $customer = Json::string(Json::decode($this->post($client, '/api/customers', ['kind' => 'private', 'name' => 'Camille'])), 'id');
+        $id = Json::string(Json::decode($this->post($client, '/api/commissions', ['customerId' => $customer, 'title' => 'Portrait', 'date' => '2026-01-05', 'lines' => [['name' => 'Portrait', 'quantity' => 1, 'unitPrice' => 100]]])), 'id');
+
+        self::assertSame(["/api/commissions/$id", "/api/commissions/$id/work", '/api/customers'], array_keys($this->preloadedOn($client, "/commissions/$id")));
+        self::assertStringContainsString('commissionId', (string) $client->getResponse()->getContent());
+    }
+
     public function testAPastEventPageDoesNotPreloadItsPreparation(): void
     {
         $client = self::signedInClient();

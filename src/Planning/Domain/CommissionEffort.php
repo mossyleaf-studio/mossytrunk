@@ -19,7 +19,7 @@ final class CommissionEffort
         if ($days < 0.5 || $days > self::MAX_DAYS) {
             throw new EstimateOutOfRange(self::MAX_DAYS);
         }
-        if (floor($days * 2) !== $days * 2.0) {
+        if (0.0 !== fmod($days * 2, 1)) {
             throw new EstimateNotInHalfDays();
         }
 
