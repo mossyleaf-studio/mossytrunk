@@ -12,7 +12,7 @@ Read it before touching anything in `assets/vue/`, `templates/` or `assets/style
 
 | Layer | Holds | May import |
 |---|---|---|
-| `presentation/` | pages, components, layouts | application, `domain/`, `i18n/`, never infrastructure |
+| `presentation/` | pages, components, layouts, interface composables | application, `domain/`, `i18n/`, never infrastructure |
 | `application/` | state and use cases, Vue reactivity | `infrastructure/`, `domain/`, `i18n/`, never presentation |
 | `infrastructure/` | endpoint calls, HTTP, response memory, browser storage, session; returns domain types | `domain/`, its own folder, packages |
 | `domain/` | types and rules | `domain/` only, no package (its tests also `vitest` and `tests/Fixtures/`) |
