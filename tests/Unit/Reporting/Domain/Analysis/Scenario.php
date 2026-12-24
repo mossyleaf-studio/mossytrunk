@@ -28,12 +28,18 @@ final class Scenario
 
     public static function calendar(): OrderCalendar
     {
-        return OrderCalendar::of([
+        return OrderCalendar::of(self::days());
+    }
+
+    /** @return list<SellingDay> */
+    public static function days(): array
+    {
+        return [
             new SellingDay('2026-07-09', 100, self::expo()),
             new SellingDay('2026-07-10', 60, self::expo()),
             new SellingDay('2026-09-26', 40, self::market()),
             new SellingDay('2026-10-05', 4, null),
-        ]);
+        ];
     }
 
     public static function busyYear(): OrderCalendar

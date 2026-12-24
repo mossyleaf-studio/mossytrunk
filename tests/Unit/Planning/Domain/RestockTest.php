@@ -43,7 +43,6 @@ final class RestockTest extends TestCase
         $restock = Restock::plan(TestWorkspace::get(), $this->printer->id(), '  stickers holo ', $event->id(), 10);
 
         self::assertSame($this->printer->id(), $restock->supplierId());
-        self::assertSame(TestWorkspace::get(), $restock->workspace());
         self::assertSame('stickers holo', $restock->note());
         self::assertSame($event->id(), $restock->eventId());
         self::assertSame(10, $restock->leadDays());

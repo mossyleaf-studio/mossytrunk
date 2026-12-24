@@ -27,17 +27,24 @@ final readonly class RenameProductsVariant
     public function __invoke(array $productIds, string $from, string $to): void
     {
         $categories = [];
+        $renamed = [];
         foreach ($this->products->getMany($productIds) as $product) {
             $product->renameVariant($from, $to, VariantSide::Option);
             $categories[(string) $product->category()->id()] = $product->category();
+            $renamed[(string) $product->category()->id()][] = $product->id();
         }
-        foreach ($categories as $category) {
+        foreach ($categories as $id => $category) {
+            $formats = $category->variants();
             if (!$this->heldElsewhere($category, $productIds, $from)) {
-                $this->discountTargets->variantRenamed($category, [], $from, $to, VariantSide::Option);
+                $this->discountTargets->variantRenamed($category, [], $from, $to, VariantSide::Option, $formats);
+            }
+            $this->discountTargets->variantRenamed(null, $renamed[$id], $from, $to, VariantSide::Option, $formats);
+            if (null === VariantLabel::find($formats, $from)) {
+                $this->relabelling->relabel($renamed[$id], $from, $to, VariantSide::Option);
+            } else {
+                $this->relabelling->relabelCombinedOption($renamed[$id], $from, $to);
             }
         }
-        $this->discountTargets->variantRenamed(null, $productIds, $from, $to, VariantSide::Option);
-        $this->relabelling->relabel($productIds, $from, $to, VariantSide::Option);
     }
 
     /**

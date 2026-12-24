@@ -61,9 +61,4 @@ final class OrderLifecycle
     {
         $this->checkedAt = null;
     }
-
-    public function checkedAt(): ?\DateTimeImmutable
-    {
-        return $this->checkedAt;
-    }
 }

@@ -6,6 +6,7 @@ namespace App\Discount\Application;
 
 use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountRuleRepository;
+use App\Discount\Domain\TargetScope;
 use App\Product\Domain\Category;
 use App\Product\Domain\Product;
 use App\Shared\Domain\VariantSide;
@@ -49,21 +50,26 @@ final readonly class DiscountTargetUpkeep
     }
 
     /**
-     * @param list<Ulid> $productIds
+     * @param list<Ulid>   $productIds
+     * @param list<string> $formats
      */
-    public function variantRenamed(?Category $category, array $productIds, string $from, string $to, VariantSide $side): void
+    public function variantRenamed(?Category $category, array $productIds, string $from, string $to, VariantSide $side, array $formats = []): void
     {
+        $scope = new TargetScope($category?->id(), $productIds, $formats);
         foreach ($this->targetingCategoryOrProducts($category, $productIds) as $rule) {
-            $rule->renameVariant($category?->id(), $productIds, $from, $to, $side);
+            $rule->renameVariant($scope, $from, $to, $side);
         }
     }
 
     /**
-     * @param list<Ulid> $productIds
+     * @param list<Ulid>   $productIds
+     * @param list<string> $formats
      */
-    public function usesVariant(Category $category, array $productIds, string $variant): bool
+    public function usesVariant(Category $category, array $productIds, string $variant, array $formats = []): bool
     {
-        return array_any($this->targetingCategoryOrProducts($category, $productIds), static fn (DiscountRule $rule): bool => $rule->usesVariant($category->id(), $productIds, $variant));
+        $scope = new TargetScope($category->id(), $productIds, $formats);
+
+        return array_any($this->targetingCategoryOrProducts($category, $productIds), static fn (DiscountRule $rule): bool => $rule->usesVariant($scope, $variant));
     }
 
     /**

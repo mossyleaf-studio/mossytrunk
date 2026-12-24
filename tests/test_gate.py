@@ -1,8 +1,10 @@
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -215,6 +217,73 @@ class VerifyTest(unittest.TestCase):
     def test_a_database_container_kept_from_another_worktree_does_not_block_the_one_serving_yours(self):
         code, error, _ = self.verify("sql", "select 1", OWNER=str(self.root), CODE_OWNER=str(VERIFY.parents[3]))
         self.assertEqual((0, ""), (code, error))
+
+
+CHECK_SH = Path(__file__).parents[1] / ".claude/skills/verify-mossytrunk-invariants/check.sh"
+
+FAKE_DOCKER = """#!/bin/sh
+echo "$COMPOSE_PROJECT_NAME $*" >> "$CALLS"
+case "$*" in *" run "*)
+  trap 'exit 0' INT TERM HUP
+  while [ -e "$HOLD" ]; do sleep 0.05; done ;;
+esac
+"""
+
+
+class InvariantsStackTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        (self.root / "docker").write_text(FAKE_DOCKER)
+        (self.root / "docker").chmod(0o755)
+        self.hold = self.root / "hold"
+        self.hold.touch()
+
+    def start(self, calls):
+        env = dict(os.environ, PATH="%s:%s" % (self.root, os.environ["PATH"]), CALLS=str(self.root / calls), HOLD=str(self.hold))
+        process = subprocess.Popen(
+            ["sh", str(CHECK_SH)],
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL),
+        )
+        self.addCleanup(process.wait)
+        self.addCleanup(self.hold.unlink, missing_ok=True)
+        deadline = time.monotonic() + 10
+        while " run " not in self.read(calls):
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.02)
+        return process
+
+    def read(self, calls):
+        path = self.root / calls
+        return path.read_text() if path.exists() else ""
+
+    def projects(self, calls):
+        return {line.split()[0] for line in self.read(calls).splitlines() if " compose " in line}
+
+    def test_two_runs_at_once_each_have_their_own_stack_and_remove_all_of_it(self):
+        runs = {calls: self.start(calls) for calls in ("first", "second")}
+        self.hold.unlink()
+        for calls, process in runs.items():
+            self.assertEqual(0, process.wait(10))
+            self.assertIn("down --volumes --remove-orphans", self.read(calls).splitlines()[-1])
+        self.assertEqual(1, len(self.projects("first")))
+        self.assertTrue(self.projects("first").isdisjoint(self.projects("second")))
+
+    def test_an_interrupted_run_removes_its_stack_and_starts_nothing_else(self):
+        for sent in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sent.name):
+                self.hold.touch()
+                process = self.start(sent.name)
+                os.killpg(process.pid, sent)
+                self.assertNotEqual(0, process.wait(10))
+                calls = self.read(sent.name)
+                self.assertEqual(1, calls.count(" run "))
+                self.assertIn(" down ", calls.splitlines()[-1])
 
 
 if __name__ == "__main__":

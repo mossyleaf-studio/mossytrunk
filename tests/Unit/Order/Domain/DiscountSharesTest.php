@@ -13,6 +13,7 @@ use App\Product\Domain\Product;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\CoveredUnits;
 use App\Shared\Domain\Money;
+use App\Tests\Support\Recorded;
 use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
@@ -59,7 +60,7 @@ final class DiscountSharesTest extends TestCase
 
         self::assertSame([1_000, 2_200, 0], array_map(static fn (AppliedDiscount $discount): int => $discount->amount->amount(), $reduced));
         self::assertSame($stickers, $reduced[0]);
-        self::assertSame([1_200, 2_000], array_map(static fn (OrderLine $line): int => $line->discount()->amount(), $lines));
+        self::assertSame([1_200, 2_000], array_map(static fn (OrderLine $line): int => Recorded::discountOf($line)->amount(), $lines));
         self::assertSame(['3 stickers', 'Cadeau', 'Geste'], array_map(static fn (AppliedDiscount $discount): string => $discount->label, $reduced));
     }
 

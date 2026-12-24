@@ -159,24 +159,4 @@ final class VariantLabel
     {
         return array_find($labels, static fn (string $existing): bool => self::same($existing, $label));
     }
-
-    /**
-     * @param list<string> $labels
-     *
-     * @return list<string>
-     */
-    public static function renamed(array $labels, string $from, string $to, VariantSide $side): array
-    {
-        return array_map(static function (string $label) use ($from, $to, $side): string {
-            if (self::same($label, $from)) {
-                return $to;
-            }
-            [$format, $option] = self::split($label, []);
-            if (null === $format || null === $option || !self::same(VariantSide::Format === $side ? $format : $option, $from)) {
-                return $label;
-            }
-
-            return VariantSide::Format === $side ? self::formatPrefix($to).$option : self::formatPrefix($format).$to;
-        }, $labels);
-    }
 }

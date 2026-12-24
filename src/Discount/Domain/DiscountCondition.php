@@ -132,29 +132,18 @@ class DiscountCondition
         return $this->targets->isEmpty();
     }
 
-    /**
-     * @param list<Ulid> $productIds
-     */
-    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to, VariantSide $side): void
+    public function renameVariant(TargetScope $scope, string $from, string $to, VariantSide $side): void
     {
         foreach ($this->targets as $target) {
-            if ($target->concerns($categoryId, $productIds)) {
+            if ($scope->reaches($target)) {
                 $target->renameVariant($from, $to, $side);
             }
         }
     }
 
-    /**
-     * @param list<Ulid> $productIds
-     */
-    public function usesVariant(Ulid $categoryId, array $productIds, string $variant): bool
+    public function usesVariant(TargetScope $scope, string $variant): bool
     {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->concerns($categoryId, $productIds) && null !== $target->variant() && VariantLabel::contains($target->variant(), $variant, []));
-    }
-
-    public function name(TargetNames $names): string
-    {
-        return implode(' / ', array_map(static fn (ConditionTarget $target): string => $target->name($names), $this->targets()));
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $scope->reaches($target) && null !== $target->variant() && VariantLabel::contains($target->variant(), $variant, []));
     }
 
     public function quantity(): int

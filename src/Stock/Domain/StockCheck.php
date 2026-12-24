@@ -174,9 +174,4 @@ class StockCheck
     {
         return $this->lines->getValues();
     }
-
-    public function workspace(): Workspace
-    {
-        return $this->workspace;
-    }
 }
