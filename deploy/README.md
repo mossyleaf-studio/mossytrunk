@@ -152,7 +152,7 @@ sh deploy/upgrade-postgres.sh rollback
 
 **Everything written since the upgrade is lost**: 18 starts with the data it had when the app was stopped. The command first dumps the 19 database to `after-19-<date>.dump`, which is not restored anywhere.
 
-The command's test (`python3 -m unittest tests/test_upgrade_postgres.py`, a stub `docker`) is not part of `make rules-test`.
+The command's test (`python3 -m unittest tests/test_upgrade_postgres.py`, a stub `docker`) is part of `make rules-test`.
 
 With `POSTGRES_MAJOR=19` set by hand while the data is still in 18, the `database` container refuses to start (and so does the app) instead of serving an empty database: remove the line. Once 19 has proved itself, delete the dumps; to drop the way back too, `docker run --rm -v mossytrunk_database_data:/old postgres:19-alpine rm -rf /old/18`.
 
