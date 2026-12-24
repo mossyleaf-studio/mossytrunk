@@ -27,6 +27,7 @@ const newLabel = ref('');
 const { saving, errors: saveErrors, run } = useFormSubmit('save', { byField: false });
 const error = ref(null);
 const renameInput = ref(null);
+const draftInput = ref(null);
 const list = ref(null);
 
 const markPending = useDirtyReport();
@@ -47,18 +48,28 @@ async function change(persist, apply) {
 async function add() {
     if (saving.value) return;
     const label = draft.value.trim();
-    draft.value = '';
-    error.value = null;
     if (label === '') return;
     if (taken(label)) {
         error.value = t('products.categories.variants.duplicate', { variant: label });
         return;
     }
+    draft.value = '';
+    error.value = null;
     const added = await change(props.persistAdd && (() => props.persistAdd(label)), () => {
         variants.value = [...variants.value, label];
     });
     if (!added && draft.value === '') draft.value = label;
 }
+
+function commit() {
+    add();
+    if (draft.value.trim() === '') return true;
+    draft.value = '';
+    draftInput.value.focus();
+    return false;
+}
+
+defineExpose({ commit });
 
 function move(index, offset) {
     const reordered = [...variants.value];
@@ -164,13 +175,16 @@ async function confirmRenaming() {
         </ol>
         <div class="category-variants__new">
             <input
+                ref="draftInput"
                 v-model="draft"
                 class="control"
                 type="text"
                 maxlength="100"
                 :placeholder="t('products.categories.variants.placeholder')"
                 :aria-label="t('products.categories.variants.newVariant')"
+                :data-commit-before-click="persistAdd ? null : ''"
                 @keydown.enter.prevent="add"
+                @blur="persistAdd || add()"
             >
             <IconButton :icon="Plus" :label="t('products.categories.variants.add')" @click="add" />
         </div>

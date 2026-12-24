@@ -21,21 +21,22 @@ const type = (input, value) => {
     input.dispatchEvent(new Event('input'));
 };
 
-const variantsInput = (initial = []) => {
+const formHolding = (component, initial, props = {}) => {
     const variants = ref(initial);
     const Form = defineComponent(() => {
         useFormDirty(ref(false), () => variants.value);
-        return () => h(VariantsInput, { modelValue: variants.value, 'onUpdate:modelValue': (labels) => { variants.value = labels; } });
+        return () => h(component, { ...props, modelValue: variants.value, 'onUpdate:modelValue': (labels) => { variants.value = labels; } });
     });
     return () => h(Form);
 };
-const categoryVariants = () => h(CategoryVariantsEditor, { modelValue: [], rename: async () => {} });
+const variantsInput = (initial = []) => formHolding(VariantsInput, initial);
+const categoryVariants = () => formHolding(CategoryVariantsEditor, [], { rename: async () => {} });
 const pressBeside = act(() => document.querySelector('.modal').dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, cancelable: true, pointerType: 'mouse' })));
 const cross = () => click(document.querySelector('.modal__close'));
 
 describe.each([
     ['a variants input', () => variantsInput(), '.variants-input__field'],
-    ['the category variants field', () => categoryVariants, '.category-variants__new input'],
+    ['the category variants field', categoryVariants, '.category-variants__new input'],
 ])('BaseModal with text typed in %s', (_name, make, selector) => {
     const typed = async (value) => {
         const open = await popIn(make());

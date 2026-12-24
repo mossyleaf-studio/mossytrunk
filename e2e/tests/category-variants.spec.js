@@ -162,3 +162,33 @@ test('typed variants are sold in every combination with the formats, and one can
     const products = await (await request.get('/api/products')).json();
     expect(products.find((product) => product.displayName === `${print.name} Forêt`).variants).toEqual(['15x15 · vert', '15x15 · rouge', '8x8 · vert']);
 });
+
+test('a variant typed and not added is saved with the category, a duplicate blocks one submit', async ({ page }) => {
+    const print = unique('Print');
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Catégories' }).click();
+    const categories = page.getByRole('dialog', { name: 'Catégories' });
+    await categories.getByRole('button', { name: 'Ajouter une catégorie' }).click();
+    const creation = page.getByRole('dialog', { name: 'Nouvelle catégorie' });
+    await creation.getByRole('textbox', { name: /^Nom/ }).fill(print);
+    await creation.getByLabel('Nouvelle variante').fill('A5');
+    await creation.getByRole('button', { name: 'Créer la catégorie' }).click();
+    const row = categories.getByRole('row').filter({ hasText: print });
+    await expect(row).toContainText('A5');
+
+    await categories.getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
+    const edit = page.getByRole('dialog', { name: 'Modifier la catégorie' });
+    await edit.getByLabel('Nouvelle variante').fill('A4');
+    await edit.getByRole('button', { name: 'Enregistrer la catégorie' }).click();
+    await expect(row).toContainText('A5 · A4');
+
+    await categories.getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
+    await edit.getByLabel('Nouvelle variante').fill('a4');
+    await edit.getByRole('button', { name: 'Enregistrer la catégorie' }).click();
+    await expect(edit.getByRole('alert')).toContainText('a4');
+    await expect(edit.getByLabel('Nouvelle variante')).toHaveValue('');
+    await edit.getByRole('button', { name: 'Enregistrer la catégorie' }).click();
+    await expect(row).toContainText('A5 · A4');
+    await expect(edit).toHaveCount(0);
+});
+

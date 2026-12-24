@@ -16,7 +16,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-    <DataTable fit :items="lines">
+    <DataTable fit class="order-lines" :items="lines">
         <template #head>
             <tr>
                 <th>{{ t('orders.lines.product') }}</th>
@@ -31,14 +31,19 @@ const { t } = useI18n();
                     <span v-if="line.outsideCatalogue" class="order-lines__unknown">
                         <span class="order-lines__name">{{ line.label }}</span>
                         <StatusBadge :icon="PackageX" :title="t('orders.lines.outsideCatalogueHint')">{{ t('orders.lines.outsideCatalogue') }}</StatusBadge>
-                        <IconButton v-if="identifiable" :icon="PackageSearch" :label="t('orders.lines.identify', { label: line.label })" @click="emit('identify', line)" />
-                        <IconButton v-if="identifiable" :icon="Split" :label="t('orders.lines.split', { label: line.label })" @click="emit('split', line)" />
+                        <span v-if="identifiable" class="order-lines__actions">
+                            <IconButton :icon="PackageSearch" :label="t('orders.lines.identify', { label: line.label })" @click="emit('identify', line)" />
+                            <IconButton :icon="Split" :label="t('orders.lines.split', { label: line.label })" @click="emit('split', line)" />
+                        </span>
                     </span>
                     <span v-else-if="line.productId === null" class="order-lines__unknown">
-                        <StatusBadge tone="warning" :icon="TriangleAlert" :title="t('orders.lines.unknownProductHint')">{{ line.label }}</StatusBadge>
-                        <IconButton v-if="identifiable" :icon="PackageSearch" :label="t('orders.lines.identify', { label: line.label })" @click="emit('identify', line)" />
-                        <IconButton v-if="identifiable" :icon="Split" :label="t('orders.lines.split', { label: line.label })" @click="emit('split', line)" />
-                        <IconButton v-if="identifiable" :icon="PackageX" :label="t('orders.lines.markOutsideCatalogue', { label: line.label })" @click="emit('mark-outside-catalogue', line)" />
+                        <span class="order-lines__name">{{ line.label }}</span>
+                        <StatusBadge tone="warning" :icon="TriangleAlert" :title="t('orders.lines.unknownProductHint')">{{ t('orders.lines.unknownProduct') }}</StatusBadge>
+                        <span v-if="identifiable" class="order-lines__actions">
+                            <IconButton :icon="PackageSearch" :label="t('orders.lines.identify', { label: line.label })" @click="emit('identify', line)" />
+                            <IconButton :icon="Split" :label="t('orders.lines.split', { label: line.label })" @click="emit('split', line)" />
+                            <IconButton :icon="PackageX" :label="t('orders.lines.markOutsideCatalogue', { label: line.label })" @click="emit('mark-outside-catalogue', line)" />
+                        </span>
                     </span>
                     <template v-else>{{ line.label }}</template>
                 </td>
@@ -51,6 +56,18 @@ const { t } = useI18n();
 </template>
 
 <style scoped>
-.order-lines__unknown { display: inline-flex; align-items: center; gap: var(--space-2); }
+.order-lines__unknown { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-block: var(--space-2); }
 .order-lines__name { min-width: 0; overflow-wrap: anywhere; }
+.order-lines__actions { display: inline-flex; gap: var(--space-2); }
+
+@media (width < 40rem) {
+    .order-lines.data-table :deep(table),
+    .order-lines.data-table :deep(thead),
+    .order-lines.data-table :deep(tbody) { display: block; }
+
+    .order-lines.data-table :deep(tr) { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .order-lines.data-table :deep(th),
+    .order-lines.data-table :deep(td) { height: auto; padding: var(--space-1) var(--space-2); }
+    .order-lines.data-table :deep(tr > :first-child) { grid-column: 1 / -1; border-bottom: none; }
+}
 </style>

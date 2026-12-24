@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Domain;
 
 use App\Shared\Domain\Exception\EmptyVariant;
+use App\Shared\Domain\Exception\VariantControlCharacter;
 use App\Shared\Domain\Exception\VariantSeparatorRefused;
 
 final class VariantLabel
@@ -16,6 +17,9 @@ final class VariantLabel
         $label = trim($label);
         if ('' === $label) {
             throw new EmptyVariant();
+        }
+        if (1 === preg_match('/\p{Cc}/u', $label)) {
+            throw new VariantControlCharacter();
         }
 
         return $label;

@@ -41,6 +41,7 @@ useFormDirty(dirty, () => form);
 const savedVariants = ref([...(props.category?.variants ?? [])]);
 const toast = useToast();
 const moreOpen = ref(false);
+const variantsEditor = ref(null);
 
 const { suggestCode, renameVariant } = useCategories();
 const codeSuggestion = useSuggestion(toRef(form, 'code'), () => form.name, suggestCode, { follow: !props.category });
@@ -75,6 +76,7 @@ async function renameSaved(from, to) {
 }
 
 async function onSubmit() {
+    if (!variantsEditor.value.commit()) return;
     await run(async () => {
         const usualPrices = Object.fromEntries(pricedFormats.value.map((format) => [format, form.usualPrices[format] ?? null]).filter(([, price]) => price !== null));
         await props.submit({ ...form, usualPrices });
@@ -99,7 +101,7 @@ async function onSubmit() {
                     <CategoryColorPicker v-model="form.color" />
                 </FormField>
                 <FormField as="group" :label="t('products.categories.variants.label')" :error="errors.variants" :hint="renamesEverywhere ? t('products.categories.variants.hint') : null">
-                    <CategoryVariantsEditor v-model="form.variants" v-model:archived="form.archivedVariants" :rename="renameSaved" />
+                    <CategoryVariantsEditor ref="variantsEditor" v-model="form.variants" v-model:archived="form.archivedVariants" :rename="renameSaved" />
                 </FormField>
                 <FormRow tracks="1 1 1">
                     <FormField

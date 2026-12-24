@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Shared\Domain;
 
+use App\Shared\Domain\Exception\VariantControlCharacter;
 use App\Shared\Domain\Exception\VariantSeparatorRefused;
 use App\Shared\Domain\VariantLabel;
 use App\Shared\Domain\VariantRenaming;
@@ -40,6 +41,19 @@ final class VariantLabelTest extends TestCase
     public function testALabelIsTrimmedWhenWritten(): void
     {
         self::assertSame('Rouge', VariantLabel::clean('  Rouge '));
+    }
+
+    public function testALabelHoldsNoControlCharacterInsideIt(): void
+    {
+        self::assertSame('Été 👩‍🎨', VariantLabel::clean(" \t\n\0Été 👩‍🎨\r\n\0 "));
+        foreach (["n\0ul", "a\tb", "a\nb", "a\x7Fb", "a\u{85}b"] as $label) {
+            try {
+                VariantLabel::part($label);
+                self::fail(sprintf('%s was accepted', json_encode($label)));
+            } catch (VariantControlCharacter) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     public function testACombinationIsOneLabelComposedAndSplit(): void

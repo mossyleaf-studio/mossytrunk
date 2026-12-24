@@ -3,7 +3,8 @@ import { pickOption } from './support/multiSelect.js';
 import { fillDate } from './support/date.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
-import { SIZES, expectNothingUnderSelectionBar, expectReadableDraftLine } from './support/layout.js';
+import { withoutPreload } from './support/preload.js';
+import { SIZES, expectCleanLayout, expectNothingUnderSelectionBar, expectReadableDraftLine } from './support/layout.js';
 import { createDiscountRule, createEvent, createProduct, placeOrder } from './support/api.js';
 
 test('place an order with automatic bundle discount', async ({ page, request }) => {
@@ -496,3 +497,40 @@ for (const width of [390, 1280, 1440]) {
         await expect(form.getByTestId('order-form-total')).toBeInViewport({ ratio: 1 });
     });
 }
+
+test('the long name of a line without a product reads in full beside its figures', async ({ page, request }) => {
+    const event = await createEvent(request);
+    const products = await Promise.all([createProduct(request), createProduct(request), createProduct(request)]);
+    const { id } = await placeOrder(request, `${event.startDate}T10:00`, products.map((product) => ({ product })));
+    const spaced = 'Grande affiche de la forêt moussue au petit matin avec ses fougères, ses mousses et ses champignons';
+    const unbroken = 'Affiche'.repeat(14);
+    const outside = 'Cadeau'.repeat(17);
+    await withoutPreload(page);
+    await page.route(`**/api/orders/${id}`, async (route) => {
+        const response = await route.fetch();
+        const order = await response.json();
+        order.lines = [spaced, unbroken, outside].map((label, index) => ({ ...order.lines[index], label, productId: null, outsideCatalogue: label === outside, quantity: 100, unitPrice: 100_000, total: 10_000_000 }));
+        await route.fulfill({ response, json: order });
+    });
+
+    await expectCleanLayout(page, `/orders/${id}`);
+
+    for (const width of [390, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.getByRole('table').filter({ hasText: spaced }).evaluate((table) => table.parentElement.scrollWidth - table.parentElement.clientWidth)).toBeLessThanOrEqual(0);
+        for (const name of [spaced, unbroken, outside]) {
+            const row = page.getByRole('row').filter({ hasText: name });
+            await expect(row.getByText(name, { exact: true })).toBeVisible();
+            for (const cell of await row.getByRole('cell').all()) {
+                const box = await cell.boundingBox();
+                expect(box.x + box.width).toBeLessThanOrEqual(width);
+            }
+        }
+    }
+    await expect(page.getByRole('row').filter({ hasText: spaced })).toContainText('Sans produit');
+    await page.getByRole('button', { name: `Identifier ${unbroken}` }).focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: `Répartir ${unbroken}` })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: `Marquer ${unbroken} hors catalogue` })).toBeFocused();
+});
