@@ -11,6 +11,7 @@ use App\Product\Domain\Exception\VariantChoiceMissing;
 use App\Product\Domain\Exception\VariantRequired;
 use App\Shared\Domain\OptionalText;
 use App\Shared\Domain\VariantLabel;
+use App\Shared\Domain\VariantRenaming;
 use App\Shared\Domain\VariantSide;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -66,12 +67,12 @@ final readonly class ProductVariants
     public function renamed(string $from, string $to, VariantSide $side, array $formats = []): self
     {
         $to = VariantLabel::clean($to);
-        $renamed = VariantLabel::renamed($this->labels, $from, $to, $side, $formats);
+        $renamed = VariantRenaming::renamed($this->labels, $from, $to, $side, $formats);
         if (\count(array_unique(array_map(mb_strtolower(...), $renamed))) < \count($renamed)) {
             throw new DuplicateVariant($to);
         }
 
-        return new self($renamed, VariantSide::Option === $side ? VariantLabel::renamed($this->archived, $from, $to, $side) : $this->archived);
+        return new self($renamed, VariantSide::Option === $side ? VariantRenaming::renamed($this->archived, $from, $to, $side) : $this->archived);
     }
 
     /**

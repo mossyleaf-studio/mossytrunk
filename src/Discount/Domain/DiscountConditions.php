@@ -90,24 +90,16 @@ final readonly class DiscountConditions
         return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->filtersByCollection());
     }
 
-    /**
-     * @param list<Ulid>   $productIds
-     * @param list<string> $formats
-     */
-    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to, VariantSide $side, array $formats = []): void
+    public function renameVariant(TargetScope $scope, string $from, string $to, VariantSide $side): void
     {
         foreach ($this->conditions as $condition) {
-            $condition->renameVariant($categoryId, $productIds, $from, $to, $side, $formats);
+            $condition->renameVariant($scope, $from, $to, $side);
         }
     }
 
-    /**
-     * @param list<Ulid>   $productIds
-     * @param list<string> $formats
-     */
-    public function usesVariant(Ulid $categoryId, array $productIds, string $label, array $formats = []): bool
+    public function usesVariant(TargetScope $scope, string $label): bool
     {
-        return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->usesVariant($categoryId, $productIds, $label, $formats));
+        return $this->conditions->exists(static fn (int $key, DiscountCondition $condition): bool => $condition->usesVariant($scope, $label));
     }
 
     /**

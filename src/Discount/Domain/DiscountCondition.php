@@ -132,26 +132,18 @@ class DiscountCondition
         return $this->targets->isEmpty();
     }
 
-    /**
-     * @param list<Ulid>   $productIds
-     * @param list<string> $formats
-     */
-    public function renameVariant(?Ulid $categoryId, array $productIds, string $from, string $to, VariantSide $side, array $formats = []): void
+    public function renameVariant(TargetScope $scope, string $from, string $to, VariantSide $side): void
     {
         foreach ($this->targets as $target) {
-            if ($target->concerns($categoryId, $productIds) && null === VariantLabel::find($formats, (string) $target->variant())) {
+            if ($scope->reaches($target)) {
                 $target->renameVariant($from, $to, $side);
             }
         }
     }
 
-    /**
-     * @param list<Ulid>   $productIds
-     * @param list<string> $formats
-     */
-    public function usesVariant(Ulid $categoryId, array $productIds, string $variant, array $formats = []): bool
+    public function usesVariant(TargetScope $scope, string $variant): bool
     {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->concerns($categoryId, $productIds) && null !== $target->variant() && null === VariantLabel::find($formats, $target->variant()) && VariantLabel::contains($target->variant(), $variant, []));
+        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $scope->reaches($target) && null !== $target->variant() && VariantLabel::contains($target->variant(), $variant, []));
     }
 
     public function name(TargetNames $names): string

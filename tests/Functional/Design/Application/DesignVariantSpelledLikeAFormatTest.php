@@ -5,8 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Design\Application;
 
 use App\Design\Application\ArchiveDesignVariant\ArchiveDesignVariantHandler;
+use App\Design\Application\CreateDesign\CreateDesign;
+use App\Design\Application\CreateDesign\CreateDesignHandler;
 use App\Design\Application\RemoveDesignVariant\RemoveDesignVariantHandler;
 use App\Design\Application\RenameDesignVariant\RenameDesignVariantHandler;
+use App\Design\Application\ValidateDesign\ValidateDesignHandler;
+use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
+use App\Discount\Application\ListDiscountRules\ListDiscountRulesHandler;
+use App\Event\Application\ScheduleEvent\ScheduleEvent;
+use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ExternalLine;
 use App\Integration\Application\ImportSales\ExternalItemCreator;
@@ -15,35 +22,30 @@ use App\Integration\Application\ImportSales\ExternalItemResolutionContext;
 use App\Integration\Application\ImportSales\ExternalItemVariantResolver;
 use App\Integration\Application\ImportSales\ImportedCatalogues;
 use App\Integration\Application\LinePrices;
-use App\Product\Application\CategoryFormats;
-use App\Product\Application\ListCategories\ListCategoriesHandler;
-use App\Product\Application\OfferedVariants;
-use App\Product\Domain\ProductRepository;
-use App\Shared\Application\Transaction;
-use App\Shared\Domain\Money;
-use App\Tests\Support\ExternalSales;
-use Symfony\Component\Clock\MockClock;
-use App\Product\Application\UpdateCategory\UpdateCategoryHandler;
-use App\Product\Application\Variants\RenameCategoryVariantHandler;
-use App\Product\Domain\Exception\VariantSoldOrStocked;
-use App\Stock\Application\Restock\Restock;
-use App\Stock\Application\Restock\RestockHandler;
-use App\Design\Application\CreateDesign\CreateDesign;
-use App\Design\Application\CreateDesign\CreateDesignHandler;
-use App\Design\Application\ValidateDesign\ValidateDesignHandler;
-use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
-use App\Discount\Application\ListDiscountRules\ListDiscountRulesHandler;
-use App\Event\Application\ScheduleEvent\ScheduleEvent;
-use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
-use App\Tests\Support\DiscountRules;
+use App\Product\Application\CategoryFormats;
+use App\Product\Application\ListCategories\ListCategoriesHandler;
+use App\Product\Application\OfferedVariants;
+use App\Product\Application\UpdateCategory\UpdateCategoryHandler;
+use App\Product\Application\Variants\RenameCategoryVariantHandler;
+use App\Product\Application\Variants\VariantHistory;
+use App\Product\Domain\Exception\VariantInUse;
+use App\Product\Domain\ProductRepository;
+use App\Shared\Application\Transaction;
+use App\Shared\Domain\Money;
+use App\Stock\Application\Restock\Restock;
+use App\Stock\Application\Restock\RestockHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesCategories;
 use App\Tests\Support\CreatesDesignedProducts;
+use App\Tests\Support\DiscountRules;
+use App\Tests\Support\ExternalSales;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Uid\Ulid;
 
 final class DesignVariantSpelledLikeAFormatTest extends KernelTestCase
 {
@@ -198,11 +200,21 @@ final class DesignVariantSpelledLikeAFormatTest extends KernelTestCase
         self::assertSame(['8x8' => 4], array_filter(array_column($renard->stock, 'onHand', 'variant')));
     }
 
-    public function testRemovingAVariantStockedWithAFormatIsStillRefused(): void
+    public function testAVariantStockedWithAFormatIsStillHeld(): void
     {
-        $design = $this->sellingTheFormatAloneToo();
+        $this->sellingTheFormatAloneToo();
+        $product = Ulid::fromString($this->product('Carte Renard')->id);
 
-        $this->expectExceptionObject(new VariantSoldOrStocked('8x8'));
+        self::assertTrue(self::getContainer()->get(VariantHistory::class)->holds([$product], '8x8', true));
+    }
+
+    public function testADiscountOnTheCombinationStillKeepsTheVariant(): void
+    {
+        $design = $this->sellingTheFormatAloneToo(combinedStock: 0);
+        $product = $this->product('Carte Renard')->id;
+        self::getContainer()->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('Produit', 100, DiscountRules::product($product, 1, '15x15 · 8x8')));
+
+        $this->expectExceptionObject(new VariantInUse('8x8'));
 
         self::getContainer()->get(RemoveDesignVariantHandler::class)($design, '8x8');
     }

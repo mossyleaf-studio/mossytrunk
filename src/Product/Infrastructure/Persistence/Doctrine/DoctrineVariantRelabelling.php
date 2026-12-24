@@ -33,7 +33,7 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
     {
     }
 
-    public function relabel(array $productIds, string $from, string $to, VariantSide $side, bool $aloneIsFormat = false): void
+    public function relabel(array $productIds, string $from, string $to, VariantSide $side, bool $aloneIsFormat): void
     {
         if ([] === $productIds) {
             return;
