@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Order\Domain;
 
+use App\Order\Domain\Exception\OrderAmountTooLarge;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OrderCharge;
@@ -13,6 +14,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Embeddable]
 final readonly class RecordedFigures
 {
+    private const int LARGEST_STORED_AMOUNT = 2_147_483_647;
+
     /**
      * @param list<array{label: string, amount: int}> $channelCharges
      */
@@ -46,13 +49,21 @@ final readonly class RecordedFigures
         $total = $subtotal->subtract($discountTotal)->add($shipping);
         $charges = ChannelCharges::on($billing->rates, $total, $billing->feeLabel, $billing->fees);
 
+        $costOfGoods = Money::sum(array_map(static fn (OrderLine $line): Money => $line->cost(), $lines));
+        $suppliesCost = Money::sum(array_map(static fn (OrderSupply $supply): Money => $supply->cost(), $supplies));
+        $channelCosts = Money::sum(array_map(static fn (OrderCharge $charge): Money => $charge->amount, $charges))->add($billing->postage);
+
+        if (array_any([$subtotal, $total, $costOfGoods, $suppliesCost, $channelCosts], static fn (Money $amount): bool => $amount->amount() > self::LARGEST_STORED_AMOUNT)) {
+            throw new OrderAmountTooLarge();
+        }
+
         return new self(
             $subtotal,
             $discountTotal,
             $total,
-            Money::sum(array_map(static fn (OrderLine $line): Money => $line->cost(), $lines)),
-            Money::sum(array_map(static fn (OrderSupply $supply): Money => $supply->cost(), $supplies)),
-            Money::sum(array_map(static fn (OrderCharge $charge): Money => $charge->amount, $charges))->add($billing->postage),
+            $costOfGoods,
+            $suppliesCost,
+            $channelCosts,
             array_map(static fn (OrderCharge $charge): array => $charge->toArray(), $charges),
         );
     }

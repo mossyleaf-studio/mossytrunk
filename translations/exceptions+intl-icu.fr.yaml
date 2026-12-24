@@ -113,6 +113,7 @@ integration:
 order:
     discount_already_granted: '« {name} » est déjà appliquée à la commande {reference}.'
     negative_postage: 'L''affranchissement ne peut pas être négatif.'
+    amount_too_large: 'Les montants de la commande dépassent le maximum de 21 474 836,47 €.'
     several_channels: 'Les commandes choisies sont sur plusieurs canaux : choisissez des commandes d''un seul canal.'
     supply_not_on_channel: '« {supply} » n''est pas une fourniture du canal de la commande {reference}.'
     not_mergeable: 'Ces commandes ne peuvent pas être fusionnées : {reason, select, same_order {c''est la même commande} different_event {elles ne sont pas du même événement} different_source {elles ne viennent pas de la même source} different_channel {elles ne sont pas du même canal} refunded {l''une d''elles est remboursée} other {{reason}}}.'
