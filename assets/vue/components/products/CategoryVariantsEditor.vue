@@ -62,10 +62,12 @@ async function add() {
 }
 
 function commit() {
+    if (saving.value) return draft.value.trim() === '';
     add();
     if (draft.value.trim() === '') return true;
     draft.value = '';
     draftInput.value.focus();
+    draftInput.value.scrollIntoView({ block: 'center' });
     return false;
 }
 
@@ -183,6 +185,7 @@ async function confirmRenaming() {
                 :placeholder="t('products.categories.variants.placeholder')"
                 :aria-label="t('products.categories.variants.newVariant')"
                 :data-commit-before-click="persistAdd ? null : ''"
+                @input="error = null"
                 @keydown.enter.prevent="add"
                 @blur="persistAdd || add()"
             >

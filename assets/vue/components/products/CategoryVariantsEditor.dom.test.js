@@ -33,7 +33,10 @@ async function mount(props) {
     app.mount(host);
     await nextTick();
 
-    return { editor, variants, input: host.querySelector('input[aria-label="products.categories.variants.newVariant"]') };
+    const input = host.querySelector('input[aria-label="products.categories.variants.newVariant"]');
+    input.scrollIntoView = vi.fn();
+
+    return { editor, variants, input };
 }
 
 async function type(input, text) {
@@ -68,6 +71,33 @@ describe('CategoryVariantsEditor', () => {
         await nextTick();
         expect(host.textContent).toContain('products.categories.variants.duplicate');
         expect(editor.value.commit()).toBe(true);
+        expect(variants.value).toEqual(['Nuit']);
+        expect(input.scrollIntoView).toHaveBeenCalledOnce();
+    });
+
+    it('drops the duplicate message once the field is retyped', async () => {
+        const { variants, input } = await mount();
+
+        await type(input, 'nuit');
+        await type(input, '');
+
+        expect(host.querySelector('[role="alert"]')).toBeNull();
+        expect(variants.value).toEqual(['Nuit']);
+    });
+
+    it('keeps the typed variant and refuses the submit while a rename is being saved', async () => {
+        const { editor, variants, input } = await mount({ rename: () => new Promise(() => {}) });
+        host.querySelector('button[aria-label="products.categories.variants.rename"]').click();
+        await nextTick();
+        const renaming = host.querySelector('.category-variants__rename');
+        renaming.value = 'Soir';
+        renaming.dispatchEvent(new Event('input'));
+        renaming.dispatchEvent(new Event('blur'));
+
+        await type(input, 'Jour');
+
+        expect(editor.value.commit()).toBe(false);
+        expect(input.value).toBe('Jour');
         expect(variants.value).toEqual(['Nuit']);
     });
 

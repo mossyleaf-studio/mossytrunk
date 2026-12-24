@@ -105,8 +105,8 @@ async function onSubmit() {
                 </FormField>
                 <FormRow tracks="1 1 1">
                     <FormField
-                        v-for="format in pricedFormats"
-                        :key="format"
+                        v-for="(format, index) in pricedFormats"
+                        :key="index"
                         :label="format ? t('products.categories.usualFormatPrice', { format }) : t('products.categories.usualPrice')"
                         :error="errors[`usualPrices[${format}]`]"
                     >
