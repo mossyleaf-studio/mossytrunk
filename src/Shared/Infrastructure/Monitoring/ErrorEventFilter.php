@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Infrastructure\Monitoring;
 
 use App\Shared\Domain\Exception\DomainException;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Sentry\Event;
 use Sentry\EventHint;
@@ -46,6 +47,7 @@ final readonly class ErrorEventFilter
             || $exception instanceof AuthenticationException
             || $exception instanceof AccessDeniedException
             || $exception instanceof UniqueConstraintViolationException
+            || ($exception instanceof DriverException && '22003' === $exception->getSQLState())
             || ($exception instanceof HttpExceptionInterface && $exception->getStatusCode() < 500);
     }
 }

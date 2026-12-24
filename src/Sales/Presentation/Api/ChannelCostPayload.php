@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Sales\Presentation\Api;
 
 use App\Shared\Domain\ChannelCostKind;
+use App\Shared\Domain\Limit;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class ChannelCostPayload
@@ -17,6 +18,7 @@ final readonly class ChannelCostPayload
         public string $kind = 'fixed',
         #[Assert\NotNull(message: 'channelCost.amount.required')]
         #[Assert\PositiveOrZero(message: 'channelCost.amount.negative')]
+        #[Assert\LessThanOrEqual(Limit::AMOUNT, message: 'amount.tooLarge')]
         public ?int $amount = null,
     ) {
     }

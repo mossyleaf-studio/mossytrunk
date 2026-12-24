@@ -40,6 +40,8 @@ Print 15 €, sticker 4 €. Basket: 2 prints + 1 sticker (34 € without discou
 - Basket of 5 prints + 2 stickers with the same rule → applied twice (« ×2 », saving 38 €), the fifth print stays at full price.
 - With also « 3 stickers pour 10 € » active and a basket of 2 prints + 4 stickers: the prints rule saves more, so it takes 2 prints and the most expensive sticker; the 3 other stickers form a « 3 stickers pour 10 € » → both discounts on the order.
 
+A rule's amounts and condition quantities have a largest value: [orders.md](orders.md) O26.
+
 ## Use cases & API
 
 Create `POST /api/discount-rules` `{name, manual?, conditions: [{quantity, targets: [{kind: product|category, id, variant?, collectionId?}]}], action: {kind: fixedPrice|amountOff|percentOff, value}, startsOn?, endsOn?}` (value in cents, or basis points for a percentage; dates `YYYY-MM-DD` or null) · Update `PUT /api/discount-rules/{id}` · Start today / stop (ends yesterday) `PUT` / `DELETE /api/discount-rules/{id}/activation` · Delete `DELETE /api/discount-rules/{id}` · List `GET /api/discount-rules` (each target comes back with its `name`, `collectionId` and `collectionName`; `manual` true for manual rules, which need no condition).

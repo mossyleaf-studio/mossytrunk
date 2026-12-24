@@ -29,7 +29,7 @@ final readonly class DoctrineOrderSummaries implements OrderSummaries
                 SELECT o.id, o.reference, o.placed_at, o.refunded_at, o.status, o.source, o.payment_method, o.note,
                     o.event_id, e.name AS event_name, o.channel_id, c.name AS channel_name,
                     o.subtotal_cents, o.discount_total_cents, o.total_cents,
-                    o.total_cents - o.cost_of_goods_cents - o.supplies_cost_cents - o.channel_costs_cents AS profit,
+                    o.total_cents::bigint - o.cost_of_goods_cents - o.supplies_cost_cents - o.channel_costs_cents AS profit,
                     l.items, l.unidentified, l.unknown_costs, s.sale_references
                 FROM "order" o
                 LEFT JOIN event e ON e.id = o.event_id

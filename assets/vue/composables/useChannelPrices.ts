@@ -58,7 +58,7 @@ const adjustmentOf = (change: ChannelPriceChange): number => (Number.isFinite(ch
 
 export function channelPriceChangePayload(change: ChannelPriceChange) {
     if (change.target === UNCHANGED) return null;
-    const adjustment = adjustmentOf(change);
+    const adjustment = change.mode === CHANNEL_PRICE_MODES.derived ? adjustmentOf(change) : 0;
     return {
         channelId: change.target,
         mode: change.mode,

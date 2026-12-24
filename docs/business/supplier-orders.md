@@ -34,6 +34,8 @@ Model: `src/Purchasing/Domain/Supplier.php`, `SupplierOrder.php`, `SupplierOrder
 | F11 | A supplier's « Délai de commande » is optional, in whole days (≥ 1); it pre-fills the lead time of a new restock for that supplier (see [planning.md](planning.md) R9) | `Supplier::describe()`, `LeadTime`, `NonPositiveLeadTime` | `SupplierOrderTest`, `SupplierApiTest` |
 | F12 | A line can carry a **group** key (an opaque string chosen by the form, at most 100 characters, longer refused with a 422; blank = none): lines with the same key were billed together by the supplier. The form never stores a label: it shows the groups as « Groupe 1 », « Groupe 2 »… by position, and a group has no name. The server stores only that key and each line's total price; the group's price and which lines were typed or computed exist only in the form, where **the lines of a group must add up to the group's price** (a form rule, never checked by the API). Merging (F9) keeps groups: a line absorbed into an existing line of the same item keeps the kept line's group, an appended line keeps its own, only identical keys become one group (the groups of the two orders stay apart) | `SupplierOrderLine`, `PriceGroupTooLong`, `SupplierOrder::absorb()` | `SupplierOrderTest`, `PurchasingUseCasesTest`, `SupplierOrderApiTest`, `supplierOrderGroups.test.ts`, `supplier-orders.spec.js` |
 
+Line quantities and prices, discount, delivery fees, exchange rate, received quantities and supplier lead times have a largest value: [orders.md](orders.md) O26.
+
 ## Use cases & API
 
 | Use case | Endpoint |

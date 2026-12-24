@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Event\Presentation\Api;
 
 use App\Shared\Domain\BusinessTime;
+use App\Shared\Domain\Limit;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class EventPayload
@@ -22,6 +23,7 @@ final readonly class EventPayload
         #[Assert\NotBlank(message: 'date.end.required')]
         #[Assert\Date(message: 'date.invalid')]
         public string $endDate = '',
+        #[Assert\LessThanOrEqual(Limit::DAYS, message: 'count.tooLarge')]
         public ?int $readyDaysBefore = null,
     ) {
     }
