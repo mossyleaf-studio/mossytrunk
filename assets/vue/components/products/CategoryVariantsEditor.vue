@@ -130,8 +130,8 @@ async function confirmRenaming() {
                         @keydown.esc.prevent.stop="cancelRenaming"
                         @blur="confirmRenaming"
                     >
-                    <IconButton :icon="Check" :label="t('products.categories.variants.confirmRename', { variant })" :disabled="saving" @click="confirmRenaming" />
-                    <IconButton :icon="X" :label="t('common.cancel')" :disabled="saving" @mousedown.prevent @click="cancelRenaming" />
+                    <IconButton :icon="Check" :label="t('products.categories.variants.confirmRename', { variant })" :disabled="saving" @click="confirmRenaming" @keydown.esc.prevent.stop="cancelRenaming" />
+                    <IconButton :icon="X" :label="t('common.cancel')" :disabled="saving" @mousedown.prevent @click="stopRenaming" @keydown.esc.prevent.stop="cancelRenaming" />
                 </template>
                 <template v-else>
                     <span class="category-variants__label">{{ variant }} <StatusBadge v-if="isArchived(variant)" :icon="Archive">{{ t('products.categories.variants.archived') }}</StatusBadge></span>

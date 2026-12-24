@@ -25,7 +25,12 @@ const act = (run) => async (element) => {
 };
 const press = (key) => act((element) => element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })));
 const click = act((element) => element.click());
-const hover = act(() => document.querySelector('.icon-button').dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' })));
+const hover = act(() => document.querySelector('[aria-label="Retirer"]').dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' })));
+
+const type = (input, value) => {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+};
 
 const options = [{ value: 'a', label: 'Print' }, { value: 'b', label: 'Sticker' }];
 const datePicker = () => h(BaseDatePicker, { modelValue: '2026-12-24' });
@@ -49,6 +54,7 @@ const LAYERS = [
     ['a popover', () => h(MultiSelectFilter, { label: 'Type', allLabel: 'Tous', resultLabel: '2', options, modelValue: [] }), '.multi-select__trigger', click, '.multi-select__content'],
     ['a colour picker', () => h(BaseColorPicker, { label: 'Couleur', modelValue: '#336699' }), '.color-picker', click, '.color-picker__content'],
     ['a tooltip', () => [h('input', { class: 'beside' }), h(IconButton, { icon: X, label: 'Retirer' })], '.beside', hover, '.icon-button__tooltip'],
+    ['a tooltip over a date segment', () => [datePicker(), h(IconButton, { icon: X, label: 'Retirer' })], '.date-picker__segment', hover, '.icon-button__tooltip'],
     ['a nested pop-in', () => h(Nested), '.nested', click, '.modal--stacked'],
 ];
 
@@ -93,9 +99,12 @@ describe('Escape in a BaseModal', () => {
         ['a new name', creatable, '.creatable-select__pick > .icon-button', '.creatable-select__create input'],
         ['a new name, from its buttons', creatable, '.creatable-select__pick > .icon-button', '.creatable-select__create .button'],
         ['a rename', renamable, '[aria-label="Renommer A6"]', '.category-variants__rename'],
-    ])('cancels %s and keeps the pop-in open', async (_name, content, opener, focused) => {
+        ['a refused rename, from its confirm button', renamable, '[aria-label="Renommer A6"]', '.category-variants__rename ~ .icon-button', 'A5'],
+        ['a refused rename, from its cancel button', renamable, '[aria-label="Renommer A6"]', '[aria-label="Annuler"]', 'A5'],
+    ])('cancels %s and keeps the pop-in open', async (_name, content, opener, focused, taken) => {
         const open = await popIn(content);
         await click(focus(opener));
+        if (taken) type(document.querySelector('.category-variants__rename'), taken);
 
         await pressEscape(focus(focused));
 
