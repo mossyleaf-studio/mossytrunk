@@ -15,3 +15,12 @@ test('navigating between pages does not reload the document (Turbo Drive)', asyn
     await expect(page.getByRole('heading', { level: 1, name: 'Commandes' })).toBeVisible();
     expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
+
+test('custom work has its own menu group', async ({ page }) => {
+    await page.goto('/customers');
+
+    const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+    await expect(nav.getByRole('list', { name: 'Sur mesure' }).getByRole('link')).toHaveText(['Commissions', 'Clients']);
+    await expect(nav.getByRole('list', { name: 'Ventes' }).getByRole('link')).toHaveText(['Commandes', 'Marchés & salons', 'Remises', 'Canaux de vente']);
+    await expect(nav.getByRole('link', { name: 'Clients', exact: true })).toHaveAttribute('aria-current', 'page');
+});
