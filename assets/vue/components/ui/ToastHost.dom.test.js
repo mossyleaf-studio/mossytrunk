@@ -36,6 +36,18 @@ describe('ToastHost', () => {
         expect(announcements('Produit enregistré')[0].getAttribute('aria-live')).toBe(urgency);
     });
 
+    it('leaves Escape to the pop-in under a success toast', async () => {
+        mountHost();
+        const open = await popIn(() => h('input', { class: 'name' }));
+        useToast().success('Enregistré');
+        await vi.waitFor(() => expect(document.querySelector('[data-test="toast"]')).not.toBeNull());
+
+        await pressEscape(focus('.name'));
+
+        expect(open.value).toBe(false);
+        unmountModal();
+    });
+
     it('takes the first Escape over an open pop-in, which keeps what was typed', async () => {
         mountHost();
         const open = await popIn(() => h('input', { class: 'name' }));

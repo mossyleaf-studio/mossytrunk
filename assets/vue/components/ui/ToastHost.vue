@@ -17,10 +17,12 @@ function onOpenChange(id, open) {
 }
 
 function takeEscapeOverPopIn(event) {
-    if (event.key !== 'Escape' || !toasts.length || !document.querySelector('.modal')) return;
+    if (event.key !== 'Escape' || !document.querySelector('.modal')) return;
+    const error = toasts.findLast((toast) => toast.type === 'error');
+    if (!error) return;
     event.preventDefault();
     event.stopPropagation();
-    dismiss(toasts.at(-1).id);
+    dismiss(error.id);
 }
 
 onMounted(() => window.addEventListener('keydown', takeEscapeOverPopIn, true));
