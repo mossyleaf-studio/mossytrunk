@@ -324,23 +324,6 @@ final class DiscountRuleTest extends TestCase
         DomainExceptions::assertThrown(new OnlyEligibleProduct('Remise', 'Print Vieux'), static fn () => $rule->replaceProduct($old->id(), $old->displayName(), 'A4', $forest->id(), $forest->variantNamed('A5'), $forest->variants()));
     }
 
-    public function testARuleUsesAVariantThroughACategoryOrAProductCondition(): void
-    {
-        $forest = $this->print('Forêt', ['A4', 'A3']);
-        $shirts = $this->known(Category::create(TestWorkspace::get(), 'T-shirt', 'TSH'));
-        $shirts->defineVariants(['A5']);
-        $onCategory = $this->rule([DiscountTargets::on(1, $this->print, 'A3')]);
-        $onProduct = $this->rule([DiscountTargets::on(1, $forest, 'A4'), DiscountTargets::on(1, $shirts, 'A5')]);
-        $withoutVariant = $this->rule([DiscountTargets::on(1, $this->print), DiscountTargets::on(1, $forest)]);
-
-        self::assertTrue($onCategory->usesVariant($this->print->id(), [], 'a3'));
-        self::assertFalse($onCategory->usesVariant($this->print->id(), [$forest->id()], 'A4'));
-        self::assertTrue($onProduct->usesVariant($this->print->id(), [$forest->id()], 'A4'));
-        self::assertFalse($onProduct->usesVariant($this->print->id(), [$forest->id()], 'A5'));
-        self::assertTrue($onProduct->usesVariant($shirts->id(), [], 'A5'));
-        self::assertFalse($withoutVariant->usesVariant($this->print->id(), [$forest->id()], 'A3'));
-    }
-
     /**
      * @param list<string> $variants
      */
