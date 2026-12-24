@@ -32,6 +32,7 @@ set_major() {
 
 back_to_18() {
     set +e
+    trap '' PIPE
     echo "The upgrade failed: starting PostgreSQL 18 again, its data was not touched." >&2
     set_major ""
     rm -f .env.upgrade
@@ -51,6 +52,7 @@ upgrade() {
     backup=before-19-$(date +%Y%m%d-%H%M%S).dump
 
     trap back_to_18 EXIT
+    trap 'exit 1' HUP INT TERM PIPE
     $dc stop app
     row_counts "$dc" > rows-18.txt
     [ -s rows-18.txt ] || fail "No table found."
