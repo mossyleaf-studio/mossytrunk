@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
 import rules
 import rules_local
+from tests.test_rules_selects import SelectValuesRuleTest
 from tests.test_rules_ui import UiComponentRulesTest
 
 
@@ -1472,7 +1473,6 @@ class DeployEnvRuleTest(unittest.TestCase):
         self.assertIn("APP_SECRET is empty", result.stderr)
         self.assertIn("OIDC_CLIENT_SECRET is empty", result.stderr)
         self.assertNotIn("Waiting for the database", result.stdout + result.stderr)
-
 
 
 if __name__ == "__main__":

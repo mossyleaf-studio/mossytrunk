@@ -263,6 +263,53 @@
         "src/Order/Domain/OrderMerge.php": ["eventId", "source", "channelId"],
         "src/Purchasing/Domain/SupplierOrderMerge.php": ["supplier", "status", "exchangeRate"]
     },
+    "selectValues": {
+        "design.empty_name.subject": {"thrownBy": "src/Design/Domain/Exception/EmptyDesignName.php", "sources": [{"call": "new EmptyDesignName", "argument": 1}]},
+        "integration.missing_setting.name": {
+            "thrownBy": "src/Integration/Application/Exception/MissingSetting.php",
+            "sources": [
+                {"fields": "src/Integration/Infrastructure/Connector/*"},
+                {"call": "new MissingSetting", "argument": 1},
+                {"method": "get", "of": "Credentials", "named": "credentials", "argument": 1}
+            ],
+            "forwards": ["src/Integration/Application/Credentials.php::$name", "src/Integration/Application/ConfigureConnection/ConnectionCredentials.php::$field->name"]
+        },
+        "integration.secret_needed_again.name": {
+            "thrownBy": "src/Integration/Application/Exception/SecretNeededAgain.php",
+            "sources": [{"fields": "src/Integration/Infrastructure/Connector/*", "secret": true}, {"call": "new SecretNeededAgain", "argument": 1}],
+            "forwards": ["src/Integration/Application/ConfigureConnection/ConnectionCredentials.php::$field->name"]
+        },
+        "order.not_mergeable.reason": {
+            "thrownBy": "src/Order/Domain/Exception/OrdersNotMergeable.php",
+            "sources": [{"match": "src/Order/Domain/OrderMerge.php::mergeObstacleWith"}, {"call": "new OrdersNotMergeable", "argument": 1}],
+            "forwards": ["src/Order/Domain/OrderMerge.php::$obstacle"]
+        },
+        "commission.missing_detail.detail": {"thrownBy": "src/Commission/Domain/Exception/MissingDocumentDetail.php", "sources": [{"enum": "src/Commission/Domain/MissingDetail.php"}]},
+        "commission.generated_document_not_replaceable.kind": {"thrownBy": "src/Commission/Domain/Exception/GeneratedDocumentNotReplaceable.php", "sources": [{"enum": "src/Commission/Domain/DocumentKind.php"}]},
+        "commission.no_template.kind": {"thrownBy": "src/Commission/Application/Exception/NoDocumentTemplate.php", "sources": [{"enum": "src/Commission/Domain/DocumentKind.php"}]},
+        "purchasing.supplier_orders_not_mergeable.reason": {
+            "thrownBy": "src/Purchasing/Domain/Exception/SupplierOrdersNotMergeable.php",
+            "sources": [{"match": "src/Purchasing/Domain/SupplierOrderMerge.php::mergeObstacleWith"}, {"call": "new SupplierOrdersNotMergeable", "argument": 1}],
+            "forwards": ["src/Purchasing/Domain/SupplierOrderMerge.php::$obstacle"]
+        },
+        "shared.negative_amount.subject": {"thrownBy": "src/Shared/Domain/Exception/NegativeAmount.php", "sources": [{"call": "new NegativeAmount", "argument": 1}]},
+        "shared.non_positive_amount.subject": {
+            "thrownBy": "src/Shared/Domain/Exception/NonPositiveAmount.php",
+            "sources": [{"call": "new NonPositiveAmount", "argument": 1}, {"call": "self::positive", "argument": 2, "in": "src/Shared/Domain/DiscountAction.php"}],
+            "forwards": ["src/Shared/Domain/DiscountAction.php::$subject"]
+        },
+        "shared.not_found.subject": {
+            "thrownBy": "src/Shared/Domain/Exception/NotFound.php",
+            "sources": [
+                {"call": "new NotFound", "argument": 1},
+                {"method": "get", "of": "WorkspaceScope", "named": "scope", "argument": 3},
+                {"call": "Related::in", "argument": 3},
+                {"call": "Related::maybe", "argument": 3},
+                {"call": "self::in", "argument": 3, "in": "src/Planning/Application/Related.php"}
+            ],
+            "forwards": ["src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceScope.php::$kind", "src/Planning/Application/Related.php::$kind"]
+        }
+    },
     "bareStrings": {
         "variant": 44
     },
