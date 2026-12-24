@@ -9,7 +9,7 @@ description: "Checks mossytrunk's promises on stock and order figures: two reque
 sh .claude/skills/verify-mossytrunk-invariants/check.sh
 ```
 
-About two minutes, five when other Docker stacks are busy. The first run also fetches the PHP packages. It needs Docker only: it starts its own Postgres with no published port, removes it at the end and keeps one volume (`formal-mossytrunk_vendor`). It reads the project and writes nothing in it. It ends with `PASS` (exit 0) or `FAIL` (exit 1).
+About two minutes, five when other Docker stacks are busy. The first run also downloads the PHP packages. It needs Docker only: each run creates its own Compose project (`formal-mossytrunk-<pid>`: Postgres with no published port, network, `vendor` volume), so runs can go side by side, and removes all of it at the end, also when interrupted (a `SIGKILL` or a Docker crash leaves it behind). Only the `formal-mossytrunk-composer` volume is kept: the package download cache shared by all runs. It reads the project and writes nothing in it. It ends with `PASS` (exit 0) or `FAIL` (exit 1).
 
 Run part of it:
 
