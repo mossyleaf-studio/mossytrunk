@@ -14,7 +14,7 @@ const restock = (id: string, state: StepState = 'upcoming'): RestockItem => ({
     kind: 'restock', id, state, supplier: { id: 's', name: 'Supplier' }, note: null, day: '2026-05-10', event: { id: 'e', name: 'Event' }, readyBy: '2026-05-08',
     leadDays: 2, orderBy: '2026-05-01', ordered: false, orderedOn: null, supplierOrder: null, past: false,
 });
-const planning = (late: AgendaItem[], thisWeek: AgendaItem[] = []): Planning => ({ today: '2026-05-01', events: [], releases: [], restocks: [], commissions: [], late, thisWeek, later: [], waiting: [] });
+const planning = (late: AgendaItem[], thisWeek: AgendaItem[] = []): Planning => ({ today: '2026-05-01', events: [], releases: [], restocks: [], commissions: [], overdue: [], late, thisWeek, later: [], waiting: [] });
 const kindAlerts = (withoutCost = 0, negativeStock = 0, lowStock = 0) => ({ withoutCost, negativeStock, lowStock });
 const dashboard = (article = kindAlerts(), supply = kindAlerts()) => ({ alerts: { article, supply } });
 
@@ -27,6 +27,13 @@ describe('todoRows', () => {
     it('lists late items before this week ones and flags the late ones', () => {
         const rows = todoRows(planning([step('A', 'late')], [step('B'), restock('x')]), null);
         expect(rows.map((row) => [row.kind, 'late' in row && row.late])).toEqual([['step', true], ['step', false], ['restock', false]]);
+    });
+
+    it('puts one row for all the overdue work first, even with nothing left in the groups', () => {
+        const overdue = { kind: 'collection' as const, id: 'r', name: 'Sous-bois', detail: null, event: null, ownerId: 'c', daysLate: 6, steps: [] };
+
+        expect(todoRows({ ...planning([], [step('A')]), overdue: [overdue, overdue] }, null).map((row) => row.kind)).toEqual(['overdue', 'step']);
+        expect(todoRows({ ...planning([]), overdue: [overdue] }, null)).toEqual([{ kind: 'overdue', key: 'overdue', late: true, count: 1 }]);
     });
 
     it('skips what is done', () => {

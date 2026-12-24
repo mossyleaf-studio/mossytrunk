@@ -172,5 +172,36 @@
         "removeMessage": "La commande est conservée.",
         "saved": "Travail de « {title} » enregistré.",
         "removed": "Travail de « {title} » retiré du planning."
+    },
+    "overdue": {
+        "title": "Plus de 3 jours de retard",
+        "intro": "Le travail est fait mais pas coché, ou le planning doit bouger.",
+        "groups": {
+            "design": "Designs",
+            "collection": "Collections",
+            "commission": "Commandes",
+            "restock": "Réassorts"
+        },
+        "daysLate": "{n} jour de retard | {n} jours de retard",
+        "done": "C'est fait",
+        "doneOf": "C'est fait : {name}",
+        "allDone": "Tout est fait",
+        "allDoneOf": "Tout est fait : {name}",
+        "replan": "Replanifier",
+        "replanOf": "Replanifier : {name}",
+        "replanAll": "Tout replanifier",
+        "addDays": "Ajouter des jours",
+        "addDaysOf": "Ajouter des jours : {name}",
+        "orderedOf": "Commandé : {name}",
+        "edit": "Modifier",
+        "formTitle": "Replanifier le travail en retard",
+        "moves": "Sortie : {from} → {to}",
+        "onEvent": "{event} ({day})",
+        "suggested": "{moment}, suggéré",
+        "toChoose": "à choisir",
+        "noLongerFits": "Les étapes restantes ne tiennent plus avant {event}. Choisissez la nouvelle sortie.",
+        "chooseFor": "Nouvelle sortie de {name}",
+        "save": "Enregistrer le nouveau planning",
+        "replanned": "Planning mis à jour."
     }
 }

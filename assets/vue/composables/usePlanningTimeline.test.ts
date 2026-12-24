@@ -12,7 +12,7 @@ const restock = (id: string, note: string | null, ordered = false): Restock => (
     leadDays: 3, orderBy: '2026-12-24', orderedOn: ordered ? '2026-12-20' : null, supplierOrder: null, state: ordered ? 'done' : 'upcoming', past: false,
 });
 const planning = (restocks: Restock[]): Planning => ({
-    today: '2026-12-18', late: [], thisWeek: [], later: [], waiting: [], releases: [], restocks, commissions: [],
+    today: '2026-12-18', late: [], thisWeek: [], later: [], waiting: [], releases: [], restocks, commissions: [], overdue: [],
     events: [{ id: 'e', name: 'Marché', start: '2026-12-30', end: '2026-12-31', readyBy: '2026-12-27', readyDaysBefore: 3 }],
 });
 const restockRows = (restocks: Restock[]) => timelineOf(planning(restocks)).lanes[0].rows.slice(1);

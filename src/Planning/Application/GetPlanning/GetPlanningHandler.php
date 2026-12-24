@@ -67,6 +67,7 @@ final readonly class GetPlanningHandler
             $releases,
             $restocks,
             array_values($commissions->items),
+            OverdueWork::of($releases, $commissions, $restocks, $today),
         );
     }
 

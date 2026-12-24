@@ -17,6 +17,7 @@ export interface DashboardChecks {
 }
 
 export type TodoRow =
+    | { kind: 'overdue'; key: string; late: true; count: number }
     | { kind: 'step' | 'restock' | 'commission'; key: string; late: boolean; item: AgendaEntry }
     | { kind: 'more'; key: string; count: number }
     | { kind: 'cost'; key: string; productKind: ProductKind; count: number }
@@ -39,5 +40,7 @@ export function todoRows(planning: Planning | null, dashboard: DashboardChecks |
     const due: AgendaEntry[] = planning ? pending([...agendaOf(planning, 'late'), ...agendaOf(planning, 'thisWeek')]) : [];
     const rows: TodoRow[] = due.slice(0, PLANNING_ROWS).map((item) => ({ kind: item.kind, key: itemKey(item), late: item.state === 'late', item }));
     if (due.length > PLANNING_ROWS) rows.push({ kind: 'more', key: 'more', count: due.length - PLANNING_ROWS });
-    return [...rows, ...checkRows(dashboard)];
+    const count = planning?.overdue.length ?? 0;
+    const overdue: TodoRow[] = count > 0 ? [{ kind: 'overdue', key: 'overdue', late: true, count }] : [];
+    return [...overdue, ...rows, ...checkRows(dashboard)];
 }

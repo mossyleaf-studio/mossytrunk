@@ -14,7 +14,7 @@ import { formatDays } from '../../composables/useDate.ts';
 import { useDebouncedQuery } from '../../composables/useDebouncedQuery.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import type { CommissionWork, CommissionWorkPayload, CommissionWorkPreview } from '../../types/planning.ts';
+import type { CommissionWork, CommissionWorkPayload, CommissionWorkPreview } from '../../types/commissionWork.ts';
 
 const PREVIEW_DELAY = 300;
 

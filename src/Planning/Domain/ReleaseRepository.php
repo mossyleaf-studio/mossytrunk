@@ -16,6 +16,13 @@ interface ReleaseRepository
 
     public function find(Ulid $id): ?Release;
 
+    /**
+     * @param list<Ulid> $ids
+     *
+     * @return array<string, Release>
+     */
+    public function findByIds(array $ids): array;
+
     public function ofCollection(Ulid $collectionId): ?Release;
 
     public function ofDesign(Ulid $designId): ?Release;

@@ -172,5 +172,36 @@
         "removeMessage": "The commission is kept.",
         "saved": "Work of “{title}” saved.",
         "removed": "Work of “{title}” taken off the planning."
+    },
+    "overdue": {
+        "title": "More than 3 days late",
+        "intro": "Either the work is done and not ticked, or the plan has to move.",
+        "groups": {
+            "design": "Designs",
+            "collection": "Collections",
+            "commission": "Commissions",
+            "restock": "Restocks"
+        },
+        "daysLate": "{n} day late | {n} days late",
+        "done": "Done",
+        "doneOf": "Done: {name}",
+        "allDone": "All done",
+        "allDoneOf": "All done: {name}",
+        "replan": "Plan again",
+        "replanOf": "Plan again: {name}",
+        "replanAll": "Plan everything again",
+        "addDays": "Add days",
+        "addDaysOf": "Add days: {name}",
+        "orderedOf": "Ordered: {name}",
+        "edit": "Edit",
+        "formTitle": "Plan the late work again",
+        "moves": "Release: {from} → {to}",
+        "onEvent": "{event} ({day})",
+        "suggested": "{moment}, suggested",
+        "toChoose": "to choose",
+        "noLongerFits": "The steps left no longer fit before {event}. Choose the new release.",
+        "chooseFor": "New release of {name}",
+        "save": "Save the new plan",
+        "replanned": "Planning updated."
     }
 }

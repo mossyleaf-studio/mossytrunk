@@ -12,6 +12,7 @@ use App\Planning\Domain\Exception\EmptyStepLabel;
 use App\Planning\Domain\Exception\UnknownStep;
 use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\Release;
+use App\Planning\Domain\ReleaseSchedule;
 use App\Planning\Domain\ScheduledStep;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\DateRange;
@@ -183,6 +184,27 @@ final class ReleaseTest extends TestCase
         ], $release->steps());
     }
 
+    public function testAStepAddedToAReleasePlannedAgainDatesItBackwardFromItsMoment(): void
+    {
+        $release = $this->plannedAgain();
+
+        $release->replan([new PlannedStep('Dessin', 2), new PlannedStep('Photos', 2), new PlannedStep('Impression', 2)]);
+
+        self::assertSame(
+            [['2026-07-25', '2026-07-26'], ['2026-07-27', '2026-07-28'], ['2026-07-29', '2026-07-30']],
+            self::datesOf($release->scheduledSteps(null, 1, null)),
+        );
+    }
+
+    public function testAReleasePlannedAgainKeepsItsDaysWhileItsStepsDoNotChange(): void
+    {
+        $release = $this->plannedAgain();
+
+        $release->replan([new PlannedStep('Dessin', 2), new PlannedStep('Impression', 2, done: true)]);
+
+        self::assertSame([['2026-07-01', '2026-07-02'], ['2026-07-03', '2026-07-04']], self::datesOf($release->scheduledSteps(null, 1, null)));
+    }
+
     public function testAReleaseIsPastOnceItsDayIsBehindToday(): void
     {
         $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-09'), null, self::steps());
@@ -190,6 +212,14 @@ final class ReleaseTest extends TestCase
         self::assertFalse($release->isPastOn(BusinessTime::at('2026-07-08 23:00'), null));
         self::assertFalse($release->isPastOn(BusinessTime::at('2026-07-09 22:00'), null));
         self::assertTrue($release->isPastOn(BusinessTime::at('2026-07-10 00:30'), null));
+    }
+
+    private function plannedAgain(): Release
+    {
+        $release = Release::ofCollection(TestWorkspace::get(), new Ulid(), BusinessTime::at('2026-07-31'), null, [new PlannedStep('Dessin', 2), new PlannedStep('Impression', 2)]);
+        $release->place(ReleaseSchedule::startingOn(BusinessTime::at('2026-07-01'), $release->steps(), 1, null), BusinessTime::at('2026-07-30'));
+
+        return $release;
     }
 
     /**

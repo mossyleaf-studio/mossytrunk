@@ -88,7 +88,9 @@
             "article": "Voir les articles à réapprovisionner",
             "supply": "Voir les fournitures à réapprovisionner"
         },
-        "commissionLink": "Voir la commande →"
+        "commissionLink": "Voir la commande →",
+        "overdue": "{count} élément en retard de plus de 3 jours | {count} éléments en retard de plus de 3 jours",
+        "overdueContext": "à cocher ou à replanifier"
     },
     "commissionCount": "{count} commission | {count} commissions"
 }

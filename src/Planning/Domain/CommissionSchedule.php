@@ -85,7 +85,8 @@ final readonly class CommissionSchedule
     {
         $left = $plan->plannedHalves();
         $days = [];
-        for ($day = BusinessTime::midnightOfDate($plan->startDay()); $left > 0; $day = $day->modify('+1 day')) {
+        for ($walked = 1, $day = BusinessTime::midnightOfDate($plan->startDay()); $left > 0; ++$walked, $day = $day->modify('+1 day')) {
+            SearchBound::check($walked, SearchBound::DAYS);
             $key = $day->format('Y-m-d');
             if ((int) $day->format('N') !== $restDay && !isset($taken[$key])) {
                 $days[$key] = min(2, $left);

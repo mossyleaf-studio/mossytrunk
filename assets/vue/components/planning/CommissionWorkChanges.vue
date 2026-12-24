@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 import Callout from '../ui/Callout.vue';
 import { formatDate, formatDateSpan } from '../../composables/useDate.ts';
 import { ownerUrl } from '../../composables/usePlanning.ts';
-import type { CommissionWorkPreview } from '../../types/planning.ts';
+import type { CommissionWorkPreview } from '../../types/commissionWork.ts';
 
 defineProps<{ preview: CommissionWorkPreview }>();
 const { t } = useI18n();

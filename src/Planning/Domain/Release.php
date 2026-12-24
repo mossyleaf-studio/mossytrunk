@@ -80,12 +80,11 @@ class Release
      */
     public function replan(array $steps): void
     {
+        $steps = StepList::clean($steps);
         $kept = array_column($this->steps, null, 'label');
-        $this->steps = array_map(static function (PlannedStep $step) use ($kept): PlannedStep {
-            $before = $kept[$step->label] ?? null;
-
-            return null === $before?->pinnedEnd ? $step : $step->held($step->done ? $before->pinnedStart : null, $before->pinnedEnd);
-        }, StepList::clean($steps));
+        $template = static fn (PlannedStep $step): array => $step->template();
+        $unchanged = array_map($template, $this->steps) === array_map($template, $steps);
+        $this->steps = array_map(static fn (PlannedStep $step): PlannedStep => self::carrying($step, $kept[$step->label] ?? null, $unchanged), $steps);
     }
 
     public function hasStep(string $label): bool
@@ -118,6 +117,31 @@ class Release
     public function stepsKeeping(array $dates): array
     {
         return array_map(static fn (PlannedStep $step): PlannedStep => isset($dates[$step->label]) ? $step->pinned(...$dates[$step->label]) : $step, $this->steps);
+    }
+
+    /**
+     * @param list<ScheduledStep> $placed
+     */
+    public function place(array $placed, \DateTimeImmutable $lastDay): void
+    {
+        $byLabel = array_column($placed, null, 'label');
+        $this->steps = array_map(static function (PlannedStep $step) use ($byLabel, $lastDay): PlannedStep {
+            $on = $byLabel[$step->label] ?? null;
+
+            return null === $on ? $step : $step->placed(BusinessTime::day($on->start), BusinessTime::day($on->end), BusinessTime::day($lastDay), StepDuration::halves($on->duration));
+        }, $this->steps);
+    }
+
+    private static function carrying(PlannedStep $step, ?PlannedStep $before, bool $unchanged): PlannedStep
+    {
+        if (null === $before?->pinnedEnd) {
+            return $step;
+        }
+        if (null !== $before->placedFor && !$step->done) {
+            return $unchanged ? $before : $step;
+        }
+
+        return $step->held($step->done ? $before->pinnedStart : null, $before->pinnedEnd);
     }
 
     public function id(): Ulid
