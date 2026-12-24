@@ -22,7 +22,13 @@ docker run -d --name mossytrunk-pg18 -v mossytrunk_database_data:/var/lib/postgr
 docker exec mossytrunk-pg18 sh -c 'until pg_isready -h 127.0.0.1 -U app; do sleep 1; done'
 docker exec mossytrunk-pg18 pg_dump -U app -Fc app > app-pg18.dump
 docker stop mossytrunk-pg18 && docker rm mossytrunk-pg18
-docker volume rm mossytrunk_database_data    # deletes the 18 data: check app-pg18.dump first, it is now the only copy
+docker run --rm -i postgres:18-alpine pg_restore -f /dev/null < app-pg18.dump && echo OK
+```
+
+Continue only if it printed `OK` and none of the commands above failed: the next block deletes the 18 data, and `app-pg18.dump` is then the only copy.
+
+```bash
+docker volume rm mossytrunk_database_data
 docker compose up -d --wait database
 docker compose exec -T database pg_restore -U app -d app --exit-on-error < app-pg18.dump
 make up

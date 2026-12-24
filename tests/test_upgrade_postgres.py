@@ -74,6 +74,26 @@ class UpgradePostgresTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("TAG=latest\n", self.env_file())
 
+    def test_a_failed_dump_leaves_no_partial_file(self):
+        result = self.run_script("upgrade", BREAK="pg_dump")
+        self.assertNotEqual(0, result.returncode)
+        self.assertEqual([], list(self.folder.glob("*.dump")))
+
+    def test_an_unwritable_env_next_keeps_env(self):
+        (self.folder / ".env.next").mkdir()
+        for action, content in (("upgrade", "TAG=latest\n"), ("rollback", "TAG=latest\nPOSTGRES_MAJOR=19\n")):
+            with self.subTest(action=action):
+                (self.folder / ".env").write_text(content)
+                self.assertNotEqual(0, self.run_script(action).returncode)
+                self.assertEqual(content, self.env_file())
+
+    def test_rollback_says_when_19_could_not_be_dumped(self):
+        (self.folder / ".env").write_text("TAG=latest\nPOSTGRES_MAJOR=19\n")
+        result = self.run_script("rollback", BREAK="pg_dump")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("could not be dumped: it is only in the database_data_19 volume", result.stdout)
+        self.assertEqual([], list(self.folder.glob("*.dump")))
+
     def test_rollback_without_18_data_stays_on_19(self):
         (self.folder / ".env").write_text("POSTGRES_MAJOR=19\n")
         result = self.run_script("rollback", BREAK="PG_VERSION")

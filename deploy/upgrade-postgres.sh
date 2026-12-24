@@ -25,17 +25,20 @@ dump() {
 }
 
 set_major() {
-    { grep -v '^POSTGRES_MAJOR=' .env || true; [ -z "$1" ] || echo "POSTGRES_MAJOR=$1"; } > .env.next
-    cat .env.next > .env
-    rm .env.next
+    { grep -v '^POSTGRES_MAJOR=' .env > .env.next || [ $? = 1 ]; } \
+        && { [ -z "$1" ] || echo "POSTGRES_MAJOR=$1" >> .env.next; } \
+        && mv .env.next .env
 }
 
 back_to_18() {
     set +e
     trap '' PIPE
     echo "The upgrade failed: starting PostgreSQL 18 again, its data was not touched." >&2
-    set_major ""
     rm -f .env.upgrade
+    if grep -q '^POSTGRES_MAJOR=' .env && ! set_major ""; then
+        echo ".env could not be written and still says PostgreSQL 19: free some space, remove POSTGRES_MAJOR from .env, then run docker compose up -d." >&2
+        return
+    fi
     $dc rm -sf database
     $dc up -d --wait
 }
@@ -56,7 +59,7 @@ upgrade() {
     $dc stop app
     row_counts "$dc" > rows-18.txt
     [ -s rows-18.txt ] || fail "No table found."
-    dump "$dc" "$backup"
+    dump "$dc" "$backup" || { rm -f "$backup"; fail "The dump failed."; }
     $dc rm -sf database
     project=$($dc config | sed -n 's/^name: //p')
     leftover=$($docker volume ls -q --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.volume=database_data_19)
@@ -82,11 +85,17 @@ rollback() {
         || fail "There is no PostgreSQL 18 data to go back to."
     $dc stop app
     backup=after-19-$(date +%Y%m%d-%H%M%S).dump
-    dump "$dc" "$backup" || echo "PostgreSQL 19 could not be dumped, going back anyway." >&2
+    if dump "$dc" "$backup"; then
+        kept="What was written since the upgrade is only in $backup."
+    else
+        rm -f "$backup"
+        echo "PostgreSQL 19 could not be dumped, going back anyway." >&2
+        kept="What was written since the upgrade could not be dumped: it is only in the database_data_19 volume, which the next upgrade deletes."
+    fi
+    set_major "" || fail ".env could not be written and still says PostgreSQL 19, the app is stopped: free some space, then run rollback again."
     $dc exec -T database rm -f /var/lib/postgresql/.upgraded || true
-    set_major ""
     $dc up -d --wait
-    echo "Back on PostgreSQL 18. What was written since the upgrade is only in $backup."
+    echo "Back on PostgreSQL 18. $kept"
 }
 
 main() {

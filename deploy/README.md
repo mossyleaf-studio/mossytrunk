@@ -150,7 +150,7 @@ docker compose exec -T database psql -U app app -c 'show server_version'  # on t
 sh deploy/upgrade-postgres.sh rollback
 ```
 
-**Everything written since the upgrade is lost**: 18 starts with the data it had when the app was stopped. The command first dumps the 19 database to `after-19-<date>.dump`, which is not restored anywhere.
+**Everything written since the upgrade is lost**: 18 starts with the data it had when the app was stopped. The command first dumps the 19 database to `after-19-<date>.dump`, which is not restored anywhere. When that dump fails, the command says so and goes back anyway: those writes are then only in the `database_data_19` volume, which the next upgrade deletes.
 
 The command's test (`python3 -m unittest tests/test_upgrade_postgres.py`, a stub `docker`) is part of `make rules-test`.
 
