@@ -108,7 +108,9 @@ final readonly class ConcurrentShop
         $connection = $this->kernel->service(Connection::class);
         $connection->beginTransaction();
         ($this->kernel->service(DefineDocumentSettingsHandler::class))(new SellerDetails('Lou EI', '1 rue', '12345678900012', 'TVA', 'comptant'), 1);
-        ($this->kernel->service(UploadTemplateHandler::class))(DocumentKind::Invoice, (string) file_get_contents(\dirname(__DIR__, 3).'/src/Commission/Infrastructure/Document/example.fr.docx'));
+        foreach (DocumentKind::cases() as $kind) {
+            ($this->kernel->service(UploadTemplateHandler::class))($kind, (string) file_get_contents(\dirname(__DIR__, 3).'/src/Commission/Infrastructure/Document/example.fr.docx'));
+        }
         $customer = (string) ($this->kernel->service(CreateCustomerHandler::class))(new CreateCustomer(CustomerKind::Private, 'Noa', new ContactDetails(), new BillingAddress('1 rue', '59000', 'Lille'), new BusinessDetails()))->id();
         $commissions = [];
         foreach (['Fresque', 'Portrait'] as $title) {
@@ -122,13 +124,13 @@ final readonly class ConcurrentShop
     /**
      * @return array{status: int, waited: bool}
      */
-    public function invoice(string $userId, string $commissionId): array
+    public function generate(string $userId, string $commissionId, DocumentKind $kind): array
     {
         $client = new KernelBrowser($this->kernel);
         $client->disableReboot();
         $client->catchExceptions(false);
         $client->loginUser(SecurityUser::fromUser($this->user($userId)));
-        $client->request('POST', "/api/commissions/$commissionId/documents/invoice/generate", server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json']);
+        $client->request('POST', "/api/commissions/$commissionId/documents/$kind->value/generate", server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json']);
 
         return ['status' => $client->getResponse()->getStatusCode(), 'waited' => Barrier::$sawWaiter];
     }

@@ -20,7 +20,7 @@ final readonly class CommissionViews
             $commission,
             $this->documents->kindsOf($commission->id()),
             $this->documents->issuedInvoices($commission->id()),
-            null !== $this->documents->find($commission->id(), DocumentKind::Quote)?->number(),
+            $this->documents->find($commission->id(), DocumentKind::Quote),
         );
     }
 }

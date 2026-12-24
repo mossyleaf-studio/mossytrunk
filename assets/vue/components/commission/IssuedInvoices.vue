@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import IssuedDocumentLabel from './IssuedDocumentLabel.vue';
 import IssuedInvoiceDownload from './IssuedInvoiceDownload.vue';
-import IssuedInvoiceLabel from './IssuedInvoiceLabel.vue';
 import type { IssuedInvoice } from '../../types/commission.ts';
 
 defineProps<{ commissionId: string; invoices: IssuedInvoice[] }>();
@@ -9,7 +9,7 @@ defineProps<{ commissionId: string; invoices: IssuedInvoice[] }>();
 <template>
     <ul class="issued-invoices">
         <li v-for="invoice in invoices" :key="invoice.number" class="issued-invoices__row">
-            <IssuedInvoiceLabel :invoice="invoice" />
+            <IssuedDocumentLabel kind="invoice" :document="invoice" />
             <IssuedInvoiceDownload :commission-id="commissionId" :number="invoice.number" />
         </li>
     </ul>

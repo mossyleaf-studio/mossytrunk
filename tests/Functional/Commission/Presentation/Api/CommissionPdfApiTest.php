@@ -163,12 +163,12 @@ final class CommissionPdfApiTest extends WebTestCase
         self::generate($client, $other, 'quote');
         self::assertStringContainsString('Quote n° 0002', self::download($client, "/api/commissions/$other/documents/quote"));
         self::assertSame(['quote'], Json::array(self::commissionView($client, $id), 'documents'));
-        self::assertTrue(Json::at(self::commissionView($client, $id), 'quoteGenerated'));
+        self::assertSame(1, Json::int(Json::array(self::commissionView($client, $id), 'quote'), 'number'));
 
         self::send($client, "/api/commissions/$id/documents/quote", '%PDF-1.7 other');
         self::assertRefused($client, 'This quote was generated here: no file can take its place.');
         $client->jsonRequest('DELETE', "/api/commissions/$id/documents/quote");
         self::attach($client, $id, '%PDF-1.7 scanned', 'quote');
-        self::assertFalse(Json::at(self::commissionView($client, $id), 'quoteGenerated'));
+        self::assertNull(Json::at(self::commissionView($client, $id), 'quote'));
     }
 }

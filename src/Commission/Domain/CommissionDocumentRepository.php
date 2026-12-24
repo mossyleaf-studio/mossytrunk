@@ -24,6 +24,8 @@ interface CommissionDocumentRepository
      */
     public function issuedInvoices(Ulid $commissionId): array;
 
+    public function highestQuoteNumber(): ?int;
+
     public function lastInvoiceDay(?int $before = null): ?\DateTimeImmutable;
 
     public function nextInvoiceDay(int $after): ?\DateTimeImmutable;
