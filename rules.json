@@ -480,7 +480,10 @@
             "Break_": "the search for a release day keeping every step left never finds one",
             "LessThan": "the search for a release day keeping every step left never finds one",
             "LogicalAnd": "the search for a release day keeping every step left never finds one",
-            "TrueValue": "the search for a release day keeping every step left never finds one"
+            "TrueValue": "the search for a release day keeping every step left never finds one",
+            "Identical": "the search for a release day keeping every step left never finds one",
+            "LogicalAndNegation": "the search for a release day keeping every step left never finds one",
+            "LogicalOrAllSubExprNegation": "the search for a release day keeping every step left never finds one"
         },
         "src/Planning/Application/CommissionWork/CommissionRescheduling.php": {
             "NotIdentical": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
@@ -489,7 +492,10 @@
             "GreaterThanOrEqualToNegotiation": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
             "LogicalAndAllSubExprNegation": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
             "UnwrapArrayMap": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
-            "MethodCallRemoval": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends"
+            "MethodCallRemoval": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "LogicalNot": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "LogicalAndNegation": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends",
+            "Ternary": "a step keeping a latest end the commission now covers starts earlier whatever the release day: the search never ends"
         }
     },
     "mutationEscapes": {},
