@@ -539,14 +539,16 @@ test('the planning page says when there is nothing to do', async ({ page }) => {
 
 test('when « Tout est fait » fails partway, the steps already ticked leave the late list', async ({ page, request }) => {
     const collection = await createCollection(request);
-    await planRelease(request, { collectionId: collection.id, day: inDays(-20), steps: [{ label: 'Encrage', days: 1 }, { label: 'Vernis', days: 1 }] });
-    let puts = 0;
-    await page.route('**/api/releases/*/steps', (route) => (++puts === 2 ? route.fulfill({ status: 500 }) : route.continue()));
+    const data = { day: inDays(-20), steps: [{ label: 'Encrage', days: 1 }, { label: 'Vernis', days: 1 }] };
+    const planned = await request.post(`/api/design-collections/${collection.id}/release`, { data });
+    const { id } = await planned.json();
 
     await page.goto('/planning');
     const item = page.getByRole('region', { name: /Plus de 3 jours de retard/ }).getByRole('listitem').filter({ hasText: collection.name }).first();
+    await expect(item).toContainText('Vernis');
+    expect((await request.put(`/api/releases/${id}`, { data: { ...data, steps: [data.steps[0], { label: 'Dorure', days: 1 }] } })).ok()).toBe(true);
     await item.getByRole('button', { name: 'Tout est fait' }).click();
 
     await expect(item).not.toContainText('Encrage');
-    await expect(item).toContainText('Vernis');
+    await expect(item).toContainText('Dorure');
 });
