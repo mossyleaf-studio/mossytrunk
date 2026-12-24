@@ -11,6 +11,7 @@ use App\Shared\Domain\Money;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
+#[Assert\Callback([self::class, 'requireAnAdjustmentInRange'])]
 final readonly class BatchChannelPricePayload
 {
     public const string CENTS = 'cents';
@@ -43,14 +44,18 @@ final readonly class BatchChannelPricePayload
     #[Assert\Callback]
     public function requireAPrice(ExecutionContextInterface $context): void
     {
-        if (abs($this->adjustment) > (self::PERCENT === $this->adjustmentUnit ? Limit::PERCENT_ADJUSTMENT : Limit::AMOUNT)) {
-            $context->buildViolation('channelPrice.adjustment.outOfRange')->atPath('adjustment')->addViolation();
-        }
         if (ChannelPriceMode::Fixed->value === $this->mode && null === $this->price) {
             $context->buildViolation('channelPrice.required')->atPath('price')->addViolation();
         }
         if (ChannelPriceMode::Derived->value === $this->mode && $this->channelId === $this->sourceChannelId) {
             $context->buildViolation('channelPrice.sameSource')->atPath('sourceChannelId')->addViolation();
+        }
+    }
+
+    public static function requireAnAdjustmentInRange(self $price, ExecutionContextInterface $context): void
+    {
+        if (abs($price->adjustment) > (self::PERCENT === $price->adjustmentUnit ? Limit::PERCENT_ADJUSTMENT : Limit::AMOUNT)) {
+            $context->buildViolation('channelPrice.adjustment.outOfRange')->atPath('adjustment')->addViolation();
         }
     }
 
