@@ -6,6 +6,7 @@ namespace App\Product\Application\Variants;
 
 use App\Product\Domain\Category;
 use App\Product\Domain\Product;
+use App\Product\Domain\VariantLengths;
 use App\Stock\Application\VariantStock;
 
 final readonly class SoldVariants
@@ -23,7 +24,9 @@ final readonly class SoldVariants
     public function replace(Product $product, Category $category, array $variants): void
     {
         $held = $product->variants();
-        $product->replaceVariants($category->spellSold($variants));
+        $spelled = $category->spellSold($variants);
+        VariantLengths::assertFit($spelled, [...$category->variants(), ...$held]);
+        $product->replaceVariants($spelled);
         $this->respell($product, $held);
         ($this->firstVariant)($product, $held, $product->category(), $category);
         $this->stock->followVariants($product);

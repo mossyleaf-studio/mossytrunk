@@ -10,6 +10,7 @@ use App\Product\Application\ProductReferenceChoice;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductKind;
 use App\Product\Domain\ProductRepository;
+use App\Product\Domain\VariantLengths;
 use App\Shared\Application\Transaction;
 use App\Shared\Domain\Money;
 use App\Stock\Application\LowStockThresholds;
@@ -34,6 +35,7 @@ final readonly class CreateProductHandler
         $category = $this->categories->of($command->categoryId);
 
         $variants = $category->spellSold($command->variants);
+        VariantLengths::assertFit($variants, $category->variants());
 
         $product = match ($command->kind) {
             ProductKind::Article => Product::create($category->workspace(), $this->references->of($command->reference, $category, $command->name), $command->name, Money::cents($command->sellingPriceCents ?? min($command->formatPrices ?: [0])), $category, $this->clock->now(), $variants),

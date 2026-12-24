@@ -108,6 +108,33 @@ final class ProductApiTest extends WebTestCase
         self::assertSame([['Mug', ['Lichen']]], array_map(static fn (mixed $product): array => [Json::at($product, 'name'), Json::at($product, 'variants')], $products));
     }
 
+    public function testANewVariantLongerThanOneHundredCharactersIsRefused(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client);
+        $limit = str_repeat('é', 100);
+        $held = $limit.' · '.str_repeat('o', 100);
+        $client->jsonRequest('POST', '/api/categories', ['name' => 'Poster', 'variants' => [$limit]]);
+        $poster = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $product = ['name' => 'Mousse', 'sellingPrice' => 500, 'categoryId' => $category];
+
+        $client->jsonRequest('POST', '/api/products', [...$product, 'variants' => [$limit.'é']]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('100', Json::string(Json::decode((string) $client->getResponse()->getContent()), 'detail'));
+        $client->jsonRequest('POST', '/api/products', [...$product, 'name' => 'Combo', 'categoryId' => $poster, 'variants' => [$held]]);
+        self::assertResponseStatusCodeSame(201);
+        $client->jsonRequest('POST', '/api/products', [...$product, 'variants' => [$limit]]);
+        self::assertResponseStatusCodeSame(201);
+        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+
+        $client->jsonRequest('PUT', "/api/products/$id", [...$product, 'variants' => [$limit, $limit.'x']]);
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('POST', '/api/products/batch', ['productIds' => [$id], 'addVariants' => [str_repeat('v', 300)]]);
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('GET', "/api/products/$id");
+        self::assertSame([$limit], Json::at(Json::decode((string) $client->getResponse()->getContent()), 'product', 'variants'));
+    }
+
     public function testInvalidPayloadReturnsViolationsAndACategoryIsRequired(): void
     {
         $client = self::signedInClient();

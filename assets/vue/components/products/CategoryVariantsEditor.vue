@@ -61,7 +61,14 @@ async function add() {
     if (!added && draft.value === '') draft.value = label;
 }
 
-function commit() {
+async function commit() {
+    await confirmRenaming();
+    if (editing.value !== null) {
+        await nextTick();
+        renameInput.value[0].focus();
+        renameInput.value[0].scrollIntoView({ block: 'center' });
+        return false;
+    }
     if (saving.value) return draft.value.trim() === '';
     add();
     if (draft.value.trim() === '') return true;
@@ -108,7 +115,14 @@ async function cancelRenaming() {
     list.value.children[index].querySelector('.category-variants__edit').focus();
 }
 
-async function confirmRenaming() {
+let renaming = null;
+
+function confirmRenaming() {
+    renaming ??= applyRename().finally(() => (renaming = null));
+    return renaming;
+}
+
+async function applyRename() {
     if (editing.value === null || saving.value) return;
     const from = editing.value;
     const to = newLabel.value.trim();
