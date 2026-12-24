@@ -2,6 +2,7 @@ import { test, expect } from './support/test.js';
 import { choose } from './support/select.js';
 import { unique } from './support/unique.js';
 import { createProduct, createCategory } from './support/api.js';
+import { settle } from './support/accessibility.js';
 import { SIZES, expectNothingUnderSelectionBar } from './support/layout.js';
 
 const moneyOf = (scope, label) => scope.getByLabel(label, { exact: true }).getByRole('spinbutton');
@@ -13,6 +14,7 @@ async function expectHeadingOver(heading, field) {
 }
 
 async function expectFieldsApart(fields) {
+    await settle(fields[0].page());
     const boxes = await Promise.all(fields.map((field) => field.boundingBox()));
     boxes.forEach((first, i) => boxes.slice(i + 1).forEach((second) => {
         const apart = first.x + first.width <= second.x || second.x + second.width <= first.x || first.y + first.height <= second.y || second.y + second.height <= first.y;
