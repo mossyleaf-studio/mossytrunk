@@ -21,7 +21,7 @@ const payment = (method) => (method && te(`orders.payment.${method}`) ? t(`order
         <BaseCheckbox
             class="order-to-check__tick"
             :model-value="order.checked"
-            :aria-disabled="saving || undefined"
+            :unavailable="saving || undefined"
             :aria-label="t('check.tick', { reference: order.reference })"
             @update:model-value="emit('toggle', props.order)"
         />

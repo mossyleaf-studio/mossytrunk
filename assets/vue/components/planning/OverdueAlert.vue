@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -54,7 +53,7 @@ const lateBy = (days: number) => t('planning.overdue.daysLate', { n: days }, day
                         </span>
                         <span class="overdue__actions">
                             <template v-if="isRelease(item)">
-                                <BaseButton v-keep-focus v-if="item.steps.length > 1" variant="secondary" :disabled="busy" :aria-label="t('planning.overdue.allDoneOf', { name: item.name })" @click="emit('tickSteps', item, labelsOf(item))">{{ t('planning.overdue.allDone') }}</BaseButton>
+                                <BaseButton v-if="item.steps.length > 1" variant="secondary" :disabled="busy" :aria-label="t('planning.overdue.allDoneOf', { name: item.name })" @click="emit('tickSteps', item, labelsOf(item))">{{ t('planning.overdue.allDone') }}</BaseButton>
                                 <BaseButton variant="secondary" :disabled="busy" :aria-label="t('planning.overdue.replanOf', { name: item.name })" @click="emit('replan', [item.id])">{{ t('planning.overdue.replan') }}</BaseButton>
                             </template>
                             <template v-else-if="item.kind === 'commission'">

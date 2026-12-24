@@ -28,7 +28,7 @@ const categoriesOf = (design) => design.renditions.map((rendition) => rendition.
 <template>
     <EmptyState v-if="entries.length === 0">
         {{ empty ?? t('designs.rows.empty') }}
-        <BaseButton v-keep-focus v-if="resettable" variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
+        <BaseButton v-if="resettable" variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
     </EmptyState>
     <DataTable v-else fit fixed class="design-rows" :items="entries">
         <template #head>

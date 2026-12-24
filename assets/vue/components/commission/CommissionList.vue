@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import DataTable from '../ui/DataTable.vue';
@@ -20,7 +19,7 @@ const emit = defineEmits<{ retry: []; reset: [] }>();
     <EmptyState v-if="commissions.length === 0 && !error">
         <template v-if="filtered">
             {{ t('commissions.list.noMatch') }}
-            <BaseButton v-keep-focus variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
+            <BaseButton variant="ghost" @click="emit('reset')">{{ t('ui.filter.reset') }}</BaseButton>
         </template>
         <template v-else>{{ t('commissions.list.empty') }}</template>
     </EmptyState>

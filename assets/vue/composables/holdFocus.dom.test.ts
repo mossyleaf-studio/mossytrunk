@@ -55,6 +55,32 @@ describe('holdFocus', () => {
         expect(document.activeElement?.id).toBe('outside');
     });
 
+    it('goes to the previous row, not to what follows the rows, when the last one is gone', () => {
+        page('<ul><li><button id="first">Retirer</button></li><li id="last"><button id="second">Retirer</button></li><li class="clear"><button id="clear">Tout effacer</button></li></ul>');
+        expect(lose('second', () => byId('last').remove())).toBe('first');
+    });
+
+    it('keeps the position in the row when other rows hold controls it cannot use', () => {
+        const row = (n: number) => `<li id="row-${n}"><button id="less-${n}" disabled>Moins</button><button id="name-${n}">Nom</button><button id="delete-${n}">Retirer</button></li>`;
+        page(`<ul>${row(1)}${row(2)}${row(3)}</ul>`);
+        expect(lose('delete-1', () => byId('row-1').remove())).toBe('delete-2');
+    });
+
+    it('passes over a row that is still fading out', () => {
+        page(ROWS);
+        expect(lose('delete-one', () => byId('one').classList.add('lines-leave-active'))).toBe('delete-two');
+    });
+
+    it('takes the pop-in itself holding focus for a loss', () => {
+        page(`<div role="dialog" id="panel" tabindex="-1">${ROWS}</div>`);
+        byId('delete-one').focus();
+        const giveBack = holdFocus(byId('delete-one'));
+        byId('one').remove();
+        byId('panel').focus();
+        giveBack();
+        expect(document.activeElement?.id).toBe('delete-two');
+    });
+
     it('takes a menu item for the button that opened its menu', () => {
         page('<button id="actions">Actions</button><div role="menu" aria-labelledby="actions"><button id="item">Supprimer</button></div>');
         expect(openerOf(byId('item'))?.id).toBe('actions');

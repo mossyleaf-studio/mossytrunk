@@ -1,5 +1,5 @@
 import { nextTick, ref } from 'vue';
-import { holdFocus, openerOf } from './holdFocus.ts';
+import { holdActive } from './holdFocus.ts';
 import type { ErrorLink } from './http.ts';
 import { useToast } from './useToast.ts';
 
@@ -22,8 +22,7 @@ export function useFormSubmit(fallbackField = 'form', { byField = true }: { byFi
 
     async function run(action: () => Promise<unknown> | unknown): Promise<boolean> {
         if (saving.value) return false;
-        const submitter = typeof document === 'undefined' ? null : openerOf(document.activeElement);
-        const giveBack = submitter && holdFocus(submitter);
+        const giveBack = holdActive();
         saving.value = true;
         errors.value = {};
         try {

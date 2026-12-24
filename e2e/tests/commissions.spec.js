@@ -156,7 +156,10 @@ test('a quote is attached, downloaded, replaced and removed', async ({ page }) =
     await picker.setInputFiles({ ...pdf(''), buffer: Buffer.alloc(5 * 1024 * 1024 + 1, '%PDF-') });
     await closeToast(page, 'Le fichier est trop volumineux : 5 Mo au maximum.');
 
-    await picker.setInputFiles(pdf('first'));
+    const attaching = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Joindre un devis' }).press('Enter');
+    await (await attaching).setFiles(pdf('first'));
+    await expect(page.getByRole('link', { name: 'Télécharger le devis' })).toBeFocused();
     await closeToast(page, 'Devis joint.');
     const download = page.waitForEvent('download');
     await page.getByRole('link', { name: 'Télécharger le devis' }).click();
@@ -223,8 +226,16 @@ test('the work of a commission is planned, shown on the planning, ticked and tak
     await page.goto(commissionUrl);
     await page.getByRole('checkbox', { name: 'Travail terminé' }).click();
     await expect(page.getByRole('checkbox', { name: 'Travail terminé' })).toBeChecked();
+    let remove;
+    const removal = new Promise((resolve) => { remove = resolve; });
+    await page.route('**/api/commissions/*/work', async (route) => {
+        if (route.request().method() === 'DELETE') await removal;
+        await route.fallback();
+    });
     await page.getByRole('button', { name: 'Retirer du planning' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer du planning' }).click();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    remove();
     await closeToast(page, `Travail de « ${title} » retiré du planning.`);
     await expect(page.getByRole('button', { name: 'Planifier le travail' })).toBeVisible();
 });

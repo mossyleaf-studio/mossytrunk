@@ -1,5 +1,6 @@
 <script setup>
 import { Trash2 } from '@lucide/vue';
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 defineProps({
@@ -15,6 +16,7 @@ defineProps({
     <a v-if="href" :href="href" :class="['button', `button--${variant}`]"><Trash2 v-if="variant === 'delete'" size="1rem" aria-hidden="true" /><slot /></a>
     <button
         v-else
+        v-keep-focus
         :type="type"
         :class="['button', `button--${variant}`, { 'button--loading': loading }]"
         :aria-disabled="disabled || loading || undefined"
@@ -44,28 +46,28 @@ defineProps({
     transition: background var(--transition), border-color var(--transition), color var(--transition), opacity var(--transition);
 }
 
-.button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.button:disabled, .button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
 .button--primary { background: var(--color-accent); color: var(--color-on-accent); }
-.button--primary:hover:not([aria-disabled="true"]) { background: var(--color-accent-strong); }
+.button--primary:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-accent-strong); }
 
 .button--secondary { background: var(--color-surface); border-color: var(--color-border-strong); color: var(--color-ink); }
-.button--secondary:hover:not([aria-disabled="true"]) { border-color: var(--color-ink); }
+.button--secondary:hover:not(:disabled, [aria-disabled="true"]) { border-color: var(--color-ink); }
 
 .button--danger { background: var(--color-surface); border-color: var(--color-danger); color: var(--color-danger); }
-.button--danger:hover:not([aria-disabled="true"]) { background: var(--color-danger-soft); }
+.button--danger:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-danger-soft); }
 
 .button--delete { background: none; color: var(--color-danger); }
-.button--delete:hover:not([aria-disabled="true"]) { background: var(--color-danger-soft); }
+.button--delete:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-danger-soft); }
 
 .button--ghost { min-height: auto; background: none; color: var(--color-muted); padding: var(--space-1) var(--space-2); font-weight: 500; }
-.button--ghost:hover:not([aria-disabled="true"]) { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.1875rem; }
+.button--ghost:hover:not(:disabled, [aria-disabled="true"]) { color: var(--color-ink); text-decoration: underline; text-underline-offset: 0.1875rem; }
 
 .button--link { min-height: auto; background: none; color: var(--color-accent-strong); padding: 0; font-weight: 500; text-decoration: underline; text-underline-offset: 0.1875rem; }
-.button--link:hover:not([aria-disabled="true"]) { color: var(--color-ink); }
+.button--link:hover:not(:disabled, [aria-disabled="true"]) { color: var(--color-ink); }
 
 .button--inverse { min-height: auto; background: none; color: color-mix(in oklch, var(--color-surface) 85%, var(--color-ink)); padding: var(--space-1) var(--space-2); font-weight: 500; }
-.button--inverse:hover:not([aria-disabled="true"]) { color: var(--color-surface); text-decoration: underline; text-underline-offset: 0.1875rem; }
+.button--inverse:hover:not(:disabled, [aria-disabled="true"]) { color: var(--color-surface); text-decoration: underline; text-underline-offset: 0.1875rem; }
 
 .button__spinner {
     width: 0.85rem;

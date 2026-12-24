@@ -4,7 +4,7 @@ import { X } from '@lucide/vue';
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { commitTypedNumber } from '../../composables/commitBeforeClick.ts';
-import { holdFocus, openerOf } from '../../composables/holdFocus.ts';
+import { holdActive } from '../../composables/holdFocus.ts';
 import { provideModalDirty } from '../../composables/dirtyForms.ts';
 import ConfirmDialog from './ConfirmDialog.vue';
 
@@ -26,8 +26,7 @@ let giveBack = null;
 
 watch(open, (value) => {
     if (!value) return;
-    const opener = openerOf(document.activeElement);
-    giveBack = opener && holdFocus(opener);
+    giveBack = holdActive();
 }, { immediate: true, flush: 'sync' });
 
 async function requestOpen(value) {

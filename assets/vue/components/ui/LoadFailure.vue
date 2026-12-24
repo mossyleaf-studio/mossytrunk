@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { vKeepFocus } from '../../composables/holdFocus.ts';
 import BaseButton from './BaseButton.vue';
 import Notice from './Notice.vue';
 
@@ -26,7 +25,7 @@ function retry() {
 <template>
     <Notice tone="danger" role="alert" class="load-failure">
         <span>{{ notFound ? t('common.notFound') : `${t('common.loadFailed')} ${error.message}` }}</span>
-        <BaseButton v-if="showRetry" v-keep-focus variant="secondary" :loading="retrying" @click="retry">{{ t('common.retry') }}</BaseButton>
+        <BaseButton v-if="showRetry" variant="secondary" :loading="retrying" @click="retry">{{ t('common.retry') }}</BaseButton>
     </Notice>
 </template>
 

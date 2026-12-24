@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { ChevronDown, MoreHorizontal } from '@lucide/vue';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { useMutationBusy } from '../../composables/useMutation.ts';
 import BaseButton from './BaseButton.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
 import IconButton from './IconButton.vue';
@@ -13,6 +14,7 @@ defineProps({
     label: { type: String, default: null },
 });
 const { t } = useI18n();
+const busy = useMutationBusy();
 
 const asking = ref(null);
 const open = ref(false);
@@ -29,7 +31,7 @@ function choose(item) {
 
 <template>
     <DropdownMenuRoot>
-        <DropdownMenuTrigger as-child>
+        <DropdownMenuTrigger as-child :disabled="busy">
             <BaseButton v-if="label" variant="secondary" :aria-label="t('ui.rowActions.labelled', { label, name })" aria-haspopup="menu">
                 {{ label }} <ChevronDown size="1rem" aria-hidden="true" />
             </BaseButton>

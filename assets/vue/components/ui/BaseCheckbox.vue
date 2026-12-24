@@ -1,13 +1,18 @@
 <script setup>
 import { Check } from '@lucide/vue';
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
+
+defineProps({ unavailable: { type: Boolean, default: false } });
 </script>
 
 <template>
-    <CheckboxRoot class="checkbox">
-        <CheckboxIndicator class="checkbox__indicator">
-            <Check size="0.75rem" :stroke-width="3" aria-hidden="true" />
-        </CheckboxIndicator>
+    <CheckboxRoot as-child>
+        <button type="button" class="checkbox" :aria-disabled="unavailable || undefined" @click.capture="ignoreWhenUnavailable">
+            <CheckboxIndicator class="checkbox__indicator">
+                <Check size="0.75rem" :stroke-width="3" aria-hidden="true" />
+            </CheckboxIndicator>
+        </button>
     </CheckboxRoot>
 </template>
 

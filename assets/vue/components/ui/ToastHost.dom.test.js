@@ -68,4 +68,17 @@ describe('ToastHost', () => {
         expect(open.value).toBe(false);
         unmountModal();
     });
+
+    it('gives focus back to the control used before once closed from its focused button', async () => {
+        mountHost();
+        const before = document.body.appendChild(document.createElement('button'));
+        before.focus();
+        useToast().error('Raté');
+        await vi.waitFor(() => expect(document.querySelector('.toast__close')).not.toBeNull());
+        const close = focus('.toast__close');
+
+        close.click();
+
+        await vi.waitFor(() => expect(document.activeElement).toBe(before));
+    });
 });

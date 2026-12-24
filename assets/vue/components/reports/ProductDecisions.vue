@@ -1,5 +1,4 @@
 <script setup>
-import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TriangleAlert } from '@lucide/vue';
@@ -191,7 +190,7 @@ const judgedCategories = computed(() => props.analysis.categories.filter((catego
             </DataTable>
             <EmptyState v-if="sorted.length === 0" inline>
                 {{ t('reports-decisions.noMatch') }}
-                <BaseButton v-keep-focus variant="ghost" @click="resetFilters">{{ t('ui.filter.reset') }}</BaseButton>
+                <BaseButton variant="ghost" @click="resetFilters">{{ t('ui.filter.reset') }}</BaseButton>
             </EmptyState>
         </div>
     </BaseCard>

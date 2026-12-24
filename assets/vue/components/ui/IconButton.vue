@@ -56,7 +56,7 @@ defineProps({
 
 .icon-button:hover { color: var(--color-ink); background: var(--color-bg); border-color: var(--color-border); }
 .icon-button--danger:hover { color: var(--color-danger); background: var(--color-danger-soft); border-color: transparent; }
-.icon-button[aria-disabled="true"] { opacity: 0.35; cursor: default; color: var(--color-muted); background: none; border-color: transparent; }
+.icon-button:disabled, .icon-button[aria-disabled="true"] { opacity: 0.35; cursor: default; color: var(--color-muted); background: none; border-color: transparent; }
 </style>
 
 <style>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { computed, ref } from 'vue';
 import { I18nT, useI18n } from 'vue-i18n';
 import { CircleCheck } from '@lucide/vue';
@@ -108,7 +107,7 @@ function send(action: 'declare' | 'withdraw', year: number) {
                     :message="t('accounting.artist.withdrawMessage')"
                     @confirm="send('withdraw', shown.year)"
                 />
-                <BaseButton v-keep-focus v-if="shown.status === 'due' || shown.status === 'changed'" :loading="saving" @click="send('declare', shown.year)">
+                <BaseButton v-if="shown.status === 'due' || shown.status === 'changed'" :loading="saving" @click="send('declare', shown.year)">
                     {{ t('accounting.artist.declare') }}
                 </BaseButton>
             </footer>
