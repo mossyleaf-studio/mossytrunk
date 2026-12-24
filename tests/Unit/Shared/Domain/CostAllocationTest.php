@@ -61,6 +61,11 @@ final class CostAllocationTest extends TestCase
         CostAllocation::proportionally(Money::cents(4_294_967_294), [Money::cents(4_294_967_294)]);
     }
 
+    public function testTheLargestSharesTheArithmeticHoldsAreAllocated(): void
+    {
+        self::assertSame([\PHP_INT_MAX], self::cents(CostAllocation::proportionally(Money::cents(\PHP_INT_MAX), [Money::cents(1)])));
+    }
+
     /**
      * @return list<array<mixed>>
      */

@@ -22,16 +22,25 @@ final readonly class NumericOverflowListener
 
     public function __invoke(ExceptionEvent $event): void
     {
-        for ($cause = $event->getThrowable(); null !== $cause; $cause = $cause->getPrevious()) {
-            if ($cause instanceof DriverException && self::NUMERIC_VALUE_OUT_OF_RANGE === $cause->getSQLState()) {
-                $event->setResponse(new ProblemResponse(
-                    $this->translator->trans('problem.business_rule'),
-                    Response::HTTP_UNPROCESSABLE_ENTITY,
-                    $this->translator->trans('amount.out_of_range', [], 'exceptions'),
-                ));
+        if (!$this->overflows($event->getThrowable())) {
+            return;
+        }
 
-                return;
+        $event->setResponse(new ProblemResponse(
+            $this->translator->trans('problem.business_rule'),
+            Response::HTTP_UNPROCESSABLE_ENTITY,
+            $this->translator->trans('amount.out_of_range', [], 'exceptions'),
+        ));
+    }
+
+    private function overflows(\Throwable $throwable): bool
+    {
+        for ($cause = $throwable; null !== $cause; $cause = $cause->getPrevious()) {
+            if ($cause instanceof DriverException && self::NUMERIC_VALUE_OUT_OF_RANGE === $cause->getSQLState()) {
+                return true;
             }
         }
+
+        return false;
     }
 }

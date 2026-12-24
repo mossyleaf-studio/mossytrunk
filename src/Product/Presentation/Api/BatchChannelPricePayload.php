@@ -41,16 +41,11 @@ final readonly class BatchChannelPricePayload
     }
 
     #[Assert\Callback]
-    public function requireAnAdjustmentInRange(ExecutionContextInterface $context): void
+    public function requireAPrice(ExecutionContextInterface $context): void
     {
         if (abs($this->adjustment) > (self::PERCENT === $this->adjustmentUnit ? Limit::PERCENT_ADJUSTMENT : Limit::AMOUNT)) {
             $context->buildViolation('channelPrice.adjustment.outOfRange')->atPath('adjustment')->addViolation();
         }
-    }
-
-    #[Assert\Callback]
-    public function requireAPrice(ExecutionContextInterface $context): void
-    {
         if (ChannelPriceMode::Fixed->value === $this->mode && null === $this->price) {
             $context->buildViolation('channelPrice.required')->atPath('price')->addViolation();
         }
