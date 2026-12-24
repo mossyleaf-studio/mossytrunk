@@ -105,7 +105,7 @@ const { settle } = useFormDirty(dirty, () => [draft.lines, draft.discountRuleIds
                 </FormField>
                 <FormField v-if="offeredDiscounts.length" as="group" :label="t('orders.form.manualDiscounts')">
                     <ToggleGroupRoot v-model="draft.discountRuleIds.value" type="multiple" class="order-form__discounts" :aria-label="t('orders.form.manualDiscounts')">
-                        <ToggleGroupItem v-for="rule in offeredDiscounts" :key="rule.id" :value="rule.id" class="chip chip--accent">{{ rule.name }}</ToggleGroupItem>
+                        <ToggleGroupItem v-for="rule in offeredDiscounts" :key="rule.id" :value="rule.id" class="chip chip--accent chip--name">{{ rule.name }}</ToggleGroupItem>
                     </ToggleGroupRoot>
                 </FormField>
                 <FormField :label="t('orders.form.note')" :error="errors.note" optional>

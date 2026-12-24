@@ -29,7 +29,7 @@ const { t } = useI18n();
             </template>
             <template #default="{ rows }">
                 <tr v-for="item in rows" :key="item.id">
-                    <td>
+                    <td class="data-table__cell--wrap">
                         <a v-if="item.href" :href="item.href">{{ item.label }}</a>
                         <template v-else>{{ item.label }}</template>
                         <span v-if="item.meta" class="result-bars__meta">{{ item.meta }}</span>

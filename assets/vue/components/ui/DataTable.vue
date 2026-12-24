@@ -123,6 +123,7 @@ const showPagination = computed(() => !props.error && pagination.total.value > M
 .data-table__body :deep(.data-table__band:hover) { background: var(--color-bg); }
 
 .data-table :deep(.data-table__cell--number) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.data-table :deep(.data-table__cell--wrap) { overflow-wrap: anywhere; }
 .data-table :deep(.data-table__cell--actions) { text-align: right; white-space: nowrap; }
 .data-table :deep(.data-table__cell--actions > * + *) { margin-left: var(--space-3); }
 
@@ -144,10 +145,6 @@ const showPagination = computed(() => !props.error && pagination.total.value > M
 
 .data-table :deep(.data-table__name) { font-size: var(--font-size-md); font-weight: 500; }
 .data-table :deep(.data-table__code) { color: var(--color-muted); font-size: var(--font-size-2xs); letter-spacing: 0.02rem; }
-
-@media (width >= 80rem) {
-    .data-table :deep(td) { overflow-wrap: anywhere; }
-}
 
 .data-table__foot :deep(td) { font-weight: 700; border-bottom: none; }
 

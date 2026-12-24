@@ -63,8 +63,8 @@ export async function planCollectionOn(request, event, steps) {
     return collection;
 }
 
-export async function createDiscountRule(request, { name = unique('Remise'), conditions, action }) {
-    const response = await request.post('/api/discount-rules', { data: { name, conditions, action } });
+export async function createDiscountRule(request, { name = unique('Remise'), conditions, action, manual }) {
+    const response = await request.post('/api/discount-rules', { data: { name, conditions, action, manual } });
     expect(response.status()).toBe(201);
     return { id: (await response.json()).id, name };
 }
@@ -119,6 +119,8 @@ export async function createWorstCase(request) {
     const upcoming = await post(request, '/api/events', { name: LONG_NAME, location: LONG_NAME, startDate: daysFromNow(30), endDate: daysFromNow(31) });
     const watercolour = await createProduct(request, { name: 'Forêt', category: await createCategory(request, 'Aquarelle originale'), sellingPrice: 2_600 });
     await createDiscountRule(request, { name: LONG_NAME, conditions: [{ quantity: 3, targets: [{ kind: 'product', id: product.id }] }], action: { kind: 'fixedPrice', value: 1_000 } });
+
+    await createDiscountRule(request, { name: `manuelle_${LONG_NAME}`, conditions: [], action: { kind: 'percentOff', value: 10 }, manual: true });
 
     const channel = await post(request, '/api/sales-channels', { name: 'Boutique en ligne', kind: 'online' });
     const lines = [{ productId: product.id, variant: LONG_NAME, quantity: 1 }, { productId: product.id, variant: 'A5', quantity: 120 }];

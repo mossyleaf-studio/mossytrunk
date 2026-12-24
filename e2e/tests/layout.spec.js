@@ -29,7 +29,10 @@ test('nothing is cut off in the new order pop-in', async ({ page, request }) => 
     await page.goto('/orders');
     await page.getByRole('button', { name: 'Nouvelle commande' }).first().click();
     const dialog = page.getByRole('dialog');
+    await page.setViewportSize(SIZES.phone);
     await dialog.getByRole('combobox', { name: 'Produit' }).fill(LONG_NAME);
+    await expect(page.getByRole('option', { name: new RegExp(LONG_NAME) }).first()).toBeVisible();
+    expect(await page.getByRole('listbox').locator('.combobox__viewport').evaluate((list) => list.scrollWidth - list.clientWidth)).toBeLessThanOrEqual(0);
     await page.getByRole('option', { name: new RegExp(LONG_NAME) }).first().click();
     await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await expect(dialog.getByRole('alert').filter({ hasText: 'Choisissez une variante' })).toBeVisible();
@@ -41,6 +44,20 @@ test('nothing is cut off in the new order pop-in', async ({ page, request }) => 
     await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await expect(dialog.getByRole('alert').filter({ hasText: 'Choisissez une variante' })).toBeVisible();
     await expectCleanWidths(page, '/orders');
+});
+
+test('the time of an order holds on one line', async ({ page, request }) => {
+    const product = await createProduct(request, { name: unique('Carte'), sellingPrice: 300 });
+    const event = await createEvent(request);
+    await placeOrder(request, `${event.startDate}T19:30`, [{ product }]);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/orders');
+    const time = page.getByRole('cell', { name: '19:30' });
+    expect(await time.evaluate((cell) => {
+        const text = document.createRange();
+        text.selectNodeContents(cell);
+        return text.getClientRects().length;
+    })).toBe(1);
 });
 
 test('nothing is cut off in the discount pop-in', async ({ page, request }) => {

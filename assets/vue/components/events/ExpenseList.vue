@@ -57,7 +57,7 @@ const { t } = useI18n();
 <style scoped>
 .expense-list { container-type: inline-size; overflow-wrap: anywhere; }
 
-@container (max-width: 24rem) {
+@container (max-width: 20rem) {
     .expense-list :deep(table),
     .expense-list :deep(tbody),
     .expense-list :deep(tfoot) { display: block; }

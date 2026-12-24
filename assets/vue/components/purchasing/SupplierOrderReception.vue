@@ -225,7 +225,7 @@ async function validate() {
 .reception__figures { display: flex; gap: var(--space-6); margin: 0; }
 .reception__figures dt { color: var(--color-muted); font-size: var(--font-size-sm); }
 .reception__figures dd { margin: 0; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.reception__panel td { overflow-wrap: anywhere; }
+.reception__panel td:first-child { min-width: 11rem; overflow-wrap: anywhere; }
 .reception__planned { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
 
 .reception__hint { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }

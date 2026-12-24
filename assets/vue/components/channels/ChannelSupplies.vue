@@ -26,7 +26,7 @@ const offeredIds = computed(() => props.offered.map((supply) => supply.id));
         :aria-label="t('channels.supplies.title')"
         @update:model-value="(ids) => emit('change', ids)"
     >
-        <ToggleGroupItem v-for="supply in supplies" :key="supply.id" :value="supply.id" class="chip">{{ supply.displayName }}</ToggleGroupItem>
+        <ToggleGroupItem v-for="supply in supplies" :key="supply.id" :value="supply.id" class="chip chip--name">{{ supply.displayName }}</ToggleGroupItem>
     </ToggleGroupRoot>
 </template>
 

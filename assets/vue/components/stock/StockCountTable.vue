@@ -35,7 +35,7 @@ const updateCount = (line, value) => emit('update-count', props.keyOf(line), val
         </template>
         <template #default="{ rows }">
             <tr v-for="line in rows" :key="keyOf(line)">
-                <td>{{ line.label }}</td>
+                <td class="data-table__cell--wrap">{{ line.label }}</td>
                 <td class="data-table__cell--number">{{ line.soldAtEvent || '' }}</td>
                 <td class="data-table__cell--number">{{ line.onHand }}</td>
                 <td class="stock-count-table__count">

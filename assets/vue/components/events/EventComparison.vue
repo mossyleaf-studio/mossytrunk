@@ -61,7 +61,7 @@ const headers = [
         </template>
         <template #default="{ rows }">
             <tr v-for="event in rows" :key="event.id">
-                <td class="data-table__cell--truncate event-comparison__event">
+                <td class="data-table__cell--truncate data-table__cell--wrap event-comparison__event">
                     <span class="event-comparison__title">
                         <a class="data-table__name" :href="`/events/${event.id}`" :title="event.name">{{ event.name }}</a>
                         <PackageSearch

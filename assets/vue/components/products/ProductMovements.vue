@@ -28,12 +28,12 @@ const { t } = useI18n();
         <template #default="{ rows }">
             <tr v-for="(movement, index) in rows" :key="`${movement.date}-${index}`">
                 <td class="product-movements__date">{{ formatDateTime(movement.date) }}</td>
-                <td>
+                <td class="data-table__cell--wrap">
                     <a v-if="movement.link" :href="movement.link">{{ movementLabel(movement.kind) }}</a>
                     <template v-else>{{ movementLabel(movement.kind) }}</template>
                     <span v-if="movement.label" class="product-movements__label">{{ movement.label }}</span>
                 </td>
-                <td>{{ movement.variant }}</td>
+                <td class="data-table__cell--wrap">{{ movement.variant }}</td>
                 <td :class="['data-table__cell--number', movement.quantity > 0 ? 'product-movements__in' : 'product-movements__out']">
                     {{ movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity }}
                 </td>

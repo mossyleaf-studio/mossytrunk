@@ -29,7 +29,7 @@ const { t } = useI18n();
                 <td :class="['event-list__when', { 'event-list__when--ongoing': event.timing === 'ongoing' }]">
                     <span class="event-list__countdown">{{ event.timing === 'ongoing' ? t('events.list.ongoing') : fromToday(event.startDate) }}</span>
                 </td>
-                <td>
+                <td class="data-table__cell--wrap">
                     <a class="event-list__link" :href="`/events/${event.id}`">
                         <span class="event-list__name">{{ event.name }}</span>
                         <span class="event-list__meta">{{ event.location }}, {{ formatDateSpan(event.startDate, event.endDate) }}</span>

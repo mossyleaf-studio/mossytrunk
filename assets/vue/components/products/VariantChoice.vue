@@ -18,12 +18,11 @@ const chosen = computed({
 
 <template>
     <ChoiceGroup v-model="chosen" class="variant-choice">
-        <ToggleGroupItem v-if="none" :value="NONE" class="chip">{{ none }}</ToggleGroupItem>
-        <ToggleGroupItem v-for="option in options" :key="option" :value="option" class="chip">{{ option }}</ToggleGroupItem>
+        <ToggleGroupItem v-if="none" :value="NONE" class="chip chip--name">{{ none }}</ToggleGroupItem>
+        <ToggleGroupItem v-for="option in options" :key="option" :value="option" class="chip chip--name">{{ option }}</ToggleGroupItem>
     </ChoiceGroup>
 </template>
 
 <style scoped>
 .variant-choice { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.variant-choice .chip { max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 </style>
