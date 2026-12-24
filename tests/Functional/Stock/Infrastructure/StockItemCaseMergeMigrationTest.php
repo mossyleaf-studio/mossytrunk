@@ -62,7 +62,7 @@ final class StockItemCaseMergeMigrationTest extends KernelTestCase
         self::assertInstanceOf(AbstractMigration::class, $migration);
         $migration->up(new Schema());
         foreach ($migration->getSql() as $query) {
-            $this->connection->executeStatement($query->getStatement(), $query->getParameters(), $query->getTypes());
+            $this->connection->executeStatement($query->getStatement());
         }
     }
 

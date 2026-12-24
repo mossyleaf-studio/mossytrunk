@@ -31,12 +31,12 @@ final class Version20261226090000 extends AbstractMigration
     public function up(Schema $schema): void
     {
         $this->addSql(\sprintf(<<<'SQL'
-            UPDATE stock_lot SET received_with = :moment
+            UPDATE stock_lot SET received_with = '%s'
             FROM stock_item item, %s
             WHERE stock_lot.item_id = item.id AND item.id = ANY(split.ids)
                 AND split.last_count_id > stock_lot.received_with
                 AND (item.last_count_id IS NULL OR item.last_count_id <= stock_lot.received_with)
-            SQL, self::SPLIT), ['moment' => (new Ulid())->toRfc4122()]);
+            SQL, (new Ulid())->toRfc4122(), self::SPLIT));
         $this->addSql(\sprintf('UPDATE stock_lot SET item_id = split.kept_id FROM %s WHERE stock_lot.item_id = ANY(split.ids)', self::SPLIT));
         $this->addSql(\sprintf(<<<'SQL'
             UPDATE stock_lot SET remaining = LEAST(stock_lot.remaining, GREATEST(0, ranked.on_hand - ranked.newer))
