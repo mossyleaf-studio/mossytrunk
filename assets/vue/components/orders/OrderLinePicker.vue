@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import ProductPicker from '../products/ProductPicker.vue';
+import { MAX_QUANTITY } from '../../composables/useOrderDraft.ts';
 
 defineProps({
     products: { type: Array, required: true },
@@ -33,7 +34,7 @@ async function add() {
 <template>
     <div ref="root">
         <ProductPicker ref="picker" v-model="productId" v-model:variant="variant" :products="products" :preferred-variant="preferredVariant" with-price>
-            <BaseNumberField v-model="quantity" class="order-line-picker__quantity" :min="1" :label="t('orders.picker.quantity')" @keydown.enter.prevent="add" />
+            <BaseNumberField v-model="quantity" class="order-line-picker__quantity" :min="1" :max="MAX_QUANTITY" :label="t('orders.picker.quantity')" @keydown.enter.prevent="add" />
             <BaseButton variant="secondary" @click="add">{{ t('common.add') }}</BaseButton>
         </ProductPicker>
     </div>

@@ -1,4 +1,4 @@
-export default async ({ page, shot }) => {
+export default async ({ page, shot, ports }) => {
     page.setDefaultTimeout(30000);
     const failures = [];
     const step = async (label, fn) => {
@@ -371,7 +371,7 @@ export default async ({ page, shot }) => {
     await step('sign-out', async () => {
         await page.goto('/dashboard');
         await Promise.all([
-            page.waitForURL(/localhost:21012|\/login/, { waitUntil: 'commit' }),
+            page.waitForURL(new RegExp(`localhost:${ports[2]}|/login`), { waitUntil: 'commit' }),
             page.getByRole('button', { name: /^Compte / }).click().then(() => page.getByRole('menuitem', { name: 'Se déconnecter' }).click({ noWaitAfter: true })),
         ]);
         await page.locator('input[name="username"]').waitFor();

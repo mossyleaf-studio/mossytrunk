@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Order\Domain;
 
 use App\Order\Domain\ChannelBilling;
+use App\Order\Domain\Exception\OrderAmountTooLarge;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderLine;
 use App\Order\Domain\OrderSupply;
@@ -16,6 +17,7 @@ use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\OrderCharge;
 use App\Shared\Domain\SellableItem;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -49,6 +51,41 @@ final class RecordedFiguresTest extends TestCase
 
         self::assertSame([], $figures->channelCharges());
         self::assertSame(150, $figures->channelCosts()->amount());
+    }
+
+    public function testAnAmountAtTheStoredLimitIsAccepted(): void
+    {
+        self::assertSame(2_147_483_647, $this->withOneLine(2_147_483_647)->total()->amount());
+    }
+
+    #[DataProvider('amountsOverTheStoredLimit')]
+    public function testAnAmountOverTheStoredLimitIsRefused(int $price, int $cost, int $supplyCost, int $postage, int $discount): void
+    {
+        $this->expectException(OrderAmountTooLarge::class);
+
+        $this->withOneLine($price, $cost, $supplyCost, $postage, $discount);
+    }
+
+    /**
+     * @return iterable<string, array{int, int, int, int, int}>
+     */
+    public static function amountsOverTheStoredLimit(): iterable
+    {
+        yield 'subtotal' => [2_147_483_648, 0, 0, 0, 1];
+        yield 'total raised by a negative discount' => [2_147_483_647, 0, 0, 0, -1];
+        yield 'cost of goods' => [100, 2_147_483_648, 0, 0, 0];
+        yield 'supplies cost' => [100, 0, 2_147_483_648, 0, 0];
+        yield 'channel costs' => [100, 0, 0, 2_147_483_648, 0];
+    }
+
+    private function withOneLine(int $price, int $cost = 0, int $supplyCost = 0, int $postage = 0, int $discount = 0): RecordedFigures
+    {
+        $order = $this->createStub(Order::class);
+        $item = new SellableItem(new Ulid(), null, 'Print', Money::cents($price), Money::zero(), null);
+        $supply = new OrderSupply($order, new ItemKey(new Ulid(), null), $item, 1, Money::cents($supplyCost));
+        $billing = new ChannelBilling(Money::cents($postage), [], null, null);
+
+        return RecordedFigures::of([new OrderLine($order, $item, 1, Money::cents($cost))], [$supply], [new AppliedDiscount('Pack', Money::cents($discount))], Money::zero(), $billing);
     }
 
     private function recorded(ChannelBilling $billing): RecordedFigures

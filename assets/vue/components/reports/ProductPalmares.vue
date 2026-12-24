@@ -210,4 +210,15 @@ const figure = (product) => (sort.value === 'units' ? product.units : formatCent
     .palmares .palmares__table :is(th, td) { padding-inline: var(--space-1); }
     .palmares__name { overflow-wrap: anywhere; white-space: normal; }
 }
+
+@media (max-width: 40rem) {
+    .palmares .palmares__table :deep(:is(table, thead, tbody)) { display: block; }
+    .palmares .palmares__table tr { display: grid; grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr) 7rem; border-bottom: 0.0625rem solid var(--color-border); }
+    .palmares .palmares__table .palmares__head { border-bottom-color: var(--color-border-strong); }
+    .palmares .palmares__table :deep(thead) { position: sticky; top: 0; z-index: 1; background: var(--color-surface); }
+    .palmares .palmares__table tr > :is(.palmares__rank, .palmares__product, .palmares__units, .palmares__rate, .palmares__figure) { width: auto; height: auto; padding-block: var(--space-1); border-bottom: none; box-shadow: none; }
+    .palmares .palmares__table tr > .palmares__rank { grid-row: span 2; align-content: center; }
+    .palmares .palmares__table tr > .palmares__product { grid-column: 2 / -1; }
+    .palmares__name { overflow-wrap: break-word; }
+}
 </style>

@@ -1,0 +1,19 @@
+{
+	skip_install_trust
+	auto_https off
+}
+
+(reviewer) {
+	:{args[0]} {
+		root public/
+		header /verify/build/* Cache-Control "no-cache"
+		php_server {
+			env DATABASE_URL {$VERIFY_DATABASES}{args[1]}?serverVersion=19&charset=utf8
+		}
+	}
+}
+
+import reviewer 8001 1
+import reviewer 8002 2
+import reviewer 8003 3
+import reviewer 8004 4

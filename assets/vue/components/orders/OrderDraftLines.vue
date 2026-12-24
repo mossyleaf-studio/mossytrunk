@@ -7,6 +7,7 @@ import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatCents } from '../../composables/useMoney.ts';
 import { priceOn } from '../../composables/useChannelPrices.ts';
+import { MAX_QUANTITY } from '../../composables/useOrderDraft.ts';
 
 const props = defineProps({
     lines: { type: Array, required: true },
@@ -35,6 +36,7 @@ const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : 
                 class="order-draft-lines__quantity"
                 :model-value="line.quantity"
                 :min="0"
+                :max="MAX_QUANTITY"
                 :label="t('orders.draft.quantityOf', { line: label(line) })"
                 @update:model-value="emit('quantity', line.key, $event ?? 0)"
             />
