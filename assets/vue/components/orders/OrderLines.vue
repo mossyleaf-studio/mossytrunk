@@ -68,6 +68,6 @@ const { t } = useI18n();
     .order-lines.data-table :deep(tr) { display: grid; grid-template-columns: repeat(3, 1fr); }
     .order-lines.data-table :deep(th),
     .order-lines.data-table :deep(td) { height: auto; padding: var(--space-1) var(--space-2); }
-    .order-lines.data-table :deep(tr > :first-child) { grid-column: 1 / -1; border-bottom: none; }
+    .order-lines.data-table :deep(tr > :first-child) { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; border-bottom: none; }
 }
 </style>
