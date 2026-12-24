@@ -24,22 +24,24 @@ final class LineProductNameMigrationTest extends KernelTestCase
     use RunsMigrations;
 
     /**
-     * @return iterable<string, array{string, ?string, string}>
+     * @return iterable<string, array{string, ?string, string, string}>
      */
     public static function labels(): iterable
     {
-        yield 'variant renamed' => ['Forêt — vert', 'Bleu', 'Forêt'];
-        yield 'first variant given after' => ['Forêt', 'Bleu', 'Forêt'];
-        yield 'current name holding the separator' => ['Forêt — nuit — vert', 'Bleu', 'Forêt — nuit'];
-        yield 'product renamed since' => ['Bois — vert', 'Bleu', 'Bois'];
-        yield 'product renamed since, no variant' => ['Bois', null, 'Bois'];
+        yield 'variant renamed' => ['Forêt — vert', 'Bleu', 'Forêt', 'Forêt'];
+        yield 'first variant given after' => ['Forêt', 'Bleu', 'Forêt', 'Forêt'];
+        yield 'current name holding the separator' => ['Forêt — nuit — vert', 'Bleu', 'Forêt — nuit', 'Forêt — nuit'];
+        yield 'product renamed since' => ['Bois — vert', 'Bleu', 'Forêt', 'Bois'];
+        yield 'product renamed since, no variant' => ['Bois', null, 'Forêt', 'Bois'];
+        yield 'variant kept, product renamed to the start of the saved name' => ['Forêt — nuit — vert', 'vert', 'Forêt', 'Forêt — nuit'];
+        yield 'variant holding the separator, product renamed since' => ['Forêt — A — B', 'A — B', 'Bois', 'Forêt'];
     }
 
     #[DataProvider('labels')]
-    public function testTheSavedProductNameIsReadBackFromTheLabel(string $label, ?string $variant, string $expected): void
+    public function testTheSavedProductNameIsReadBackFromTheLabel(string $label, ?string $variant, string $current, string $expected): void
     {
         self::actAsMemberOf();
-        $product = Ulid::fromString(self::createProduct(str_starts_with($label, 'Forêt — nuit') ? 'Forêt — nuit' : 'Forêt', 400))->toRfc4122();
+        $product = Ulid::fromString(self::createProduct($current, 400))->toRfc4122();
         $event = (string) self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
         self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($event, [new CountedItem((string) Ulid::fromString($product), null, 1)]));
         $connection = self::getContainer()->get(Connection::class);

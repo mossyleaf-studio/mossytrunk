@@ -20,6 +20,8 @@ final class Version20261227090001 extends AbstractMigration
             $this->addSql(\sprintf('ALTER TABLE %s ADD product_name VARCHAR(255) DEFAULT NULL', $table));
             $this->addSql(\sprintf(<<<'SQL'
                 UPDATE %1$s SET product_name = COALESCE(
+                    CASE WHEN right(label, char_length(' — ' || variant)) = ' — ' || variant
+                        THEN left(label, -char_length(' — ' || variant)) END,
                     (
                         SELECT current.name
                         FROM (
