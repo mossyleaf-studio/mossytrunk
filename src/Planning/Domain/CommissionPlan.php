@@ -85,11 +85,6 @@ class CommissionPlan
         return $this->id;
     }
 
-    public function workspace(): Workspace
-    {
-        return $this->workspace;
-    }
-
     public function commissionId(): Ulid
     {
         return $this->commissionId;

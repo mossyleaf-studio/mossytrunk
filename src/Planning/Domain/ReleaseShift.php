@@ -24,7 +24,10 @@ final class ReleaseShift
      */
     private static function keeps(Release $release, \DateTimeImmutable $day, array $starts, int $designs, ?int $restDay, TakenDays $taken): bool
     {
-        foreach (ReleaseSchedule::endingOn($day->modify('-1 day'), $release->steps(), $designs, $restDay, $taken) as $step) {
+        foreach (array_reverse(ReleaseSchedule::endingOn($day->modify('-1 day'), $release->steps(), $designs, $restDay, $taken)) as $step) {
+            if ($step->done) {
+                break;
+            }
             if (isset($starts[$step->label]) && BusinessTime::day($step->start) < $starts[$step->label]) {
                 return false;
             }

@@ -23,7 +23,7 @@ final class ReleaseSchedule
                 $halfDays->endBy(BusinessTime::at($step->pinnedEnd));
             }
             [$start, $end] = $halfDays->take($halves, !$step->waiting);
-            if (null !== $step->pinnedStart && null !== $step->pinnedEnd && [BusinessTime::day($start), BusinessTime::day($end)] !== [$step->pinnedStart, $step->pinnedEnd]) {
+            if (null !== $step->pinnedStart && null !== $step->pinnedEnd && $step->pinnedEnd <= BusinessTime::day($lastDay) && [BusinessTime::day($start), BusinessTime::day($end)] !== [$step->pinnedStart, $step->pinnedEnd]) {
                 [$start, $end] = [BusinessTime::at($step->pinnedStart), BusinessTime::at($step->pinnedEnd)];
                 $halfDays->restartBefore($start);
             }
