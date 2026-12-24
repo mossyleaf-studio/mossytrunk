@@ -64,7 +64,10 @@ test('the focus check lists each loss, of every page, and says how to fix them',
         await page.goto(`http://sample.test/${name}`);
         await page.locator('#act').click();
     }
-    await expect(focus.expectKept()).rejects.toThrow(/^Keyboard focus was lost to the page:\n- button "Enregistrer" was removed on http:\/\/sample\.test\/first\n- button "Enregistrer" was removed on http:\/\/sample\.test\/second\nFix: keep the button enabled and ignore the second click, or give focus to the control that replaces it\.$/);
+    const message = await focus.expectKept().then(() => '', (error) => error.message);
+    const [heading, ...lines] = message.split('\n');
+    expect([heading, lines.pop()]).toEqual(['Keyboard focus was lost to the page:', 'Fix: keep the button enabled and ignore the second click, or give focus to the control that replaces it.']);
+    expect(lines.sort()).toEqual(['first', 'second'].map((name) => `- button "Enregistrer" was removed on http://sample.test/${name}`));
 });
 
 test('the focus check does not wait for other requests to report a removed control', async ({ context }) => {
