@@ -55,14 +55,16 @@ gate-alone:
 	$(QA_ENV) bin/qa-source up
 	$(QA_ENV) python3 bin/gate.py $(MUTATION_BASE); status=$$?; $(QA_AFTER); exit $$status
 
-invariants: ## Stock and order promises (verify-mossytrunk-invariants), one run at a time on this machine
-	lockf -t 900 $(or $(TMPDIR),/tmp)/formal-mossytrunk.lock sh .claude/skills/verify-mossytrunk-invariants/check.sh
+invariants: ## Stock and order promises (verify-mossytrunk-invariants)
+	sh .claude/skills/verify-mossytrunk-invariants/check.sh
 
 VERIFY = .claude/skills/verify-mossytrunk/verify
 JOURNEYS ?=
 STOP ?=
-journeys: ## Replay the JOURNEYS scripts of verify-mossytrunk, each on fresh fixtures (one run at a time on this machine)
-	lockf -t 1800 $(or $(TMPDIR),/tmp)/ticket-verify-mossytrunk.lock env -u APP_SOURCE sh -ec 'stopped() { [ -e "$(STOP)" ] && echo "stopped: another step of the gate failed"; }; stopped && exit; trap "$(VERIFY) down" EXIT; $(VERIFY) up; status=0; for journey in $(JOURNEYS); do stopped && break; $(VERIFY) reset; $(VERIFY) run $$journey || status=1; done; exit $$status'
+TICKET = $(patsubst ticket-%,%,$(filter ticket-%,$(notdir $(CURDIR))))
+JOURNEYS_ENV = $(if $(TICKET),env VERIFY_TICKET=$(TICKET) VERIFY_REVIEWER=4,lockf -t 1800 $(or $(TMPDIR),/tmp)/ticket-verify-mossytrunk.lock env -u VERIFY_TICKET -u VERIFY_REVIEWER)
+journeys: ## Replay the JOURNEYS scripts of verify-mossytrunk, each on fresh fixtures (on the stack of the ticket in a ticket-<N> worktree, else on the shared one, one run at a time)
+	$(JOURNEYS_ENV) env -u APP_SOURCE sh -ec 'stopped() { [ -e "$(STOP)" ] && echo "stopped: another step of the gate failed"; }; stopped && exit; trap "$(VERIFY) down" EXIT; $(VERIFY) up; status=0; for journey in $(JOURNEYS); do stopped && break; $(VERIFY) reset; $(VERIFY) run $$journey || status=1; done; exit $$status'
 
 qa-source: ## Copy the checkout into the volume the gate runs on (its own compose project, away from the slow bind mount) and start that stack
 	$(QA_ENV) bin/qa-source up
