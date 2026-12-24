@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Product\Presentation\Api;
 
 use App\Product\Application\DeleteProducts\DeleteProducts;
+use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class DeleteProductsPayload
@@ -14,7 +16,7 @@ final readonly class DeleteProductsPayload
      */
     public function __construct(
         #[Assert\Count(min: 1, minMessage: 'products.selectAtLeastOne')]
-        #[Assert\All([new Assert\Ulid()])]
+        #[BoundedList(Limit::SELECTION, [new Assert\All([new Assert\Ulid()])])]
         public array $productIds = [],
     ) {
     }

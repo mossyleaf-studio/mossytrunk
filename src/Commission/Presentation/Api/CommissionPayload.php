@@ -8,6 +8,8 @@ use App\Commission\Application\CreateCommission\CreateCommission;
 use App\Commission\Application\UpdateCommission\UpdateCommission;
 use App\Commission\Domain\CommissionItem;
 use App\Shared\Domain\BusinessTime;
+use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class CommissionPayload
@@ -28,7 +30,7 @@ final readonly class CommissionPayload
         #[Assert\Length(max: 2000)]
         public ?string $note = null,
         #[Assert\Count(min: 1, minMessage: 'commission.lines.atLeastOne')]
-        #[Assert\Valid]
+        #[BoundedList(Limit::LIST_ENTRIES)]
         public array $lines = [],
     ) {
     }

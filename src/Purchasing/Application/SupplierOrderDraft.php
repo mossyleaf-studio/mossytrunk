@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Purchasing\Application;
 
 use App\Purchasing\Domain\Currency;
+use App\Purchasing\Domain\Exception\ReceptionOnNewSupplierOrder;
 use App\Purchasing\Domain\ExchangeRate;
 
 final readonly class SupplierOrderDraft
@@ -24,5 +25,12 @@ final readonly class SupplierOrderDraft
         public int $exchangeRateMicros = ExchangeRate::PAR,
         public ?string $restockId = null,
     ) {
+    }
+
+    public function requireNoReception(): void
+    {
+        if (null !== $this->receivedOn || array_any($this->lines, static fn (PurchaseLine $line): bool => null !== $line->received)) {
+            throw new ReceptionOnNewSupplierOrder();
+        }
     }
 }

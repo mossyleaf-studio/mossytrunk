@@ -442,10 +442,9 @@ test('on a phone a received supplier order with a group fits its sheet without s
     const order = await (await request.post('/api/supplier-orders', { data: {
         supplierId: supplier.id,
         orderedOn: '2026-09-01',
-        receivedOn: '2026-09-05',
         lines: [
-            { productId: fox.id, variant: null, quantity: 10, totalPrice: 500, received: 10, group: 'g' },
-            { productId: wolf.id, variant: null, quantity: 10, totalPrice: 500, received: 10, group: 'g' },
+            { productId: fox.id, variant: null, quantity: 10, totalPrice: 500, group: 'g' },
+            { productId: wolf.id, variant: null, quantity: 10, totalPrice: 500, group: 'g' },
         ],
     } })).json();
     const { lines } = await (await request.get(`/api/supplier-orders/${order.id}`)).json();

@@ -8,6 +8,7 @@ use App\Planning\Domain\CommissionEffort;
 use App\Planning\Domain\PlannedStep;
 use App\Planning\Domain\PlanningSettings;
 use App\Shared\Domain\Limit;
+use App\Shared\Presentation\Validation\BoundedList;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final readonly class PlanningSettingsPayload
@@ -16,7 +17,7 @@ final readonly class PlanningSettingsPayload
      * @param list<StepPayload> $steps
      */
     public function __construct(
-        #[Assert\Valid]
+        #[BoundedList(Limit::LIST_ENTRIES)]
         public array $steps = [],
         #[Assert\LessThanOrEqual(Limit::DAYS, message: 'count.tooLarge')]
         public int $readyDaysBefore = PlanningSettings::DEFAULT_READY_DAYS_BEFORE,
