@@ -852,6 +852,190 @@ def rule_isolation_test(root, files, config):
     for test in sorted(set(reasons) - found):
         yield "rules.json", 1, "%s no longer needs its isolationTests entry: remove it" % test
 
+
+SELECT = re.compile(r"\{\s*(\w+)\s*,\s*select\s*,")
+YAML_LINE = re.compile(r"^( *)([\w.]+):(.*)$")
+LITERAL = re.compile(r"^'(\w+)'$")
+
+
+def closing_brace(text, start):
+    depth = 1
+    for position in range(start, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[position], 0)
+        if not depth:
+            return position
+    return len(text)
+
+
+def select_cases(value):
+    selects = {}
+    for found in SELECT.finditer(value):
+        cases = selects.setdefault(found.group(1), set())
+        position, end = found.end(), closing_brace(value, found.end())
+        while True:
+            case = re.compile(r"\s*(\w+)\s*\{").match(value, position)
+            if not case or case.end() > end:
+                break
+            cases.add(case.group(1))
+            position = closing_brace(value, case.end()) + 1
+    return selects
+
+
+def translated_selects(root):
+    folder = os.path.join(root, "translations")
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        path, parents = "translations/" + name, []
+        domain, language = name.split(".")[0], name.split(".")[-2]
+        for number, line in enumerate(read_text(root, path).split("\n"), 1):
+            found, message = YAML_LINE.match(line), None
+            if found:
+                indent = len(found.group(1))
+                parents = [parent for parent in parents if parent[0] < indent] + [(indent, found.group(2))]
+                message = ".".join(key for _, key in parents)
+            yield path, number, domain, language, message, select_cases(line)
+
+
+def call_arguments(text, start):
+    depth, current, found = 0, "", []
+    for token in re.finditer(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|.""", text[start:], re.S):
+        piece = token.group(0)
+        if piece in (")", "]", "}") and not depth:
+            break
+        depth += {"(": 1, "[": 1, "{": 1, ")": -1, "]": -1, "}": -1}.get(piece, 0)
+        if piece == "," and not depth:
+            found.append(current.strip())
+            current = ""
+        else:
+            current += piece
+    return found + [current.strip()] if current.strip() else found
+
+
+def call_sites(files, pattern):
+    for path, text in files:
+        for found in re.finditer(pattern, text):
+            yield path, line_of(text, found.start()), call_arguments(text, found.end())
+
+
+def call_values(files, source, forwards, used):
+    for path, text in files:
+        if not fnmatch.fnmatch(path, source.get("in", "*")):
+            continue
+        if "method" in source:
+            names = {source["named"], *re.findall(r"\b%s\s+\$(\w+)" % source["of"], text)}
+            pattern = r"(?:\$this->|\$)(?:%s)->%s\s*\(" % ("|".join(sorted(names)), source["method"])
+        else:
+            pattern = r"(?<![\w$\\])%s\s*\(" % re.escape(source["call"])
+        for path, number, passed in call_sites([(path, text)], pattern):
+            expression = passed[source["argument"] - 1] if len(passed) >= source["argument"] else ""
+            literal = LITERAL.match(expression)
+            if literal:
+                yield path, number, literal.group(1), None
+            elif "%s::%s" % (path, expression) in forwards:
+                used.add("%s::%s" % (path, expression))
+                yield path, number, None, None
+            else:
+                yield path, number, None, "passes `%s`, a value the check cannot read: pass a literal, or declare where it comes from" % expression
+
+
+def enum_values(files, source):
+    for path, text in files:
+        if path == source["enum"]:
+            for found in re.finditer(r"\bcase\s+\w+\s*=\s*'(\w+)'\s*;", text):
+                yield path, line_of(text, found.start()), found.group(1), None
+
+
+def match_values(files, source):
+    wanted, function = source["match"].split("::")
+    for path, text in files:
+        found = re.search(r"function\s+%s\s*\([^)]*\)[^{;]*\{\s*return\s+match\s*\(true\)\s*\{" % function, text) if path == wanted else None
+        if not found:
+            continue
+        for arm in call_arguments(text, found.end()):
+            if "=>" not in arm:
+                continue
+            value = arm.rsplit("=>", 1)[1].strip()
+            literal = LITERAL.match(value)
+            if literal or value == "null":
+                yield path, line_of(text, found.start()), literal.group(1) if literal else None, None
+            else:
+                yield path, line_of(text, found.start()), None, "returns `%s`, a value the check cannot read: return a literal" % value
+
+
+def field_values(files, source):
+    chosen = [(path, text) for path, text in files if fnmatch.fnmatch(path, source["fields"])]
+    for path, number, passed in call_sites(chosen, r"new ServiceField\s*\("):
+        literal = LITERAL.match(passed[0]) if passed else None
+        secret = [argument for argument in passed if argument.startswith("secret:")]
+        if not literal or secret not in ([], ["secret: true"], ["secret: false"]):
+            yield path, number, None, "declares a field whose name or secrecy the check cannot read: write literals"
+        elif not source.get("secret") or secret == ["secret: true"]:
+            yield path, number, literal.group(1), None
+
+
+def source_values(files, source, forwards, used):
+    if "enum" in source:
+        return list(enum_values(files, source))
+    if "match" in source:
+        return list(match_values(files, source))
+    if "fields" in source:
+        return list(field_values(files, source))
+    return list(call_values(files, source, forwards, used))
+
+
+def passed_values(files, name, entry):
+    message = name.rsplit(".", 1)[0]
+    throwers = [(path, line_of(text, text.index("'%s'" % message))) for path, text in files if "'%s'" % message in text]
+    values, problems, used = {}, [], set()
+    for path, number in throwers:
+        if path != entry["thrownBy"]:
+            problems.append((path, number, "sends %s, but selectValues reads only what %s sends" % (message, entry["thrownBy"])))
+    if entry["thrownBy"] not in [path for path, _ in throwers]:
+        problems.append(("rules.json", 1, "selectValues %s: thrownBy %s no longer sends %s" % (name, entry["thrownBy"], message)))
+    for source in entry["sources"]:
+        found = source_values(files, source, entry.get("forwards", []), used)
+        if not found:
+            problems.append(("rules.json", 1, "selectValues %s: source %s matches nothing any more" % (name, json.dumps(source))))
+        for path, number, value, problem in found:
+            if problem:
+                problems.append((path, number, "%s: %s %s" % (message, path, problem)))
+            elif value:
+                values.setdefault(value, (path, number))
+    for forward in sorted(set(entry.get("forwards", [])) - used):
+        problems.append(("rules.json", 1, "selectValues %s: forward %s matches nothing any more" % (name, forward)))
+    return values, problems
+
+
+def rule_select_values(root, files, config):
+    declared = config.get("selectValues", {})
+    sources = [(path, text) for path, text in files if path.startswith("src/")]
+    lines = list(translated_selects(root))
+    keys = {(domain, message) for _, _, domain, _, message, selects in lines for parameter in selects if "%s.%s" % (message, parameter) in declared}
+    passed = {}
+    for name, entry in declared.items():
+        passed[name], problems = passed_values(sources, name, entry)
+        yield from problems
+    present = set()
+    for path, number, domain, language, message, selects in lines:
+        if selects and not message:
+            yield path, number, "a select the check cannot read: write the message on one line, after its key"
+            continue
+        parameters = set(selects) | {name.rsplit(".", 1)[1] for name in declared if (domain, message) in keys and name.rsplit(".", 1)[0] == message}
+        for parameter in sorted(parameters):
+            name = "%s.%s" % (message, parameter)
+            if name not in declared:
+                yield path, number, "%s has a select on %s: declare in selectValues of rules.json where its values come from" % (message, parameter)
+                continue
+            present.add(name)
+            cases = selects.get(parameter, set()) - {"other"}
+            for value in sorted(set(passed[name]) - cases):
+                source, line = passed[name][value]
+                yield source, line, "%s (%s) has no `%s` case for {%s}, passed by %s: add it in %s" % (message, language, value, parameter, source, path)
+            for case in sorted(cases - set(passed[name])):
+                yield path, number, "%s (%s): the case `%s` is never passed by the code: remove it from %s" % (message, language, case, path)
+    for name in sorted(set(declared) - present):
+        yield "rules.json", 1, "selectValues %s matches no message with a select: remove it" % name
+
+
 PER_REPO = {
     "refusal-proven": rule_refusal_proven,
     "precise-refusal": rule_precise_refusal,
@@ -886,4 +1070,5 @@ PER_REPO = {
     "dialog-wording": rule_dialog_wording,
     "workspace-reader-rows": rule_workspace_reader_rows,
     "workspace-sql": rule_workspace_sql,
+    "select-values": rule_select_values,
 }
