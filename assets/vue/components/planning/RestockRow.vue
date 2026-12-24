@@ -51,9 +51,9 @@ const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
 </template>
 
 <style scoped>
-.restock-row { display: grid; grid-template-columns: 1.5rem minmax(8rem, 1fr) 14rem 11rem 11.5rem 4.5rem; align-items: center; gap: var(--space-3); min-height: 3.5rem; padding: 0; border-top: 0.0625rem solid var(--color-border); }
+.restock-row { display: grid; grid-template-columns: 1.5rem minmax(8rem, 1fr) 11rem 12rem 11.5rem 4.5rem; align-items: center; gap: var(--space-3); min-height: 3.5rem; padding: 0; border-top: 0.0625rem solid var(--color-border); }
 .restock-row:first-child { border-top: none; }
-.restock-row__what { min-width: 0; padding: var(--space-2) 0; }
+.restock-row__what { min-width: 0; padding: var(--space-2) 0; overflow-wrap: anywhere; }
 .restock-row__label { color: var(--color-ink); font-weight: 600; }
 .restock-row__meta { margin-left: var(--space-1); color: var(--color-muted); }
 .restock-row__when { color: var(--color-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; text-align: right; }

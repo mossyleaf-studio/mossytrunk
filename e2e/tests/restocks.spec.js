@@ -297,7 +297,7 @@ for (const language of ['fr-FR', 'en-US']) {
         test(`no text of a restock row on an event page overflows its cell (${language})`, async ({ page, request }) => {
             const supplier = await createSupplier(request, { leadDays: 7 });
             const event = await createEvent(request, { startDate: `${new Date().getFullYear() + 2}-01-07` });
-            await planRestock(request, supplier, event, 'stickers holo');
+            await planRestock(request, supplier, event, 'Anticonstitutionnellement_autocollants_holographiques_v2_final');
             const ordered = await planRestock(request, supplier, event, 'cartes postales');
             expect((await request.put(`/api/restocks/${ordered.id}/ordered`, { data: { ordered: true } })).ok()).toBe(true);
             await page.goto(`/events/${event.id}`);
@@ -308,6 +308,10 @@ for (const language of ['fr-FR', 'en-US']) {
                 const overflowing = await page.evaluate(() => [...document.querySelectorAll('.restock-row')].flatMap((row) => [...row.children]
                     .filter((cell) => {
                         const box = cell.getBoundingClientRect();
+                        const next = cell.nextElementSibling?.getBoundingClientRect();
+                        if (next && next.left > box.left && next.top < box.bottom && box.right > next.left - parseFloat(getComputedStyle(row).columnGap) + 1) {
+                            return true;
+                        }
                         return [...cell.querySelectorAll('*'), cell].some((el) => el.getBoundingClientRect().right > box.right + 1 || (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1))
                             || box.right > row.getBoundingClientRect().right + 1;
                     })
