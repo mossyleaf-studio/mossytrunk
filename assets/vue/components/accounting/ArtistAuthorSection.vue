@@ -13,7 +13,7 @@ import { formatDate, formatDateTime } from '../../composables/useDate.ts';
 import { formatContributionRate } from '../../composables/useMoney.ts';
 import { PERIOD_STATUSES, periodStatusLabel } from '../../composables/useAccounting.ts';
 import { defaultArtistYear } from '../../composables/useArtistAuthor.ts';
-import type { ArtistAuthorYear, PaidCommission } from '../../types/accounting.ts';
+import type { ArtistAuthorYear } from '../../types/accounting.ts';
 
 const URSSAF_URL = 'https://www.artistes-auteurs.urssaf.fr/aa/accueil';
 
