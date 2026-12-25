@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createImporter } from './useImport.ts';
+import { ApiError } from '../infrastructure/http.ts';
 
 const api = vi.hoisted(() => ({ post: vi.fn(), load: vi.fn(), put: vi.fn() }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }));
@@ -67,12 +68,13 @@ describe('createImporter', () => {
     });
 
     it('toasts the sign-in link when the import fails on an expired session', async () => {
-        const link = { href: '/login', label: 'Sign in' };
-        api.post.mockRejectedValue(Object.assign(new Error('Expired'), { link }));
+        const importer = createImporter({ key: 'sumup' });
+        api.post.mockRejectedValue(new ApiError('', 401, [], 'sessionExpired'));
 
-        await createImporter({ key: 'sumup' }).run();
+        await importer.run();
 
-        expect(toast.error).toHaveBeenCalledWith('Expired', link);
+        expect(toast.error).toHaveBeenCalledWith('common.sessionExpired:undefined', { href: '/login', label: 'common.signIn:undefined' });
+        expect(importer.problem.value).toEqual({ message: 'common.sessionExpired:undefined', dates: [], refused: [] });
     });
 
     it('ignores a run started while another is pending', async () => {

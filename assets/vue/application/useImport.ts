@@ -1,7 +1,7 @@
 import { computed, ref, type Ref } from 'vue';
 import { isToLink, type ExternalItem, type ImportReport, type LinkedLine } from '../domain/serviceImport.ts';
-import type { ErrorLink } from '../infrastructure/http.ts';
 import { importSales, linkServiceItem, loadServiceItems } from '../infrastructure/api/services.ts';
+import { describeError } from './describeError.ts';
 import { importProblem, importSummary, type ImportProblem } from './importMessages.ts';
 import { useToast } from './useToast.ts';
 import { t } from '../i18n/index.js';
@@ -41,9 +41,9 @@ export function createImporter<S extends ImportService>(service: S, { importing 
         try {
             return (await importSales(service.key)) ?? null;
         } catch (caught) {
-            const error = caught as { message: string; link?: ErrorLink };
-            if (error.link) toast.error(error.message, error.link);
-            problem.value = { message: error.message, dates: [], refused: [] };
+            const { message, link } = describeError(caught);
+            if (link) toast.error(message, link);
+            problem.value = { message, dates: [], refused: [] };
             return null;
         }
     }

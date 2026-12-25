@@ -1,3 +1,6 @@
+import { watch } from 'vue';
+import { pendingRequests } from './vue/infrastructure/http.ts';
+
 const SHOW_DELAY = 150;
 const MIN_VISIBLE = 300;
 const SETTLE = 80;
@@ -68,7 +71,7 @@ function complete() {
     }, wait);
 }
 
-export function begin() {
+function begin() {
     clearTimeout(settleTimer);
     pending += 1;
     if (visible || showTimer) return;
@@ -82,13 +85,15 @@ export function begin() {
     }, SHOW_DELAY);
 }
 
-export function end() {
+function end() {
     pending = Math.max(0, pending - 1);
     if (pending === 0) {
         clearTimeout(settleTimer);
         settleTimer = setTimeout(complete, SETTLE);
     }
 }
+
+watch(pendingRequests, (count, before) => (count > before ? begin() : end()), { flush: 'sync' });
 
 let visiting = false;
 document.addEventListener('turbo:visit', () => {

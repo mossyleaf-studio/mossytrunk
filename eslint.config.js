@@ -98,8 +98,6 @@ export const importExceptions = {
     'assets/vue/presentation/components/purchasing/NewProductModal.vue': { modules: ['../../../infrastructure/useProductCrud.ts'], reason: 'creates a product, until #634' },
     'assets/vue/presentation/pages/StockCheckPage.vue': { modules: ['../../infrastructure/http.ts'], reason: 'tells an ApiError apart, until #635' },
     'assets/vue/presentation/pages/StockCheckPage.dom.test.js': { modules: ['../../infrastructure/http.ts'], reason: 'throws the ApiError the page tells apart, until #635' },
-    'assets/vue/infrastructure/http.ts': { modules: ['../../progress-bar.js', '../application/useNavigation.ts', '../i18n/index.js'], reason: 'drives the progress bar, navigates and translates, until #631' },
-    'assets/vue/infrastructure/responseCache.ts': { modules: ['../i18n/index.js'], reason: 'translates, until #631' },
     'assets/vue/domain/todoRows.ts': { modules: ['../composables/usePlanning.ts'], reason: 'reads the agenda of the planning, until #637' },
 };
 

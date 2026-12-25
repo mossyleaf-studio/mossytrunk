@@ -11,6 +11,7 @@ import Notice from '../ui/Notice.vue';
 import ReferenceTokens from './ReferenceTokens.vue';
 import ServiceOptions from './ServiceOptions.vue';
 import { useDebouncedQuery } from '../../../application/useDebouncedQuery.ts';
+import { describeError } from '../../../application/describeError.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
@@ -47,7 +48,7 @@ const { result: example } = useDebouncedQuery(template, () => props.preview(prop
     delay: PREVIEW_DELAY,
     initial: props.format.example,
     onSettled: ({ error }) => {
-        previewError.value = error ? error.message : null;
+        previewError.value = error ? describeError(error).message : null;
     },
 });
 

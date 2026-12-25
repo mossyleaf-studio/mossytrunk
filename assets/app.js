@@ -7,6 +7,8 @@ import './progress-bar.js';
 import { t } from './vue/i18n/index.js';
 import { ApiError } from './vue/infrastructure/http.ts';
 import { useToast } from './vue/application/useToast.ts';
+import { describeError } from './vue/application/describeError.ts';
+import { installSignInRedirect } from './vue/application/signInRedirect.ts';
 import { capture, startMonitoring } from './vue/monitoring/index.ts';
 import '@fontsource/patua-one/400.css';
 import '@fontsource-variable/inter/wght.css';
@@ -15,6 +17,7 @@ import './styles/base.css';
 import './styles/modal.css';
 
 installCommitBeforeClick();
+installSignInRedirect();
 
 const pages = import.meta.webpackContext('./vue/presentation/pages', { recursive: true, regExp: /\.vue$/, mode: 'lazy', prefetch: true });
 registerVueControllerComponents(pages);
@@ -22,7 +25,8 @@ registerVueControllerComponents(pages);
 const report = (error) => {
     console.error(error);
     if (error instanceof ApiError) {
-        useToast().error(error.message, error.link);
+        const { message, link } = describeError(error);
+        useToast().error(message, link);
         return;
     }
     useToast().error(t('common.error'));

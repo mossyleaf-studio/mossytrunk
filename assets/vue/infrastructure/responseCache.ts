@@ -1,5 +1,4 @@
 import { ApiError, request, send } from './http.ts';
-import { t } from '../i18n/index.js';
 
 const MAX_RESPONSES = 50;
 const responses = new Map<string, unknown>();
@@ -48,7 +47,7 @@ function fresh(url: string, quietly: boolean, guard?: (data: unknown) => boolean
         const startedAt = generation;
         const pending: Promise<unknown> = (quietly ? send<unknown>('GET', url) : request<unknown>('GET', url))
             .then((data) => {
-                if (guard && !guard(data)) throw new ApiError(t('common.error'), 200);
+                if (guard && !guard(data)) throw new ApiError('', 200, [], 'unknown');
                 if (startedAt === generation) remember(url, data);
                 return data;
             })

@@ -60,6 +60,13 @@ export interface SupplierOrderPayload {
     exchangeRate: number;
 }
 
+export type PlacedOrderPayload = SupplierOrderPayload & { restockId?: string | null };
+
+export interface ReceivedLinePayload {
+    lineId: string;
+    received: number | null;
+}
+
 export interface SupplierOrderFormLine {
     productId: string;
     variant: string | null;

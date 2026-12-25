@@ -1,11 +1,7 @@
 import type { Breadcrumb, ErrorEvent } from '@sentry/vue';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ApiError } from '../infrastructure/http.ts';
 import { beforeBreadcrumb, beforeSend } from './filter.ts';
-
-vi.mock('../../progress-bar.js', () => ({ begin: vi.fn(), end: vi.fn() }));
-vi.mock('../application/useNavigation.ts', () => ({ visit: vi.fn() }));
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
 const event = (extra: Partial<ErrorEvent> = {}): ErrorEvent => ({ type: undefined, ...extra });
 

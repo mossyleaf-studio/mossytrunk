@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { Check } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
-import type { SupplierOrder, SupplierOrderLine } from '../../../domain/supplierOrder.ts';
+import type { ReceivedLinePayload, SupplierOrder, SupplierOrderLine } from '../../../domain/supplierOrder.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import FieldError from '../ui/FieldError.vue';
 import DataTable from '../ui/DataTable.vue';
@@ -17,7 +17,7 @@ const { t } = useI18n();
 
 const props = defineProps<{
     order: SupplierOrder;
-    submit: (lines: { lineId: string; received: number | null }[]) => Promise<unknown>;
+    submit: (lines: ReceivedLinePayload[]) => Promise<unknown>;
 }>();
 const emit = defineEmits<{ received: []; cancel: [] }>();
 
