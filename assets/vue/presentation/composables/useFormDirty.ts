@@ -3,7 +3,8 @@ import { useDirtyReport } from '../../application/dirtyForms.ts';
 
 export function useFormDirty(dirty: Ref<boolean>, source: () => unknown, { tracked = true } = {}) {
     const report = useDirtyReport();
-    const snapshot = () => JSON.stringify(source(), (_key, value) => value === undefined ? null : value);
+    const serialize = (state: unknown) => JSON.stringify(state, (_key, value) => value === undefined ? null : value);
+    const snapshot = () => serialize(source());
     let baseline = snapshot();
 
     const mark = (value: boolean) => {
@@ -22,5 +23,11 @@ export function useFormDirty(dirty: Ref<boolean>, source: () => unknown, { track
     };
     onMounted(settle);
 
-    return { settle };
+    const rebase = <T>(change: (saved: T) => void) => {
+        const saved = JSON.parse(baseline) as T;
+        change(saved);
+        baseline = serialize(saved);
+    };
+
+    return { settle, rebase };
 }

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
@@ -34,7 +34,7 @@ useFormDirty(dirty, () => amount.value);
 <template>
     <form class="postage-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
             <FormSection>
                 <FormField :label="t('orders.postage.amount')" :error="errors.postage" :hint="t('orders.postage.hint')">
                     <BaseMoneyField v-model="amount" class="control--short" />

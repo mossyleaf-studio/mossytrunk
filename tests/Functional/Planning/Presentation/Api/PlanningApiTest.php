@@ -51,6 +51,24 @@ final class PlanningApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testAStepNameOverTheLimitIsRefusedOnItsField(): void
+    {
+        $client = self::signedInClient();
+        $collectionId = self::collection($client);
+        $step = static fn (int $length): array => ['label' => str_repeat('é', $length), 'days' => 1];
+
+        foreach ([['PUT', '/api/planning-settings', []], ['POST', "/api/design-collections/$collectionId/release", ['day' => '2099-06-10']]] as [$method, $url, $payload]) {
+            $client->jsonRequest($method, $url, [...$payload, 'steps' => [$step(256)]]);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame(['steps[0].label'], array_column(Json::array(self::body($client), 'violations'), 'propertyPath'));
+        }
+        $client->jsonRequest('GET', '/api/planning-settings');
+        self::assertSame([], Json::array(self::body($client), 'steps'));
+
+        $client->jsonRequest('PUT', '/api/planning-settings', ['steps' => [$step(255)]]);
+        self::assertResponseStatusCodeSame(204);
+    }
+
     public function testThePlanningTellsTodayAndTheUpcomingEvents(): void
     {
         $client = self::signedInClient();

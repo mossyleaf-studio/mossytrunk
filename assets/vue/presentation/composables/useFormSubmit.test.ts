@@ -4,6 +4,17 @@ import { useToast, resetToastsForTests } from '../../application/useToast.ts';
 
 vi.mock('../../application/describeError.ts', () => ({ describeError: ({ message, link }: Error & { link?: unknown }) => ({ message, link }) }));
 
+describe('useFormSubmit on a list of values', () => {
+    it('puts the refused items under the field of the list, once', async () => {
+        const { errors, run } = useFormSubmit();
+        const fieldErrors = { 'variants[0]': 'Trop long.', 'variants[2]': 'Trop long.', 'usualPrices[10]': 'Prix', 'lines[0].quantity': 'Trop' };
+
+        await run(() => Promise.reject(Object.assign(new Error('refused'), { fieldErrors })));
+
+        expect(errors.value).toEqual({ variants: 'Trop long.', 'usualPrices[10]': 'Prix', 'lines[0].quantity': 'Trop' });
+    });
+});
+
 describe('useFormSubmit', () => {
     it('sends one request when run twice in a row and exposes saving', async () => {
         const form = useFormSubmit();

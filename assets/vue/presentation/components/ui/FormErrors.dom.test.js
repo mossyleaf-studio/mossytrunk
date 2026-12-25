@@ -30,10 +30,15 @@ async function mount(counted = false) {
     await nextTick();
 }
 
+const settled = async () => {
+    await nextTick();
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+    await nextTick();
+};
+
 const fail = async (value) => {
     errors.value = value;
-    await nextTick();
-    await nextTick();
+    await settled();
 };
 
 describe('FormErrors', () => {
@@ -51,18 +56,38 @@ describe('FormErrors', () => {
         expect(document.activeElement).toBe(host.querySelector('#location'));
     });
 
-    it('shows the form message and leaves the focus alone', async () => {
+    it('moves the focus to the form message', async () => {
         await mount();
         host.querySelector('#location').focus();
         await fail({ form: 'Échec' });
         expect(host.querySelector('.form-errors').textContent).toBe('Échec');
-        expect(document.activeElement).toBe(host.querySelector('#location'));
+        expect(document.activeElement).toBe(host.querySelector('.form-errors__messages'));
+    });
+
+    it('shows the message of a field the form does not have, instead of counting it', async () => {
+        await mount();
+        await fail({ targetChosen: 'Choisissez une destination' });
+        expect(host.querySelector('.form-errors').textContent).toBe('Choisissez une destination');
+        expect(document.activeElement).toBe(host.querySelector('.form-errors__messages'));
+    });
+
+    it('lists the unshown message and focuses the invalid field beside it', async () => {
+        await mount();
+        await fail({ name: 'Requis', hidden: 'Caché' });
+        expect(host.querySelector('.form-errors').textContent).toBe('Caché');
+        expect(document.activeElement).toBe(host.querySelector('#name'));
+    });
+
+    it('lists a hidden message that reads like a shown one', async () => {
+        await mount();
+        await fail({ name: 'Requis', hidden: 'Requis' });
+        expect(host.querySelector('.form-errors').textContent).toBe('Requis');
     });
 
     it('brings the form message into view, as it can sit above the submit button of a long form', async () => {
         await mount();
         await fail({ form: 'Échec' });
-        expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+        expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
         expect(Element.prototype.scrollIntoView.mock.contexts[0].textContent).toBe('Échec');
     });
 
@@ -77,8 +102,7 @@ describe('FormErrors', () => {
         await fail({ name: 'Requis' });
         expect(document.activeElement).toBe(host.querySelector('#location'));
         submits.value += 1;
-        await nextTick();
-        await nextTick();
+        await settled();
         expect(document.activeElement).toBe(host.querySelector('#name'));
     });
 });

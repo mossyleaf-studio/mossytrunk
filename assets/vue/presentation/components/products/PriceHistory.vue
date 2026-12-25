@@ -6,7 +6,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
-import FieldError from '../ui/FieldError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
@@ -57,7 +57,7 @@ async function onSubmit() {
         <ol class="price-history__list">
             <li v-for="(change, index) in history" :key="change.id" :class="['price-history__change', { 'price-history__change--current': index === 0 }]">
                 <form v-if="editing === change.id" class="price-history__form" novalidate @input="typed = true" @submit.prevent="onSubmit">
-                    <FieldError v-if="errors.form">{{ errors.form }}</FieldError>
+                    <FormErrors :errors="errors" />
                     <FormSection>
                         <FormField :label="t('products.prices.price')" :error="errors.price">
                             <BaseMoneyField v-model="form.price" class="control--short" />
@@ -95,7 +95,7 @@ async function onSubmit() {
         </ol>
 
         <form v-if="editing === NEW" class="price-history__form price-history__form--new" novalidate @input="typed = true" @submit.prevent="onSubmit">
-            <FieldError v-if="errors.form">{{ errors.form }}</FieldError>
+            <FormErrors :errors="errors" />
             <FormSection>
                 <FormField :label="t('products.prices.price')" :error="errors.price">
                     <BaseMoneyField v-model="form.price" class="control--short" />

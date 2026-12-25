@@ -92,7 +92,6 @@ async function onSubmit() {
     if (paidTooHigh.value) return;
     attempted.value = true;
     if (Object.keys(validate(form, priceMessages())).length) {
-        submits.value += 1;
         await nextTick();
         formElement.value?.querySelector(FIRST_FAULT)?.scrollIntoView({ block: 'center' });
         return;

@@ -6,7 +6,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import { rowKey } from '../../composables/useRowKey.ts';
@@ -55,7 +55,7 @@ useFormDirty(dirty, () => lines);
 <template>
     <form class="supply-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form ?? errors.supplies">{{ errors.form ?? errors.supplies }}</FormError>
+            <FormErrors :errors="errors" />
             <FormSection :description="intro">
                 <ol class="supply-form__lines">
                     <li v-for="(line, index) in lines" :key="rowKey(line)" class="supply-form__line">

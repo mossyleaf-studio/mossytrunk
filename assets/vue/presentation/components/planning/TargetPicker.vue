@@ -14,6 +14,7 @@ const props = defineProps({
     dayLabel: { type: String, required: true },
     event: { type: Object, default: null },
     events: { type: Array, required: true },
+    eventsLoaded: { type: Boolean, default: false },
     loadError: { type: Error, default: null },
 });
 const emit = defineEmits(['retry']);
@@ -34,7 +35,7 @@ const eventOptions = computed(() => releaseEventOptions(props.events, props.even
     <FormField v-if="moment === 'day'" as="group" :label="dayLabel">
         <BaseDatePicker required v-model="day" />
     </FormField>
-    <FormField v-else as="group" :label="t('planning.form.event')" :hint="eventOptions.length ? null : t('planning.form.noEvent')">
+    <FormField v-else as="group" :label="t('planning.form.event')" :hint="eventsLoaded && !eventOptions.length ? t('planning.form.noEvent') : null">
         <BaseSelect v-model="eventId" :options="eventOptions" :aria-label="t('planning.form.event')" />
     </FormField>
 </template>

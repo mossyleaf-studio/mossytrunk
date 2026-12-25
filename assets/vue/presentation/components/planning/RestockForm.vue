@@ -22,6 +22,7 @@ const props = defineProps({
     suppliersError: { type: Error, default: null },
     saveSupplier: { type: Function, required: true },
     events: { type: Array, required: true },
+    eventsLoaded: { type: Boolean, default: false },
     eventsError: { type: Error, default: null },
     submit: { type: Function, required: true },
 });
@@ -65,7 +66,7 @@ useFormDirty(dirty, () => [supplierId.value, note.value, leadDays.value, eventId
                         <SupplierSelect v-model="supplierId" :suppliers="suppliers" :save="saveSupplier" />
                     </FormField>
                     <FormField v-if="!event" as="group" :label="t('planning.restock.form.event')" :error="errors.eventId">
-                        <BaseSelect v-model="eventId" :options="eventOptions" :placeholder="eventOptions.length ? undefined : t('planning.restock.form.noUpcomingEvent')" :aria-label="t('planning.restock.form.event')" />
+                        <BaseSelect v-model="eventId" :options="eventOptions" :placeholder="eventOptions.length || !eventsLoaded ? undefined : t('planning.restock.form.noUpcomingEvent')" :aria-label="t('planning.restock.form.event')" />
                     </FormField>
                 </FormRow>
                 <FormRow>

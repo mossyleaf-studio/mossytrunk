@@ -6,7 +6,7 @@ import type { ReceivedLinePayload, SupplierOrder, SupplierOrderLine } from '../.
 import BaseButton from '../ui/BaseButton.vue';
 import FieldError from '../ui/FieldError.vue';
 import DataTable from '../ui/DataTable.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import QuantityGap from '../ui/QuantityGap.vue';
 import ReceptionCount from './ReceptionCount.vue';
@@ -161,7 +161,7 @@ async function validate() {
                 </template>
             </DataTable>
             <p class="reception__hint">{{ t('purchasing.reception.reviewHint') }}</p>
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
             <div class="actions-row">
                 <BaseButton variant="ghost" @click="step--">{{ t('purchasing.reception.previous') }}</BaseButton>
                 <BaseButton :loading="saving" @click="validate">{{ t('purchasing.reception.validate') }}</BaseButton>
