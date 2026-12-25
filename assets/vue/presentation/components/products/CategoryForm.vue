@@ -14,13 +14,15 @@ import CategoryVariantsEditor from './CategoryVariantsEditor.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { useCategories } from '../../../composables/useCategories.ts';
 import { useSuggestion } from '../../../application/useSuggestion.ts';
 import { useToast } from '../../../application/useToast.ts';
 
 const props = defineProps({
     category: { type: Object, default: null },
+    categories: { type: Array, required: true },
     defaultColor: { type: String, required: true },
+    renameVariant: { type: Function, required: true },
+    suggestCode: { type: Function, required: true },
     submit: { type: Function, required: true },
 });
 const emit = defineEmits(['saved', 'cancel', 'renamed']);
@@ -43,8 +45,7 @@ const toast = useToast();
 const moreOpen = ref(false);
 const variantsEditor = ref(null);
 
-const { suggestCode, renameVariant } = useCategories();
-const codeSuggestion = useSuggestion(toRef(form, 'code'), () => form.name, suggestCode, { follow: !props.category });
+const codeSuggestion = useSuggestion(toRef(form, 'code'), () => form.name, props.suggestCode, { follow: !props.category });
 
 function onCodeInput(event) {
     form.code = event.target.value.toUpperCase();
@@ -74,7 +75,7 @@ async function renameSaved(from, to) {
         movePrice(from, to);
         return;
     }
-    await renameVariant(props.category.id, from, to);
+    await props.renameVariant(props.category.id, { from, to });
     movePrice(from, to);
     savedVariants.value = savedVariants.value.map((variant) => (variant === from ? to : variant));
     toast.success(t('products.toast.variantRenamed', { from, to }));
@@ -109,7 +110,7 @@ async function onSubmit() {
                     <input v-model="form.name" type="text" maxlength="100" :placeholder="t('products.categories.nameExample')">
                 </FormField>
                 <FormField as="group" :label="t('products.categories.color')" :error="errors.color">
-                    <CategoryColorPicker v-model="form.color" />
+                    <CategoryColorPicker v-model="form.color" :categories="categories" />
                 </FormField>
                 <FormField as="group" :label="t('products.categories.variants.label')" :error="errors.variants" :hint="renamesEverywhere ? t('products.categories.variants.hint') : null">
                     <CategoryVariantsEditor ref="variantsEditor" v-model="form.variants" v-model:archived="form.archivedVariants" :rename="renameSaved" />

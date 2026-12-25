@@ -5,9 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import RenditionCard from './RenditionCard.vue';
 
 vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
-vi.mock('../../../composables/useCategories.ts', () => ({
-    useCategories: () => ({ categories: ref([]), variantsOf: () => [] }),
-}));
 
 const rendition = (overrides = {}) => ({
     id: 'd1',
@@ -29,7 +26,7 @@ const mountCard = async (submit = async () => {}, locked = false, overrides = {}
     current = ref(rendition(overrides));
     const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
     createApp({
-        render: () => h(TooltipProvider, null, () => h(RenditionCard, { rendition: current.value, variants: ['vert', 'rouge'], submit, locked })),
+        render: () => h(TooltipProvider, null, () => h(RenditionCard, { rendition: current.value, categories: [], variants: ['vert', 'rouge'], submit, locked })),
     }).use(i18n).mount(host);
     await nextTick();
 };

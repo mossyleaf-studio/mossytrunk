@@ -11,6 +11,7 @@ const { t } = useI18n();
 
 defineProps({
     products: { type: Array, required: true },
+    categories: { type: Array, required: true },
 });
 const mode = defineModel('mode', { type: String, default: 'product' });
 const productId = defineModel('productId', { type: String, default: '' });
@@ -25,7 +26,7 @@ const emit = defineEmits(['add', 'create']);
         </ChoiceGroup>
         <BaseButton variant="ghost" class="purchase-line-picker__create" @click="emit('create')"><Plus size="1rem" aria-hidden="true" /> {{ t('purchasing.form.newProduct') }}</BaseButton>
         <ProductLineAdd v-if="mode === 'product'" v-model="productId" :products="products" @add="emit('add', $event)" />
-        <CategoryLinesAdd v-else :products="products" @add="emit('add', $event)" />
+        <CategoryLinesAdd v-else :products="products" :categories="categories" @add="emit('add', $event)" />
     </div>
 </template>
 

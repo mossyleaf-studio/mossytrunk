@@ -3,16 +3,19 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '../ui/BaseModal.vue';
 import ProductForm from '../products/ProductForm.vue';
+import { useCategoryWrites } from '../../../application/useCategoryWrites.ts';
 import { useProductWrites } from '../../../application/useProductWrites.ts';
 import { useToast } from '../../../application/useToast.ts';
 
 const props = defineProps({
     reload: { type: Function, required: true },
+    categories: { type: Array, required: true },
 });
 const open = defineModel('open', { type: Boolean, default: false });
 const emit = defineEmits(['created']);
 const { t } = useI18n();
 const { create } = useProductWrites();
+const { create: createCategory, reload: reloadCategories } = useCategoryWrites();
 const toast = useToast();
 const createdId = ref(null);
 const summary = ref('');
@@ -31,6 +34,6 @@ async function onSaved(name) {
 
 <template>
     <BaseModal v-model:open="open" size="lg" :context="summary" :title="t('purchasing.form.newProductTitle')">
-        <ProductForm v-if="open" v-model:summary="summary" :product="null" :submit="submit" @saved="onSaved" @cancel="open = false" />
+        <ProductForm v-if="open" v-model:summary="summary" :product="null" :categories="categories" :reload-categories="reloadCategories" :create-category="createCategory" :submit="submit" @saved="onSaved" @cancel="open = false" />
     </BaseModal>
 </template>

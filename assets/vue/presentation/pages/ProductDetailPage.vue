@@ -21,19 +21,21 @@ import { useDesignBoard } from '../../composables/useDesigns.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
-import { useCategories } from '../../composables/useCategories.ts';
+import { useCategories } from '../../application/useCategories.ts';
+import { useCategoryWrites } from '../../application/useCategoryWrites.ts';
 import { useSalesChannels } from '../../composables/useSalesChannels.ts';
 import { mainChannelOf } from '../../domain/useChannelPrices.ts';
-import { useStock } from '../../composables/useStock.ts';
+import { useStockWrites } from '../../application/useStockWrites.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { useSaved } from '../../application/useSaved.ts';
 
 const props = defineProps<{ productId: string }>();
 
 const { detail, priceRows, loadError: detailError, load: loadDetail, update, design, savePrice, forgetPrice } = useProduct();
-const { restock } = useStock();
+const { restock } = useStockWrites();
 const { board, loadError: boardError, load: loadBoard } = useDesignBoard();
-const { load: loadCategories } = useCategories();
+const { categories, load: loadCategories } = useCategories();
+const { create: createCategory } = useCategoryWrites();
 const { channels, loadError: channelsError, load: loadChannels, setPrice } = useSalesChannels();
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
@@ -167,7 +169,7 @@ onMounted(reload);
 
         <VariantStockModal v-if="redesigned" v-model:open="stockOpen" :product="product" :variant="stockVariant" :version="version" @restock="openRestock" />
         <BaseModal v-model:open="editOpen" size="lg" :context="productSummary" :title="t('products.page.editTitle')">
-            <ProductForm v-if="product" v-model:summary="productSummary" :product="product" :channels="channels" :submit="submitProduct" @saved="onSaved" @cancel="editOpen = false" />
+            <ProductForm v-if="product" v-model:summary="productSummary" :product="product" :categories="categories" :reload-categories="loadCategories" :create-category="createCategory" :channels="channels" :submit="submitProduct" @saved="onSaved" @cancel="editOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="channelPriceOpen" size="sm" :context="[product?.displayName, pricingFormat].filter(Boolean).join(' — ')" :title="t('channels.prices.editTitle', { channel: pricingChannel?.name ?? '' })">
             <ChannelPriceForm

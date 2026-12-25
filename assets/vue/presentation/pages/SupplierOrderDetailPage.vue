@@ -18,7 +18,7 @@ import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
 import { useProducts } from '../../application/useProducts.ts';
-import { useCategories } from '../../composables/useCategories.ts';
+import { useCategories } from '../../application/useCategories.ts';
 import { useSupplierOrders } from '../../application/useSupplierOrders.ts';
 import { SUPPLIER_ORDER_STATUSES } from '../composables/supplierOrderWording.ts';
 import { useSuppliers } from '../../application/useSuppliers.ts';
@@ -32,7 +32,7 @@ const props = defineProps<{ orderId: string }>();
 const { loadOne, update, remove, receive, merge, list } = useSupplierOrders();
 const { suppliers, loadError: suppliersError, load: loadSuppliers, saveAndReload } = useSuppliers();
 const { products, loadError: productsError, load: loadProducts } = useProducts();
-const { load: loadCategories } = useCategories();
+const { categories, load: loadCategories } = useCategories();
 
 const { run } = useMutation();
 const done = useSaved({ reload: () => load() });
@@ -118,6 +118,7 @@ onMounted(reload);
             <SupplierOrderForm
                 v-if="order"
                 :order="order"
+                :categories="categories"
                 :products="products"
                 :suppliers="suppliers"
                 :save-supplier="saveAndReload"

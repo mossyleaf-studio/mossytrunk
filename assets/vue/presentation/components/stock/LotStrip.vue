@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { formatCents } from '../../../i18n/useMoney.ts';
-import { lotOriginLabel } from '../../../composables/useStock.ts';
+import { lotOriginLabel } from '../../composables/stockWording.ts';
 
 const props = defineProps({
     lots: { type: Array, required: true },

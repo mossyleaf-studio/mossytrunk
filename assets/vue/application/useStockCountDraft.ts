@@ -16,6 +16,7 @@ interface Draft {
 export function useStockCountDraft(eventId: string, counts: Counts) {
     const key = `mossytrunk.stock-count-draft.${eventId}`;
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let pending = readStored<Draft | null>('localStorage', key, null);
 
     function cancelSave() {
         if (timer !== null) clearTimeout(timer);
@@ -38,15 +39,18 @@ export function useStockCountDraft(eventId: string, counts: Counts) {
 
     function forget() {
         cancelSave();
+        pending = null;
         writeStored('localStorage', key, null);
     }
 
     function restore(lastCheckedAt: string | null = null) {
-        const draft = readStored<Draft | null>('localStorage', key, null);
+        const draft = pending;
+        pending = null;
         if (draft === null) return;
         const checkedAt = lastCheckedAt === null ? 0 : Date.parse(lastCheckedAt);
-        if (draft.version !== DRAFT_VERSION || !(Date.now() - draft.savedAt < DRAFT_LIFETIME) || draft.savedAt <= checkedAt) forget();
-        else Object.assign(counts, draft.counts);
+        const stale = draft.version !== DRAFT_VERSION || !(Date.now() - draft.savedAt < DRAFT_LIFETIME) || draft.savedAt <= checkedAt;
+        if (!stale) Object.assign(counts, { ...draft.counts, ...counts });
+        else if (Object.keys(counts).length === 0) forget();
     }
 
     return { restore, forget };

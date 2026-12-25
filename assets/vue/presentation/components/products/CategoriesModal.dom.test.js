@@ -1,4 +1,4 @@
-import { createApp, h, nextTick, ref } from 'vue';
+import { createApp, h, nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { TooltipProvider } from 'reka-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,8 +9,8 @@ vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
 const archive = vi.fn(() => new Promise(() => {}));
 const category = { id: 't1', name: 'Poster', color: '#000000', code: 'PO', variants: [], archivedVariants: [], archived: false };
 
-vi.mock('../../../composables/useCategories.ts', () => ({
-    useCategories: () => ({ categories: ref([category]), create: vi.fn(), update: vi.fn(), archive, restore: vi.fn(), remove: vi.fn() }),
+vi.mock('../../../application/useCategoryWrites.ts', () => ({
+    useCategoryWrites: () => ({ create: vi.fn(), update: vi.fn(), archive, restore: vi.fn(), remove: vi.fn() }),
 }));
 
 let host;
@@ -25,7 +25,7 @@ describe('CategoriesModal', () => {
         host = document.createElement('div');
         document.body.append(host);
         const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
-        createApp({ render: () => h(TooltipProvider, null, () => h(CategoriesModal, { open: true })) }).use(i18n).mount(host);
+        createApp({ render: () => h(TooltipProvider, null, () => h(CategoriesModal, { open: true, categories: [category] })) }).use(i18n).mount(host);
         await nextTick();
         const button = document.querySelector('button[aria-label="products.categories.archive"]');
 
