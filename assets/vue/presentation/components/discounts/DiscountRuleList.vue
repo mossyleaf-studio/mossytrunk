@@ -131,7 +131,8 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
 .discount-rule-list__col-name { width: 18%; }
 .discount-rule-list__col-figure { width: 10rem; }
 .discount-rule-list .discount-rule-list__col-figure { padding-inline: var(--space-3); }
-.discount-rule-list__col-actions { width: 11rem; }
+.discount-rule-list__col-actions { width: 9rem; }
+.discount-rule-list:where(:not(:has([role='switch']))) .discount-rule-list__col-actions { width: 11rem; }
 
 .discount-rule-list__row > td { height: 4rem; padding-block: var(--space-2); }
 .discount-rule-list__row--selected { background: var(--color-accent-soft); }

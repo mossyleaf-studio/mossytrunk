@@ -236,6 +236,12 @@ async function expectNoSideScroll(page, widths = AT_EACH_WIDTH) {
     }
 }
 
+const offHeader = (table) => {
+    const rights = (row) => [...row.querySelectorAll('.data-table__cell--number')].map((cell) => cell.getBoundingClientRect().right);
+    const headers = rights(table.querySelector('thead tr'));
+    return [...table.querySelectorAll('tbody tr')].flatMap((row) => rights(row).map((right, column) => Math.round(Math.abs(right - headers[column])))).filter((gap) => gap > 1);
+};
+
 async function send(request, method, url, data) {
     const response = await request[method](url, { data });
     expect(response.ok(), `${url}: ${await response.text()}`).toBe(true);
@@ -264,6 +270,8 @@ for (const [names, name, supplyName] of [['ordinary', 'Autocollants holographiqu
         await page.goto(`/orders/${order.id}`);
         await expect(page.getByRole('button', { name: `Retirer ${supplyName}` })).toBeAttached();
         await expectNoSideScroll(page);
+        await page.setViewportSize(SIZES.phone);
+        expect(await page.locator('.order-supplies').evaluate(offHeader)).toEqual([]);
     });
 }
 
@@ -318,6 +326,8 @@ test('a sales channel with a long name and long costs keeps its row buttons clea
     await send(request, 'post', `/api/sales-channels/${ordinary.id}/costs`, { label: UNBROKEN, kind: 'fixed', amount: 12_345_600 });
     await page.goto(`/channels/${ordinary.id}`);
     await expectNoSideScroll(page);
+    await page.setViewportSize(SIZES.phone);
+    expect(await page.locator('.channel-costs').evaluate(offHeader)).toEqual([]);
 });
 
 const linesOf = (element) => {
@@ -381,6 +391,16 @@ test('the discounts keep their buttons in sight, the past ones too, and the empt
     await expectNoSideScroll(page, widths);
 });
 
+test('an ordinary target of a current discount reads whole', async ({ page, request }) => {
+    const product = await createProduct(request, { name: 'Affiche A3 Forêt enchantée', sellingPrice: 600 });
+    await createDiscountRule(request, { name: '3 affiches pour 10 €', conditions: [{ quantity: 3, targets: [{ kind: 'product', id: product.id }] }], action: { kind: 'fixedPrice', value: 1_000 } });
+    await page.goto('/discounts');
+    for (const width of [1280, 1360, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.locator('.discount-rule-list__label').evaluate((label) => label.scrollWidth - label.clientWidth), `${width} px`).toBeLessThanOrEqual(0);
+    }
+});
+
 test('the categories pop-in and the category form hold long names', async ({ page, request }) => {
     await createCategory(request, UNBROKEN, { variants: [UNBROKEN.slice(0, 40), 'A5'] });
     await createCategory(request, 'Aquarelles originales encadrées sur papier épais de montagne, grand format', { variants: ['Format carré avec passe-partout', 'Format panoramique sans cadre'] });
@@ -397,7 +417,8 @@ test('the categories pop-in and the category form hold long names', async ({ pag
 
 test('the decisions of a whole season fit their card, a long name and large figures included', async ({ page, request }) => {
     test.slow();
-    const { category, expo } = await arrangeSeason(request);
+    const { category, expo, star, cheap, pricey, rare, unsold } = await arrangeSeason(request);
+    await send(request, 'post', `/api/events/${expo.id}/stock-checks`, { items: [star, cheap, pricey, rare, unsold].map((item) => ({ productId: item.id, variant: null, counted: 1 })) });
     const product = await createProduct(request, { name: UNBROKEN, sellingPrice: 59_750, category });
     await placeOrder(request, `${expo.startDate}T10:00`, [{ product, quantity: 20 }]);
     await page.goto(`/reports/products?period=${YEAR}&view=decisions`);
@@ -406,6 +427,9 @@ test('the decisions of a whole season fit their card, a long name and large figu
     for (const viewport of AT_EACH_WIDTH) {
         await page.setViewportSize(viewport);
         await expect.poll(async () => (await page.evaluate(measureLayout)).map((fault) => `${fault.kind} ${fault.element} ${fault.text} ${fault.detail}`), { message: `${viewport.width} px` }).toEqual([]);
+        if (viewport.width >= 1280) {
+            await expect.poll(() => page.evaluate(sideways), { message: `${viewport.width} px` }).toEqual([]);
+        }
     }
 });
 

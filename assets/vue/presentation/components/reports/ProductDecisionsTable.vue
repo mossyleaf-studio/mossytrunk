@@ -107,6 +107,7 @@ const slots = (product: AnalysisProduct) => [
     .product-decisions.data-table :deep(:is(th, td)) { padding-inline: var(--space-1); }
     .product-decisions.data-table :deep(tr > :first-child) { padding-inline-start: var(--space-3); }
     .product-decisions.data-table :deep(td) { font-size: var(--font-size-sm); }
+    .product-decisions.data-table :deep(.status-badge) { padding-inline: var(--space-1); }
 }
 .product-decisions__heading { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
 .product-decisions__unit { max-width: 4.5rem; color: var(--color-muted); white-space: normal; text-align: right; font-size: var(--font-size-2xs); font-weight: 400; text-transform: none; letter-spacing: normal; }
