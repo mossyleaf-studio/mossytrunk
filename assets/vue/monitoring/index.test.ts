@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const sentry = vi.hoisted(() => ({ init: vi.fn(), captureException: vi.fn() }));
 vi.mock('@sentry/vue', () => sentry);
 vi.mock('../../progress-bar.js', () => ({ begin: vi.fn(), end: vi.fn() }));
-vi.mock('../composables/useNavigation.ts', () => ({ visit: vi.fn() }));
+vi.mock('../application/useNavigation.ts', () => ({ visit: vi.fn() }));
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
 describe('monitoring', () => {

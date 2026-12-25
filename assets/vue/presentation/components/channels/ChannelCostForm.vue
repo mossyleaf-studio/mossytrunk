@@ -11,9 +11,9 @@ import FormError from '../ui/FormError.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { toBasisPoints } from '../../../domain/cents.ts';
-import { COST_KINDS } from '../../../composables/useChannelCosts.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { COST_KINDS } from '../../composables/useChannelCosts.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     cost: { type: Object, default: null },

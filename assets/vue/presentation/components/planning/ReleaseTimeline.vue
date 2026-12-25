@@ -1,12 +1,12 @@
 <script setup>
 import { CalendarClock, Clock, Pencil } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
-import { useMutationBusy } from '../../../composables/useMutation.ts';
+import { useMutationBusy } from '../../../application/useMutation.ts';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { formatDate, formatDateSpan, formatDays } from '../../../composables/useDate.ts';
+import { formatDate, formatDateSpan, formatDays } from '../../../i18n/useDate.ts';
 
 defineProps({
     release: { type: Object, required: true },

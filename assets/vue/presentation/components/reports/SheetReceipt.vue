@@ -4,7 +4,7 @@ import { TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { prorate } from '../../../domain/cents.ts';
-import { formatCents, formatRatio } from '../../../composables/useMoney.ts';
+import { formatCents, formatRatio } from '../../../i18n/useMoney.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },

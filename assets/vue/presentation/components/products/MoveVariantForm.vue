@@ -10,10 +10,10 @@ import FormSection from '../ui/FormSection.vue';
 import RadioCard from '../ui/RadioCard.vue';
 import ProductPicker from './ProductPicker.vue';
 import VariantChoice from './VariantChoice.vue';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useCategories } from '../../../composables/useCategories.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },

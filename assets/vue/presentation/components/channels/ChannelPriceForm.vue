@@ -11,8 +11,8 @@ import FormError from '../ui/FormError.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { ownPriceOn, priceOn } from '../../../domain/useChannelPrices.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps<{
     product: Product;

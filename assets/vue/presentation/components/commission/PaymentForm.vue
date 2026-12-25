@@ -6,9 +6,9 @@ import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
-import { localDay } from '../../../composables/useDate.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { localDay } from '../../../domain/days.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const { t } = useI18n();
 

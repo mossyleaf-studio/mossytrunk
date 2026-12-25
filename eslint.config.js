@@ -25,13 +25,13 @@ const membersGuard = {
 };
 
 const wideComposables = {
-    'assets/vue/composables/useDesignFilters.ts': 'filters, sort and URL state of the designs list, split with the page that reads them',
+    'assets/vue/presentation/composables/useDesignFilters.ts': 'filters, sort and URL state of the designs list, split with the page that reads them',
     'assets/vue/composables/useDesigns.ts': 'one design: reads, edits and the renditions it carries, split with its page',
     'assets/vue/composables/useEvents.ts': 'one event: reads, expenses and stock checks, split with its page',
     'assets/vue/composables/useOrderDraft.ts': 'the order being typed: lines, charges, customer and totals, split with the order form',
     'assets/vue/composables/useOrders.ts': 'one order: reads and every write on it, split with the order page',
     'assets/vue/composables/usePlanning.ts': 'planning reads and its releases and restocks writes, split with the planning page',
-    'assets/vue/composables/useProductFilters.ts': 'every filter, sort and URL state of the products list, split with the list',
+    'assets/vue/presentation/composables/useProductFilters.ts': 'every filter, sort and URL state of the products list, split with the list',
     'assets/vue/composables/useCategories.ts': 'categories, formats and collections together, split with the settings pages',
     'assets/vue/composables/useSalesChannels.ts': 'channels, their costs and their writes, split with the channel pages',
     'assets/vue/composables/useServices.ts': 'connected services CRUD and the catalogue calls of each connector, split with the connectors',
@@ -63,9 +63,8 @@ const moneyRoundingGuard = [
 
 const nonMoneyRounding = {
     'assets/vue/domain/cents.ts': 'the one place money is rounded',
-    'assets/vue/composables/useRelativeDay.ts': 'whole days between two dates',
-    'assets/vue/composables/useDate.ts': 'whole days between two dates',
-    'assets/vue/composables/usePagination.ts': 'page count',
+    'assets/vue/domain/days.ts': 'whole days between two dates',
+    'assets/vue/presentation/composables/usePagination.ts': 'page count',
     'assets/vue/presentation/components/reports/EventHeat.vue': 'heat level of a rate',
     'assets/vue/domain/exportPeriods.ts': 'first month of a quarter',
     'assets/vue/presentation/pages/OrderCheckPage.vue': 'progress percentage',
@@ -79,7 +78,7 @@ const inputLike = '^(input|select|textarea|Base(Select|NumberField|MoneyField|Co
 const indexKeyedRow = "VElement:has(> VStartTag:has(VAttribute[key.name.name='for']):has(VAttribute[key.argument.name='key'][value.expression.name=/^(index|i|idx)$/]))";
 const indexKeyedRowGuard = [{
     selector: `${indexKeyedRow}:matches([rawName=/${inputLike}/], :has(VElement[rawName=/${inputLike}/]))`,
-    message: 'A row that holds inputs needs a stable :key (composables/useRowKey.js rowKey), never its v-for index: removing a middle row would leave the local state on the wrong row.',
+    message: 'A row that holds inputs needs a stable :key (presentation/composables/useRowKey.ts rowKey), never its v-for index: removing a middle row would leave the local state on the wrong row.',
 }];
 
 const queryStateGuard = { group: ['**/useQueryState.ts'], message: 'URL state belongs to pages (or a composable they own): pass the value to the component with v-model.' };
@@ -89,7 +88,6 @@ const queryStateInComponents = {
 };
 
 export const importExceptions = {
-    'assets/vue/presentation/components/events/OrderRecap.vue': { modules: ['../../../infrastructure/storage.ts'], reason: 'keeps the closed state of the recap itself, until #629' },
     'assets/vue/presentation/components/layout/AccountMenu.vue': { modules: ['../../../infrastructure/useSession.ts'], reason: 'shows the signed-in user, until a later ticket' },
     'assets/vue/presentation/pages/SettingsPage.vue': { modules: ['../../infrastructure/useSession.ts'], reason: 'reads the signed-in user, until a later ticket' },
     'assets/vue/presentation/pages/ProductDetailPage.vue': {
@@ -102,16 +100,17 @@ export const importExceptions = {
     'assets/vue/presentation/components/purchasing/NewProductModal.vue': { modules: ['../../../infrastructure/useProductCrud.ts'], reason: 'creates a product, until #634' },
     'assets/vue/presentation/pages/StockCheckPage.vue': { modules: ['../../infrastructure/http.ts'], reason: 'tells an ApiError apart, until #635' },
     'assets/vue/presentation/pages/StockCheckPage.dom.test.js': { modules: ['../../infrastructure/http.ts'], reason: 'throws the ApiError the page tells apart, until #635' },
-    'assets/vue/infrastructure/http.ts': { modules: ['../../progress-bar.js', '../composables/useNavigation.ts', '../i18n/index.js'], reason: 'drives the progress bar, navigates and translates, until #631' },
+    'assets/vue/infrastructure/http.ts': { modules: ['../../progress-bar.js', '../application/useNavigation.ts', '../i18n/index.js'], reason: 'drives the progress bar, navigates and translates, until #631' },
     'assets/vue/infrastructure/responseCache.ts': { modules: ['../i18n/index.js'], reason: 'translates, until #631' },
     'assets/vue/domain/todoRows.ts': { modules: ['../composables/usePlanning.ts'], reason: 'reads the agenda of the planning, until #637' },
 };
 
 const directions = {
-    presentation: { regex: '/infrastructure(/|$)', message: 'Presentation imports application (composables/), domain/ and i18n/, never infrastructure/.' },
+    presentation: { regex: '/infrastructure(/|$)', message: 'Presentation imports application/, composables/, domain/ and i18n/, never infrastructure/.' },
     application: { regex: '/presentation(/|$)', message: 'Application imports infrastructure/, domain/ and i18n/, never presentation/.' },
     infrastructure: { regex: '^\\.\\./(?!domain/)', message: 'Infrastructure imports domain/, its own folder and packages only.' },
     domain: { regex: '^(?!\\./)', message: 'Domain imports domain/ only.' },
+    i18n: { regex: '^\\.\\./(?!domain/)', message: 'i18n/ imports domain/, its own folder and packages only.' },
     domainTest: { regex: '^(?!\\./|vitest$|\\.\\./\\.\\./\\.\\./tests/Fixtures/)', message: 'Domain imports domain/ only, and its tests vitest and tests/Fixtures/.' },
 };
 
@@ -138,11 +137,11 @@ const storageGlobals = ['localStorage', 'sessionStorage'].map((name) => ({ name,
 
 const currentTimeGuard = {
     selector: "NewExpression[callee.name='Date'][arguments.length=0]",
-    message: 'Take now and today from composables/useDate.ts, which reads them in the business time zone.',
+    message: 'Take now and today from domain/days.ts, which reads them in the business time zone.',
 };
 
 const currentTime = {
-    'assets/vue/composables/useDate.ts': 'the one place now and today are read, in the business time zone',
+    'assets/vue/domain/days.ts': 'the one place now and today are read, in the business time zone',
 };
 
 const rawStorage = {
@@ -232,14 +231,14 @@ export default [
         rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, formResetGuard, attemptGuard] },
     },
     {
-        files: ['assets/vue/{composables,infrastructure}/**/*.{js,ts}'],
+        files: ['assets/vue/{application,composables,presentation/composables,infrastructure}/**/*.{js,ts}'],
         rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, loadFailureGuard, membersGuard] },
     },
     ...Object.keys({ ...unreportedLoad, ...wideComposables }).map((file) => ({
         files: [file],
         rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, ...(file in unreportedLoad ? [] : [loadFailureGuard]), ...(file in wideComposables ? [] : [membersGuard])] },
     })),
-    ...['presentation/', 'presentation/pages/', 'presentation/components/', 'composables/', 'application/', 'infrastructure/', 'domain/'].map((folder) => ({
+    ...['presentation/', 'presentation/pages/', 'presentation/components/', 'composables/', 'application/', 'infrastructure/', 'domain/', 'i18n/'].map((folder) => ({
         files: [`assets/vue/${folder}**/*.{js,ts,vue}`],
         rules: importGuard(`assets/vue/${folder}`),
     })),

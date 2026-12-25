@@ -1,7 +1,7 @@
 import { defineComponent, h, ref } from 'vue';
 import { X } from '@lucide/vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import CategoryVariantsEditor from '../products/CategoryVariantsEditor.vue';
 import VariantsInput from '../products/VariantsInput.vue';
 import BaseColorPicker from './BaseColorPicker.vue';

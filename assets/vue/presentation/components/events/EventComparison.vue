@@ -8,9 +8,9 @@ import SortableHeader from '../ui/SortableHeader.vue';
 import SortButton from '../ui/SortButton.vue';
 import KeptShareTrack from '../reporting/KeptShareTrack.vue';
 import { prorate } from '../../../domain/cents.ts';
-import { formatDate } from '../../../composables/useDate.ts';
-import { formatRatio } from '../../../composables/useMoney.ts';
-import { useSort } from '../../../composables/useSort.ts';
+import { formatDate } from '../../../i18n/useDate.ts';
+import { formatRatio } from '../../../i18n/useMoney.ts';
+import { useSort } from '../../composables/useSort.ts';
 
 const props = defineProps({
     events: { type: Array, required: true },

@@ -2,8 +2,9 @@ import { t } from '../i18n/index.js';
 import type { Product, ProductFormat } from '../domain/product.ts';
 import type { DiscountTarget, RuleAction } from '../domain/discountRule.ts';
 import { prorate } from '../domain/cents.ts';
-import { formatCents, formatPercent, formatSignedCents } from './useMoney.ts';
-import { formatDate, localDay } from './useDate.ts';
+import { formatCents, formatPercent, formatSignedCents } from '../i18n/useMoney.ts';
+import { localDay } from '../domain/days.ts';
+import { formatDate } from '../i18n/useDate.ts';
 import { hasFormat } from '../domain/variantLabel.ts';
 import { sameVariant } from '../domain/variantLabel.ts';
 

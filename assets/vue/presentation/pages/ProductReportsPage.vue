@@ -15,8 +15,8 @@ import SalesOverview from '../components/reports/SalesOverview.vue';
 import StockCover from '../components/reports/StockCover.vue';
 import type { ReportedProduct } from '../../domain/productReport.ts';
 import { LAST_TWELVE_MONTHS, SINCE_THE_START, VIEWS, useProductReports } from '../../composables/useProductReports.ts';
-import { useProductReportFilters } from '../../composables/useProductReportFilters.ts';
-import { useSheetFocus } from '../../composables/useSheetFocus.ts';
+import { useProductReportFilters } from '../composables/useProductReportFilters.ts';
+import { useSheetFocus } from '../composables/useSheetFocus.ts';
 
 const { t } = useI18n();
 const { period, productId, view, report, analysis, loadError, loadAll } = useProductReports();

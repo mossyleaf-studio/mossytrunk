@@ -11,8 +11,8 @@ import EventComparison from '../components/events/EventComparison.vue';
 import EventList from '../components/events/EventList.vue';
 import EventForm from '../components/events/EventForm.vue';
 import { useEvents } from '../../composables/useEvents.ts';
-import { takeQuery } from '../../composables/useQueryState.ts';
-import { useSaved } from '../../composables/useSaved.ts';
+import { takeQuery } from '../../application/useQueryState.ts';
+import { useSaved } from '../../application/useSaved.ts';
 
 const { loadError, upcoming, past, load, create } = useEvents();
 const { t } = useI18n();

@@ -1,7 +1,7 @@
 import { defineComponent, h, ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { anyFormDirty } from '../../../composables/dirtyForms.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { anyFormDirty } from '../../../application/dirtyForms.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import CategoryVariantsEditor from '../products/CategoryVariantsEditor.vue';
 import VariantsInput from '../products/VariantsInput.vue';
 import { focus, popIn, pressEscape, question, settle, unmountModal } from './modalHarness.js';

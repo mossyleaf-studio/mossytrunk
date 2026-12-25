@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import CreatableSelect from '../ui/CreatableSelect.vue';
 import CategoryColorPicker from './CategoryColorPicker.vue';
 import { useCategories } from '../../../composables/useCategories.ts';
-import { nextCategoryColor } from '../../../composables/useCategoryColor.ts';
+import { nextCategoryColor } from '../../composables/useCategoryColor.ts';
 
 const categoryId = defineModel({ type: String, default: '' });
 const { categories, create } = useCategories();

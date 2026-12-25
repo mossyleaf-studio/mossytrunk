@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetToastsForTests, useToast } from './useToast.ts';
+import { resetToastsForTests, useToast } from '../application/useToast.ts';
 
 const api = { put: vi.fn(), del: vi.fn(), load: vi.fn() };
 vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => api }));

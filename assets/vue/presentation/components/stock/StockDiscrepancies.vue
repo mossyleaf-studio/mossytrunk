@@ -7,7 +7,7 @@ import Callout from '../ui/Callout.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatDateTime } from '../../../composables/useDate.ts';
+import { formatDateTime } from '../../../i18n/useDate.ts';
 
 const props = defineProps({
     checks: { type: Array, required: true },

@@ -1,10 +1,10 @@
 import { ref } from 'vue';
 import type { DeclarationPeriod, Periodicity, PeriodStatus, UrssafOverview } from '../domain/accounting.ts';
 import type { ProductPotential } from '../domain/product.ts';
-import { firstError } from './loadErrors.ts';
+import { firstError } from '../application/loadErrors.ts';
 import { useApi } from '../infrastructure/useApi.ts';
 import { t } from '../i18n/index.js';
-import { capitalize, formatLongMonth, formatMonth } from './useDate.ts';
+import { capitalize, formatLongMonth, formatMonth } from '../i18n/useDate.ts';
 
 export const PERIOD_STATUSES: Record<PeriodStatus, { tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {
     declared: { tone: 'success' },

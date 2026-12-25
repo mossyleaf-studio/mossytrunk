@@ -1,7 +1,7 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatCents, formatContributionRate, formatPercent } from '../../../composables/useMoney.ts';
+import { formatCents, formatContributionRate, formatPercent } from '../../../i18n/useMoney.ts';
 
 defineProps({
     target: { type: Object, required: true },

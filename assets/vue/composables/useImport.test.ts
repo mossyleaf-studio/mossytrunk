@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { createImporter } from './useImport.ts';
 
 vi.mock('../infrastructure/useApi.ts', () => ({ useApi: vi.fn() }));
-vi.mock('./useToast.ts', () => ({ useToast: vi.fn() }));
+vi.mock('../application/useToast.ts', () => ({ useToast: vi.fn() }));
 vi.mock('../i18n/index.js', () => ({ t: (key: string, value: unknown) => `${key}:${typeof value === 'object' ? (value as { parts: string }).parts : value}` }));
 
 describe('createImporter', () => {

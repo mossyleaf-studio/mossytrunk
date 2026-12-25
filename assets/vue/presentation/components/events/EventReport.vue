@@ -5,8 +5,8 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import ResultReceipt from '../reporting/ResultReceipt.vue';
 import OrderRecap from './OrderRecap.vue';
 import SalesTarget from './SalesTarget.vue';
-import { formatContributionRate } from '../../../composables/useMoney.ts';
-import { resultGroups } from '../../../composables/useResultLines.ts';
+import { formatContributionRate } from '../../../i18n/useMoney.ts';
+import { resultGroups } from '../../composables/useResultLines.ts';
 
 const props = defineProps({
     report: { type: Object, required: true },

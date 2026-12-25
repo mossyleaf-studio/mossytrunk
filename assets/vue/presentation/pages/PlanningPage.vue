@@ -11,13 +11,13 @@ import ReplanLateForm from '../components/planning/ReplanLateForm.vue';
 import AgendaBlock from '../components/planning/AgendaBlock.vue';
 import PlanningTimeline from '../components/planning/PlanningTimeline.vue';
 import RestockForm from '../components/planning/RestockForm.vue';
-import { useCommissionWork } from '../../composables/useCommissionWork.ts';
-import { useLateWork } from '../../composables/useLateWork.ts';
+import { useCommissionWork } from '../../application/useCommissionWork.ts';
+import { useLateWork } from '../../application/useLateWork.ts';
 import { agendaOf, usePlanning, useReleaseActions } from '../../composables/usePlanning.ts';
-import { useSaved } from '../../composables/useSaved.ts';
+import { useSaved } from '../../application/useSaved.ts';
 import type { OverdueItem } from '../../domain/lateWork.ts';
 import type { Restock } from '../../domain/planning.ts';
-import { useMutation } from '../../composables/useMutation.ts';
+import { useMutation } from '../../application/useMutation.ts';
 
 const { planning, loadError, load, cancelRestock, tickRestock } = usePlanning();
 const { tickSteps } = useLateWork();

@@ -1,7 +1,7 @@
 import { createApp, h, nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { describe, expect, it, vi } from 'vitest';
-import { formatCents } from '../../../composables/useMoney.ts';
+import { formatCents } from '../../../i18n/useMoney.ts';
 import products from '../../../i18n/fr/products.json';
 import ProductPriceButton from './ProductPriceButton.vue';
 

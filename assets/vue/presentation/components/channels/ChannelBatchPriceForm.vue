@@ -7,8 +7,8 @@ import FormError from '../ui/FormError.vue';
 import BatchChannelPrice from '../products/BatchChannelPrice.vue';
 import PriceFormatSelect from '../products/PriceFormatSelect.vue';
 import { NO_FORMAT, channelPriceChangePayload, concernedBy, emptyChannelPriceChange } from '../../../domain/useChannelPrices.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     channel: { type: Object, required: true },

@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { formatCents } from '../../../composables/useMoney.ts';
+import { formatCents } from '../../../i18n/useMoney.ts';
 
 const props = defineProps({
     cents: { type: Number, required: true },

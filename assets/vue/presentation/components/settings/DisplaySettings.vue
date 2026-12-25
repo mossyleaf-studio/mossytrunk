@@ -3,7 +3,7 @@ import { ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseSwitch from '../ui/BaseSwitch.vue';
 import { useProductPagePreference } from '../../../composables/useProductPagePreference.ts';
-import { useMutation } from '../../../composables/useMutation.ts';
+import { useMutation } from '../../../application/useMutation.ts';
 
 const { t } = useI18n();
 const { run, busy } = useMutation();

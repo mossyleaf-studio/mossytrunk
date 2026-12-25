@@ -29,7 +29,7 @@ result (Résultat)  = turnover − cost of goods − supplies − supplies consu
 | R4 | The result can be negative (loss) | `SalesFigures::of()` | `EventFiguresTest` |
 | R5 | Supplies and channel costs of the event's orders lower the result; they do not change the turnover nor URSSAF (rows shown only when not zero) | `SalesFigures::of()` | `ChannelCostTest` |
 | R6 | Supplies found missing at the event's inventories (flyers, giveaways) are consumed by the event: « Fournitures consommées (inventaire) » lowers its result, in the list of events and the dashboard too (month the event starts, like its expenses) | `ConsumedSupplies`, `GetEventReportHandler`, `MonthlyResults::of()` | `StockCheckUseCasesTest` |
-| R7 | Donations raise the result only: neither turnover nor URSSAF; shown as « + Dons reçus » after URSSAF when not zero, in the report and the dashboard | `SalesFigures::of()`, `useResultLines.js` | `EventFiguresTest`, `EventApiTest` |
+| R7 | Donations raise the result only: neither turnover nor URSSAF; shown as « + Dons reçus » after URSSAF when not zero, in the report and the dashboard | `SalesFigures::of()`, `presentation/composables/useResultLines.ts` | `EventFiguresTest`, `EventApiTest` |
 
 ## Display (visual grouping only — not domain concepts)
 

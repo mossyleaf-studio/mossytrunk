@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseCard from '../ui/BaseCard.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import type { Product, ProductPriceRow } from '../../../domain/product.ts';
-import { formatRatio } from '../../../composables/useMoney.ts';
+import { formatRatio } from '../../../i18n/useMoney.ts';
 
 const props = defineProps<{ product: Product; priceRows: ProductPriceRow[]; channel: string }>();
 const { t } = useI18n();

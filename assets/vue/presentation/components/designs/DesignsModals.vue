@@ -5,8 +5,8 @@ import BaseModal from '../ui/BaseModal.vue';
 import CollectionForm from './CollectionForm.vue';
 import DesignForm from './DesignForm.vue';
 import ReleaseForm from '../planning/ReleaseForm.vue';
-import { leaveAfterSave } from '../../../composables/useNavigation.ts';
-import { useSaved } from '../../../composables/useSaved.ts';
+import { leaveAfterSave } from '../../../application/useNavigation.ts';
+import { useSaved } from '../../../application/useSaved.ts';
 
 const props = defineProps({
     collections: { type: Array, required: true },

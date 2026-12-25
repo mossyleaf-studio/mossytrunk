@@ -10,9 +10,9 @@ import FormField from '../ui/FormField.vue';
 import Notice from '../ui/Notice.vue';
 import ReferenceTokens from './ReferenceTokens.vue';
 import ServiceOptions from './ServiceOptions.vue';
-import { useDebouncedQuery } from '../../../composables/useDebouncedQuery.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { useDebouncedQuery } from '../../../application/useDebouncedQuery.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const PREVIEW_DELAY = 250;
 

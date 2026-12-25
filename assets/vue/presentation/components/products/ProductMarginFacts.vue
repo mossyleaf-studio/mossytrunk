@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { formatRatio } from '../../../composables/useMoney.ts';
+import { formatRatio } from '../../../i18n/useMoney.ts';
 
 defineProps<{ rows: { format: string | null; suffix: string; price: number; margin: number | null }[] }>();
 const { t } = useI18n();

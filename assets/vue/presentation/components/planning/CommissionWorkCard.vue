@@ -9,10 +9,10 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import CommissionWorkForm from './CommissionWorkForm.vue';
-import { useCommissionWork } from '../../../composables/useCommissionWork.ts';
-import { formatDate, formatDateSpan, formatDays } from '../../../composables/useDate.ts';
-import { useMutation } from '../../../composables/useMutation.ts';
-import { useSaved } from '../../../composables/useSaved.ts';
+import { useCommissionWork } from '../../../application/useCommissionWork.ts';
+import { formatDate, formatDateSpan, formatDays } from '../../../i18n/useDate.ts';
+import { useMutation } from '../../../application/useMutation.ts';
+import { useSaved } from '../../../application/useSaved.ts';
 import type { CommissionWork } from '../../../domain/commissionWork.ts';
 
 const props = defineProps<{ commissionId: string; title: string }>();

@@ -15,8 +15,8 @@ import StockPotential from '../components/stock/StockPotential.vue';
 import type { DeclarationPeriod } from '../../domain/accounting.ts';
 import { periodLabel, periodOf, useAccounting } from '../../composables/useAccounting.ts';
 import { useArtistAuthor } from '../../composables/useArtistAuthor.ts';
-import { firstError } from '../../composables/loadErrors.ts';
-import { useMutation } from '../../composables/useMutation.ts';
+import { firstError } from '../../application/loadErrors.ts';
+import { useMutation } from '../../application/useMutation.ts';
 
 const { t } = useI18n();
 const { overview, potential, loadError, load, loadPotential, setPeriodicity, declare, withdraw, exportUrl } = useAccounting();

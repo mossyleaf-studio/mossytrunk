@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import ChartTip from '../ui/ChartTip.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { VERDICT_ICONS, VERDICT_TONES } from '../../../composables/useProductAnalysis.ts';
+import { VERDICT_ICONS, VERDICT_TONES } from '../../composables/useProductAnalysis.ts';
 
 defineProps({
     verdict: { type: String, required: true },

@@ -9,11 +9,11 @@ import FormError from '../ui/FormError.vue';
 import FormField from '../ui/FormField.vue';
 import FormRow from '../ui/FormRow.vue';
 import CommissionWorkChanges from './CommissionWorkChanges.vue';
-import { plannedDays, useCommissionWork } from '../../../composables/useCommissionWork.ts';
-import { formatDays } from '../../../composables/useDate.ts';
-import { useDebouncedQuery } from '../../../composables/useDebouncedQuery.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { plannedDays, useCommissionWork } from '../../../application/useCommissionWork.ts';
+import { formatDays } from '../../../i18n/useDate.ts';
+import { useDebouncedQuery } from '../../../application/useDebouncedQuery.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import type { CommissionWork, CommissionWorkPayload, CommissionWorkPreview } from '../../../domain/commissionWork.ts';
 
 const PREVIEW_DELAY = 300;

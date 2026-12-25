@@ -10,9 +10,9 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import CommissionLines, { type DraftLine } from './CommissionLines.vue';
 import CustomerSelect from './CustomerSelect.vue';
-import { localDay } from '../../../composables/useDate.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { localDay } from '../../../domain/days.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import type { Commission, CommissionPayload } from '../../../domain/commission.ts';
 import type { Customer, CustomerPayload } from '../../../domain/customer.ts';
 

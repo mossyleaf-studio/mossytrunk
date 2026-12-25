@@ -296,11 +296,14 @@ def rule_plain_list(root, files, config):
     yield from allowed_files(config, "plainList", flagged, "a list goes through presentation/components/ui/DataTable.vue, which paginates by itself above 20 rows; a list that has a reason not to (editable lines, navigation, a timeline, a few fixed entries) says it in rules.json plainList")
 
 
+COMPOSABLE_FOLDERS = ("assets/vue/application/", "assets/vue/composables/", "assets/vue/presentation/composables/")
+
+
 def rule_form_dirty(root, files, config):
     guards = {"useFormDirty"} | {
         os.path.splitext(os.path.basename(path))[0]
         for path, text in files
-        if path.startswith("assets/vue/composables/") and ".test." not in path and re.search(r"\buse(?:FormDirty|DirtyReport)\(", text)
+        if path.startswith(COMPOSABLE_FOLDERS) and ".test." not in path and re.search(r"\buse(?:FormDirty|DirtyReport)\(", text)
     }
     guarded = re.compile(r"\b(?:%s)\s*\(" % "|".join(sorted(guards)))
     flagged = [(path, 1) for path, text in files if path.startswith("assets/vue/") and (path.endswith("Form.vue") or "<form" in text) and not guarded.search(text)]
@@ -462,9 +465,8 @@ def rule_claude_guide(root, files, config):
 def rule_converted_folder(root, files, config):
     paths = [path for path, _ in files if path.startswith("assets/")]
     converted = {os.path.dirname(path) for path in paths if path.endswith(".ts")}
-    for path in paths:
-        if path.endswith(".js") and os.path.dirname(path) in converted:
-            yield path, 1, "write it in TypeScript: this folder is converted"
+    flagged = [(path, 1) for path in paths if path.endswith(".js") and os.path.dirname(path) in converted]
+    yield from allowed_files(config, "jsInConvertedFolder", flagged, "write it in TypeScript: this folder is converted")
 
 
 def rule_typed_pages(root, files, config):

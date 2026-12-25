@@ -9,8 +9,8 @@ import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import PaymentMethod from './PaymentMethod.vue';
-import { toggleIds, useCheckedRange } from '../../../composables/useCheckedRange.ts';
-import { formatDay, formatTime } from '../../../composables/useDate.ts';
+import { toggleIds, useCheckedRange } from '../../composables/useCheckedRange.ts';
+import { formatDay, formatTime } from '../../../i18n/useDate.ts';
 
 const props = defineProps({
     orders: { type: Array, required: true },

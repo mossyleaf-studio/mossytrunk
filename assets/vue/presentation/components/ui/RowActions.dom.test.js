@@ -5,7 +5,7 @@ import { Trash2 } from '@lucide/vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import BaseModal from './BaseModal.vue';
 import RowActions from './RowActions.vue';
-import { useMutation } from '../../../composables/useMutation.ts';
+import { useMutation } from '../../../application/useMutation.ts';
 
 vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
 

@@ -17,12 +17,12 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import ConditionEditor from './ConditionEditor.vue';
 import { conditionError, emptyCondition, toPayload, useDiscountRuleForm } from '../../../composables/useDiscountRuleForm.ts';
-import { rowKey } from '../../../composables/useRowKey.ts';
+import { rowKey } from '../../composables/useRowKey.ts';
 import { describeRule } from '../../../composables/discountTargets.ts';
 import { describePeriod, describeRange } from '../../../composables/useRulePrice.ts';
-import { formatDate } from '../../../composables/useDate.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { formatDate } from '../../../i18n/useDate.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     rule: { type: Object, default: null },

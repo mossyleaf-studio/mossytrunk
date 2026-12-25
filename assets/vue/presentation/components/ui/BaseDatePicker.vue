@@ -22,7 +22,7 @@ import {
     DatePickerTrigger,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { useDateSegmentAria } from '../../../composables/useDateSegmentAria.ts';
+import { useDateSegmentAria } from '../../composables/useDateSegmentAria.ts';
 
 const { t } = useI18n();
 const segmentAria = useDateSegmentAria();

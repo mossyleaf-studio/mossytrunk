@@ -12,11 +12,11 @@ import FormSection from '../ui/FormSection.vue';
 import CategoryColorPicker from './CategoryColorPicker.vue';
 import CategoryVariantsEditor from './CategoryVariantsEditor.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useCategories } from '../../../composables/useCategories.ts';
-import { useSuggestion } from '../../../composables/useSuggestion.ts';
-import { useToast } from '../../../composables/useToast.ts';
+import { useSuggestion } from '../../../application/useSuggestion.ts';
+import { useToast } from '../../../application/useToast.ts';
 
 const props = defineProps({
     category: { type: Object, default: null },
