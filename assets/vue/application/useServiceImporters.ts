@@ -1,14 +1,10 @@
 import { computed, shallowRef, watch, type Ref } from 'vue';
 import type { Service } from '../domain/service.ts';
-import { useApi } from '../infrastructure/useApi.ts';
-import { createImporter } from '../composables/useImport.ts';
-import { useToast } from './useToast.ts';
+import { createImporter } from './useImport.ts';
 
 export type Importer<S extends { key: string } = Service> = ReturnType<typeof createImporter<S>>;
 
 export function useServiceImporters<S extends { key: string } = Service>(added: Ref<S[]>) {
-    const api = useApi();
-    const toast = useToast();
     const byKey = new Map<string, Importer<S>>();
     const importers = shallowRef<Importer<S>[]>([]);
 
@@ -18,7 +14,7 @@ export function useServiceImporters<S extends { key: string } = Service>(added: 
         importers.value = services.map((service) => {
             const known = byKey.get(service.key);
             if (known?.service === service) return known;
-            const created = createImporter(service, api, toast, known);
+            const created = createImporter(service, known);
             byKey.set(service.key, created);
             return created;
         });

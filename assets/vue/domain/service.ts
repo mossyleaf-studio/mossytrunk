@@ -40,6 +40,17 @@ export interface Service {
     connection: ServiceConnection | null;
 }
 
+export interface ServiceAccess {
+    fields: Record<string, string>;
+    salesContext: string;
+    unknownItems: string;
+}
+
+export function isReady(service: Pick<Service, 'connection' | 'authorizes'>): boolean {
+    const connection = service.connection;
+    return Boolean(connection?.configured && (!service.authorizes || connection.authorized));
+}
+
 export interface CatalogueImportReport {
     service: string;
     label: string;

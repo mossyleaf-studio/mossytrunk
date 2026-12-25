@@ -15,7 +15,7 @@ import { useConnectedServices } from '../../../application/useConnectedServices.
 import { useServiceActions } from '../../../application/useServiceActions.ts';
 import { useServiceImport } from '../../../application/useServiceImport.ts';
 import { useServiceModal } from '../../../application/useServiceModal.ts';
-import { isReady } from '../../../composables/useServices.ts';
+import { isReady } from '../../../domain/service.ts';
 
 const { t } = useI18n();
 const connected = useConnectedServices();
