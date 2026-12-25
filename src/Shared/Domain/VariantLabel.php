@@ -104,7 +104,11 @@ final class VariantLabel
 
     public static function plain(string $label): string
     {
-        return str_replace(self::SEPARATOR, ' - ', $label);
+        while (self::isCombination($label)) {
+            $label = str_replace(self::SEPARATOR, ' - ', $label);
+        }
+
+        return $label;
     }
 
     public static function hasFormat(?string $label, string $format): bool

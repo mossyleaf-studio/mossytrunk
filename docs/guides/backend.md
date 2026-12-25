@@ -2,6 +2,8 @@
 
 Read it before touching a handler, a repository, a controller, a transaction, a lock, a reference or a connected service. The layers and bounded-context rules are in [`CLAUDE.md`](../../CLAUDE.md).
 
+An import applies each sale (and each fee or cancellation of an imported one) through `IsolatedChange::attempt()`: a savepoint inside the atomic change. A `DomainException` rolls it back, clears the entity manager and resets the `ForgottenWithRefusal` services, so every entity read before the attempt is detached and must be read again. Any other error propagates and cancels the whole import.
+
 ## Recorded order figures
 
 - **Orders record their figures on write** (`Order` subtotal/discounts/total/costs, each `OrderLine`'s discount share; `docs/business/orders.md` O21): a new mutation of an order must end by recording them. Lists and reports never hydrate every order: they sum the recorded columns through SQL read ports (`Reporting\Application\SalesLedger`, `ProductSalesLedger`, `SalesCalendar`, `ReportedProducts`, `Order\ListOrders\OrderSummaries`, implemented in the `Infrastructure/Persistence/Doctrine/` folder of their context (`Reporting`, `Order`, `Accounting`)).

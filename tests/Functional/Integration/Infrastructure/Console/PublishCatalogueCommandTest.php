@@ -26,6 +26,7 @@ use App\Order\Application\RequestedLine;
 use App\Order\Domain\Order;
 use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Shared\Application\WorkspaceContext;
+use App\Shared\Domain\Money;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
 use App\Tests\Support\ActsAsUser;
@@ -204,6 +205,19 @@ final class PublishCatalogueCommandTest extends KernelTestCase
 
         $this->assertLogged(\RuntimeException::class);
         self::assertSame($failure, $this->logs->getRecords()[0]->context['exception'] ?? null);
+    }
+
+    public function testARefusedOrderIsNamedWithItsReasonAndTheCatalogueIsStillPublished(): void
+    {
+        $this->connect(salesContext: SalesContext::Online);
+        $line = ExternalSales::listing('WEB-STICKER', 'Mousse', 400, 1, sku: 'WEB-STICKER');
+        $this->gateway()->willReturn([new ExternalSale('ML-BAD', 'ML-BAD', new \DateTimeImmutable('2030-02-03 10:00'), [$line], Money::cents(400), Money::cents(-1))]);
+
+        self::assertSame(Command::SUCCESS, $this->publish());
+
+        self::assertSame(['ML-BAD'], $this->gateway()->leftOut());
+        self::assertSame([12], $this->stockSent());
+        self::assertStringContainsString('ML-BAD (2030-02-03) refused:', $this->output->fetch());
     }
 
     private static function sale(string $reference, string $sku, int $quantity): ExternalSale

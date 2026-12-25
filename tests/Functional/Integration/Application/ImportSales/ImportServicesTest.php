@@ -7,8 +7,10 @@ namespace App\Tests\Functional\Integration\Application\ImportSales;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ConnectionOpening;
 use App\Integration\Application\ImportSales\FetchedSales;
+use App\Integration\Application\ImportSales\SaleAttempts;
 use App\Integration\Application\ImportSales\ServiceSales;
 use App\Integration\Infrastructure\Connector\SumUp\FakeSumUpGateway;
+use App\Shared\Application\IsolatedChange;
 use App\Shared\Domain\Money;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -47,6 +49,6 @@ final class ImportServicesTest extends KernelTestCase
         $opened = self::getContainer()->get(ConnectionOpening::class)->ofService($service);
         $serviceSales = self::getContainer()->get(ServiceSales::class);
 
-        return $serviceSales->settle($opened, $serviceSales->read($opened));
+        return $serviceSales->settle($opened, $serviceSales->read($opened), new SaleAttempts(self::getContainer()->get(IsolatedChange::class)));
     }
 }

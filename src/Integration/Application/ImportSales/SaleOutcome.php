@@ -10,4 +10,5 @@ enum SaleOutcome
     case WithoutItems;
     case WithoutEvent;
     case WaitingForItems;
+    case Refused;
 }

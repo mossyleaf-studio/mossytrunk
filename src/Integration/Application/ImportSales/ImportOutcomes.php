@@ -12,8 +12,9 @@ final readonly class ImportOutcomes
     /**
      * @param array<array-key, ExternalSale> $sales
      * @param array<array-key, SaleOutcome>  $outcomes
+     * @param list<RefusedSale>              $refused
      */
-    public function __construct(private array $sales, private array $outcomes)
+    public function __construct(private array $sales, private array $outcomes, private array $refused = [])
     {
     }
 
@@ -39,9 +40,12 @@ final readonly class ImportOutcomes
 
     public function oldestWaiting(): ?\DateTimeImmutable
     {
-        $waiting = $this->waiting();
+        $dates = [
+            ...array_map(static fn (ExternalSale $sale): \DateTimeImmutable => $sale->placedAt, $this->waiting()),
+            ...array_map(static fn (RefusedSale $sale): \DateTimeImmutable => $sale->placedAt, $this->refused),
+        ];
 
-        return [] === $waiting ? null : min(array_map(static fn (ExternalSale $sale): \DateTimeImmutable => $sale->placedAt, $waiting));
+        return [] === $dates ? null : min($dates);
     }
 
     public function report(FetchedSales $fetched, CatalogueGrowth $growth, ExternalItemResolver $resolver): ImportReport
@@ -64,6 +68,7 @@ final readonly class ImportOutcomes
             $fetched->unreadable,
             $fetched->unreadableReferences,
             $this->leftOut($fetched),
+            $this->refused,
         );
     }
 
@@ -82,7 +87,7 @@ final readonly class ImportOutcomes
      */
     private function waiting(): array
     {
-        $ids = [...array_keys($this->outcomes, SaleOutcome::WithoutEvent, true), ...array_keys($this->outcomes, SaleOutcome::WaitingForItems, true)];
+        $ids = [...array_keys($this->outcomes, SaleOutcome::WithoutEvent, true), ...array_keys($this->outcomes, SaleOutcome::WaitingForItems, true), ...array_keys($this->outcomes, SaleOutcome::Refused, true)];
 
         return array_map(fn (int|string $id): ExternalSale => $this->sales[$id], $ids);
     }

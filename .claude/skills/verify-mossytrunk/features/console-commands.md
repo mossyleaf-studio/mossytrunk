@@ -9,7 +9,7 @@ Commands run from a terminal, not from the interface. There is nothing to see in
 - `app:sumup:transaction <code> --workspace=<name>`: prints what SumUp answers for one transaction, with the workspace's SumUp key (debug of an import).
 - `app:etsy:receipt <number> --workspace=<name>`: prints the Etsy receipt, its payments and ledger entries for one order, and the fee the import reads (debug of an import).
 - `app:orders:settle-charge <reference> --workspace=<name> [--dry-run]`: reads what the service charged for an imported order and records the gap as the service's discount (I16); prints « already matches » when nothing differs.
-- `app:catalogue:publish <service> --workspace=<name>`: imports the service's sales, then publishes the catalogue with its stock and the upcoming events (W21, W22), as « Publier le catalogue » does; names the orders left to import to the website, which keeps their units off sale, and prints their references; publishes nothing and exits 1 only while an unreadable order has no id, exits 0 when another publication is in progress.
+- `app:catalogue:publish <service> --workspace=<name>`: imports the service's sales, then publishes the catalogue with its stock and the upcoming events (W21, W22), as « Publier le catalogue » does; names the orders left to import to the website, which keeps their units off sale, and prints their references; prints each refused sale with its reference, day and reason (I21); publishes nothing and exits 1 only while an unreadable order has no id, exits 0 when another publication is in progress.
 
 ## How to get to it (user POV)
 

@@ -15,7 +15,7 @@ Read it before touching anything in `assets/vue/`, `templates/` or `assets/style
 |---|---|---|
 | `presentation/` | pages, components, layouts, interface composables | application, `domain/`, `i18n/`, never infrastructure |
 | `application/` | state and use cases, Vue reactivity | `infrastructure/`, `domain/`, `i18n/`, never presentation |
-| `infrastructure/` | endpoint calls, HTTP, response memory, browser storage, session; returns domain types | `domain/`, its own folder, packages |
+| `infrastructure/` | endpoint calls, HTTP, response memory, browser storage, session; returns domain types. `infrastructure/api/<context>.ts` holds the endpoint functions of a context, plain functions that call `useApi()` | `domain/`, `infrastructure/`, packages |
 | `domain/` | types and rules | `domain/` only, no package (its tests also `vitest` and `tests/Fixtures/`) |
 | `i18n/` | translations and the formatters that follow the language | `domain/`, its own folder, packages |
 

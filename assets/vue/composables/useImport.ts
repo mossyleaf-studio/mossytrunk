@@ -14,6 +14,7 @@ interface ImportService {
 interface Problem {
     message: string;
     dates: string[];
+    refused: { reference: string; date: string; reason: string }[];
 }
 
 interface ImporterState {
@@ -60,7 +61,7 @@ export function createImporter<S extends ImportService>(service: S, api: Api, to
         } catch (caught) {
             const { message, link } = describeError(caught);
             if (link) toast.error(message, link);
-            problem.value = { message, dates: [] };
+            problem.value = { message, dates: [], refused: [] };
             return null;
         }
     }
@@ -108,6 +109,9 @@ function summary(report: ImportReport): string {
     if (report.salesUnreadable > 0) {
         parts.push(t('import.summary.salesUnreadable', report.salesUnreadable));
     }
+    if (report.refused.length > 0) {
+        parts.push(t('import.summary.salesRefused', report.refused.length));
+    }
     return t('import.summary.done', { service: report.label, parts: parts.join(', ') });
 }
 
@@ -119,8 +123,15 @@ function describeProblem(report: ImportReport): Problem | null {
     if (report.salesWithoutItems > 0) {
         parts.push(t('import.problem.salesWithoutItems', report.salesWithoutItems));
     }
+    if (report.refused.length > 0) {
+        parts.push(t('import.problem.salesRefused', report.refused.length));
+    }
     if (parts.length === 0) {
         return null;
     }
-    return { message: parts.join(' '), dates: report.datesWithoutEvent.map(formatDate) };
+    return {
+        message: parts.join(' '),
+        dates: report.datesWithoutEvent.map(formatDate),
+        refused: report.refused.map(({ reference, placedAt, reason }) => ({ reference, date: formatDate(placedAt), reason })),
+    };
 }

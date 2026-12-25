@@ -107,6 +107,7 @@ const directions = {
     presentation: { regex: '/infrastructure(/|$)', message: 'Presentation imports application/, composables/, domain/ and i18n/, never infrastructure/.' },
     application: { regex: '/presentation(/|$)', message: 'Application imports infrastructure/, domain/ and i18n/, never presentation/.' },
     infrastructure: { regex: '^\\.\\./(?!domain/)', message: 'Infrastructure imports domain/, its own folder and packages only.' },
+    infrastructureApi: { regex: '^\\.\\./\\.\\./(?!domain/)', message: 'Infrastructure imports domain/, infrastructure/ and packages only.' },
     domain: { regex: '^(?!\\./)', message: 'Domain imports domain/ only.' },
     i18n: { regex: '^\\.\\./(?!domain/)', message: 'i18n/ imports domain/, its own folder and packages only.' },
     domainTest: { regex: '^(?!\\./|vitest$|\\.\\./\\.\\./\\.\\./tests/Fixtures/)', message: 'Domain imports domain/ only, and its tests vitest and tests/Fixtures/.' },
@@ -114,6 +115,7 @@ const directions = {
 
 const directionOf = (path) => {
     const folder = path.split('/')[2];
+    if (path.startsWith('assets/vue/infrastructure/api/')) return directions.infrastructureApi;
     if (folder === 'composables') return directions.application;
     if (folder === 'domain' && path.includes('.test.')) return directions.domainTest;
     return directions[folder];
@@ -236,7 +238,7 @@ export default [
         files: [file],
         rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, ...(file in unreportedLoad ? [] : [loadFailureGuard]), ...(file in wideComposables ? [] : [membersGuard])] },
     })),
-    ...['presentation/', 'presentation/pages/', 'presentation/components/', 'composables/', 'application/', 'infrastructure/', 'domain/', 'i18n/'].map((folder) => ({
+    ...['presentation/', 'presentation/pages/', 'presentation/components/', 'composables/', 'application/', 'infrastructure/', 'infrastructure/api/', 'domain/', 'i18n/'].map((folder) => ({
         files: [`assets/vue/${folder}**/*.{js,ts,vue}`],
         rules: importGuard(`assets/vue/${folder}`),
     })),

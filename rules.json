@@ -239,7 +239,7 @@
         "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
         "src/Discount/Domain/DiscountRule.php": 231,
         "src/Order/Domain/Order.php": 338,
-        "src/Integration/Application/ImportSales/ImportSalesHandler.php": 79,
+        "src/Integration/Application/ImportSales/ImportSalesHandler.php": 42,
         "src/Reporting/Application/Dashboard/GetDashboard/GetDashboardHandler.php": 66,
         "src/Product/Domain/Product.php": 289,
         "tests/Functional/Integration/Presentation/Api/ServicesApiTest.php": 452,
@@ -368,6 +368,7 @@
         "assets/vue/presentation/components/layout/AccountMenu.vue": "the sign-out form: one hidden token, nothing to type"
     },
     "plainList": {
+        "assets/vue/presentation/components/import/ImportProblem.vue": "the refused sales of one import, all shown at once in its message box",
         "assets/vue/presentation/components/accounting/PeriodLedger.vue": "the 4 or 12 periods of one year, a row of tiles that selects one",
         "assets/vue/presentation/components/channels/SalesChannels.vue": "a few channels, each described by a sentence (its kind, its service, its costs)",
         "assets/vue/presentation/components/commission/CommissionDocuments.vue": "the two documents of a commission, quote and invoice, each with its own actions",
@@ -413,6 +414,7 @@
         "DbalPublicationLock::acquire": "takes an advisory lock keyed on the current workspace, it reads no data"
     },
     "layeredRefusals": {
+        "VariantLabelTooLong": "the rename handler also checks the labels stored on past orders and stock, which only the database holds",
         "ReleaseMomentNotChosen": "the handler applies every release of the request or none when one has no choice",
         "ChannelNameTaken": "the handler looks the name up among the channels of the workspace",
         "DiscountNotRunning": "the handler loads the rule and judges it on today's date",
@@ -512,11 +514,21 @@
         "src/Reporting/Application/SalesLedger.php": {"max": 6, "reason": "the SQL read port of recorded sales: totals by event and month, first and last sale"}
     },
     "mutationTimeouts": {
+        "src/Shared/Domain/VariantLabel.php": {
+            "UnwrapStrReplace": "without the replacement a separator is left for ever, so the loop never ends"
+        },
         "src/Discount/Domain/DiscountCalculator.php": {
             "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever"
         }
     },
-    "mutationEscapes": {},
+    "mutationEscapes": {
+        "src/Integration/Application/ImportSales/ImportRun.php": {
+            "Increment: if (0 === --$this->accepted % self::SALES_HELD_AT_MOST) {": "counting down reaches the same multiples"
+        },
+        "src/Integration/Presentation/Api/RefusedSaleNormalizer.php": {
+            "TrueValue: return [RefusedSale::class => false];": "only tells the serializer it may cache the choice of this normalizer"
+        }
+    },
     "mutationMsi": {
         "src/Discount/Domain": 95,
         "src/Order/Domain": 99,
@@ -1027,6 +1039,7 @@
             "reason": "a use case loads what it needs in one query (findByIds, a count by ids, a SQL port) and never asks a repository once per item of a loop: such a call grows the query count with the data; the files below loop over a bounded list",
             "allow": [
                 "src/Design/Application/CreateDesign/CreateDesignHandler.php",
+                "src/Integration/Application/ImportSales/SaleCancellations.php",
                 "src/Integration/Application/ImportSales/SaleFees.php",
                 "src/Integration/Application/LinkExternalItem/LinkExternalItemHandler.php",
                 "src/Order/Application/AddOrderSupplies/AddOrderSuppliesHandler.php",
@@ -1041,7 +1054,8 @@
             ],
             "allowReasons": {
                 "src/Design/Application/CreateDesign/CreateDesignHandler.php": "one category lookup per category picked for one design: a handful",
-                "src/Integration/Application/ImportSales/SaleFees.php": "the call is a label formatter, not a query",
+                "src/Integration/Application/ImportSales/SaleCancellations.php": "each cancellation is applied alone, the order is read by id from the identity map unless a refusal cleared it",
+                "src/Integration/Application/ImportSales/SaleFees.php": "each fee is applied alone: a label formatter, and an order read by id from the identity map unless a refusal cleared it",
                 "src/Integration/Application/LinkExternalItem/LinkExternalItemHandler.php": "one product lookup per line of one external item: a handful",
                 "src/Order/Application/AddOrderSupplies/AddOrderSuppliesHandler.php": "one product lookup per supply added to one order: a handful",
                 "src/Order/Application/OrderPricing.php": "one product lookup per line of the order being priced",
@@ -1246,7 +1260,8 @@
             "allow": [
                 "src/Shared/Infrastructure/Persistence/Doctrine/RequestTransaction.php",
                 "src/Shared/Infrastructure/Persistence/Doctrine/ConsoleTransaction.php",
-                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php"
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php",
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineIsolatedChange.php"
             ],
             "reason": "the request and console listeners own the transaction; a use case that must write under the workspace lock outside the request transaction goes through AtomicChange"
         },

@@ -11,8 +11,8 @@ import BaseModal from '../components/ui/BaseModal.vue';
 import LoadFailure from '../components/ui/LoadFailure.vue';
 import DiscountRuleForm from '../components/discounts/DiscountRuleForm.vue';
 import DiscountRuleList from '../components/discounts/DiscountRuleList.vue';
-import type { DiscountRule } from '../../domain/discountRule.ts';
-import { useDiscountRules } from '../../composables/useDiscountRules.ts';
+import type { DiscountRule, DiscountRulePayload } from '../../domain/discountRule.ts';
+import { useDiscountRules } from '../../application/useDiscountRules.ts';
 import { useProducts } from '../../composables/useProducts.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { takeQuery } from '../../application/useQueryState.ts';
@@ -32,7 +32,7 @@ const editing = ref<DiscountRule>();
 
 const selectedId = computed(() => (modalOpen.value ? editing.value?.id : undefined));
 const modalTitle = computed(() => (editing.value ? t('discounts.page.edit') : t('discounts.page.new')));
-const submit = (payload: Record<string, unknown>) => (editing.value ? update(editing.value.id, payload) : create(payload));
+const submit = (payload: DiscountRulePayload) => (editing.value ? update(editing.value.id, payload) : create(payload));
 
 function openCreate() {
     editing.value = undefined;

@@ -6,7 +6,8 @@ import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka
 import BaseSelect from '../ui/BaseSelect.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
 import VariantChoice from '../products/VariantChoice.vue';
-import { precisionOf, targetColor, targetLabel } from '../../../composables/discountTargets.ts';
+import { targetColor, targetLabel } from '../../composables/discountWording.ts';
+import { precisionOf } from '../../../domain/discountTargets.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },

@@ -16,6 +16,13 @@ export interface ImportReport {
     salesUnreadable: number;
     unreadableReferences: string[];
     leftOut: string[];
+    refused: RefusedSale[];
+}
+
+export interface RefusedSale {
+    reference: string;
+    placedAt: string;
+    reason: string;
 }
 
 export interface ExternalItemComponent {

@@ -1,12 +1,8 @@
-import { t } from '../i18n/index.js';
-import type { Product, ProductFormat } from '../domain/product.ts';
-import type { DiscountTarget, RuleAction } from '../domain/discountRule.ts';
-import { prorate } from '../domain/cents.ts';
-import { formatCents, formatPercent, formatSignedCents } from '../i18n/useMoney.ts';
-import { localDay } from '../domain/days.ts';
-import { formatDate } from '../i18n/useDate.ts';
-import { hasFormat } from '../domain/variantLabel.ts';
-import { sameVariant } from '../domain/variantLabel.ts';
+import type { Product, ProductFormat } from './product.ts';
+import type { DiscountTarget, RuleAction } from './discountRule.ts';
+import { prorate } from './cents.ts';
+import { localDay } from './days.ts';
+import { hasFormat, sameVariant } from './variantLabel.ts';
 
 type PricedProduct = Pick<Product, 'id' | 'categoryId' | 'collectionId' | 'variants'> & { sellingPrice: number; priceHistory?: { price: number; sinceDay: string; format?: string | null }[]; formats?: ProductFormat[] };
 type PricedTarget = { kind: string; id: string } & Partial<Pick<DiscountTarget, 'variant' | 'collectionId'>>;
@@ -72,28 +68,4 @@ export function savingOn(regular: number, action: RuleAction): number {
         return Math.min(action.value, regular);
     }
     return prorate(regular, action.value, 10000);
-}
-
-export function describeRange({ min, max }: { min: number; max: number }): string {
-    return min === max ? formatCents(min) : t('discounts.range', { min: formatCents(min), max: formatCents(max) });
-}
-
-export function describePeriod(startsOn: string | null | undefined, endsOn: string | null | undefined, alwaysKey = 'discounts.list.always') {
-    if (startsOn && endsOn) {
-        return t('discounts.list.between', { start: formatDate(startsOn), end: formatDate(endsOn) });
-    }
-    if (startsOn) {
-        return t('discounts.list.from', { start: formatDate(startsOn) });
-    }
-    return endsOn ? t('discounts.list.until', { end: formatDate(endsOn) }) : t(alwaysKey);
-}
-
-export function describeAction(action: RuleAction): string {
-    if (action.kind === 'fixedPrice') {
-        return t('discounts.action.fixedPrice', { price: formatCents(action.value) });
-    }
-    if (action.kind === 'amountOff') {
-        return formatSignedCents(-action.value);
-    }
-    return formatPercent(-action.value / 10_000, 2);
 }

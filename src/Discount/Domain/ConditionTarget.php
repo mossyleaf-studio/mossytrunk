@@ -26,7 +26,7 @@ abstract class ConditionTarget
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private DiscountCondition $condition;
 
-    #[ORM\Column(length: 100, nullable: true)]
+    #[ORM\Column(length: VariantLabel::MAX_LABEL_LENGTH, nullable: true)]
     protected ?string $variant = null;
 
     #[ORM\Column(type: UlidType::NAME, nullable: true)]

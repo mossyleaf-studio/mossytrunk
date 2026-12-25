@@ -9,11 +9,13 @@
         "done": "{service} import finished: {parts}.",
         "salesUnreadable": "{count} sale skipped (incomplete data) | {count} sales skipped (incomplete data)",
         "linksDropped": "{count} link removed (product or variant gone) | {count} links removed (product or variant gone)",
+        "salesRefused": "{count} sale refused | {count} sales refused",
         "ordersCancelled": "{count} order cancelled | {count} orders cancelled"
     },
     "problem": {
         "ordersWithoutEvent": "{count} order not imported: no event covers its date. Create the event, then run the import again. | {count} orders not imported: no event covers their date. Create the event, then run the import again.",
         "salesWithoutItems": "{count} payment skipped: no items. | {count} payments skipped: no items.",
+        "salesRefused": "{count} sale refused, tried again at the next import: | {count} sales refused, tried again at the next import:",
         "datesWithoutEvent": "Dates without an event:",
         "createEvent": "Create an event",
         "close": "Close the message"

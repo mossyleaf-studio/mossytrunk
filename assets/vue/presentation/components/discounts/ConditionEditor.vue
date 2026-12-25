@@ -5,7 +5,6 @@ import { Trash2 } from '@lucide/vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import IconButton from '../ui/IconButton.vue';
 import TargetSearch from './TargetSearch.vue';
-import { targetError } from '../../../composables/useDiscountRuleForm.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },
@@ -19,7 +18,8 @@ const condition = defineModel({ type: Object, required: true });
 const emit = defineEmits(['remove']);
 const { t } = useI18n();
 
-const targetErrors = computed(() => condition.value.targets.map((_, position) => targetError(props.errors, props.index, position)));
+const targetError = (position) => ['id', 'variant', 'collectionId'].map((field) => props.errors[`conditions[${props.index}].targets[${position}].${field}`]).find(Boolean);
+const targetErrors = computed(() => condition.value.targets.map((_, position) => targetError(position)));
 const targetMessage = computed(() => targetErrors.value.find(Boolean));
 </script>
 

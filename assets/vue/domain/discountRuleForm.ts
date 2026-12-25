@@ -1,10 +1,5 @@
-import { computed, reactive } from 'vue';
-import type { DiscountRule } from '../domain/discountRule.ts';
-import type { Product } from '../domain/product.ts';
-import { toBasisPoints } from '../domain/cents.ts';
-import type { DiscountCondition } from './discountTargets.ts';
-import type { RuleAction } from '../domain/discountRule.ts';
-import { pricingDay, regularPrice, savingOn } from './useRulePrice.ts';
+import type { DiscountCondition, DiscountRule, DiscountRulePayload, RuleAction } from './discountRule.ts';
+import { toBasisPoints } from './cents.ts';
 
 export interface RuleForm {
     name: string;
@@ -36,7 +31,7 @@ export const actionOf = (form: RuleForm): RuleAction => ({
     value: form.actionKind === 'percentOff' ? toBasisPoints(form.percent ?? 0) : (form.amount ?? 0),
 });
 
-export const toPayload = (form: RuleForm) => ({
+export const toPayload = (form: RuleForm): DiscountRulePayload => ({
     name: form.name,
     manual: form.manual,
     conditions: form.manual ? [] : form.conditions.map((condition) => ({
@@ -47,32 +42,3 @@ export const toPayload = (form: RuleForm) => ({
     startsOn: form.startsOn || null,
     endsOn: form.endsOn || null,
 });
-
-export const conditionError = (errors: Record<string, string>, index: number) => errors[`conditions[${index}].quantity`] ?? errors[`conditions[${index}].targets`];
-export const targetError = (errors: Record<string, string>, index: number, position: number) => ['id', 'variant', 'collectionId'].map((field) => errors[`conditions[${index}].targets[${position}].${field}`]).find(Boolean);
-
-export function useDiscountRuleForm(rule: DiscountRule | null | undefined, products: () => Product[]) {
-    const form = reactive(rule ? fromRule(rule) : emptyForm());
-    const action = computed(() => actionOf(form));
-
-    const pricing = computed(() => {
-        if (form.manual) {
-            return null;
-        }
-        const day = pricingDay(form.startsOn, form.endsOn);
-        const regular = regularPrice(products(), form.conditions, day);
-        if (!regular) {
-            return null;
-        }
-        return {
-            day,
-            regular,
-            saving: {
-                min: savingOn(regular.min, action.value),
-                max: savingOn(regular.max, action.value),
-            },
-        };
-    });
-
-    return { form, action, pricing, reset: () => Object.assign(form, emptyForm()) };
-}

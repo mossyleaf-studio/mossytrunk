@@ -9,11 +9,13 @@
         "done": "Import {service} terminé : {parts}.",
         "salesUnreadable": "{count} vente ignorée (données incomplètes) | {count} ventes ignorées (données incomplètes)",
         "linksDropped": "{count} association retirée (produit ou variante supprimé) | {count} associations retirées (produit ou variante supprimé)",
+        "salesRefused": "{count} vente refusée | {count} ventes refusées",
         "ordersCancelled": "{count} commande annulée | {count} commandes annulées"
     },
     "problem": {
         "ordersWithoutEvent": "{count} commande non importée : aucun marché ne couvre sa date. Créez le marché puis relancez l'import. | {count} commandes non importées : aucun marché ne couvre leur date. Créez le marché puis relancez l'import.",
         "salesWithoutItems": "{count} paiement ignoré : aucun article. | {count} paiements ignorés : aucun article.",
+        "salesRefused": "{count} vente refusée, à nouveau essayée au prochain import : | {count} ventes refusées, à nouveau essayées au prochain import :",
         "datesWithoutEvent": "Dates sans marché :",
         "createEvent": "Créer un marché",
         "close": "Fermer le message"
