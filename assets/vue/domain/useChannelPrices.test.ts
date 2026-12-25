@@ -9,7 +9,7 @@ describe('derived channel price', () => {
     it.each(fixture.derived)('adds $adjustment ($unit) to $base', ({ base, unit, adjustment, sent, expected }) => {
         const change = derived(unit, adjustment);
 
-        expect(previewChannelPrice({ sellingPrice: base }, change, null)).toBe(expected);
+        expect(previewChannelPrice({ sellingPrice: toCents(base / 100) }, change, null)).toBe(expected);
         expect(channelPriceChangePayload(change)?.adjustment).toBe(sent);
     });
 });
@@ -20,25 +20,25 @@ describe('other channel price modes', () => {
     });
 
     it('keeps the fixed price', () => {
-        expect(previewChannelPrice({ sellingPrice: 900 }, { ...derived('cents', 0), mode: 'fixed', price: toCents(7.5) }, null)).toBe(750);
+        expect(previewChannelPrice({ sellingPrice: toCents(9) }, { ...derived('cents', 0), mode: 'fixed', price: toCents(7.5) }, null)).toBe(750);
     });
 
     it('follows the selling price', () => {
-        expect(previewChannelPrice({ sellingPrice: 900 }, { ...derived('cents', 0), mode: 'selling_price' }, null)).toBe(900);
+        expect(previewChannelPrice({ sellingPrice: toCents(9) }, { ...derived('cents', 0), mode: 'selling_price' }, null)).toBe(900);
     });
 });
 
 describe('prices per format', () => {
     const print = {
-        sellingPrice: 300,
-        channelPrices: {} as Record<string, number>,
+        sellingPrice: toCents(3),
+        channelPrices: {} as Record<string, Cents>,
         formats: [
             { name: '15x15', price: toCents(5), channelPrices: { etsy: toCents(7) } as Record<string, Cents> },
             { name: '8x8', price: toCents(3), channelPrices: {} as Record<string, Cents> },
         ],
     };
     const etsy = { id: 'etsy', main: false };
-    const zine = { sellingPrice: 900, channelPrices: { etsy: 950 } as Record<string, number>, formats: [] };
+    const zine = { sellingPrice: toCents(9), channelPrices: { etsy: toCents(9.5) } as Record<string, Cents>, formats: [] };
 
     it('prices a variant by its format, on the channel or on its own', () => {
         expect(priceOn(print, etsy, '15x15 · vert')).toBe(700);

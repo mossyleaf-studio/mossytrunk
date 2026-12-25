@@ -9,7 +9,7 @@ export const UNCHANGED = '__unchanged__';
 export const CHANNEL_PRICE_MODES = { fixed: 'fixed', derived: 'derived', sellingPrice: 'selling_price' };
 export const ADJUSTMENT_UNITS = { cents: 'cents', percent: 'percent' };
 
-type PricedProduct<V extends number = number> = { sellingPrice: V; channelPrices?: Record<string, V>; formats?: ProductFormat[] };
+type PricedProduct = { sellingPrice: Cents; channelPrices?: Record<string, Cents>; formats?: ProductFormat[] };
 type Channel = Pick<SalesChannel, 'id' | 'main'>;
 
 export interface ChannelPriceChange {
@@ -23,11 +23,11 @@ export interface ChannelPriceChange {
 
 export const formatOf = (product: PricedProduct, variant?: string | null): ProductFormat | null => (variant ? product.formats?.find((format) => hasFormat(variant, format.name)) ?? null : null);
 
-const pricedPart = <V extends number>(product: PricedProduct<V>, variant?: string | null): { price: V | Cents; channelPrices?: Record<string, V | Cents> | undefined } => formatOf(product, variant) ?? { price: product.sellingPrice, channelPrices: product.channelPrices };
+const pricedPart = (product: PricedProduct, variant?: string | null): { price: Cents; channelPrices?: Record<string, Cents> | undefined } => formatOf(product, variant) ?? { price: product.sellingPrice, channelPrices: product.channelPrices };
 
-export const ownPriceOn = <V extends number>(product: PricedProduct<V>, channel: Channel, variant?: string | null): V | Cents | null => (channel.main ? null : pricedPart(product, variant).channelPrices?.[channel.id] ?? null);
+export const ownPriceOn = (product: PricedProduct, channel: Channel, variant?: string | null): Cents | null => (channel.main ? null : pricedPart(product, variant).channelPrices?.[channel.id] ?? null);
 
-export const priceOn = <V extends number>(product: PricedProduct<V>, channel?: Channel | null, variant?: string | null): V | Cents => (channel ? ownPriceOn(product, channel, variant) : null) ?? pricedPart(product, variant).price;
+export const priceOn = (product: PricedProduct, channel?: Channel | null, variant?: string | null): Cents => (channel ? ownPriceOn(product, channel, variant) : null) ?? pricedPart(product, variant).price;
 
 export const severalPrices = (product: PricedProduct): boolean => new Set(product.formats?.map((format) => format.price)).size > 1;
 
