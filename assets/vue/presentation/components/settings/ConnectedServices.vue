@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import RowActions from '../ui/RowActions.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { isReady, SALES_CONTEXTS, UNKNOWN_ITEMS } from '../../../composables/useServices.ts';
+import { isReady } from '../../../domain/service.ts';
+import { SALES_CONTEXTS, UNKNOWN_ITEMS } from '../../composables/serviceOptions.ts';
 
 const { t } = useI18n();
 

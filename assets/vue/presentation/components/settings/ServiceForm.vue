@@ -9,7 +9,7 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import ServiceOptions from './ServiceOptions.vue';
-import { SALES_CONTEXTS, UNKNOWN_ITEMS } from '../../../composables/useServices.ts';
+import { SALES_CONTEXTS, UNKNOWN_ITEMS } from '../../composables/serviceOptions.ts';
 import { useMutation } from '../../../application/useMutation.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';

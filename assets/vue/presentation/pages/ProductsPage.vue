@@ -28,7 +28,7 @@ import { useCategories } from '../../composables/useCategories.ts';
 import { useSalesChannels } from '../../composables/useSalesChannels.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import type { Product } from '../../domain/product.ts';
-import { useServices } from '../../composables/useServices.ts';
+import { useServices } from '../../application/useServices.ts';
 import { useStock } from '../../composables/useStock.ts';
 import { useModalTarget } from '../composables/useModalTarget.ts';
 import { useMutation } from '../../application/useMutation.ts';

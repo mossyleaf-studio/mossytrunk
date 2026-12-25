@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ExternalItemLinkForm from './ExternalItemLinkForm.vue';
+import { isToLink } from '../../../domain/serviceImport.ts';
 
 const props = defineProps({
     item: { type: Object, required: true },
@@ -13,7 +14,7 @@ const emit = defineEmits(['linked']);
 const { t } = useI18n();
 
 const editing = ref(false);
-const linked = computed(() => props.item.components.length > 0 || props.item.outsideCatalogue);
+const linked = computed(() => !isToLink(props.item));
 const summary = computed(() => props.item.components
     .map(({ name, variant, quantity }) => `${variant ? `${name} — ${variant}` : name} ×${quantity}`)
     .join(', '));
