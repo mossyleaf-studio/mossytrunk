@@ -15,11 +15,15 @@ use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Event\Application\UpdateEvent\UpdateEvent;
 use App\Event\Application\UpdateEvent\UpdateEventHandler;
+use App\Event\Domain\Event;
 use App\Event\Domain\EventRepository;
 use App\Event\Domain\Exception\OverlappingEvent;
 use App\Planning\Application\DefinePlanningSettings\DefinePlanningSettings;
 use App\Planning\Application\DefinePlanningSettings\DefinePlanningSettingsHandler;
 use App\Reporting\Application\ListEvents\ListEventsHandler;
+use App\Shared\Application\Transaction;
+use App\Shared\Application\WorkspaceContext;
+use App\Shared\Domain\DateRange;
 use App\Tests\Support\ActsAsUser;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -43,6 +47,17 @@ final class EventUseCasesTest extends KernelTestCase
 
         self::assertSame(['Marché de Noël', 'Japan Expo'], array_column($events, 'name'));
         self::assertSame('2026-07-09', $events[1]->startDate);
+    }
+
+    public function testEventsStartingTheSameDayComeLastCreatedFirst(): void
+    {
+        $events = self::getContainer()->get(EventRepository::class);
+        foreach (['Japan Expo', 'Marché de Noël'] as $name) {
+            $events->add(Event::schedule(self::getContainer()->get(WorkspaceContext::class)->current(), $name, 'Paris', DateRange::fromDates(new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12'))));
+        }
+        self::getContainer()->get(Transaction::class)->saveChanges();
+
+        self::assertSame(['Marché de Noël', 'Japan Expo'], array_column(self::getContainer()->get(ListEventsHandler::class)(), 'name'));
     }
 
     public function testEventDetailsTellWhetherItIsUpcoming(): void
