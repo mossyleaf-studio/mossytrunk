@@ -5,6 +5,7 @@ import { unique } from './support/unique.js';
 import { measureLayout } from './support/measure.js';
 import { expectAccessible } from './support/accessibility.js';
 import { rowAction } from './support/rowActions.js';
+import { arrangeSeason, YEAR } from './support/season.js';
 
 const PAGES = ['/dashboard', '/events', '/planning', '/products', '/designs', '/orders', '/supplier-orders', '/channels', '/commissions', '/customers', '/discounts', '/reports/products', '/accounting', '/settings'];
 
@@ -394,11 +395,12 @@ test('the categories pop-in and the category form hold long names', async ({ pag
     await expectNoSideScroll(page, [390, 1280, 1360].map((width) => ({ width, height: 900 })));
 });
 
-test('the decisions of the product report keep a long name in its column', async ({ page, request }) => {
-    const product = await createProduct(request, { name: UNBROKEN, sellingPrice: 600 });
-    const event = await createEvent(request, { startDate: '2026-03-07' });
-    await placeOrder(request, `${event.startDate}T10:00`, [{ product }]);
-    await page.goto('/reports/products?view=decisions&period=2026');
+test('the decisions of a whole season fit their card, a long name and large figures included', async ({ page, request }) => {
+    test.slow();
+    const { category, expo } = await arrangeSeason(request);
+    const product = await createProduct(request, { name: UNBROKEN, sellingPrice: 59_750, category });
+    await placeOrder(request, `${expo.startDate}T10:00`, [{ product, quantity: 20 }]);
+    await page.goto(`/reports/products?period=${YEAR}&view=decisions`);
     await expect(page.locator('.product-decisions__product').first()).toBeAttached();
     await page.waitForLoadState('networkidle');
     for (const viewport of AT_EACH_WIDTH) {

@@ -165,8 +165,10 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
 
 @container (width < 55rem) {
     .discount-rule-list :deep(table),
+    .discount-rule-list :deep(thead),
     .discount-rule-list :deep(tbody) { display: block; }
-    .discount-rule-list :deep(thead) { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); }
+    .discount-rule-list tr > th:first-child { flex-basis: 100%; height: auto; padding: 0; border: none; box-shadow: none; }
+    .discount-rule-list tr > th:not(:first-child) { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); }
     .discount-rule-list tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-2); border-bottom: 0.0625rem solid var(--color-border); }
     .discount-rule-list tr > td { height: auto; min-width: 0; padding: 0; border: none; }
     .discount-rule-list tr > td:first-child,

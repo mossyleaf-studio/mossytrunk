@@ -53,6 +53,6 @@ const { t } = useI18n();
     .order-supplies.data-table :deep(tr) { display: grid; grid-template-columns: repeat(2, 1fr) auto; }
     .order-supplies.data-table :deep(:is(th, td)) { height: auto; padding: var(--space-1) var(--space-2); }
     .order-supplies.data-table :deep(tr > :first-child) { grid-column: 1 / -1; border-bottom: none; }
-    .order-supplies.data-table :deep(tbody .data-table__cell--number) { align-self: center; }
+    .order-supplies.data-table :deep(tbody .data-table__cell--number) { align-content: center; }
 }
 </style>

@@ -42,7 +42,7 @@ const open = defineModel('open', { type: Boolean, default: false });
 }
 
 .form-disclosure__trigger:focus-visible { border-radius: var(--radius); }
-.form-disclosure__chevron { align-self: center; flex-shrink: 0; color: var(--color-muted); transition: transform var(--transition); }
+.form-disclosure__chevron { align-self: flex-start; flex-shrink: 0; margin-top: 0.1875rem; color: var(--color-muted); transition: transform var(--transition); }
 .form-disclosure__trigger[data-state="open"] .form-disclosure__chevron { transform: rotate(90deg); }
 .form-disclosure__title:not(:last-child) { flex-shrink: 0; max-width: 60%; }
 .form-disclosure__summary { min-width: 0; overflow-wrap: anywhere; color: var(--color-muted); font-weight: 400; }

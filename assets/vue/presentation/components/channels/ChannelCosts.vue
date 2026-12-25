@@ -52,6 +52,6 @@ const { t } = useI18n();
     .channel-costs.data-table :deep(tr) { display: grid; grid-template-columns: 1fr auto; }
     .channel-costs.data-table :deep(:is(th, td)) { height: auto; padding: var(--space-1) var(--space-2); }
     .channel-costs.data-table :deep(tr > :first-child) { grid-column: 1 / -1; border-bottom: none; }
-    .channel-costs.data-table :deep(tbody .data-table__cell--number) { align-self: center; }
+    .channel-costs.data-table :deep(tbody .data-table__cell--number) { align-content: center; }
 }
 </style>
