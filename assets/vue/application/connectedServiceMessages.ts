@@ -10,7 +10,7 @@ const CONNECTION_OUTCOMES: Record<string, 'success' | 'error'> = {
 };
 
 export function connectionOutcome(outcome: string | null, label?: string | null) {
-    const tone = outcome === null ? undefined : CONNECTION_OUTCOMES[outcome];
+    const tone = outcome !== null && Object.hasOwn(CONNECTION_OUTCOMES, outcome) ? CONNECTION_OUTCOMES[outcome] : undefined;
     if (!tone) return null;
     return { tone, message: t(`settings.services.outcome.${outcome}`, { label: label ?? t('settings.services.someService') }) };
 }

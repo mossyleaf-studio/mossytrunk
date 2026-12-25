@@ -81,6 +81,6 @@ final class AccountsAuthenticator extends AbstractAuthenticator
     {
         $request->getSession()->set(SecurityRequestAttributes::AUTHENTICATION_ERROR, $exception);
 
-        return new RedirectResponse($this->urls->generate('login'));
+        return new RedirectResponse($this->urls->generate('login', ['failed' => 1]));
     }
 }

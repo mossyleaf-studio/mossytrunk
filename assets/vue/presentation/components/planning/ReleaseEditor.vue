@@ -10,7 +10,7 @@ const props = defineProps<{ owner: Pick<ReleaseOwner, 'kind' | 'id'>; release?: 
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 
 const { settings, loadError: settingsError, load: loadSettings } = usePlanningSettings();
-const { events, loadError: eventsError, load: loadEvents } = useEvents();
+const { events, loaded: eventsLoaded, loadError: eventsError, load: loadEvents } = useEvents();
 const { plan, replan } = useReleaseWrites();
 const submit = (payload: ReleasePayload) => (props.release ? replan(props.release.id, payload) : plan(props.owner, payload));
 
@@ -23,6 +23,7 @@ onMounted(() => Promise.all([loadEvents(), props.release ? null : loadSettings()
         :settings="settings ?? undefined"
         :settings-error="settingsError ?? undefined"
         :events="events"
+        :events-loaded="eventsLoaded && !eventsError"
         :events-error="eventsError ?? undefined"
         :submit="submit"
         @retry-settings="loadSettings"

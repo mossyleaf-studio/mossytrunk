@@ -4,7 +4,7 @@ import { Palette } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
-import FieldError from '../ui/FieldError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
@@ -58,7 +58,7 @@ function onSubmit() {
                 <BaseButton variant="ghost" :disabled="attachable.length === 0" @click="mode = 'attach'">{{ t('products.design.attach') }}</BaseButton>
             </div>
             <form v-if="mode" class="product-design__form" novalidate @submit.prevent="onSubmit">
-                <FieldError v-if="errors.form">{{ errors.form }}</FieldError>
+                <FormErrors :errors="errors" />
                 <FormSection v-if="mode === 'attach'">
                     <FormField as="group" :label="t('products.design.design')" :error="errors.designId">
                         <BaseSelect v-model="form.designId" :options="designOptions" :aria-label="t('products.design.design')" :placeholder="t('products.design.chooseDesign')" />

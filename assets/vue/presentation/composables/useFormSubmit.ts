@@ -5,6 +5,14 @@ import { describeError } from '../../application/describeError.ts';
 
 export type FieldErrors = Record<string, string | undefined>;
 
+const LIST_ITEM = /^(?!.*Prices\[)(.+)\[\d+\]$/;
+
+function byList(fields: FieldErrors): FieldErrors {
+    const found: Record<string, Set<string | undefined>> = {};
+    for (const [path, message] of Object.entries(fields)) (found[path.replace(LIST_ITEM, '$1')] ??= new Set()).add(message);
+    return Object.fromEntries(Object.entries(found).map(([path, messages]) => [path, [...messages].join(' ')]));
+}
+
 export function useFormSubmit(fallbackField = 'form', { byField = true }: { byField?: boolean } = {}) {
     const saving = ref(false);
     const errors = ref<FieldErrors>({});
@@ -21,7 +29,7 @@ export function useFormSubmit(fallbackField = 'form', { byField = true }: { byFi
             const { message, link } = describeError(caught);
             if (link) useToast().error(message, link);
             const fields = (caught as { fieldErrors?: FieldErrors }).fieldErrors ?? {};
-            errors.value = byField && Object.keys(fields).length > 0 ? fields : { [fallbackField]: message };
+            errors.value = byField && Object.keys(fields).length > 0 ? byList(fields) : { [fallbackField]: message };
             return false;
         } finally {
             saving.value = false;

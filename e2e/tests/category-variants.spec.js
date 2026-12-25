@@ -273,3 +273,34 @@ test('a rename typed and not validated is saved with the category, with its usua
     await expect(edit).toHaveCount(0);
     expect(await saved()).toMatchObject({ variants: ['A44', 'A55'], usualPrices: { A44: 900, A55: 700 } });
 });
+
+test('on a phone, a refusal naming no field is seen and focused, and a saved rename leaves nothing to discard', async ({ page, request }) => {
+    const taken = unique('Affiche');
+    const print = unique('Print');
+    await createCategory(request, taken);
+    await createCategory(request, print, { variants: Array.from({ length: 12 }, (_, index) => `F${index + 1}`) });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Catégories' }).click();
+    await page.getByRole('dialog', { name: 'Catégories' }).getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
+    const edit = page.getByRole('dialog', { name: 'Modifier la catégorie' });
+
+    await edit.getByRole('button', { name: 'Renommer F1', exact: true }).click();
+    await edit.getByRole('textbox', { name: 'Nouveau nom de F1' }).fill('G1');
+    await edit.getByRole('textbox', { name: 'Nouveau nom de F1' }).press('Enter');
+    await expect(edit.getByRole('button', { name: 'Renommer G1' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(edit).toHaveCount(0);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Catégories' }).click();
+    await page.getByRole('dialog', { name: 'Catégories' }).getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
+    await edit.getByRole('textbox', { name: /^Nom/ }).fill(taken);
+    await edit.getByRole('button', { name: 'Enregistrer la catégorie' }).click();
+    const alert = edit.getByRole('alert');
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    await expect(alert.locator('..')).toBeFocused();
+    await expect(edit.getByRole('textbox', { name: /^Nom/ })).toHaveValue(taken);
+});

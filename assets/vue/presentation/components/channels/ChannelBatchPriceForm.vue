@@ -3,7 +3,7 @@ import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import BatchChannelPrice from '../products/BatchChannelPrice.vue';
 import PriceFormatSelect from '../products/PriceFormatSelect.vue';
 import { NO_FORMAT, channelPriceChangePayload, concernedBy, emptyChannelPriceChange } from '../../../domain/useChannelPrices.ts';
@@ -42,7 +42,7 @@ useFormDirty(dirty, () => [change, priceFormat.value]);
 <template>
     <form class="channel-batch-price-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
             <p class="channel-batch-price-form__intro">{{ t('channels.prices.batchIntro', concerned.length) }}</p>
             <PriceFormatSelect v-model="priceFormat" :products="products" :error="errors.priceFormat" />
             <BatchChannelPrice :model-value="change" :channels="channels" :products="products" :format="priceFormat" :errors="errors" />

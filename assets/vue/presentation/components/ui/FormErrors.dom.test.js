@@ -27,10 +27,15 @@ async function mount(counted = false) {
     await nextTick();
 }
 
+const settled = async () => {
+    await nextTick();
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+    await nextTick();
+};
+
 const fail = async (value) => {
     errors.value = value;
-    await nextTick();
-    await nextTick();
+    await settled();
 };
 
 describe('FormErrors', () => {
@@ -48,12 +53,26 @@ describe('FormErrors', () => {
         expect(document.activeElement).toBe(host.querySelector('#location'));
     });
 
-    it('shows the form message and leaves the focus alone', async () => {
+    it('moves the focus to the form message', async () => {
         await mount();
         host.querySelector('#location').focus();
         await fail({ form: 'Échec' });
         expect(host.querySelector('.form-errors').textContent).toBe('Échec');
-        expect(document.activeElement).toBe(host.querySelector('#location'));
+        expect(document.activeElement).toBe(host.querySelector('.form-errors__messages'));
+    });
+
+    it('shows the message of a field the form does not have, instead of counting it', async () => {
+        await mount();
+        await fail({ targetChosen: 'Choisissez une destination' });
+        expect(host.querySelector('.form-errors').textContent).toBe('Choisissez une destination');
+        expect(document.activeElement).toBe(host.querySelector('.form-errors__messages'));
+    });
+
+    it('lists the unshown message and focuses the invalid field beside it', async () => {
+        await mount();
+        await fail({ name: 'Requis', hidden: 'Caché' });
+        expect(host.querySelector('.form-errors').textContent).toBe('Caché');
+        expect(document.activeElement).toBe(host.querySelector('#name'));
     });
 
     it('shows nothing without errors', async () => {
@@ -67,8 +86,7 @@ describe('FormErrors', () => {
         await fail({ name: 'Requis' });
         expect(document.activeElement).toBe(host.querySelector('#location'));
         submits.value += 1;
-        await nextTick();
-        await nextTick();
+        await settled();
         expect(document.activeElement).toBe(host.querySelector('#name'));
     });
 });

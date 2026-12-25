@@ -4,7 +4,7 @@ import { RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import RadioCard from '../ui/RadioCard.vue';
@@ -79,7 +79,7 @@ useFormDirty(dirty, () => form);
 <template>
     <form class="move-variant-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
 
             <FormSection>
                 <FormField v-if="hasVariants" as="group" :label="t('products.move.variant')">

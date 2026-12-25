@@ -8,6 +8,7 @@ use App\Shared\Presentation\Web\VuePage;
 use Mossyleaf\SignIn\Application\SingleSignOn;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
@@ -25,14 +26,15 @@ final class LoginController extends AbstractController
     ) {
     }
 
-    public function __invoke(AuthenticationUtils $authentication): Response
+    public function __invoke(Request $request, AuthenticationUtils $authentication): Response
     {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('dashboard');
         }
 
-        $error = $authentication->getLastAuthenticationError();
-        if (null === $error) {
+        $failed = $request->query->has('failed');
+        $error = $authentication->getLastAuthenticationError(!$failed);
+        if (!$failed || null === $error) {
             return new RedirectResponse($this->singleSignOn->signInUrl());
         }
 
