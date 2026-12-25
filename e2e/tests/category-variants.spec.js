@@ -316,9 +316,12 @@ for (const [name, viewport] of [['on a phone', { width: 390, height: 844 }], ['o
     test(`${name}, a refused variant of a long list is seen under the list`, async ({ page, request }) => {
         const print = unique('Print');
         await createCategory(request, print, { variants: Array.from({ length: 16 }, (_, index) => `F${index + 1}`) });
-        await page.route('**/api/categories/*', (route) => (route.request().method() === 'PUT'
-            ? route.fulfill({ status: 422, contentType: 'application/problem+json', body: JSON.stringify({ violations: [{ propertyPath: 'variants[3]', title: 'Trop long.' }] }) })
-            : route.continue()));
+        await page.route('**/api/categories/*', (route) => {
+            if (route.request().method() !== 'PUT') return route.continue();
+            const sent = route.request().postDataJSON();
+            sent.variants[3] = 'x'.repeat(101);
+            return route.continue({ postData: JSON.stringify(sent) });
+        });
 
         await page.setViewportSize(viewport);
         await page.goto('/products');
@@ -327,7 +330,7 @@ for (const [name, viewport] of [['on a phone', { width: 390, height: 844 }], ['o
         const edit = page.getByRole('dialog', { name: 'Modifier la catégorie' });
         await edit.getByRole('button', { name: 'Enregistrer la catégorie' }).click();
 
-        await expect(edit.getByRole('alert').filter({ hasText: 'Trop long.' })).toBeInViewport({ ratio: 1 });
+        await expect(edit.getByRole('alert').filter({ hasText: '100' })).toBeInViewport({ ratio: 1 });
         await expect(edit.getByLabel('Nouvelle variante')).toBeFocused();
     });
 }

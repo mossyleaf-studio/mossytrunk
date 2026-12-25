@@ -135,7 +135,6 @@ describe('OrderForm refused lines', () => {
     });
 
     it('keeps the focus where it is when a preview clears the refused lines', async () => {
-        query.mockResolvedValue({ discounts: [], subtotal: 0, total: 0 });
         await mountForm(async () => { throw Object.assign(new Error('invalid'), { fieldErrors: { lines: refusal, note: 'too long' } }); });
         add();
         host.querySelector('form').dispatchEvent(new Event('submit'));
