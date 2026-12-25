@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Shared\Infrastructure\Persistence;
 
 use App\Identity\Domain\User;
+use App\Identity\Infrastructure\Security\SecurityUser;
 use App\Identity\Infrastructure\Security\UserProvider;
 use App\Shared\Application\LoadedAggregates;
 use App\Shared\Application\WorkspaceContext;
@@ -23,6 +24,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 
 final class WorkspaceLockTest extends KernelTestCase
 {
@@ -64,6 +66,27 @@ final class WorkspaceLockTest extends KernelTestCase
         $this->listen(Request::create('/api/anything', 'POST'), true);
 
         self::assertFalse($this->otherCanTakeTheWorkspace());
+    }
+
+    public function testAWriteRequestReadsTheSignedInUserAgainOnceItHoldsTheLock(): void
+    {
+        $this->connection->executeStatement("UPDATE workspace SET name = 'Renommé' WHERE id = ?", [$this->member->workspace()->id()->toRfc4122()]);
+
+        $this->listen(Request::create('/api/anything', 'POST'), true);
+
+        $user = self::getContainer()->get(TokenStorageInterface::class)->getToken()?->getUser();
+        self::assertInstanceOf(SecurityUser::class, $user);
+        self::assertSame('Renommé', $user->workspaceName);
+    }
+
+    public function testAWriteRequestOfAUserMovedToAnotherWorkspaceIsRefused(): void
+    {
+        $elsewhere = self::createMember('Autre atelier')->workspace()->id()->toRfc4122();
+        $this->connection->executeStatement('UPDATE app_user SET workspace_id = ? WHERE id = ?', [$elsewhere, $this->member->id()->toRfc4122()]);
+
+        $this->expectException(UserNotFoundException::class);
+
+        $this->listen(Request::create('/api/anything', 'POST'), true);
     }
 
     public function testASafeRequestTakesNoLock(): void
