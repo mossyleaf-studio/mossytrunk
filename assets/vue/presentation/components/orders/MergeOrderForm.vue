@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import RadioCard from '../ui/RadioCard.vue';
@@ -59,7 +59,7 @@ const { settle } = useFormDirty(dirty, () => chosen.value);
 <template>
     <form class="merge-order-form" novalidate @submit.prevent="onSubmit">
         <p class="merge-order-form__intro">{{ t('orders.merge.intro', { reference: order.reference }) }}</p>
-        <FormError v-if="errors.form">{{ errors.form }}</FormError>
+        <FormErrors :errors="errors" />
         <LoadFailure v-if="loadError" :error="loadError" @retry="loadCandidates" />
         <EmptyState v-if="orders && orders.length === 0">{{ t('orders.merge.none') }}</EmptyState>
         <RadioGroupRoot v-else-if="orders" v-model="chosen" class="merge-order-form__orders" :aria-label="t('orders.merge.choose')">

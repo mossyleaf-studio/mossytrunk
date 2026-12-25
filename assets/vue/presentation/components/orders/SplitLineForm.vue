@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import OrderDraftLines from './OrderDraftLines.vue';
@@ -49,7 +49,7 @@ useFormDirty(dirty, () => [draft.lines, alongWith.value]);
 <template>
     <form class="split-line-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form || errors.lines">{{ errors.form ?? errors.lines }}</FormError>
+            <FormErrors :errors="errors" />
             <div v-if="others.length" class="split-line-form__along">
                 <label v-for="other in others" :key="other.id" class="split-line-form__other">
                     <BaseCheckbox :model-value="alongWith.includes(other.id)" @update:model-value="include(other, $event)" />

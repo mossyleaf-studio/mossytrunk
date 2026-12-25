@@ -12,6 +12,7 @@ use App\Tests\Support\SignsInClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 
 final class AuthenticationTest extends WebTestCase
 {
@@ -95,7 +96,7 @@ final class AuthenticationTest extends WebTestCase
         $client->request('GET', '/login');
 
         $client->request('GET', '/login/check', ['state' => 'forged', 'code' => FakeAccounts::code(['sub' => 'account-1', 'email' => 'fern@example.com'])]);
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/login?failed=1');
         $client->followRedirect();
 
         self::assertSame('This sign-in took too long or was opened in another tab, please try again.', Json::string(self::props($client), 'error'));
@@ -129,7 +130,7 @@ final class AuthenticationTest extends WebTestCase
         $code = FakeAccounts::code(['sub' => 'account-1', 'email' => 'fern@example.com']);
 
         $client->request('GET', '/login/check', ['state' => $states[0], 'code' => $code]);
-        self::assertResponseRedirects('/login');
+        self::assertResponseRedirects('/login?failed=1');
         $client->followRedirect();
         self::assertSame('This sign-in took too long or was opened in another tab, please try again.', Json::string(self::props($client), 'error'));
 
@@ -148,6 +149,28 @@ final class AuthenticationTest extends WebTestCase
         self::assertSame('Your mossyleaf account does not have access to MossyTrunk yet: ask the person who manages mossyleaf accounts to give you access.', Json::string(self::props($client), 'error'));
     }
 
+    public function testAFailedSignInStaysExplainedAcrossLanguagesUntilARetry(): void
+    {
+        $client = self::createClient();
+        $client->request('GET', '/login');
+        $client->request('GET', '/login/check', ['state' => $this->authorizeQuery($client)['state'], 'error' => 'access_denied']);
+        $client->followRedirect();
+        $english = Json::string(self::props($client), 'error');
+
+        $client->getCookieJar()->set(new Cookie('locale', 'fr'));
+        $client->request('GET', '/login?failed=1');
+        $french = Json::string(self::props($client), 'error');
+        $client->getCookieJar()->expire('locale');
+        $client->request('GET', '/login?failed=1');
+
+        self::assertSame($english, Json::string(self::props($client), 'error'));
+        self::assertNotSame($english, $french);
+        $client->request('GET', '/login');
+        self::assertArrayHasKey('state', $this->authorizeQuery($client));
+        $client->request('GET', '/login?failed=1');
+        self::assertArrayHasKey('state', $this->authorizeQuery($client));
+    }
+
     public function testAnEmailTakenByAnotherAccountIsExplained(): void
     {
         $client = self::createClient();
@@ -158,6 +181,11 @@ final class AuthenticationTest extends WebTestCase
         $client->followRedirect();
 
         self::assertSame('A user already exists with the address “louis@example.com”.', Json::string(self::props($client), 'error'));
+        $client->getCookieJar()->set(new Cookie('locale', 'fr'));
+        $client->request('GET', '/login?failed=1');
+        $french = Json::string(self::props($client), 'error');
+        self::assertStringContainsString('louis@example.com', $french);
+        self::assertStringNotContainsString('A user already exists', $french);
     }
 
     public function testSigningOutAlsoSignsOutOfTheMossyleafAccount(): void

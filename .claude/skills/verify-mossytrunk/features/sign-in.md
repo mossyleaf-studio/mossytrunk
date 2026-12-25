@@ -5,8 +5,8 @@ Every page shares one frame (left menu, account block, language). Sign-in goes t
 ## Sub-features
 
 - `sign-in`: opening any page signed out goes to the mock, then back to the page; `/` lands on the Carnet de bord.
-- `mock-form`: the mock's form (field `username`, optional `claims` box, button "Sign-in"): `demo`, `autre`, `volume` are fixture accounts, any other name creates a new account only when the `claims` box carries an `email` (without it the sign-in fails and `/login` shows the error page); claim `name` names the workspace it opens, claim `mossytrunk_workspace` joins the workspace an invitation opened with that name, or opens it; a name already held by a personal workspace is refused; claim `email_verified: true` is needed to link a user from before accounts by email).
-- `login-error`: when sign-in fails, `/login` shows heading "Connexion", the intro "MossyTrunk utilise votre compte mossyleaf…", the reason and the button "Se connecter avec mossyleaf" to retry.
+- `mock-form`: the mock's form (field `username`, optional `claims` box, button "Sign-in"): `demo`, `autre`, `volume` are fixture accounts, any other name creates a new account only when the `claims` box carries an `email` (without it the sign-in fails and `/login?failed=1` shows the error page); claim `name` names the workspace it opens, claim `mossytrunk_workspace` joins the workspace an invitation opened with that name, or opens it; a name already held by a personal workspace is refused; claim `email_verified: true` is needed to link a user from before accounts by email).
+- `login-error`: when sign-in fails, `/login?failed=1` shows heading "Connexion", the intro "MossyTrunk utilise votre compte mossyleaf…", the reason and the button "Se connecter avec mossyleaf" to retry.
 - `sign-out`: the menu item "Se déconnecter" of the sidebar account button ends the session and goes through the mock's end-session.
 - `account-block`: the button at the bottom of the sidebar (initials square, workspace name, e-mail; only the square below 53.75rem, named "Compte {espace}") opens a menu: workspace and e-mail, the group "Langue" with the radio items "Français" and "English", and "Se déconnecter". The "Gérer mon compte mossyleaf" link is in Paramètres, not here.
 - `language`: radio items "Français" and "English" of the account menu ("Account" menu, group "Language", in English); the page reloads in that language and the choice is saved with the account.
@@ -27,7 +27,7 @@ Every page shares one frame (left menu, account block, language). Sign-in goes t
 - Ports below are those of a run with no ticket; for a ticket, use your own (SKILL.md, "Verify a ticket").
 - Any address on `http://localhost:21010`; signed out, the browser goes to `http://localhost:21012/mossyleaf/authorize?...&redirect_uri=http%3A%2F%2Flocalhost%3A21010%2Flogin%2Fcheck`.
 - Menu entries in the left column; the account block sits at the bottom.
-- `/login` directly: redirects to the mock unless a failure is being shown.
+- `/login` directly: redirects to the mock and drops any past failure; a failed sign-in shows on `/login?failed=1`, which survives a language change.
 - The failed-sign-in page without a real failure: `/login/check?state=forged&code=forged` (signed out).
 
 ## Driving it with verify

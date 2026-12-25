@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormSection from '../ui/FormSection.vue';
 import OrderDraftLines from '../orders/OrderDraftLines.vue';
 import OrderLinePicker from '../orders/OrderLinePicker.vue';
@@ -39,7 +39,7 @@ async function onSubmit() {
 <template>
     <form class="item-link-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form || errors.lines">{{ errors.form ?? errors.lines }}</FormError>
+            <FormErrors :errors="errors" />
             <div class="item-link-form__outside">
                 <label class="item-link-form__outside-label">
                     <BaseCheckbox v-model="outsideCatalogue" :aria-describedby="hintId" />

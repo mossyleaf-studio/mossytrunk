@@ -59,3 +59,17 @@ test('a product moved into a product without variants is offered no variant', as
     await expect(dialog.getByRole('group', { name: 'Dans la variante' })).toHaveCount(0);
     await expect(dialog.getByText("Cette catégorie n'a pas de variante")).toBeVisible();
 });
+
+test('a move without a destination says why under the name', async ({ page, request }) => {
+    const category = await createCategory(request, unique('Pins'), { prefixesNames: false });
+    const product = await createProduct(request, { name: unique('Pin rond'), category });
+
+    await page.goto('/products');
+    await page.getByLabel('Rechercher un produit').fill(product.name);
+    await rowAction(page, product.name, 'Faire une variante');
+    const dialog = page.getByRole('dialog', { name: 'Faire une variante de ce produit' });
+    await dialog.getByLabel('Nom du produit').fill('');
+    await dialog.getByRole('button', { name: 'En faire une variante' }).click();
+    await expect(dialog.getByRole('alert').filter({ hasText: /\S/ }).first()).toBeInViewport();
+    await expect(dialog.getByLabel('Nom du produit')).toBeFocused();
+});

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SalesChannel } from '../../../domain/channel.ts';
 import type { DiscountRule } from '../../../domain/discountRule.ts';
@@ -58,11 +58,9 @@ const unitCount = computed(() => unitsOf(draft.items.lines));
 const itemsAside = computed(() => (draft.items.lines.length ? `${t('orders.form.itemsCount', draft.items.lines.length)} · ${t('orders.form.unitsCount', unitCount.value)}` : undefined));
 const offeredDiscounts = computed(() => manualRulesOn(props.discountRules, draft.placedAt.value?.slice(0, 10) ?? ''));
 
-const form = ref<HTMLFormElement | null>(null);
 watch(() => draft.preview.value, (preview) => {
     if (preview) delete errors.value.lines;
 });
-const shownErrors = computed(() => (errors.value.lines ? { ...errors.value, form: errors.value.lines } : errors.value));
 
 async function onSubmit() {
     if (draft.items.lines.length === 0) {
@@ -75,10 +73,6 @@ async function onSubmit() {
         settle();
         emit('placed', order);
     });
-    if (errors.value.lines) {
-        await nextTick();
-        form.value?.scrollIntoView?.();
-    }
 }
 
 const dirty = defineModel<boolean>('dirty', { default: false });
@@ -86,9 +80,9 @@ const { settle } = useFormDirty(dirty, () => [draft.items.lines, draft.discountR
 </script>
 
 <template>
-    <form ref="form" class="order-form" novalidate @submit.prevent="onSubmit">
+    <form class="order-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormErrors :errors="shownErrors" />
+            <FormErrors :errors="errors" />
             <FormError v-if="draft.previewError.value && draft.previewError.value !== errors.lines">{{ draft.previewError.value }}</FormError>
 
             <FormSection>
