@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import 'vue';
-import { coloursOf } from '../domain/themeHarness.ts';
+import { colours, coloursOf } from '../domain/themeHarness.ts';
 
 const put = vi.fn();
 let element: { textContent: string };
