@@ -61,7 +61,7 @@ export default async ({ page, shot }) => {
 
 - Write your file anywhere in the worktree (the container sees the repo at `/app`); `steps/` holds the ready-made journeys, one per feature.
 - `shot(name)` saves a viewport screenshot and prints its path. The Symfony debug toolbar is blocked so it cannot cover buttons.
-- `widths(name)` checks the page as it is now (a dialog may be open) at 390, 1024, 1280 and 1440 px: a full-page screenshot of each, and one line per kind of element that is cut, spills out of its box, runs over another, collapses to a few letters per line, ends in « … » with no `title`, scrolls sideways or wraps a short text. The measure is the layout spec's (`e2e/tests/support/measure.js`). It only reports: decide which lines your change caused.
+- `widths(name)` checks the page as it is now (a dialog may be open) at 390, 1024, 1280 and 1440 px: a full-page screenshot of each, and one line per kind of element that is cut, spills out of its box, runs over another, collapses to a few letters per line, ends in « … » with no `title`, scrolls sideways or wraps a short text. The measure is the layout spec's (`e2e/tests/support/measure.ts`). It only reports: decide which lines your change caused.
 - `fillDate(group, 'YYYY-MM-DDTHH:mm')` types into a date field's segments (`'YYYY-MM-DD'` for a date-only field); `choose(combobox, nameOrRegex)` opens a select and picks an option.
 - `data-test` is the test id attribute (`page.getByTestId('toast')`). Prefer roles and French labels, as `e2e/tests`.
 - A failed step saves `NN-failure.png`, prints the error and exits 1. Browser console errors and HTTP 4xx/5xx are listed at the end (`browser log: clean` means none).

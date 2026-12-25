@@ -12,8 +12,8 @@ LOCKS = ("composer.lock", "package-lock.json")
 ASSETS = ("assets/", "webpack.config.js", "package.json", "package-lock.json")
 STOP = Path("var/check/stop")
 JOURNEYS = ".claude/skills/verify-mossytrunk/steps/"
-LAYOUT_CHECK = ("e2e/tests/support/layout.js", "e2e/tests/support/layout-known.json", "e2e/tests/support/measure.js", "e2e/tests/layout.spec.js")
-LAYOUT_SPECS = ("tests/layout.spec.js", "tests/layout-measure.spec.js")
+LAYOUT_CHECK = ("e2e/tests/support/layout.ts", "e2e/tests/support/layout-known.json", "e2e/tests/support/measure.ts", "e2e/tests/layout.spec.ts")
+LAYOUT_SPECS = ("tests/layout.spec.ts", "tests/layout-measure.spec.ts")
 INVARIANTS = (
     "src/Stock/Domain/",
     "src/Stock/Application/",
@@ -67,7 +67,7 @@ def steps(changed, tests):
     planned += [(name, command, ()) for name, command in check.script_steps(changed)]
     if any(path in LOCKS for path in changed):
         planned.append(("audit", ["make", "audit"], ()))
-    specs = [path[len("e2e/"):] for path in changed if path.startswith("e2e/tests/") and path.endswith(".spec.js")]
+    specs = [path[len("e2e/"):] for path in changed if path.startswith("e2e/tests/") and path.endswith(".spec.ts")]
     if any(path.startswith("assets/") or path in LAYOUT_CHECK for path in changed):
         layout = LAYOUT_SPECS if any(path in LAYOUT_CHECK for path in changed) else LAYOUT_SPECS[:1]
         specs += [spec for spec in layout if spec not in specs]

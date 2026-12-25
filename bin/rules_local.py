@@ -3,6 +3,7 @@ import glob
 import json
 import os
 import re
+import subprocess
 
 from gone_labels import block_end, git, leaves, rule_gone_labels
 
@@ -311,7 +312,7 @@ def rule_form_dirty(root, files, config):
 
 
 BROWSER_TESTS = "e2e/tests"
-MOCKING_SPECS = ("load-failure*", "dialogs.spec.js", "page-chrome.spec.js")
+MOCKING_SPECS = ("load-failure*", "dialogs.spec.ts", "page-chrome.spec.ts")
 ERROR_STATUS = r"\bstatus\s*:[^,}\n]*\b[45]\d\d\b"
 ERROR_CONSTANT = re.compile(r"\bconst\s+(\w+)\s*=\s*(?:[45]\d\d\b|\{[^{};]*%s)" % ERROR_STATUS)
 
@@ -464,6 +465,12 @@ def rule_claude_guide(root, files, config):
 
 SCRIPT_TAG = re.compile(r"<script\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>")
 TYPED_SCRIPT = re.compile(r"""\slang=["']ts["']""")
+
+
+def rule_browser_tests_typed(root, files, config):
+    listed = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "--", "e2e"], cwd=root, check=True, capture_output=True, text=True).stdout.splitlines()
+    flagged = [(path, 1) for path in listed if path.endswith((".js", ".mjs", ".cjs")) and "node_modules/" not in path and os.path.isfile(os.path.join(root, path))]
+    yield from allowed_files(config, "jsInBrowserTests", flagged, "write it in TypeScript: the browser tests are TypeScript")
 
 
 def untyped(path, text):
@@ -1072,6 +1079,7 @@ PER_REPO = {
     "public-methods": rule_public_methods,
     "file-size": rule_file_size,
     "claude-guide": rule_claude_guide,
+    "browser-tests-typed": rule_browser_tests_typed,
     "untyped-front": rule_untyped_front,
     "bare-strings": rule_bare_strings,
     "spacing-scale": rule_spacing_scale,

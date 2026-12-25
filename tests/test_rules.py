@@ -754,14 +754,14 @@ class LocalRulesTest(unittest.TestCase):
                 return list(rules_local.PER_REPO["mocked-errors"](root, [], {"mockedErrors": limits or {}}))
 
         mocked = "await page.route(api, (route) => route.fulfill({ status: 422, json: {} }));\n"
-        self.assertEqual(1, len(scan({"a.spec.js": mocked})))
-        self.assertEqual(1, len(scan({"a.spec.js": "const failure = { status: 500 };\nroute.fulfill(failure);\n"})))
-        self.assertEqual(1, len(scan({"a.spec.js": "const GONE = 404;\nroute.fulfill({ status: GONE });\n"})))
-        self.assertEqual(1, len(scan({"a.spec.js": "route.fulfill(failure);\n", "support/failures.js": "export const failure = { status: 500 };\n"})))
-        self.assertEqual([], scan({"a.spec.js": "route.fulfill({ status: 200, json: [] });\nexpect(response.status()).toBe(422);\n"}))
-        self.assertEqual([], scan({"load-failure-pages.spec.js": mocked, "dialogs.spec.js": mocked, "page-chrome.spec.js": mocked}))
-        self.assertEqual([], scan({"a.spec.js": mocked}, {"e2e/tests/a.spec.js": 1}))
-        self.assertEqual(1, len(scan({"a.spec.js": mocked}, {"e2e/tests/a.spec.js": 2})))
+        self.assertEqual(1, len(scan({"a.spec.ts": mocked})))
+        self.assertEqual(1, len(scan({"a.spec.ts": "const failure = { status: 500 };\nroute.fulfill(failure);\n"})))
+        self.assertEqual(1, len(scan({"a.spec.ts": "const GONE = 404;\nroute.fulfill({ status: GONE });\n"})))
+        self.assertEqual(1, len(scan({"a.spec.ts": "route.fulfill(failure);\n", "support/failures.ts": "export const failure = { status: 500 };\n"})))
+        self.assertEqual([], scan({"a.spec.ts": "route.fulfill({ status: 200, json: [] });\nexpect(response.status()).toBe(422);\n"}))
+        self.assertEqual([], scan({"load-failure-pages.spec.ts": mocked, "dialogs.spec.ts": mocked, "page-chrome.spec.ts": mocked}))
+        self.assertEqual([], scan({"a.spec.ts": mocked}, {"e2e/tests/a.spec.ts": 1}))
+        self.assertEqual(1, len(scan({"a.spec.ts": mocked}, {"e2e/tests/a.spec.ts": 2})))
 
     def test_a_single_grid_column_cannot_outgrow_the_screen(self):
         path = "assets/vue/presentation/pages/ProductDetailPage.vue"

@@ -53,7 +53,9 @@ def scripts(changed):
 
 def script_steps(changed):
     js = scripts(changed)
-    return [("typecheck", NODE + ["vue-tsc", "--noEmit"]), ("vitest", NODE + ["vitest", "related", "--run", *js])] if js else []
+    typed = js or any(path.startswith("e2e/") for path in changed)
+    steps = [("typecheck", NODE[:-1] + ["npm", "run", "typecheck"])] if typed else []
+    return steps + ([("vitest", NODE + ["vitest", "related", "--run", *js])] if js else [])
 
 
 def php_name(path):
