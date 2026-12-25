@@ -286,10 +286,17 @@ test('on a phone, a refusal naming no field is seen and focused, and a saved ren
     await page.getByRole('dialog', { name: 'Catégories' }).getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
     const edit = page.getByRole('dialog', { name: 'Modifier la catégorie' });
 
+    await edit.getByRole('textbox', { name: /^Nom/ }).fill(`${print} bis`);
     await edit.getByRole('button', { name: 'Renommer F1', exact: true }).click();
     await edit.getByRole('textbox', { name: 'Nouveau nom de F1' }).fill('G1');
     await edit.getByRole('textbox', { name: 'Nouveau nom de F1' }).press('Enter');
     await expect(edit.getByRole('button', { name: 'Renommer G1' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    const discard = page.getByRole('alertdialog');
+    await expect(discard).toContainText('Abandonner la saisie ?');
+    await page.keyboard.press('Escape');
+    await expect(discard).toHaveCount(0);
+    await edit.getByRole('textbox', { name: /^Nom/ }).fill(print);
     await page.keyboard.press('Escape');
     await expect(edit).toHaveCount(0);
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
@@ -303,4 +310,44 @@ test('on a phone, a refusal naming no field is seen and focused, and a saved ren
     await expect(alert).toBeInViewport({ ratio: 1 });
     await expect(alert.locator('..')).toBeFocused();
     await expect(edit.getByRole('textbox', { name: /^Nom/ })).toHaveValue(taken);
+});
+
+for (const [name, viewport] of [['on a phone', { width: 390, height: 844 }], ['on a computer', { width: 1280, height: 800 }]]) {
+    test(`${name}, a refused variant of a long list is seen under the list`, async ({ page, request }) => {
+        const print = unique('Print');
+        await createCategory(request, print, { variants: Array.from({ length: 16 }, (_, index) => `F${index + 1}`) });
+        await page.route('**/api/categories/*', (route) => (route.request().method() === 'PUT'
+            ? route.fulfill({ status: 422, contentType: 'application/problem+json', body: JSON.stringify({ violations: [{ propertyPath: 'variants[3]', title: 'Trop long.' }] }) })
+            : route.continue()));
+
+        await page.setViewportSize(viewport);
+        await page.goto('/products');
+        await page.getByRole('button', { name: 'Catégories' }).click();
+        await page.getByRole('dialog', { name: 'Catégories' }).getByRole('button', { name: `Modifier la catégorie ${print}` }).click();
+        const edit = page.getByRole('dialog', { name: 'Modifier la catégorie' });
+        await edit.getByRole('button', { name: 'Enregistrer la catégorie' }).click();
+
+        await expect(edit.getByRole('alert').filter({ hasText: 'Trop long.' })).toBeInViewport({ ratio: 1 });
+        await expect(edit.getByLabel('Nouvelle variante')).toBeFocused();
+    });
+}
+
+test('on a phone, a refused field of a folded section is seen once the section has opened', async ({ page, request }) => {
+    const print = unique('Print');
+    await createCategory(request, print, { variants: Array.from({ length: 14 }, (_, index) => `F${index + 1}`) });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Nouveau produit' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouveau produit' }).locator('form');
+    await choose(page, form.getByRole('combobox', { name: 'Catégorie' }), print);
+    await form.getByLabel('Nom').fill('Forêt');
+    await form.getByLabel(/^Prix .+ principal$/).fill('15');
+    const section = form.getByRole('button', { name: 'Référence et stock' });
+    await section.click();
+    await form.getByRole('spinbutton', { name: 'Alerte stock bas' }).fill('999999999');
+    await section.click();
+    await form.getByRole('button', { name: 'Ajouter le produit' }).click();
+
+    await expect(form.getByRole('alert').filter({ hasText: '1 000 000' })).toBeInViewport({ ratio: 1 });
 });

@@ -181,6 +181,11 @@ final class AuthenticationTest extends WebTestCase
         $client->followRedirect();
 
         self::assertSame('A user already exists with the address “louis@example.com”.', Json::string(self::props($client), 'error'));
+        $client->getCookieJar()->set(new Cookie('locale', 'fr'));
+        $client->request('GET', '/login?failed=1');
+        $french = Json::string(self::props($client), 'error');
+        self::assertStringContainsString('louis@example.com', $french);
+        self::assertStringNotContainsString('A user already exists', $french);
     }
 
     public function testSigningOutAlsoSignsOutOfTheMossyleafAccount(): void

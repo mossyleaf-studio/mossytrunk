@@ -14,7 +14,7 @@ const unshown = ref(null);
 
 const fields = computed(() => Object.entries(props.errors).filter(([key, message]) => key !== 'form' && message).map(([, message]) => message));
 const messages = computed(() => [...new Set([props.errors.form, ...(unshown.value ?? [])].filter(Boolean))]);
-const shownCount = computed(() => (unshown.value === null ? 0 : fields.value.filter((message) => !unshown.value.includes(message)).length));
+const shownCount = computed(() => (unshown.value === null ? 0 : fields.value.length - unshown.value.length));
 
 const scope = () => root.value?.closest('form') ?? root.value?.parentElement;
 const alerts = () => [...(scope()?.querySelectorAll('[role="alert"]') ?? [])].filter((alert) => !root.value.contains(alert));
@@ -28,8 +28,13 @@ async function findUnshown() {
     unshown.value = null;
     if (fields.value.length === 0) return;
     await rendered();
-    const shown = new Set(alerts().map((alert) => alert.textContent.trim()));
-    unshown.value = fields.value.filter((message) => !shown.has(message.trim()));
+    const left = alerts().map((alert) => alert.textContent.trim());
+    unshown.value = fields.value.filter((message) => {
+        const found = left.indexOf(message.trim());
+        if (found === -1) return true;
+        left.splice(found, 1);
+        return false;
+    });
 }
 
 function see(element) {
@@ -40,10 +45,15 @@ async function reveal() {
     if (!props.errors.form && fields.value.length === 0) return;
     await rendered();
     await nextTick();
-    const control = scope()?.querySelector('.form-field--invalid')?.querySelector('.form-field__control :is(input, textarea, button, [role="combobox"]):not(:disabled)');
+    const field = scope()?.querySelector('.form-field--invalid');
+    const slot = field?.querySelector('.form-field__control');
+    const control = slot?.querySelector(':is(input, textarea):not(:disabled, [type="hidden"], [aria-hidden="true"])')
+        ?? slot?.querySelector(':is(button, [role="combobox"]):not(:disabled)');
     if (control) {
-        control.focus();
-        see(control.closest('.form-field'));
+        control.focus({ preventScroll: true });
+        const opening = field.closest('.form-disclosure__content')?.getAnimations?.() ?? [];
+        await Promise.allSettled(opening.map((animation) => animation.finished));
+        see(field.querySelector('[role="alert"]') ?? field);
         return;
     }
     const shown = alerts().find((alert) => fields.value.includes(alert.textContent.trim()));

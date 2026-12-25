@@ -133,4 +133,19 @@ describe('OrderForm refused lines', () => {
 
         await vi.waitFor(() => expect(alerts()).toEqual([refusal]));
     });
+
+    it('keeps the focus where it is when a preview clears the refused lines', async () => {
+        query.mockResolvedValue({ discounts: [], subtotal: 0, total: 0 });
+        await mountForm(async () => { throw Object.assign(new Error('invalid'), { fieldErrors: { lines: refusal, note: 'too long' } }); });
+        add();
+        host.querySelector('form').dispatchEvent(new Event('submit'));
+        await vi.waitFor(() => expect(document.activeElement).toBe(host.querySelector('textarea')));
+
+        select('orders.form.channel').focus();
+        add();
+        await vi.waitFor(() => expect(alerts()).toEqual(['ui.form.errorSummary', 'too long']));
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        expect(document.activeElement).toBe(select('orders.form.channel'));
+    });
 });

@@ -44,7 +44,9 @@ final class LoginController extends AbstractController
     private function message(AuthenticationException $error): string
     {
         if ($error instanceof CustomUserMessageAuthenticationException) {
-            return $this->translator->trans($error->getMessageKey(), $error->getMessageData());
+            $key = $error->getMessageKey();
+
+            return $this->translator->trans($key, $error->getMessageData(), str_starts_with($key, 'login.') ? null : 'exceptions');
         }
 
         return $this->translator->trans('login.failed');

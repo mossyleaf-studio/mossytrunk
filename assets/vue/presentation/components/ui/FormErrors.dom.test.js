@@ -75,6 +75,12 @@ describe('FormErrors', () => {
         expect(document.activeElement).toBe(host.querySelector('#name'));
     });
 
+    it('lists a hidden message that reads like a shown one', async () => {
+        await mount();
+        await fail({ name: 'Requis', hidden: 'Requis' });
+        expect(host.querySelector('.form-errors').textContent).toBe('Requis');
+    });
+
     it('shows nothing without errors', async () => {
         await mount();
         expect(host.querySelector('.form-errors').textContent).toBe('');

@@ -25,7 +25,6 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class AccountsAuthenticator extends AbstractAuthenticator
 {
@@ -38,7 +37,6 @@ final class AccountsAuthenticator extends AbstractAuthenticator
         private readonly AccountsSession $session,
         private readonly SignInHandler $signIn,
         private readonly UrlGeneratorInterface $urls,
-        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -62,7 +60,7 @@ final class AccountsAuthenticator extends AbstractAuthenticator
         try {
             $user = ($this->signIn)($signIn->command);
         } catch (DomainException $exception) {
-            throw new CustomUserMessageAuthenticationException($this->translator->trans($exception->getMessage(), $exception->parameters(), 'exceptions'), previous: $exception);
+            throw new CustomUserMessageAuthenticationException($exception->getMessage(), $exception->parameters(), previous: $exception);
         }
         $this->session->remember($signIn->idToken);
 
