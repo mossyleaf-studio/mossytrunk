@@ -127,7 +127,7 @@ final class DeletedOrderStockTest extends KernelTestCase
         self::getContainer()->get(DeleteOrderHandler::class)((string) $first->id());
         $this->clear();
 
-        self::assertSame([0, 0], [$this->product($this->tshirt)->onHand, $this->checks()[1]->unexplainedUnits]);
+        self::assertSame([0, 0], [$this->product($this->tshirt)->onHand, $this->checks()[0]->unexplainedUnits]);
     }
 
     public function testDeletingAnOrderWhoseUnknownLineWasIdentifiedAfterAnInventoryLeavesTheCount(): void

@@ -82,7 +82,7 @@ final class DeletedOrderGapStockTest extends KernelTestCase
         $this->clear();
 
         self::assertSame(2, $this->product($hoodie)->onHand);
-        self::assertSame([0, 1], array_map(static fn ($check): int => $check->unexplainedUnits, $this->checks()));
+        self::assertSame([1, 0], array_map(static fn ($check): int => $check->unexplainedUnits, $this->checks()));
     }
 
     public function testDeletingAnOrderCountedThenMovedOntoAnotherCountedItemGivesItsUnitBack(): void
