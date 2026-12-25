@@ -5,7 +5,7 @@ import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
 import BackLink from '../components/ui/BackLink.vue';
-import EventForm from '../components/events/EventForm.vue';
+import EventEditor from '../components/events/EventEditor.vue';
 import PageMenu from '../components/layout/PageMenu.vue';
 import EventHeader from '../components/events/EventHeader.vue';
 import DonationForm from '../components/events/DonationForm.vue';
@@ -14,14 +14,16 @@ import EventReport from '../components/events/EventReport.vue';
 import ExpenseForm from '../components/events/ExpenseForm.vue';
 import ExpenseList from '../components/events/ExpenseList.vue';
 import EventPreparation from '../components/planning/EventPreparation.vue';
-import RestockForm from '../components/planning/RestockForm.vue';
+import RestockEditor from '../components/planning/RestockEditor.vue';
 import StockDiscrepancies from '../components/stock/StockDiscrepancies.vue';
-import type { EventDonation, EventExpense } from '../../domain/event.ts';
+import type { DonationPayload, EventDonation, EventExpense, EventPayload, ExpensePayload } from '../../domain/event.ts';
 import type { Restock } from '../../domain/planning.ts';
 import type { StockCheck, StockCheckLine } from '../../domain/stock.ts';
-import { useEvent } from '../../composables/useEvents.ts';
+import { useEvent } from '../../application/useEvent.ts';
+import { useEventMoney } from '../../application/useEventMoney.ts';
 import { formatCents } from '../../i18n/useMoney.ts';
-import { usePlanning } from '../../composables/usePlanning.ts';
+import { useReleaseWrites } from '../../application/useReleaseWrites.ts';
+import { useRestockWrites } from '../../application/useRestockWrites.ts';
 import { useStock } from '../../composables/useStock.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
@@ -31,7 +33,8 @@ import { useCategoryColors } from '../composables/useCategoryColor.ts';
 
 const props = defineProps<{ eventId: string }>();
 
-const { event, report, target, preparation, loadError: eventError, load, update, addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation } = useEvent(props.eventId);
+const { event, report, target, preparation, loadError: eventError, load, update } = useEvent(props.eventId);
+const { addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation } = useEventMoney();
 const { colors: categoryColors, load: loadCategories } = useCategoryColors();
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
@@ -47,7 +50,8 @@ const editingExpense = ref<EventExpense>();
 const donationOpen = ref(false);
 const restockOpen = ref(false);
 const editingRestock = ref<Restock>();
-const { tick, tickRestock, cancelRestock } = usePlanning();
+const { tick } = useReleaseWrites();
+const { tick: tickRestock, cancel: cancelRestock } = useRestockWrites();
 const moreItems = computed(() => (event.value ? [
     { label: t('events.detail.checkOrders'), href: `/events/${event.value.id}/check` },
     { label: t('events.detail.addDonation'), select: () => { donationOpen.value = true; } },
@@ -63,7 +67,9 @@ function openRestock(restock?: Restock) {
 
 const onRestockCancelled = (restock: Restock) => run(() => cancelRestock(restock.id), t('planning.restock.toast.cancelled', { supplier: restock.supplier.name }));
 
-const submitExpense = (payload: Record<string, unknown>) => (editingExpense.value ? reviseExpense(editingExpense.value.id, payload) : addExpense(payload));
+const submitEvent = (payload: EventPayload) => update(props.eventId, payload);
+const submitExpense = (payload: ExpensePayload) => (editingExpense.value ? reviseExpense(props.eventId, editingExpense.value.id, payload) : addExpense(props.eventId, payload));
+const submitDonation = (payload: DonationPayload) => receiveDonation(props.eventId, payload);
 
 function openExpense(expense?: EventExpense) {
     editingExpense.value = expense;
@@ -90,7 +96,7 @@ async function onDismissed(line: StockCheckLine & { checkId: string }) {
 }
 
 async function onExpenseRemoved(expense: EventExpense) {
-    await run(() => removeExpense(expense.id), t('events.detail.expenseRemoved', { label: expense.label }));
+    await run(() => removeExpense(props.eventId, expense.id), t('events.detail.expenseRemoved', { label: expense.label }));
 }
 
 async function onDonationSaved(amount: number) {
@@ -99,7 +105,7 @@ async function onDonationSaved(amount: number) {
 }
 
 async function onDonationRemoved(donation: EventDonation) {
-    await run(() => removeDonation(donation.id), t('events.detail.donationRemoved', { amount: formatCents(donation.amount) }));
+    await run(() => removeDonation(props.eventId, donation.id), t('events.detail.donationRemoved', { amount: formatCents(donation.amount) }));
 }
 
 const reload = () => Promise.all([load(), loadCategories(), loadChecks()]);
@@ -148,16 +154,16 @@ onMounted(reload);
         </div>
 
         <BaseModal v-model:open="editOpen" :context="event?.name" :title="t('events.detail.editTitle')">
-            <EventForm v-if="event" :event="event" :submit="update" @saved="onEventSaved" @cancel="editOpen = false" />
+            <EventEditor v-if="event" :event="event" :submit="submitEvent" @saved="onEventSaved" @cancel="editOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="expenseOpen" :context="event?.name" :title="editingExpense ? t('events.detail.editExpense') : t('events.detail.newExpense')">
             <ExpenseForm :expense="editingExpense" :submit="submitExpense" @saved="onExpenseSaved" @cancel="expenseOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="restockOpen" size="lg" :context="event?.name" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
-            <RestockForm v-if="event" :restock="editingRestock" :event="event" @saved="onRestockSaved" @cancel="restockOpen = false" />
+            <RestockEditor v-if="event" :restock="editingRestock" :event="event" @saved="onRestockSaved" @cancel="restockOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="donationOpen" size="sm" :context="event?.name" :title="t('events.detail.newDonation')">
-            <DonationForm :submit="receiveDonation" @saved="onDonationSaved" @cancel="donationOpen = false" />
+            <DonationForm :submit="submitDonation" @saved="onDonationSaved" @cancel="donationOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>

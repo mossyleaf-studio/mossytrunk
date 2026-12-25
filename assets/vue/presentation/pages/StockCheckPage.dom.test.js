@@ -12,7 +12,7 @@ vi.mock('../layouts/AppLayout.vue', () => ({
     default: { setup: (_, { slots }) => () => h('div', [slots.actions?.(), slots.default?.()]) },
 }));
 
-vi.mock('../../composables/useEvents.ts', () => ({
+vi.mock('../../application/useEvent.ts', () => ({
     useEvent: () => ({ event: { value: null }, loadError: { value: null }, load: async () => {} }),
 }));
 

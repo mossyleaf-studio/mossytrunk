@@ -8,7 +8,7 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate } from '../../../i18n/useDate.ts';
-import { orderRestockUrl } from '../../../composables/usePlanning.ts';
+import { orderRestockUrl } from '../../composables/planningLinks.ts';
 
 defineProps({
     restock: { type: Object, required: true },

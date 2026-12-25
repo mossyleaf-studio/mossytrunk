@@ -21,7 +21,7 @@ import { firstError } from '../../application/loadErrors.ts';
 import { useSaved } from '../../application/useSaved.ts';
 import { useSession } from '../../infrastructure/useSession.ts';
 import { useReferenceFormats } from '../../application/useReferenceFormats.ts';
-import { usePlanningSettings } from '../../composables/usePlanningSettings.ts';
+import { usePlanningSettings } from '../../application/usePlanningSettings.ts';
 import { useContributionRates } from '../../composables/useContributionRates.ts';
 import { useDocumentSettings } from '../../composables/useDocumentSettings.ts';
 

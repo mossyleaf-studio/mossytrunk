@@ -9,13 +9,13 @@ import FormError from '../ui/FormError.vue';
 import FormField from '../ui/FormField.vue';
 import FormRow from '../ui/FormRow.vue';
 import CommissionWorkChanges from './CommissionWorkChanges.vue';
-import { plannedDays, useCommissionWork } from '../../../application/useCommissionWork.ts';
+import { useCommissionWork } from '../../../application/useCommissionWork.ts';
 import { formatDays } from '../../../i18n/useDate.ts';
 import { describeError } from '../../../application/describeError.ts';
 import { useDebouncedQuery } from '../../../application/useDebouncedQuery.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import type { CommissionWork, CommissionWorkPayload, CommissionWorkPreview } from '../../../domain/commissionWork.ts';
+import { plannedDays, type CommissionWork, type CommissionWorkPayload, type CommissionWorkPreview } from '../../../domain/commissionWork.ts';
 
 const PREVIEW_DELAY = 300;
 
@@ -23,7 +23,7 @@ const props = defineProps<{ commissionId: string; work: CommissionWork }>();
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 const { t } = useI18n();
 
-const { preview, save } = useCommissionWork(props.commissionId);
+const { preview, save } = useCommissionWork();
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
 
 const days = ref<number>(props.work.plan?.days ?? 1);
@@ -35,7 +35,7 @@ const complete = computed(() => Number.isFinite(days.value) && Number.isInteger(
 const payload = (): CommissionWorkPayload => ({ days: days.value, margin: margin.value, startDay: startDay.value, deliveryDay: deliveryDay.value || null });
 
 const stale = ref(true);
-const { result, error, invalidate } = useDebouncedQuery<CommissionWorkPreview>([days, margin, startDay, deliveryDay], () => preview(payload()), {
+const { result, error, invalidate } = useDebouncedQuery<CommissionWorkPreview>([days, margin, startDay, deliveryDay], () => preview(props.commissionId, payload()), {
     delay: PREVIEW_DELAY,
     immediate: true,
     enabled: () => complete.value,
@@ -51,7 +51,7 @@ const { settle } = useFormDirty(dirty, () => [days.value, margin.value, startDay
 
 const onSubmit = () => run(async () => {
     if (!complete.value) throw new Error(t('planning.commission.incomplete'));
-    await save(payload());
+    await save(props.commissionId, payload());
     settle();
     emit('saved');
 });

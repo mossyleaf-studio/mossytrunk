@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseModal from '../ui/BaseModal.vue';
 import CollectionForm from './CollectionForm.vue';
 import DesignForm from './DesignForm.vue';
-import ReleaseForm from '../planning/ReleaseForm.vue';
+import ReleaseEditor from '../planning/ReleaseEditor.vue';
 import { leaveAfterSave } from '../../../application/useNavigation.ts';
 import { useSaved } from '../../../application/useSaved.ts';
 
@@ -71,7 +71,7 @@ defineExpose({ newDesign, openCollection, openRelease: () => { releaseOpen.value
         <CollectionForm :collection="editingCollection" :submit="(payload) => actions.saveCollection(editingCollection?.id, payload)" @saved="onCollectionSaved" @cancel="collectionOpen = false" />
     </BaseModal>
     <BaseModal v-model:open="releaseOpen" :context="collection?.name" :title="release ? t('planning.form.editTitle') : t('planning.form.planTitle')">
-        <ReleaseForm
+        <ReleaseEditor
             v-if="collection"
             :owner="{ kind: 'collection', id: collection.id }"
             :release="release"

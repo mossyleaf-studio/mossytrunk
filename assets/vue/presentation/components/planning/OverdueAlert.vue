@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
-import { ownerUrl } from '../../../composables/usePlanning.ts';
+import { ownerUrl } from '../../composables/planningLinks.ts';
 import type { OverdueItem, OverdueKind } from '../../../domain/lateWork.ts';
 
 const props = defineProps<{ items: OverdueItem[]; busy: boolean }>();
