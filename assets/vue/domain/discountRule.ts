@@ -31,3 +31,36 @@ export interface RuleAction {
     kind: string;
     value: number;
 }
+
+export interface DiscountCondition {
+    quantity: number | string | null;
+    targets: DiscountTarget[];
+}
+
+export interface RuleDraft {
+    manual: boolean;
+    conditions: DiscountCondition[];
+    action: RuleAction;
+}
+
+export interface DiscountRulePayload {
+    name: string;
+    manual: boolean;
+    conditions: { quantity: number; targets: { kind: DiscountTarget['kind']; id: string; variant: string | null; collectionId: string | null }[] }[];
+    action: RuleAction;
+    startsOn: string | null;
+    endsOn: string | null;
+}
+
+export const manualRulesOn = (rules: DiscountRule[], day: string): DiscountRule[] => rules.filter((rule) => rule.manual
+    && (!rule.startsOn || rule.startsOn <= day)
+    && (!rule.endsOn || day <= rule.endsOn));
+
+export const currentRulesOf = (rules: DiscountRule[]): DiscountRule[] => rules.filter((rule) => rule.status !== 'expired');
+
+export const pastRulesOf = (rules: DiscountRule[]): DiscountRule[] => rules
+    .filter((rule) => rule.status === 'expired')
+    .sort((a, b) => (b.endsOn ?? '').localeCompare(a.endsOn ?? ''));
+
+export const isComplete = (rule: RuleDraft): boolean => rule.action.value > 0
+    && (rule.manual || rule.conditions.every((condition) => Number(condition.quantity) >= 1 && condition.targets.length > 0));

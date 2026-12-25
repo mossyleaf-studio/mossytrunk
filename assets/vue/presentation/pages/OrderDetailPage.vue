@@ -28,7 +28,8 @@ import { formatCents } from '../../i18n/useMoney.ts';
 import type { OrderDiscount, OrderLine, OrderSupply } from '../../domain/order.ts';
 import { useOrder } from '../../composables/useOrders.ts';
 import { useProducts } from '../../composables/useProducts.ts';
-import { manualRulesOn, useDiscountRules } from '../../composables/useDiscountRules.ts';
+import { useDiscountRules } from '../../application/useDiscountRules.ts';
+import { manualRulesOn } from '../../domain/discountRule.ts';
 import { useSalesChannels } from '../../composables/useSalesChannels.ts';
 import { useModalTarget } from '../composables/useModalTarget.ts';
 import { useMutation } from '../../application/useMutation.ts';
@@ -109,9 +110,7 @@ const refundConsequence = computed(() => {
     return items ? t('orders.detail.refundConsequence', { amount, count: items }, items) : t('orders.detail.refundConsequenceNone', { amount });
 });
 
-async function onRefund() {
-    await run(refund, t('orders.detail.refunded'));
-}
+const onRefund = () => run(refund, t('orders.detail.refunded'));
 
 async function onDelete() {
     await remove();
