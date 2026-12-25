@@ -6,7 +6,9 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import SelectionBar from '../ui/SelectionBar.vue';
 import SupplierOrderGroup from './SupplierOrderGroup.vue';
 import SupplierOrderLineRows from './SupplierOrderLineRows.vue';
-import { balanceOf, lineKey, moveLines, moveToNewGroup, removeLine, ungroup } from '../../../domain/supplierOrderGroups.ts';
+import { balanceOf, membersOf } from '../../../domain/supplierOrderGroups.ts';
+import { itemsOf, looseIndices } from '../../../domain/supplierOrderSelection.ts';
+import { useLineSelection } from '../../composables/useLineSelection.ts';
 
 const { t } = useI18n();
 
@@ -22,43 +24,20 @@ const lines = defineModel('lines', { type: Array, required: true });
 const groups = defineModel('groups', { type: Array, required: true });
 
 const root = ref(null);
-const selected = ref([]);
+const { selected, picked, joinable, releasable, toggle, remove, newGroup, addTo, release, dissolve } = useLineSelection(lines, groups);
 const rowProps = computed(() => ({ selected: selected.value, prices: props.prices, unitCosts: props.unitCosts, currency: props.currency, received: props.received, errors: props.errors }));
 
-const indicesOf = (id) => lines.value.flatMap((line, index) => (line.group === id ? [index] : []));
-const itemsOf = (id) => indicesOf(id).reduce((sum, index) => sum + (lines.value[index].quantity ?? 0), 0);
-const loose = computed(() => lines.value.flatMap((line, index) => (line.group ? [] : [index])));
-const picked = computed(() => lines.value.flatMap((line, index) => (selected.value.includes(lineKey(line)) ? [index] : [])));
-const joinable = computed(() => groups.value.filter((group) => picked.value.some((index) => lines.value[index].group !== group.id)));
-const releasable = computed(() => picked.value.some((index) => lines.value[index].group));
+const loose = computed(() => looseIndices(lines.value));
 const titleOf = (group) => t('purchasing.form.group.defaultName', { n: groups.value.indexOf(group) + 1 });
 const balanceFor = (group) => balanceOf(group, lines.value, props.prices);
-const grouped = () => ({ lines: lines.value, groups: groups.value });
 
-const toggle = (key) => { selected.value = selected.value.includes(key) ? selected.value.filter((other) => other !== key) : [...selected.value, key]; };
-const remove = (index) => { selected.value = selected.value.filter((key) => key !== lineKey(lines.value[index])); removeLine(grouped(), index); };
-
-async function focusAfter(selector) {
-    selected.value = [];
+async function focusOn(selector) {
     await nextTick();
     root.value.querySelector(selector)?.focus();
 }
 
-const groupPrice = (id) => `[data-group-price="${id}"] input`;
-const newGroup = () => focusAfter(groupPrice(moveToNewGroup(grouped(), picked.value).id));
-const addTo = (group) => { moveLines(grouped(), picked.value, group.id); return focusAfter(groupPrice(group.id)); };
-
-function release() {
-    const first = lineKey(lines.value[picked.value.find((index) => lines.value[index].group)]);
-    moveLines(grouped(), picked.value, null);
-    return focusAfter(`[data-line-price="${lines.value.findIndex((line) => lineKey(line) === first)}"] input`);
-}
-
-function dissolve(group) {
-    const first = lineKey(lines.value[indicesOf(group.id)[0]]);
-    ungroup(grouped(), group.id);
-    return focusAfter(`[data-line-price="${lines.value.findIndex((line) => lineKey(line) === first)}"] input`);
-}
+const focusGroupPrice = (id) => focusOn(`[data-group-price="${id}"] input`);
+const focusLinePrice = (index) => focusOn(`[data-line-price="${index}"] input`);
 </script>
 
 <template>
@@ -73,21 +52,21 @@ function dissolve(group) {
                 v-model:price="group.price"
                 :title="titleOf(group)"
                 :balance="balanceFor(group)"
-                :line-count="indicesOf(group.id).length"
-                :item-count="itemsOf(group.id)"
+                :line-count="membersOf(lines, group.id).length"
+                :item-count="itemsOf(lines, group.id)"
                 :currency="currency"
                 :price-error="errors[`groups.${group.id}.price`]"
-                @ungroup="dissolve(group)"
+                @ungroup="focusLinePrice(dissolve(group.id))"
             >
-                <SupplierOrderLineRows v-model:lines="lines" :indices="indicesOf(group.id)" v-bind="rowProps" @toggle="toggle" @remove="remove" />
+                <SupplierOrderLineRows v-model:lines="lines" :indices="membersOf(lines, group.id)" v-bind="rowProps" @toggle="toggle" @remove="remove" />
             </SupplierOrderGroup>
             <p v-if="groups.length && loose.length" class="supplier-order-lines__ungrouped">{{ t('purchasing.form.group.none') }}</p>
             <SupplierOrderLineRows v-if="loose.length" v-model:lines="lines" :indices="loose" v-bind="rowProps" @toggle="toggle" @remove="remove" />
             <p class="supplier-order-lines__subtotal"><span>{{ t('purchasing.form.products') }}</span> <MoneyAmount class="supplier-order-lines__amount" :cents="subtotal" :currency="currency" /></p>
             <SelectionBar v-if="picked.length > 0" :summary="t('purchasing.form.group.selected', { count: picked.length }, picked.length)" @clear="selected = []">
-                <BaseButton variant="secondary" @click="newGroup">{{ t('purchasing.form.group.new') }}</BaseButton>
-                <BaseButton v-for="group in joinable" :key="group.id" variant="secondary" @click="addTo(group)">{{ t('purchasing.form.group.addTo', { group: titleOf(group) }) }}</BaseButton>
-                <BaseButton v-if="releasable" variant="secondary" @click="release">{{ t('purchasing.form.group.release') }}</BaseButton>
+                <BaseButton variant="secondary" @click="focusGroupPrice(newGroup())">{{ t('purchasing.form.group.new') }}</BaseButton>
+                <BaseButton v-for="group in joinable" :key="group.id" variant="secondary" @click="focusGroupPrice(addTo(group.id))">{{ t('purchasing.form.group.addTo', { group: titleOf(group) }) }}</BaseButton>
+                <BaseButton v-if="releasable" variant="secondary" @click="focusLinePrice(release())">{{ t('purchasing.form.group.release') }}</BaseButton>
             </SelectionBar>
         </template>
         <p v-if="errors.lines" class="supplier-order-lines__error" role="alert">{{ errors.lines }}</p>
