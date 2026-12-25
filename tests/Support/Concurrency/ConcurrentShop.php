@@ -99,6 +99,19 @@ final readonly class ConcurrentShop
     }
 
     /**
+     * @return array{status: int, waited: bool}
+     */
+    public function put(string $userId, string $uri, string $body): array
+    {
+        $client = new KernelBrowser($this->kernel);
+        $client->disableReboot();
+        $client->loginUser(SecurityUser::fromUser($this->user($userId)));
+        $client->request('PUT', $uri, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: $body);
+
+        return ['status' => $client->getResponse()->getStatusCode(), 'waited' => Barrier::$sawWaiter];
+    }
+
+    /**
      * @return array{user: string, commissions: list<string>}
      */
     public function openInvoicing(): array
