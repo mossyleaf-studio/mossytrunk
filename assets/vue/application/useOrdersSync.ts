@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue';
 import type { Service } from '../domain/service.ts';
-import { isReady } from '../composables/useServices.ts';
+import { isReady } from '../domain/service.ts';
 import { useServiceImporters } from './useServiceImporters.ts';
 
 interface Services {

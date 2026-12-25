@@ -14,7 +14,7 @@ import SupplierSelect from '../purchasing/SupplierSelect.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useEvents } from '../../../composables/useEvents.ts';
 import { usePlanning } from '../../../composables/usePlanning.ts';
-import { useSuppliers } from '../../../composables/useSuppliers.ts';
+import { useSuppliers } from '../../../application/useSuppliers.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
@@ -25,7 +25,7 @@ const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
 
 const { planRestock, reviseRestock } = usePlanning();
-const { suppliers, loadError: suppliersError, load: loadSuppliers, save: saveSupplier } = useSuppliers();
+const { suppliers, loadError: suppliersError, load: loadSuppliers, saveAndReload } = useSuppliers();
 const { saving, errors, run } = useFormSubmit('form');
 
 const supplierId = ref(props.restock?.supplier.id ?? '');
@@ -45,12 +45,6 @@ watch(supplierId, (id) => {
     const lead = supplierOf(id)?.leadDays;
     if (lead) leadDays.value = lead;
 });
-
-async function createSupplier(id, payload) {
-    const supplier = await saveSupplier(id, payload);
-    await loadSuppliers();
-    return supplier;
-}
 
 onMounted(() => Promise.all([loadSuppliers(), props.event ? null : loadEvents()]));
 
@@ -73,7 +67,7 @@ useFormDirty(dirty, () => [supplierId.value, note.value, leadDays.value, eventId
             <FormSection>
                 <FormRow>
                     <FormField as="group" :label="t('purchasing.form.supplier')" :error="errors.supplierId">
-                        <SupplierSelect v-model="supplierId" :suppliers="suppliers" :save="createSupplier" />
+                        <SupplierSelect v-model="supplierId" :suppliers="suppliers" :save="saveAndReload" />
                     </FormField>
                     <FormField v-if="!event" as="group" :label="t('planning.restock.form.event')" :error="errors.eventId">
                         <BaseSelect v-model="eventId" :options="eventOptions" :placeholder="eventOptions.length ? undefined : t('planning.restock.form.noUpcomingEvent')" :aria-label="t('planning.restock.form.event')" />

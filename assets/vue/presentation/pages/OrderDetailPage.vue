@@ -27,7 +27,7 @@ import Notice from '../components/ui/Notice.vue';
 import { formatCents } from '../../i18n/useMoney.ts';
 import type { OrderDiscount, OrderLine, OrderSupply } from '../../domain/order.ts';
 import { useOrder } from '../../composables/useOrders.ts';
-import { useProducts } from '../../composables/useProducts.ts';
+import { useProducts } from '../../application/useProducts.ts';
 import { useDiscountRules } from '../../application/useDiscountRules.ts';
 import { manualRulesOn } from '../../domain/discountRule.ts';
 import { useSalesChannels } from '../../composables/useSalesChannels.ts';

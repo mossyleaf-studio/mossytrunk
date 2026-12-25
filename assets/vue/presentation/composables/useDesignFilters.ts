@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue';
-import type { Design, DesignBoard, DesignCollection } from '../../domain/design.ts';
+import { designsOf, type Design, type DesignBoard, type DesignCollection } from '../../domain/design.ts';
 import { queryText } from '../../application/useQueryState.ts';
 import { normalize } from './useSearch.ts';
 
@@ -56,7 +56,7 @@ export function useDesignFilters(board: Ref<DesignBoard | null>) {
         .map((shelf) => ({ ...shelf, shown: shelf.matching.filter(hasStatus).sort(benchFirst) }))
         .filter((shelf) => activeScope.value !== DESIGN_SCOPES.all || shelf.shown.length > 0));
     const selected = computed(() => (activeScope.value === DESIGN_SCOPES.all ? null : groups.value[0] ?? null));
-    const allDesigns = computed(() => [...(board.value?.collections.flatMap((collection) => collection.designs) ?? []), ...(board.value?.standalone ?? [])]);
+    const allDesigns = computed(() => designsOf(board.value));
 
     const reset = () => {
         search.value = '';

@@ -13,7 +13,7 @@ import DiscountRuleForm from '../components/discounts/DiscountRuleForm.vue';
 import DiscountRuleList from '../components/discounts/DiscountRuleList.vue';
 import type { DiscountRule, DiscountRulePayload } from '../../domain/discountRule.ts';
 import { useDiscountRules } from '../../application/useDiscountRules.ts';
-import { useProducts } from '../../composables/useProducts.ts';
+import { useProducts } from '../../application/useProducts.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { takeQuery } from '../../application/useQueryState.ts';
 import { useMutation } from '../../application/useMutation.ts';

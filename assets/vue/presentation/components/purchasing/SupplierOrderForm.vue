@@ -28,7 +28,7 @@ import { toPayload, type SupplierOrderForm } from '../../../domain/supplierOrder
 import { useSupplierOrderDraft } from '../../../application/useSupplierOrderDraft.ts';
 import { BY_DISCOUNT, BY_PAID, useSupplierOrderPricing } from '../../../application/useSupplierOrderPricing.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
-import type { Supplier } from '../../../composables/useSuppliers.ts';
+import type { Supplier, SupplierPayload } from '../../../domain/supplier.ts';
 
 const { t } = useI18n();
 
@@ -37,7 +37,7 @@ const props = withDefaults(defineProps<{
     products: Product[];
     suppliers: Supplier[];
     supplierId?: string;
-    saveSupplier: (id: string | null | undefined, payload: Record<string, unknown>) => Promise<unknown>;
+    saveSupplier: (id: string | null | undefined, payload: SupplierPayload) => Promise<unknown>;
     submit: (payload: SupplierOrderPayload) => Promise<unknown>;
     reloadProducts: () => Promise<unknown>;
 }>(), { order: undefined, supplierId: '' });

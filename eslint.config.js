@@ -15,8 +15,7 @@ const loadFailureGuard = {
 
 const unreportedLoad = {
     'assets/vue/composables/useCategories.ts': 'types are shared by every page for colours and pickers, never the data a page is about: a failed load toasts',
-    'assets/vue/composables/useServices.ts': 'connected services only decorate pages (badges, import buttons): a failed load toasts',
-    'assets/vue/composables/useImport.ts': 'the items of one service are listed inside the connected services settings: a failed load toasts',
+    'assets/vue/infrastructure/api/services.ts': 'connected services only decorate pages (badges, import buttons), and the items of one service are listed inside their settings: a failed load toasts',
 };
 
 const membersGuard = {
@@ -34,7 +33,6 @@ const wideComposables = {
     'assets/vue/presentation/composables/useProductFilters.ts': 'every filter, sort and URL state of the products list, split with the list',
     'assets/vue/composables/useCategories.ts': 'categories, formats and collections together, split with the settings pages',
     'assets/vue/composables/useSalesChannels.ts': 'channels, their costs and their writes, split with the channel pages',
-    'assets/vue/composables/useServices.ts': 'connected services CRUD and the catalogue calls of each connector, split with the connectors',
 };
 
 const formResetGuard = {
@@ -90,14 +88,6 @@ const queryStateInComponents = {
 export const importExceptions = {
     'assets/vue/presentation/components/layout/AccountMenu.vue': { modules: ['../../../infrastructure/useSession.ts'], reason: 'shows the signed-in user, until a later ticket' },
     'assets/vue/presentation/pages/SettingsPage.vue': { modules: ['../../infrastructure/useSession.ts'], reason: 'reads the signed-in user, until a later ticket' },
-    'assets/vue/presentation/pages/ProductDetailPage.vue': {
-        modules: ['../../infrastructure/useSession.ts', '../../infrastructure/useProductCrud.ts', '../../infrastructure/useProductDesign.ts', '../../infrastructure/useProductPrices.ts'],
-        reason: 'calls the product endpoints and reads the signed-in user, until #634',
-    },
-    'assets/vue/presentation/pages/ProductsPage.vue': { modules: ['../../infrastructure/useProductBatch.ts', '../../infrastructure/useProductCrud.ts'], reason: 'calls the product endpoints, until #634' },
-    'assets/vue/presentation/pages/ChannelDetailPage.vue': { modules: ['../../infrastructure/useProductBatch.ts'], reason: 'prices products in batch, until #633 or #634' },
-    'assets/vue/presentation/components/products/ProductForm.vue': { modules: ['../../../infrastructure/useReferenceSuggestion.ts'], reason: 'asks for a reference suggestion, until #634' },
-    'assets/vue/presentation/components/purchasing/NewProductModal.vue': { modules: ['../../../infrastructure/useProductCrud.ts'], reason: 'creates a product, until #634' },
     'assets/vue/presentation/pages/StockCheckPage.vue': { modules: ['../../infrastructure/http.ts'], reason: 'tells an ApiError apart, until #635' },
     'assets/vue/presentation/pages/StockCheckPage.dom.test.js': { modules: ['../../infrastructure/http.ts'], reason: 'throws the ApiError the page tells apart, until #635' },
     'assets/vue/domain/todoRows.ts': { modules: ['../composables/usePlanning.ts'], reason: 'reads the agenda of the planning, until #637' },

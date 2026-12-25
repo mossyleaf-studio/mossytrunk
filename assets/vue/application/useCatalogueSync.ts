@@ -1,12 +1,13 @@
 import { ref, type Ref } from 'vue';
+import { publishCatalogue, publishReferences } from '../infrastructure/api/services.ts';
 import type { CatalogueImportReport, Service } from '../domain/service.ts';
 import { catalogueImportedMessage, cataloguePublishedMessage, catalogueUnprotectedMessage, referencesPublishedMessage } from './connectedServiceMessages.ts';
 import { useToast } from './useToast.ts';
 import type { Importer } from './useServiceImporters.ts';
-import type { useServices } from '../composables/useServices.ts';
+import type { useServices } from './useServices.ts';
 
 interface CatalogueSyncDeps {
-    services: Pick<ReturnType<typeof useServices>, 'load' | 'publishCatalogue' | 'publishReferences'>;
+    services: Pick<ReturnType<typeof useServices>, 'load'>;
     importerOf: (service: Service) => Importer | undefined;
     loadProducts: () => Promise<unknown>;
 }
@@ -34,14 +35,14 @@ export function useCatalogueSync({ services, importerOf, loadProducts }: Catalog
     });
 
     const onPublishCatalogue = (service: Service) => track(publishingCatalogue, service, async () => {
-        const publication = await services.publishCatalogue(service.key);
+        const publication = await publishCatalogue(service.key);
         toast.success(cataloguePublishedMessage(publication));
         const warning = catalogueUnprotectedMessage(publication.sales);
         if (warning) toast.warning(warning);
     });
 
     const onPublishReferences = (service: Service) => toast.attempt(async () => {
-        toast.success(referencesPublishedMessage(service, await services.publishReferences(service.key)));
+        toast.success(referencesPublishedMessage(service, await publishReferences(service.key)));
     });
 
     return { importingCatalogue, publishingCatalogue, onImportCatalogue, onPublishCatalogue, onPublishReferences };
