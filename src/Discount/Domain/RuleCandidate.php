@@ -17,14 +17,8 @@ final class RuleCandidate
     /** @var array<int, int> */
     private array $cursors = [];
 
-    /** @var array<int, int> */
+    /** @var array<int, array<int, int>> */
     private array $held = [];
-
-    /** @var array<int, int> */
-    private array $taken = [];
-
-    /** @var array<int, int> */
-    private array $lastHolder = [];
 
     private int $total = 0;
 
@@ -51,10 +45,7 @@ final class RuleCandidate
     public function settle(array $left, array $drawn): bool
     {
         for ($count = \count($drawn); $this->seen < $count; ++$this->seen) {
-            $line = $drawn[$this->seen];
-            if (($this->taken[$line] ?? 0) > $left[$line]) {
-                $this->release($line, $left);
-            }
+            $this->release($drawn[$this->seen], $left);
         }
         while ([] !== $this->missing) {
             if (!$this->fill(min(array_keys($this->missing)), $left)) {
@@ -66,7 +57,7 @@ final class RuleCandidate
             $this->saving = $this->rule->action()->saving(Money::cents($this->total));
         }
 
-        return [] !== $this->held && $this->saving->isPositive();
+        return $this->saving->isPositive();
     }
 
     /**
@@ -74,13 +65,15 @@ final class RuleCandidate
      */
     public function holdings(): array
     {
-        ksort($this->held);
         $holdings = [];
-        foreach ($this->held as $key => $units) {
-            $holdings[] = [$key % $this->basket->size(), $units];
+        foreach ($this->held as $line => $conditions) {
+            foreach ($conditions as $condition => $units) {
+                $holdings[$condition * $this->basket->size() + $line] = [$line, $units];
+            }
         }
+        ksort($holdings);
 
-        return $holdings;
+        return array_values($holdings);
     }
 
     public function saving(): Money
@@ -96,11 +89,12 @@ final class RuleCandidate
         $lines = $this->lines[$condition];
         for ($count = \count($lines); $this->cursors[$condition] < $count; ++$this->cursors[$condition]) {
             $line = $lines[$this->cursors[$condition]];
-            $units = min($this->missing[$condition] ?? 0, $left[$line] - ($this->taken[$line] ?? 0) + $this->heldAfter($condition, $line));
-            if ($units > 0) {
-                $this->hold($condition, $line, $units);
-                $this->release($line, $left);
+            if (!$left[$line]) {
+                continue;
             }
+            $this->hold($condition, $line, $this->missing[$condition]);
+            $this->release($line, $left);
+            $this->basket->claim($line, $this->taken($line));
             if (!isset($this->missing[$condition])) {
                 return true;
             }
@@ -109,14 +103,9 @@ final class RuleCandidate
         return false;
     }
 
-    private function heldAfter(int $condition, int $line): int
+    private function taken(int $line): int
     {
-        $held = 0;
-        for ($later = $this->lastHolder[$line] ?? 0; $later > $condition; --$later) {
-            $held += $this->held[$later * $this->basket->size() + $line] ?? 0;
-        }
-
-        return $held;
+        return array_sum($this->held[$line] ?? []);
     }
 
     /**
@@ -124,26 +113,21 @@ final class RuleCandidate
      */
     private function release(int $line, array $left): void
     {
-        $excess = ($this->taken[$line] ?? 0) - $left[$line];
-        for ($condition = $this->lastHolder[$line] ?? 0; $excess > 0; --$condition) {
-            $units = min($excess, $this->held[$condition * $this->basket->size() + $line] ?? 0);
-            if ($units > 0) {
-                $this->hold($condition, $line, -$units);
-                $excess -= $units;
-            }
+        $excess = $this->taken($line) - $left[$line];
+        while ($excess > 0) {
+            $condition = max(array_keys($this->held[$line]));
+            $units = min($excess, $this->held[$line][$condition]);
+            $this->hold($condition, $line, -$units);
+            $excess -= $units;
         }
     }
 
     private function hold(int $condition, int $line, int $units): void
     {
-        $key = $condition * $this->basket->size() + $line;
-        $this->held[$key] = ($this->held[$key] ?? 0) + $units;
-        if (!$this->held[$key]) {
-            unset($this->held[$key]);
+        $this->held[$line][$condition] = ($this->held[$line][$condition] ?? 0) + $units;
+        if (!$this->held[$line][$condition]) {
+            unset($this->held[$line][$condition]);
         }
-        $this->taken[$line] = ($this->taken[$line] ?? 0) + $units;
-        $this->basket->claim($line, $this->taken[$line]);
-        $this->lastHolder[$line] = max($condition, $this->lastHolder[$line] ?? 0);
         $this->missing[$condition] = ($this->missing[$condition] ?? 0) - $units;
         if (!$this->missing[$condition]) {
             unset($this->missing[$condition]);
