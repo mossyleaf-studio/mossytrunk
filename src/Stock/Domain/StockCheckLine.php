@@ -132,7 +132,7 @@ class StockCheckLine
 
     private function explained(): int
     {
-        return max(0, $this->missing() - $this->unexplained - $this->dismissedUnits);
+        return $this->missing() - $this->unexplained - $this->dismissedUnits;
     }
 
     private function lossOfFirst(int $units): Money

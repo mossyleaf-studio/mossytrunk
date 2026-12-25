@@ -130,6 +130,14 @@ final class ItemHistoryTest extends TestCase
         self::assertSame([8, [[10, 2]]], $this->without([$line], 6, [], [$restamped]));
     }
 
+    public function testAnInventoryNeitherCountsNorExplainsTheUnitsTakenAtItsOwnMoment(): void
+    {
+        $line = $this->countAt(8);
+        $together = new Movement($line->checkId(), $line->checkId(), 1, null, $this->eventId);
+
+        self::assertSame([8, [[10, 2]]], $this->without([$line], 7, [], [$together]));
+    }
+
     public function testTheFirstInventoryThatCountedTheItemTheUnitsCameFromIsTheOneAdjusted(): void
     {
         $formerly = new ItemKey($this->sticker->id(), null);

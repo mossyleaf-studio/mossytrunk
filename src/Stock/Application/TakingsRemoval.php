@@ -49,20 +49,21 @@ final readonly class TakingsRemoval
         $this->stock->ofProducts($productIds);
         $products = $this->products->findByIds($productIds);
 
-        $items = $removed = $sales = [];
+        $asked = $removed = $sales = [];
         foreach ($taken as [$eventId, $line, $orderId]) {
             $productId = $line->productId();
             $product = null === $productId ? null : $products[(string) $productId] ?? null;
             if (null !== $product && $product->sells($line->variant())) {
                 $signature = $this->signature($product, $line->variant());
-                $items[$signature] ??= $this->stock->for($product, $line->variant());
+                $asked[$signature] = [$product, $line->variant()];
                 $removed[$signature] = [...$removed[$signature] ?? [], ...$this->movements($eventId, $line->takings())];
                 if ($line instanceof OrderLine) {
                     $sales[$signature][(string) $orderId][] = $line->takings();
                 }
             }
         }
-        $this->workOut($items, $removed, $sales, $productIds, array_fill_keys(array_map(\strval(...), $deletedOrders), true));
+        $items = array_map(fn (array $item): StockItem => $this->stock->for(...$item), $asked);
+        $this->workOut($items, $removed, $sales, $productIds, array_fill_keys($deletedOrders, true));
     }
 
     /**

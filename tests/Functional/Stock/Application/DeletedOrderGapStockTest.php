@@ -10,6 +10,7 @@ use App\Order\Application\DeleteOrder\DeleteOrderHandler;
 use App\Order\Application\DeleteOrders\DeleteOrders;
 use App\Order\Application\DeleteOrders\DeleteOrdersHandler;
 use App\Order\Application\GetOrder\GetOrderHandler;
+use App\Order\Application\MergeOrders\MergeOrdersHandler;
 use App\Order\Application\RefundOrder\RefundOrderHandler;
 use App\Order\Application\RemoveOrderSupply\RemoveOrderSupplyHandler;
 use App\Order\Application\RequestedLine;
@@ -71,6 +72,58 @@ final class DeletedOrderGapStockTest extends KernelTestCase
         $this->clear();
 
         self::assertSame([[0, 0], [10, 2]], $this->countedLines());
+    }
+
+    public function testDeletingAnOrderLeavesTheReturnsOfTheOrdersThatStay(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $refunded = $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 2)]);
+        self::getContainer()->get(RefundOrderHandler::class)((string) $refunded->id());
+        $mistake = $this->place('2026-07-11 18:00', [new RequestedLine($this->sticker, null, 3)]);
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $mistake->id());
+        $this->clear();
+
+        self::assertSame(10, $this->product($this->sticker)->onHand);
+    }
+
+    public function testDeletingRefundedOrdersTogetherTakesEveryReturnOffTheCountThatSawThem(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $orders = [];
+        foreach ([1, 2] as $quantity) {
+            $orders[] = $id = (string) $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, $quantity)])->id();
+            self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 10 - $quantity)]));
+            self::getContainer()->get(RefundOrderHandler::class)($id);
+            self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 10)]));
+        }
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrdersHandler::class)(new DeleteOrders($orders));
+        $this->clear();
+
+        self::assertSame(10, $this->product($this->sticker)->onHand);
+        self::assertSame([[10, 1], [9, 0], [10, 2], [8, 0]], $this->linesOldestFirst(), 'as if neither order had been placed');
+    }
+
+    public function testEveryUnitOfTheOrdersThatStayExplainsTheGapsADeletedOneReopens(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        $this->restock($this->tshirt, 'S', 10, 1_000);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 8), new CountedItem($this->tshirt, 'S', 8)]));
+        $both = [new RequestedLine($this->sticker, null, 2), new RequestedLine($this->tshirt, 'S', 2)];
+        $mistake = $this->place('2026-07-10 15:00', $both);
+        $first = $this->place('2026-07-10 16:00', [new RequestedLine($this->tshirt, 'S', 1), new RequestedLine($this->sticker, null, 1)]);
+        $second = $this->place('2026-07-10 17:00', [new RequestedLine($this->sticker, null, 1)]);
+        self::getContainer()->get(MergeOrdersHandler::class)((string) $first->id(), (string) $second->id());
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $mistake->id());
+        $this->clear();
+
+        self::assertSame([8, 8], [$this->product($this->sticker)->onHand, $this->product($this->tshirt)->onHand]);
+        self::assertSame(1, $this->checks()[0]->unexplainedUnits);
     }
 
     public function testDeletingASelectionCountedSinceReshapesTheGapOfEveryProductAndVariant(): void
@@ -218,6 +271,21 @@ final class DeletedOrderGapStockTest extends KernelTestCase
             }
         }
         sort($lines);
+
+        return $lines;
+    }
+
+    /**
+     * @return list<array{int, int}>
+     */
+    private function linesOldestFirst(): array
+    {
+        $lines = [];
+        foreach (array_reverse($this->checks()) as $check) {
+            foreach ($check->lines as $line) {
+                $lines[] = [$line['expected'], $check->unexplainedUnits];
+            }
+        }
 
         return $lines;
     }
