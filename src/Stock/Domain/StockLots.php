@@ -84,35 +84,11 @@ final class StockLots
         return $lot;
     }
 
-    /**
-     * @return list<ReturnedUnits>
-     */
-    public function returnsOf(Ulid $orderId): array
-    {
-        return array_values(array_map(
-            static fn (StockLot $lot): ReturnedUnits => new ReturnedUnits($lot->receivedWith(), $lot->quantity()),
-            array_filter($this->sorted(), static fn (StockLot $lot): bool => $lot->isReturnOf($orderId)),
-        ));
-    }
-
     public function countedFrom(Ulid $moment, LastCount $counting, LastCount $own): void
     {
         foreach (array_filter($this->sorted(), static fn (StockLot $lot): bool => $counting->countsAlone($lot->receivedWith(), $own)) as $lot) {
             $lot->countedFrom($moment);
         }
-    }
-
-    public function removeReturnsOf(Ulid $orderId, callable $counted): int
-    {
-        $units = 0;
-        foreach ($this->sorted() as $lot) {
-            if ($lot->isReturnOf($orderId) && !$counted($lot->receivedWith())) {
-                $units += $lot->quantity();
-                $this->remove($lot);
-            }
-        }
-
-        return $units;
     }
 
     public function remainingValue(): Money

@@ -102,34 +102,6 @@ class StockCheck
         }
     }
 
-    public function covers(ItemKey $key, Ulid $takenWith, ?ItemKey $item): bool
-    {
-        return null !== array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key) && $line->covers($takenWith, $item));
-    }
-
-    /**
-     * @param \Closure(StockCheckLine): int $unitsOfOthers
-     */
-    public function release(ItemKey $key, Ulid $takenWith, ?ItemKey $item, \Closure $unitsOfOthers, int $limit): int
-    {
-        $released = 0;
-        $spent = 0;
-        foreach ($this->lines as $line) {
-            if ($line->isFor($key) && $line->covers($takenWith, $item)) {
-                $others = max(0, $unitsOfOthers($line) - $spent);
-                $released += $line->release($others, $limit - $released);
-                $spent += min($line->explainable(), $others);
-            }
-        }
-
-        return $released;
-    }
-
-    public function lineCounting(ItemKey $key, Ulid $takenWith, ?ItemKey $item): ?StockCheckLine
-    {
-        return array_find($this->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key) && $line->covers($takenWith, $item));
-    }
-
     public function dismiss(Ulid $lineId): void
     {
         foreach ($this->lines as $line) {

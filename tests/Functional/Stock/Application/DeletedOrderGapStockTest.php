@@ -28,6 +28,34 @@ final class DeletedOrderGapStockTest extends KernelTestCase
 {
     use SellsFromStock;
 
+    public function testDeletingASelectionThatExplainedAGapFlagsItAllAgain(): void
+    {
+        $this->restock($this->sticker, null, 10, 1_000);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 8)]));
+        $orders = array_map(fn (string $at): string => (string) $this->place($at, [new RequestedLine($this->sticker, null, 1)])->id(), ['2026-07-10 15:00', '2026-07-11 18:00']);
+        $this->clear();
+        self::assertSame([8, 0], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits]);
+
+        self::getContainer()->get(DeleteOrdersHandler::class)(new DeleteOrders($orders));
+        $this->clear();
+
+        self::assertSame([8, 2], [$this->product($this->sticker)->onHand, $this->checks()[0]->unexplainedUnits]);
+    }
+
+    public function testAnOrderTakenOnAnItemMovedSinceAdjustsTheInventoryThatCountedItAfterTheMove(): void
+    {
+        $this->restock($this->tshirt, 'S', 10, 1_000);
+        $sale = $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 2)]);
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $this->sticker, null, null));
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 8)]));
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $sale->id());
+        $this->clear();
+
+        self::assertSame([8, 10, 2], [$this->product($this->sticker)->onHand, $this->checks()[0]->lines[0]['expected'], $this->checks()[0]->unexplainedUnits]);
+    }
+
     public function testDeletingASelectionCountedSinceReshapesTheGapOfEveryProductAndVariant(): void
     {
         $items = [[$this->sticker, null], [$this->tshirt, 'S'], [$this->tshirt, 'M']];

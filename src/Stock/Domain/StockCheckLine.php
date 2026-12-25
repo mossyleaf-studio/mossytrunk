@@ -76,36 +76,10 @@ class StockCheckLine
         return new LotConsumption($taken, $this->lossOfFirst($explainedBefore + $taken)->subtract($this->lossOfFirst($explainedBefore)));
     }
 
-    public function release(int $explainedByOthers, int $limit): int
+    public function record(int $expected, int $unexplained): void
     {
-        $released = max(0, min($limit, $this->explained() - min($this->explainable(), $explainedByOthers)));
-        $this->unexplained += $released;
-
-        return $released;
-    }
-
-    public function widen(int $units, int $takenLater): int
-    {
-        $fromStock = max(0, $takenLater - $this->explained());
-        $missingBefore = $this->missing();
-        $this->expected += $units;
-        $this->unexplained += $this->missing() - $missingBefore;
-
-        return $this->explain($fromStock)->quantity;
-    }
-
-    public function narrow(int $units): Narrowing
-    {
-        $explainedBefore = $this->explained();
-        $missingBefore = $this->missing();
-        $this->expected -= $units;
-        $dropped = $missingBefore - $this->missing();
-        $fromUnexplained = min($dropped, $this->unexplained);
-        $this->unexplained -= $fromUnexplained;
-        $released = min($dropped - $fromUnexplained, $explainedBefore);
-        $this->dismissedUnits -= $dropped - $fromUnexplained - $released;
-
-        return new Narrowing($explainedBefore - $released, $released);
+        $this->expected = $expected;
+        $this->unexplained = $unexplained;
     }
 
     public function dismiss(): void
@@ -116,6 +90,11 @@ class StockCheckLine
 
         $this->dismissedUnits += $this->unexplained;
         $this->unexplained = 0;
+    }
+
+    public function explains(Ulid $eventId, Ulid $takenWith, ?ItemKey $item): bool
+    {
+        return $this->check->eventId()->equals($eventId) && $this->covers($takenWith, $item);
     }
 
     public function covers(Ulid $takenWith, ?ItemKey $item): bool
@@ -151,14 +130,9 @@ class StockCheckLine
         return max(0, $this->counted - $this->expected);
     }
 
-    public function explainable(): int
-    {
-        return $this->missing() - $this->dismissedUnits;
-    }
-
     private function explained(): int
     {
-        return $this->missing() - $this->unexplained - $this->dismissedUnits;
+        return max(0, $this->missing() - $this->unexplained - $this->dismissedUnits);
     }
 
     private function lossOfFirst(int $units): Money
@@ -169,6 +143,11 @@ class StockCheckLine
     public function id(): Ulid
     {
         return $this->id;
+    }
+
+    public function checkId(): Ulid
+    {
+        return $this->check->id();
     }
 
     public function productId(): Ulid
@@ -194,6 +173,11 @@ class StockCheckLine
     public function counted(): int
     {
         return $this->counted;
+    }
+
+    public function dismissedUnits(): int
+    {
+        return $this->dismissedUnits;
     }
 
     public function lossCost(): Money
@@ -223,6 +207,6 @@ class StockCheckLine
 
     public function isDismissed(): bool
     {
-        return $this->dismissedUnits > 0;
+        return min($this->dismissedUnits, $this->missing()) > 0;
     }
 }
