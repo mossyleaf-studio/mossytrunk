@@ -1,6 +1,8 @@
 import { nextTick } from 'vue';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useFormSubmit } from './useFormSubmit.ts';
+
+vi.mock('../../i18n/index.js', () => ({ t: (key: string) => key }));
 
 afterEach(() => { document.body.innerHTML = ''; });
 

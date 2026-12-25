@@ -6,6 +6,8 @@ import ui from '../../../i18n/fr/ui.json';
 import ToastHost from './ToastHost.vue';
 import { focus, popIn, pressEscape, question, unmountModal } from './modalHarness.js';
 
+vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
+
 let app;
 
 afterEach(() => {

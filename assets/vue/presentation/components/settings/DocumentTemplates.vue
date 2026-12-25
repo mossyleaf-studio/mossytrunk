@@ -6,6 +6,7 @@ import Callout from '../ui/Callout.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { useMutation } from '../../../application/useMutation.ts';
 import { useToast } from '../../../application/useToast.ts';
+import { describeError } from '../../../application/describeError.ts';
 import type { DocumentKind } from '../../../domain/commission.ts';
 import type { TemplatePreview } from '../../../domain/documentSettings.ts';
 
@@ -46,7 +47,7 @@ async function show(kind: DocumentKind) {
     } catch (caught) {
         if (request !== latest) return;
         open.value = false;
-        toast.error((caught as Error).message);
+        toast.error(describeError(caught).message);
     }
 }
 

@@ -1,8 +1,8 @@
 import { computed, ref, type Ref } from 'vue';
 import type { ExternalItem, ImportReport } from '../domain/serviceImport.ts';
-import type { ErrorLink } from '../infrastructure/http.ts';
 import { useApi } from '../infrastructure/useApi.ts';
 import { useToast } from '../application/useToast.ts';
+import { describeError } from '../application/describeError.ts';
 import { formatDate } from '../i18n/useDate.ts';
 import { t } from '../i18n/index.js';
 
@@ -58,9 +58,9 @@ export function createImporter<S extends ImportService>(service: S, api: Api, to
         try {
             return (await api.post(`/api/services/${service.key}/import`)) as ImportReport;
         } catch (caught) {
-            const error = caught as { message: string; link?: ErrorLink };
-            if (error.link) toast.error(error.message, error.link);
-            problem.value = { message: error.message, dates: [] };
+            const { message, link } = describeError(caught);
+            if (link) toast.error(message, link);
+            problem.value = { message, dates: [] };
             return null;
         }
     }

@@ -1,8 +1,10 @@
 import { createApp, h, nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import common from '../../../i18n/fr/common.json';
 import LoadFailure from './LoadFailure.vue';
+
+vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
 
 let host;
 

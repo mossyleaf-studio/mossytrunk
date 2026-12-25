@@ -1,9 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { env, failure, reply, setup } from './useApiHarness.ts';
-
-vi.mock('../../progress-bar.js', () => ({ begin: vi.fn(), end: vi.fn() }));
-vi.mock('../application/useNavigation.ts', () => ({ visit: vi.fn() }));
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
 beforeEach(setup);
 
@@ -24,12 +20,12 @@ describe('payload', () => {
 
         expect(error).toBeInstanceOf(env.ApiError);
         expect(error.status).toBe(200);
-        expect(error.message).toBe('common.error');
+        expect(error.code).toBe('unknown');
     });
 
     it('fails on an empty 200 and keeps the plain error of a non-JSON 502', async () => {
         env.fetchMock.mockImplementationOnce(async () => new Response('', { status: 200 }));
-        expect((await failure(env.api.peek('/a'))).message).toBe('common.error');
+        expect((await failure(env.api.peek('/a'))).code).toBe('unknown');
 
         env.fetchMock.mockImplementationOnce(async () => new Response('Bad gateway', { status: 502 }));
         const error = await failure(env.api.get('/a'));

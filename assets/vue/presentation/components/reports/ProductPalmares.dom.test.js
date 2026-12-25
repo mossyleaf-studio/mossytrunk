@@ -1,10 +1,12 @@
 import { createApp, h, nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import reports from '../../../i18n/fr/reports.json';
 import reportsPalmares from '../../../i18n/fr/reports-palmares.json';
 import ui from '../../../i18n/fr/ui.json';
 import ProductPalmares from './ProductPalmares.vue';
+
+vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
 
 let host;
 
