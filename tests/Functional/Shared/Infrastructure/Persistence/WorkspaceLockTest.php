@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Shared\Infrastructure\Persistence;
 
 use App\Identity\Domain\User;
+use App\Identity\Infrastructure\Security\UserProvider;
+use App\Shared\Application\LoadedAggregates;
 use App\Shared\Application\WorkspaceContext;
 use App\Shared\Infrastructure\Persistence\Doctrine\DoctrineAtomicChange;
 use App\Shared\Infrastructure\Persistence\Doctrine\RequestTransaction;
@@ -142,7 +144,8 @@ final class WorkspaceLockTest extends KernelTestCase
             self::getContainer()->get('security.token_storage')->setToken(null);
         }
         $request->attributes->set(RequestTransaction::OPEN, $open);
-        $listener = new RequestWorkspaceLock($this->lock, self::getContainer()->get(TokenStorageInterface::class));
+        $container = self::getContainer();
+        $listener = new RequestWorkspaceLock($this->lock, $container->get(TokenStorageInterface::class), $container->get(LoadedAggregates::class), $container->get(UserProvider::class));
         $listener(new RequestEvent($this->httpKernel, $request, $category));
     }
 
