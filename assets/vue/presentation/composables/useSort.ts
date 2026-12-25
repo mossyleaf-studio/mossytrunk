@@ -9,7 +9,7 @@ const collator = perLocale((locale: string) => new Intl.Collator(locale, { numer
 
 const isMissing = (value: Value): value is null | undefined => value === null || value === undefined;
 
-export function useSort<T>(items: Ref<T[]>, columns: MaybeRefOrGetter<Columns<T>>, initialKey: string, initialDirection: Direction = 'descending') {
+export function useSort<T>(items: Ref<T[]>, columns: MaybeRefOrGetter<Columns<T>>, initialKey: string | Ref<string>, initialDirection: Direction | Ref<Direction> = 'descending') {
     const key = toRef(initialKey);
     const direction = toRef(initialDirection);
 
