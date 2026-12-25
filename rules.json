@@ -247,7 +247,7 @@
         "tests/Functional/Planning/Application/PlanningUseCasesTest.php": 456,
         "tests/Functional/Planning/Application/RestockUseCasesTest.php": 418,
         "tests/Functional/Shared/Presentation/Api/QueryCountTest.php": 405,
-        "tests/Unit/Discount/Domain/DiscountRuleTest.php": 452,
+        "tests/Unit/Discount/Domain/DiscountRuleTest.php": 451,
         "tests/Unit/Order/Domain/OrderTest.php": 733,
         "tests/Unit/Purchasing/Domain/SupplierOrderTest.php": 532,
         "tests/Unit/Stock/Domain/StockCheckTest.php": 499,
@@ -311,7 +311,7 @@
         }
     },
     "bareStrings": {
-        "variant": 44
+        "variant": 43
     },
     "spacingScale": {
         "assets/vue/presentation/components/dashboard/BestSellers.vue": 1,

@@ -32,6 +32,7 @@ use App\Product\Domain\Exception\UnknownVariant;
 use App\Product\Domain\Product;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Money;
+use App\Tests\Support\ConditionUnits;
 use App\Tests\Support\DomainExceptions;
 use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
@@ -388,9 +389,7 @@ final class DiscountRuleTest extends TestCase
         $condition = $rule->conditions()[0];
 
         self::assertSame(['Print Forêt · A4 / Sticker / Print', 3, 0], [$this->nameOf($condition), $condition->quantity(), $condition->specificity()]);
-        self::assertTrue($condition->matches($this->sticker->id(), $this->sticker->category()->id(), null));
-        self::assertTrue($condition->matches($forest->id(), $this->print->id(), 'A4'));
-        self::assertFalse($condition->matches($this->holo->id(), $this->holo->category()->id(), null));
+        self::assertSame([true, true, false], [ConditionUnits::matches($condition, $this->sticker->id(), $this->sticker->category()->id(), null), ConditionUnits::matches($condition, $forest->id(), $this->print->id(), 'A4'), ConditionUnits::matches($condition, $this->holo->id(), $this->holo->category()->id(), null)]);
     }
 
     public function testAConditionNeedsATarget(): void

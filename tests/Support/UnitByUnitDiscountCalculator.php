@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Support;
 
 use App\Discount\Domain\BasketLine;
+use App\Discount\Domain\ConditionTarget;
 use App\Discount\Domain\DiscountRule;
 use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\CoveredUnits;
@@ -106,7 +107,7 @@ final class UnitByUnitDiscountCalculator
     {
         $taken = [];
         foreach ($rule->conditionsMostSpecificFirst() as $condition) {
-            $matching = array_keys(array_filter($units, static fn (array $unit): bool => $condition->matches($unit['productId'], $unit['categoryId'], $unit['variant'], $unit['collectionId'])));
+            $matching = array_keys(array_filter($units, static fn (array $unit): bool => array_any($condition->targets(), static fn (ConditionTarget $target): bool => $target->matches($unit['productId'], $unit['categoryId'], $unit['variant'], $unit['collectionId']))));
             if (\count($matching) < $condition->quantity()) {
                 return null;
             }

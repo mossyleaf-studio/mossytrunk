@@ -58,11 +58,6 @@ class DiscountCondition
         }
     }
 
-    public function matches(Ulid $productId, Ulid $categoryId, ?string $variant, ?Ulid $collectionId = null): bool
-    {
-        return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->matches($productId, $categoryId, $variant, $collectionId));
-    }
-
     public function has(TargetKind $kind, Ulid $id, ?string $variant, ?Ulid $collectionId = null): bool
     {
         return $this->targets->exists(static fn (int $key, ConditionTarget $target): bool => $target->is($kind, $id, $variant, $collectionId));

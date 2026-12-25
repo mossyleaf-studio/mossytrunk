@@ -14,6 +14,7 @@ use App\Product\Domain\Product;
 use App\Shared\Domain\DiscountAction;
 use App\Shared\Domain\Money;
 use App\Shared\Domain\VariantSide;
+use App\Tests\Support\ConditionUnits;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
@@ -36,11 +37,11 @@ final class DiscountFormatTargetTest extends TestCase
         $format = $this->rule(DiscountTargets::on(1, $this->print, '15x15'))->conditions()[0];
         $combination = $this->rule(DiscountTargets::on(1, $this->print, '15X15 · vert'))->conditions()[0];
 
-        self::assertTrue($format->matches($this->forest->id(), $this->print->id(), '15x15 · vert'));
-        self::assertTrue($format->matches($this->forest->id(), $this->print->id(), '15x15 · rouge'));
-        self::assertFalse($format->matches($this->forest->id(), $this->print->id(), '8x8 · vert'));
-        self::assertTrue($combination->matches($this->forest->id(), $this->print->id(), '15x15 · vert'));
-        self::assertFalse($combination->matches($this->forest->id(), $this->print->id(), '15x15 · rouge'));
+        self::assertTrue(ConditionUnits::matches($format, $this->forest->id(), $this->print->id(), '15x15 · vert'));
+        self::assertTrue(ConditionUnits::matches($format, $this->forest->id(), $this->print->id(), '15x15 · rouge'));
+        self::assertFalse(ConditionUnits::matches($format, $this->forest->id(), $this->print->id(), '8x8 · vert'));
+        self::assertTrue(ConditionUnits::matches($combination, $this->forest->id(), $this->print->id(), '15x15 · vert'));
+        self::assertFalse(ConditionUnits::matches($combination, $this->forest->id(), $this->print->id(), '15x15 · rouge'));
     }
 
     public function testRenamingAFormatReachesTheCombinationsOfTheConditions(): void
@@ -106,7 +107,7 @@ final class DiscountFormatTargetTest extends TestCase
         $rule->replaceProduct($this->forest->id(), $this->forest->displayName(), '8x8 · vert', $other->id(), null, $other->variants());
 
         self::assertSame('15x15', $rule->conditions()[0]->targets()[0]->variant());
-        self::assertTrue($rule->conditions()[0]->matches($other->id(), $this->print->id(), '15x15 · bleu'));
+        self::assertTrue(ConditionUnits::matches($rule->conditions()[0], $other->id(), $this->print->id(), '15x15 · bleu'));
     }
 
     private function rule(ConditionSpec ...$conditions): DiscountRule
