@@ -249,8 +249,7 @@
         "tests/Unit/Discount/Domain/DiscountRuleTest.php": 451,
         "tests/Unit/Order/Domain/OrderTest.php": 733,
         "tests/Unit/Purchasing/Domain/SupplierOrderTest.php": 532,
-        "tests/Unit/Stock/Domain/StockCheckTest.php": 499,
-        "tests/Unit/Stock/Domain/StockItemTest.php": 518,
+        "tests/Unit/Stock/Domain/StockItemTest.php": 474,
         "tests/test_rules.py": 1460
     },
     "claudeMdMaxBytes": 20000,

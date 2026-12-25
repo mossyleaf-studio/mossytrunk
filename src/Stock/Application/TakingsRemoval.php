@@ -18,6 +18,7 @@ use App\Stock\Domain\Movement;
 use App\Stock\Domain\StockCheckLine;
 use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockItem;
+use App\Stock\Domain\StockLot;
 use App\Stock\Domain\StockRepository;
 use Symfony\Component\Uid\Ulid;
 
@@ -32,8 +33,8 @@ final readonly class TakingsRemoval
     }
 
     /**
-     * @param list<array{?Ulid, OrderLine|OrderSupply}> $taken
-     * @param list<Ulid>                                $deletedOrders
+     * @param list<array{?Ulid, OrderLine|OrderSupply, ?Ulid}> $taken
+     * @param list<Ulid>                                       $deletedOrders
      */
     public function remove(array $taken, array $deletedOrders = []): void
     {
@@ -46,48 +47,67 @@ final readonly class TakingsRemoval
         }
         $productIds = array_values($productIds);
         $this->stock->ofProducts($productIds);
+        $products = $this->products->findByIds($productIds);
 
-        $items = $removed = [];
-        foreach ($taken as [$eventId, $line]) {
+        $items = $removed = $sales = [];
+        foreach ($taken as [$eventId, $line, $orderId]) {
             $productId = $line->productId();
-            $product = null === $productId ? null : $this->products->find($productId);
+            $product = null === $productId ? null : $products[(string) $productId] ?? null;
             if (null !== $product && $product->sells($line->variant())) {
                 $signature = $this->signature($product, $line->variant());
                 $items[$signature] ??= $this->stock->for($product, $line->variant());
                 $removed[$signature] = [...$removed[$signature] ?? [], ...$this->movements($eventId, $line->takings())];
+                if ($line instanceof OrderLine) {
+                    $sales[$signature][(string) $orderId][] = $line->takings();
+                }
             }
         }
-        $this->workOut($items, $removed, $productIds, array_fill_keys(array_map(\strval(...), $deletedOrders), true));
+        $this->workOut($items, $removed, $sales, $productIds, array_fill_keys(array_map(\strval(...), $deletedOrders), true));
     }
 
     /**
-     * @param array<string, StockItem>      $items
-     * @param array<string, list<Movement>> $removed
-     * @param list<Ulid>                    $productIds
-     * @param array<string, true>           $deleted
+     * @param array<string, StockItem>                    $items
+     * @param array<string, list<Movement>>               $removed
+     * @param array<string, array<string, list<Takings>>> $sales
+     * @param list<Ulid>                                  $productIds
+     * @param array<string, true>                         $deleted
      */
-    private function workOut(array $items, array $removed, array $productIds, array $deleted): void
+    private function workOut(array $items, array $removed, array $sales, array $productIds, array $deleted): void
     {
         [$lines, $eventIds] = $this->counting($items, $productIds);
         $kept = $this->kept($items, $eventIds, $deleted);
         foreach ($items as $signature => $stock) {
-            $erased = [];
-            $gone = $removed[$signature];
-            foreach ($stock->lots() as $lot) {
-                if (LotOrigin::Return !== $lot->origin() || !isset($deleted[(string) $lot->sourceId()])) {
-                    continue;
-                }
-                $gone[] = new Movement($lot->receivedWith(), $lot->receivedWith(), -$lot->quantity());
-                if (!$stock->countedAfter($lot->receivedWith())) {
-                    $erased[] = $lot;
-                }
-            }
+            $returns = array_values(array_filter($stock->lots(), static fn (StockLot $lot): bool => LotOrigin::Return === $lot->origin() && isset($deleted[(string) $lot->sourceId()])));
+            $gone = [...$removed[$signature], ...$this->returned($returns, $sales[$signature] ?? [])];
             $worked = new ItemHistory($lines[$signature] ?? [], $stock->onHand())->without($kept[$signature] ?? [], $gone);
             foreach ($worked['lines'] as [$line, $expected, $unexplained]) {
                 $line->record($expected, $unexplained);
             }
-            $stock->record($worked['onHand'], $erased);
+            $stock->record($worked['onHand'], array_values(array_filter($returns, static fn (StockLot $lot): bool => !$stock->countedAfter($lot->receivedWith()))));
         }
+    }
+
+    /**
+     * @param list<StockLot>               $returns
+     * @param array<string, list<Takings>> $sales
+     *
+     * @return list<Movement>
+     */
+    private function returned(array $returns, array $sales): array
+    {
+        $movements = [];
+        foreach ($returns as $lot) {
+            $order = (string) $lot->sourceId();
+            $index = array_find_key($sales[$order] ?? [], static fn (Takings $takings): bool => $takings->quantity() === $lot->quantity());
+            $item = null;
+            if (null !== $index) {
+                $item = $sales[$order][$index]->entries()[0]->item;
+                unset($sales[$order][$index]);
+            }
+            $movements[] = new Movement($lot->receivedWith(), $lot->receivedWith(), -$lot->quantity(), $item);
+        }
+
+        return $movements;
     }
 
     /**

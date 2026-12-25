@@ -56,6 +56,23 @@ final class DeletedOrderGapStockTest extends KernelTestCase
         self::assertSame([8, 10, 2], [$this->product($this->sticker)->onHand, $this->checks()[0]->lines[0]['expected'], $this->checks()[0]->unexplainedUnits]);
     }
 
+    public function testTheReturnOfAMovedItemIsTakenOffTheInventoryOfTheItemItCameBackTo(): void
+    {
+        $this->restock($this->tshirt, 'S', 10, 1_000);
+        $sale = $this->place('2026-07-10 15:00', [new RequestedLine($this->tshirt, 'S', 3)]);
+        self::getContainer()->get(RefundOrderHandler::class)((string) $sale->id());
+        foreach ([[$this->sticker, null, 10], [$this->tshirt, 'S', 8]] as [$product, $variant, $counted]) {
+            self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($product, $variant, $counted)]));
+        }
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $this->sticker, null, null));
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $sale->id());
+        $this->clear();
+
+        self::assertSame([[0, 0], [10, 2]], $this->countedLines());
+    }
+
     public function testDeletingASelectionCountedSinceReshapesTheGapOfEveryProductAndVariant(): void
     {
         $items = [[$this->sticker, null], [$this->tshirt, 'S'], [$this->tshirt, 'M']];
@@ -187,5 +204,21 @@ final class DeletedOrderGapStockTest extends KernelTestCase
         $this->clear();
 
         self::assertSame(10, $this->product($hoodie)->onHand);
+    }
+
+    /**
+     * @return list<array{int, int}>
+     */
+    private function countedLines(): array
+    {
+        $lines = [];
+        foreach ($this->checks() as $check) {
+            foreach ($check->lines as $line) {
+                $lines[] = [$line['expected'], $check->unexplainedUnits];
+            }
+        }
+        sort($lines);
+
+        return $lines;
     }
 }

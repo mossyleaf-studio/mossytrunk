@@ -87,7 +87,7 @@ final readonly class SaleStock
         foreach ($orders as $order) {
             $deleted[] = $order->id();
             foreach ([...$order->lines(), ...$order->supplySet()->items()] as $line) {
-                $taken[] = [$order->eventId(), $line];
+                $taken[] = [$order->eventId(), $line, $order->id()];
             }
         }
         $this->removal->remove($taken, $deleted);
@@ -95,6 +95,6 @@ final readonly class SaleStock
 
     public function giveBack(?Ulid $eventId, OrderSupply $supply): void
     {
-        $this->removal->remove([[$eventId, $supply]]);
+        $this->removal->remove([[$eventId, $supply, null]]);
     }
 }
