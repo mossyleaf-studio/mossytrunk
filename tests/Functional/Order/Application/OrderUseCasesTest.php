@@ -164,6 +164,16 @@ final class OrderUseCasesTest extends KernelTestCase
         self::assertCount(1, $list());
     }
 
+    public function testOrdersOfTheSameDateComeLastCreatedFirst(): void
+    {
+        $first = (string) $this->place('2026-07-10 15:30', [new RequestedLine($this->sticker, null, 1)])->id();
+        $second = (string) $this->place('2026-07-10 15:30', [new RequestedLine($this->sticker, null, 1)])->id();
+        $third = (string) $this->place('2026-07-10 15:30', [new RequestedLine($this->sticker, null, 1)])->id();
+
+        self::assertSame([$third, $second, $first], array_column(self::getContainer()->get(ListOrdersHandler::class)(), 'id'));
+        self::assertSame([$third, $second], array_column(self::getContainer()->get(ListMergeCandidatesHandler::class)($first), 'id'));
+    }
+
     public function testEventCannotBeRescheduledAwayFromItsOrders(): void
     {
         $this->place('2026-07-12 18:00', [new RequestedLine($this->sticker, null, 1)]);

@@ -191,6 +191,6 @@ final class ImportSumUpSalesTest extends KernelTestCase
         $report = $this->import();
 
         self::assertSame([2, 2, ['TX-BAD']], [$report->ordersImported, $report->salesUnreadable, $report->unreadableReferences]);
-        self::assertSame(['TX-GOOD-1', 'TX-GOOD-2'], array_merge(...array_column(self::getContainer()->get(ListOrdersHandler::class)(), 'externalReferences')));
+        self::assertSame(['TX-GOOD-2', 'TX-GOOD-1'], array_merge(...array_column(self::getContainer()->get(ListOrdersHandler::class)(), 'externalReferences')));
     }
 }

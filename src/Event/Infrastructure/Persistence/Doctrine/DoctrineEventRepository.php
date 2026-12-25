@@ -74,7 +74,7 @@ final readonly class DoctrineEventRepository implements EventRepository
             ->leftJoin('e.expenses', 'x')
             ->leftJoin('e.donations', 'd')
             ->orderBy('e.period.start', \SortDirection::Descending)
-            ->addOrderBy('e.id')
+            ->addOrderBy('e.id', \SortDirection::Descending)
             ->addOrderBy('x.createdAt')
             ->addOrderBy('x.id')
             ->addOrderBy('d.id')

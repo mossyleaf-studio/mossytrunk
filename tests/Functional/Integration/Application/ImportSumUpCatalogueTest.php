@@ -19,11 +19,13 @@ use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\ExternalSales;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Uid\Ulid;
 
 final class ImportSumUpCatalogueTest extends KernelTestCase
 {
     use ActsAsUser;
+    use ClockSensitiveTrait;
     use CreatesProducts;
 
     private const string HEADER = "Item name,Variations,Price,Tax rate (%),Track inventory?,Quantity,SKU,Description,Category\r\n";
@@ -55,6 +57,16 @@ final class ImportSumUpCatalogueTest extends KernelTestCase
             'bougie|' => null,
             'mug chat|' => 'Mug Chat',
         ], $this->links());
+    }
+
+    public function testItemsSeenAtTheSameMomentComeLastCreatedFirst(): void
+    {
+        self::mockTime('2026-07-01 10:00');
+        $this->connect(UnknownItems::LinkByHand);
+
+        self::getContainer()->get(ImportCatalogueHandler::class)('sumup', self::HEADER."Bougie,,8.00,,No,,,,\r\nCarnet,,9.00,,No,,,,\r\n");
+
+        self::assertSame(['carnet', 'bougie'], array_map(static fn (ExternalItemView $item): string => mb_strtolower($item->label), self::getContainer()->get(ListExternalItemsHandler::class)('sumup')));
     }
 
     public function testCreatesTheMissingProductsWhenTheConnectionDoesSo(): void
