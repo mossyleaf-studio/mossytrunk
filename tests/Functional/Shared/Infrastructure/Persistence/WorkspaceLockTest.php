@@ -79,7 +79,7 @@ final class WorkspaceLockTest extends KernelTestCase
         self::assertSame('Renommé', $user->workspaceName);
     }
 
-    public function testAWriteRequestOfAUserMovedToAnotherWorkspaceIsRefused(): void
+    public function testAWriteRequestOfAUserMovedSinceSigningInIsRefused(): void
     {
         $elsewhere = self::createMember('Autre atelier')->workspace()->id()->toRfc4122();
         $this->connection->executeStatement('UPDATE app_user SET workspace_id = ? WHERE id = ?', [$elsewhere, $this->member->id()->toRfc4122()]);
