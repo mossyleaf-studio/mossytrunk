@@ -296,7 +296,7 @@ def rule_plain_list(root, files, config):
     yield from allowed_files(config, "plainList", flagged, "a list goes through presentation/components/ui/DataTable.vue, which paginates by itself above 20 rows; a list that has a reason not to (editable lines, navigation, a timeline, a few fixed entries) says it in rules.json plainList")
 
 
-COMPOSABLE_FOLDERS = ("assets/vue/application/", "assets/vue/composables/", "assets/vue/presentation/composables/")
+COMPOSABLE_FOLDERS = ("assets/vue/application/", "assets/vue/presentation/composables/")
 
 
 def rule_form_dirty(root, files, config):

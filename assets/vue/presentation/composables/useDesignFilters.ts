@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue';
-import { designsOf, type Design, type DesignBoard, type DesignCollection } from '../../domain/design.ts';
+import { designsOf, isValidated, type Design, type DesignBoard, type DesignCollection } from '../../domain/design.ts';
 import { queryText } from '../../application/useQueryState.ts';
 import { normalize } from './useSearch.ts';
 
@@ -12,7 +12,6 @@ interface Shelf {
 export const DESIGN_STATUSES = { open: 'open', validated: 'validated', all: 'all' };
 export const DESIGN_SCOPES = { all: '', standalone: 'none' };
 
-export const isValidated = (design: Design) => design.status === 'validated';
 const onBench = (design: Design) => design.current && !isValidated(design);
 const benchFirst = (a: Design, b: Design) => Number(onBench(b)) - Number(onBench(a));
 const words = (design: Design, collection: DesignCollection | null) => normalize([design.name, collection?.name ?? '', ...design.renditions.map((rendition) => rendition.category.name)].join(' '));

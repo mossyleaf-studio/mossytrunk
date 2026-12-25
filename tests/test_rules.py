@@ -130,7 +130,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.scan("sequential-writes", path, two)))
         self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n    await load();\n"))
         self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n}\n\nasync function other() {\n    await load();\n    await orderRestock(id);\n"))
-        self.assertEqual([], self.scan("sequential-writes", "assets/vue/composables/usePlanning.js", two))
+        self.assertEqual([], self.scan("sequential-writes", "assets/vue/application/usePlanning.js", two))
 
     def test_a_page_header_holds_one_primary_and_no_icon_only_button(self):
         path = "assets/vue/presentation/pages/EventDetailPage.vue"
@@ -337,7 +337,7 @@ class LocalRulesTest(unittest.TestCase):
         path = "assets/vue/presentation/components/purchasing/NewRows.vue"
         self.assertEqual(1, len(self.restricted_in_repo(path, "    { value: NEW_GROUP, label: t('x') },\n")))
         self.assertEqual(1, len(self.restricted_in_repo(path, "const options = [{ value: '__create__', label }];\n")))
-        self.assertEqual(1, len(self.restricted_in_repo("assets/vue/composables/useThing.ts", "{ value: ADD_ONE, label: 'x' }\n")))
+        self.assertEqual(1, len(self.restricted_in_repo("assets/vue/application/useThing.ts", "{ value: ADD_ONE, label: 'x' }\n")))
         self.assertEqual([], self.restricted_in_repo(path, "    { value: ANY, label: t('x') },\n"))
         self.assertEqual([], self.restricted_in_repo(path, "    { value: '__all__', label: t('x') },\n"))
         self.assertEqual([], self.restricted_in_repo("assets/vue/presentation/components/products/PriceHistory.vue", "const NEW = '__new__';\n"))
@@ -672,8 +672,8 @@ class LocalRulesTest(unittest.TestCase):
 
 
     def test_a_typescript_file_above_the_default_size_is_rejected(self):
-        self.assertEqual(1, len(self.sizes([("assets/vue/composables/big.ts", "x\n" * 151)])))
-        self.assertEqual([], self.sizes([("assets/vue/composables/small.ts", "x\n" * 150)]))
+        self.assertEqual(1, len(self.sizes([("assets/vue/application/big.ts", "x\n" * 151)])))
+        self.assertEqual([], self.sizes([("assets/vue/application/small.ts", "x\n" * 150)]))
 
     def claude_guides(self, claude, guides, limit=20000):
         with tempfile.TemporaryDirectory() as tmp:

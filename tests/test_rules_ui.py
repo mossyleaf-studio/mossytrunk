@@ -39,7 +39,7 @@ class UiComponentRulesTest(unittest.TestCase):
 
     def test_a_form_component_reports_its_unsaved_input(self):
         form = "assets/vue/presentation/components/a/AForm.vue"
-        composable = ("assets/vue/composables/useDraft.ts", "export function useDraft() { useFormDirty(dirty, source); }\n")
+        composable = ("assets/vue/application/useDraft.ts", "export function useDraft() { useFormDirty(dirty, source); }\n")
 
         def scan(text, config=None):
             return list(rules_local.PER_REPO["form-dirty"](".", [(form, text), composable], config or {}))

@@ -19,7 +19,7 @@ import BaseModal from '../components/ui/BaseModal.vue';
 import type { ReferenceFormat } from '../../domain/referenceFormat.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { useSaved } from '../../application/useSaved.ts';
-import { useSession } from '../../infrastructure/useSession.ts';
+import { useSignedInUser } from '../../application/useSignedInUser.ts';
 import { useReferenceFormats } from '../../application/useReferenceFormats.ts';
 import { usePlanningSettings } from '../../application/usePlanningSettings.ts';
 import { useContributionRates } from '../../application/useContributionRates.ts';
@@ -27,7 +27,7 @@ import { useDocumentSettings } from '../../application/useDocumentSettings.ts';
 
 const { t } = useI18n();
 
-const session = useSession();
+const session = useSignedInUser();
 const references = useReferenceFormats();
 const done = useSaved({ reload: () => references.load() });
 const planningSaved = useSaved();

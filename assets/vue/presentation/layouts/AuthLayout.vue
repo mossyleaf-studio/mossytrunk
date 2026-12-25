@@ -1,6 +1,6 @@
 <script setup>
 import { ConfigProvider } from 'reka-ui';
-import LanguageSelect from '../components/ui/LanguageSelect.vue';
+import LanguageSelect from '../components/layout/LanguageSelect.vue';
 import { intlLocale } from '../../i18n/locale.js';
 
 defineProps({
