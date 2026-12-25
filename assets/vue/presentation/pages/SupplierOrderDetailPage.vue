@@ -17,7 +17,7 @@ import { formatDate, formatDateTime } from '../../i18n/useDate.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
-import { useProducts } from '../../composables/useProducts.ts';
+import { useProducts } from '../../application/useProducts.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { useSupplierOrders } from '../../application/useSupplierOrders.ts';
 import { SUPPLIER_ORDER_STATUSES } from '../composables/supplierOrderWording.ts';

@@ -86,14 +86,6 @@ const queryStateInComponents = {
 export const importExceptions = {
     'assets/vue/presentation/components/layout/AccountMenu.vue': { modules: ['../../../infrastructure/useSession.ts'], reason: 'shows the signed-in user, until a later ticket' },
     'assets/vue/presentation/pages/SettingsPage.vue': { modules: ['../../infrastructure/useSession.ts'], reason: 'reads the signed-in user, until a later ticket' },
-    'assets/vue/presentation/pages/ProductDetailPage.vue': {
-        modules: ['../../infrastructure/useSession.ts', '../../infrastructure/useProductCrud.ts', '../../infrastructure/useProductDesign.ts', '../../infrastructure/useProductPrices.ts'],
-        reason: 'calls the product endpoints and reads the signed-in user, until #634',
-    },
-    'assets/vue/presentation/pages/ProductsPage.vue': { modules: ['../../infrastructure/useProductBatch.ts', '../../infrastructure/useProductCrud.ts'], reason: 'calls the product endpoints, until #634' },
-    'assets/vue/presentation/pages/ChannelDetailPage.vue': { modules: ['../../infrastructure/useProductBatch.ts'], reason: 'prices products in batch, until #633 or #634' },
-    'assets/vue/presentation/components/products/ProductForm.vue': { modules: ['../../../infrastructure/useReferenceSuggestion.ts'], reason: 'asks for a reference suggestion, until #634' },
-    'assets/vue/presentation/components/purchasing/NewProductModal.vue': { modules: ['../../../infrastructure/useProductCrud.ts'], reason: 'creates a product, until #634' },
     'assets/vue/presentation/pages/StockCheckPage.vue': { modules: ['../../infrastructure/http.ts'], reason: 'tells an ApiError apart, until #635' },
     'assets/vue/presentation/pages/StockCheckPage.dom.test.js': { modules: ['../../infrastructure/http.ts'], reason: 'throws the ApiError the page tells apart, until #635' },
 };

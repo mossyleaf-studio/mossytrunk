@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '../ui/BaseModal.vue';
 import ProductForm from '../products/ProductForm.vue';
-import { useProductCrud } from '../../../infrastructure/useProductCrud.ts';
+import { useProductWrites } from '../../../application/useProductWrites.ts';
 import { useToast } from '../../../application/useToast.ts';
 
 const props = defineProps({
@@ -12,7 +12,7 @@ const props = defineProps({
 const open = defineModel('open', { type: Boolean, default: false });
 const emit = defineEmits(['created']);
 const { t } = useI18n();
-const { create } = useProductCrud();
+const { create } = useProductWrites();
 const toast = useToast();
 const createdId = ref(null);
 const summary = ref('');

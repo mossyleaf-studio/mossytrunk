@@ -18,12 +18,10 @@ import VariantsInput from './VariantsInput.vue';
 import { useCombinations } from '../../../application/useCombinations.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useCategories } from '../../../composables/useCategories.ts';
-import { useReferenceSuggestion } from '../../../infrastructure/useReferenceSuggestion.ts';
-import { useSuggestion } from '../../../application/useSuggestion.ts';
+import { useReferenceSuggestion } from '../../../application/useReferenceSuggestion.ts';
 import { formatCents } from '../../../i18n/useMoney.ts';
 import { mainChannelOf, otherChannelsOf } from '../../../domain/useChannelPrices.ts';
-import { hasFormat } from '../../../domain/variantLabel.ts';
-import { sameVariant } from '../../../domain/variantLabel.ts';
+import { channelPriceOf, channelPricesWith, formPriceRows, pricePayload } from '../../../domain/productFormPrices.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
@@ -57,38 +55,16 @@ const isEditing = computed(() => props.product !== null);
 const declared = computed(() => props.product?.designVariants ?? null);
 const supply = computed(() => form.kind === 'supply');
 const { categories, variantsOf, allVariantsOf, load: loadCategories } = useCategories();
-const { suggestReference } = useReferenceSuggestion();
-const referenceSuggestion = useSuggestion(
-    toRef(form, 'reference'),
-    () => [form.name, form.categoryId],
-    ([name, categoryId]) => suggestReference(name, categoryId || null),
-    { follow: props.product === null },
-);
+const referenceSuggestion = useReferenceSuggestion(toRef(form, 'reference'), () => [form.name, form.categoryId], { follow: props.product === null });
 
 const category = computed(() => categories.value.find((candidate) => candidate.id === form.categoryId) ?? null);
 const displayName = computed(() => [category.value?.prefixesNames ? category.value.name : null, form.name.trim()].filter(Boolean).join(' '));
 const otherChannels = computed(() => otherChannelsOf(props.channels));
 const mainChannel = computed(() => mainChannelOf(props.channels));
-const pricedFormats = computed(() => (supply.value ? [] : formats.value.filter((format) => form.variants.some((variant) => hasFormat(variant, format)))));
-const usualPrice = (format) => Object.entries(category.value?.usualPrices ?? {}).find(([name]) => sameVariant(name, format))?.[1];
-const heldPrice = (format) => props.product?.formats.find((held) => sameVariant(held.name, format))?.price;
-const sellingPrice = computed(() => (form.sellingPrice === undefined ? usualPrice('') ?? null : form.sellingPrice));
-const formatPrice = (format) => (form.formatPrices[format] === undefined ? heldPrice(format) ?? usualPrice(format) ?? sellingPrice.value ?? props.product?.sellingPrice ?? null : form.formatPrices[format]);
-const priceRows = computed(() => (pricedFormats.value.length ? pricedFormats.value : [null]).map((format, row) => ({
-    format,
-    key: format ?? '',
-    price: format === null ? sellingPrice.value : formatPrice(format),
-    first: row * otherChannels.value.length,
-})));
-const carriedKey = (key) => {
-    const held = props.product?.formats;
-    if (!held) return key;
-    if (!held.length) return '';
-    return key === '' ? [...held].sort((a, b) => a.price - b.price)[0].name : key;
-};
-const channelPricesOf = (key) => form.channelPrices[key] ?? form.channelPrices[carriedKey(key)];
-const channelPriceOf = (key, channelId) => channelPricesOf(key)?.[channelId] ?? null;
-const setChannelPrice = (key, channelId, price) => { form.channelPrices[key] = { ...channelPricesOf(key), [channelId]: price }; };
+const priceContext = () => ({ form, product: props.product, category: category.value, formats: formats.value, channels: props.channels });
+const priceRows = computed(() => formPriceRows(priceContext()));
+const channelPrice = (key, channelId) => channelPriceOf(priceContext(), key, channelId);
+const setChannelPrice = (key, channelId, price) => { form.channelPrices[key] = channelPricesWith(priceContext(), key, channelId, price); };
 const setPrice = (format, price) => {
     if (format === null) form.sellingPrice = price;
     else form.formatPrices[format] = price;
@@ -129,11 +105,9 @@ function onSubmit() {
             name: form.name,
             reference: form.reference.trim() === '' && !isEditing.value ? null : form.reference,
             kind: form.kind,
-            sellingPrice: supply.value || pricedFormats.value.length ? null : sellingPrice.value,
-            formatPrices: Object.fromEntries(pricedFormats.value.map((format) => [format, formatPrice(format)])),
+            ...pricePayload(priceContext()),
             variants: form.variants,
             lowStockThreshold: form.lowStockThreshold ?? 0,
-            channelPrices: supply.value ? [] : priceRows.value.flatMap(({ format, key }) => otherChannels.value.map((channel) => ({ channelId: channel.id, format, price: channelPriceOf(key, channel.id) }))),
         });
         emit('saved', displayName.value);
         await loadCategories();
@@ -202,12 +176,12 @@ watch(category, (loaded) => {
                             v-for="(channel, index) in otherChannels"
                             :key="channel.id"
                             :label="labelOf(row.format, channel)"
-                            :aside="channelPriceOf(row.key, channel.id) === null ? t('products.form.followsMain', { channel: mainChannel?.name ?? '' }) : null"
+                            :aside="channelPrice(row.key, channel.id) === null ? t('products.form.followsMain', { channel: mainChannel?.name ?? '' }) : null"
                             aside-below
                             :error="errors[`channelPrices[${row.first + index}].price`]"
                         >
                             <BaseMoneyField
-                                :model-value="channelPriceOf(row.key, channel.id)"
+                                :model-value="channelPrice(row.key, channel.id)"
                                 :placeholder="formatCents(row.price)"
                                 @update:model-value="(price) => setChannelPrice(row.key, channel.id, price)"
                             />
