@@ -15,8 +15,7 @@ const loadFailureGuard = {
 
 const unreportedLoad = {
     'assets/vue/composables/useCategories.ts': 'types are shared by every page for colours and pickers, never the data a page is about: a failed load toasts',
-    'assets/vue/composables/useServices.ts': 'connected services only decorate pages (badges, import buttons): a failed load toasts',
-    'assets/vue/composables/useImport.ts': 'the items of one service are listed inside the connected services settings: a failed load toasts',
+    'assets/vue/infrastructure/api/services.ts': 'connected services only decorate pages (badges, import buttons), and the items of one service are listed inside their settings: a failed load toasts',
 };
 
 const membersGuard = {
@@ -34,7 +33,6 @@ const wideComposables = {
     'assets/vue/presentation/composables/useProductFilters.ts': 'every filter, sort and URL state of the products list, split with the list',
     'assets/vue/composables/useCategories.ts': 'categories, formats and collections together, split with the settings pages',
     'assets/vue/composables/useSalesChannels.ts': 'channels, their costs and their writes, split with the channel pages',
-    'assets/vue/composables/useServices.ts': 'connected services CRUD and the catalogue calls of each connector, split with the connectors',
 };
 
 const formResetGuard = {

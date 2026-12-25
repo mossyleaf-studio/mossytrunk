@@ -17,7 +17,7 @@ import SupplyForm from '../components/orders/SupplyForm.vue';
 import ImportProblem from '../components/import/ImportProblem.vue';
 import ExternalItemsNotice from '../components/import/ExternalItemsNotice.vue';
 import { formatCents } from '../../i18n/useMoney.ts';
-import { useServices } from '../../composables/useServices.ts';
+import { useServices } from '../../application/useServices.ts';
 import { useEvents } from '../../composables/useEvents.ts';
 import { useOrderSearch } from '../composables/useOrderSearch.ts';
 import { useOrders } from '../../composables/useOrders.ts';
