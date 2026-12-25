@@ -752,12 +752,8 @@
             "withSignature": true,
             "unless": "\\$copy->(?:takings|receivedWith) = \\$this->",
             "reason": "a copy built with new self() gets a fresh id but keeps the marker that tells when its original was created, which stock compares with inventories (K20)",
-            "allow": [
-                "src/Purchasing/Domain/SupplierOrderLine.php"
-            ],
-            "allowReasons": {
-                "src/Purchasing/Domain/SupplierOrderLine.php": "a supplier order line is not compared with an inventory: the stock of a received parcel is its lot, which keeps its marker"
-            }
+            "allow": [],
+            "allowReasons": {}
         },
         {
             "paths": ["src/*"],
@@ -792,7 +788,7 @@
         },
         {
             "paths": ["src/*/Domain/*"],
-            "pattern": "@var (?:list|array)<array\\{",
+            "pattern": "@var (?:list|array)<array\\{|@param (?:list|array)<array\\{[^$]*\\$(\\w+)\\b(?:(?!\\n    \\})[\\s\\S])*?\\b(?:public|protected|private)(?: readonly)? \\??array \\$\\1\\b",
             "reason": "a stored shape gets a value object or a Doctrine type, so the array shape is built and read in one place",
             "allow": [
                 "src/Order/Domain/RecordedFigures.php"
@@ -1179,10 +1175,8 @@
             "paths": ["src/*"],
             "pattern": "catch \\(UniqueConstraintViolationException",
             "reason": "a swallowed unique violation turns a conflict into a silent success or a 500: let it reach the listener that answers 409",
-            "allow": ["src/Shared/Presentation/Api/UniqueConstraintViolationListener.php"],
-            "allowReasons": {
-                "src/Shared/Presentation/Api/UniqueConstraintViolationListener.php": "maps the violation to a 409 problem response"
-            }
+            "allow": [],
+            "allowReasons": {}
         },
         {
             "paths": ["src/*/Infrastructure/Persistence/*"],
@@ -1233,14 +1227,13 @@
             "paths": ["src/*"],
             "allow": [
                 "src/Shared/Domain/CostAllocation.php",
-                "src/Shared/Domain/Money.php",
                 "src/Accounting/Domain/DeclarationPeriod.php",
                 "src/Reporting/Domain/SalesTarget.php",
                 "src/Reporting/Domain/Analysis/Exposure.php",
                 "src/Planning/Domain/HalfDayWalk.php",
                 "src/Stock/Domain/LotRevision.php"
             ],
-            "reason": "intdiv truncates toward zero and loses a cent on negative amounts: split money through CostAllocation (CostAllocation and Money own it; the other files divide non-negative counts)"
+            "reason": "intdiv truncates toward zero and loses a cent on negative amounts: split money through CostAllocation (CostAllocation owns it; the other files divide non-negative counts)"
         },
         {
             "pattern": "->flush\\(",
@@ -1260,8 +1253,7 @@
             "allow": [
                 "src/Shared/Infrastructure/Persistence/Doctrine/RequestTransaction.php",
                 "src/Shared/Infrastructure/Persistence/Doctrine/ConsoleTransaction.php",
-                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php",
-                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineIsolatedChange.php"
+                "src/Shared/Infrastructure/Persistence/Doctrine/DoctrineAtomicChange.php"
             ],
             "reason": "the request and console listeners own the transaction; a use case that must write under the workspace lock outside the request transaction goes through AtomicChange"
         },
@@ -1423,7 +1415,6 @@
             "allow": [
                 "src/Product/Presentation/Api/AmendSellingPriceController.php",
                 "src/Product/Presentation/Api/BatchChannelPricePayload.php",
-                "src/Product/Presentation/Api/CreateProductController.php",
                 "src/Product/Presentation/Api/RecordSellingPriceController.php",
                 "src/Product/Presentation/Api/UpdateProductController.php",
                 "src/Purchasing/Presentation/Api/PurchaseLinePayload.php",
@@ -1435,7 +1426,6 @@
             "allowReasons": {
                 "src/Product/Presentation/Api/AmendSellingPriceController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
                 "src/Product/Presentation/Api/BatchChannelPricePayload.php": "converts a validated float to integer cents with round()",
-                "src/Product/Presentation/Api/CreateProductController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
                 "src/Product/Presentation/Api/RecordSellingPriceController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
                 "src/Product/Presentation/Api/UpdateProductController.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
                 "src/Purchasing/Presentation/Api/PurchaseLinePayload.php": "narrows a NotNull-checked ?int money field of its DTO, no string is read",
@@ -1491,15 +1481,9 @@
             "pattern": "\\.[\\w-]+__(?:line|row)\\b[^{}]*\\{[^}]*grid-template-columns:[^;}]*(?<![\\w-])(?:auto|min-content|max-content|fit-content)(?![\\w-])",
             "reason": "a repeated row (__line, __row) lays its columns out on fixed tracks (rem, fr, minmax with a rem floor), never auto or content-sized ones, or the columns drift from one row to the next",
             "allow": [
-                "assets/vue/presentation/components/reporting/ResultBars.vue",
-                "assets/vue/presentation/components/products/CategoryList.vue",
-                "assets/vue/presentation/components/reports/StockCover.vue",
                 "assets/vue/presentation/components/reports/SheetReceipt.vue"
             ],
             "allowReasons": {
-                "assets/vue/presentation/components/reporting/ResultBars.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
-                "assets/vue/presentation/components/products/CategoryList.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
-                "assets/vue/presentation/components/reports/StockCover.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it",
                 "assets/vue/presentation/components/reports/SheetReceipt.vue": "frozen when the rule came in, #342: give the row fixed tracks when you touch it"
             }
         },
