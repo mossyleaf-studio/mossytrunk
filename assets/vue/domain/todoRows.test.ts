@@ -1,10 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { AgendaItem, Planning, RestockItem, StepItem, StepState } from './planning.ts';
+import { todoRows } from './todoRows.ts';
 
-vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({}) }));
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
-
-const { todoRows } = await import('./todoRows.ts');
 
 const step = (label: string, state: StepState = 'ongoing'): StepItem => ({
     kind: 'step', state, label, days: 1, perDesign: false, waiting: false, duration: 1, done: state === 'done', start: '2026-05-01', end: '2026-05-02',

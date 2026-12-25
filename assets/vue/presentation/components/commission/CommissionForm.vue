@@ -8,12 +8,12 @@ import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
-import CommissionLines, { type DraftLine } from './CommissionLines.vue';
+import CommissionLines from './CommissionLines.vue';
 import CustomerSelect from './CustomerSelect.vue';
 import { localDay } from '../../../domain/days.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import type { Commission, CommissionPayload } from '../../../domain/commission.ts';
+import type { Commission, CommissionPayload, DraftLine } from '../../../domain/commission.ts';
 import type { Customer, CustomerPayload } from '../../../domain/customer.ts';
 
 const { t } = useI18n();

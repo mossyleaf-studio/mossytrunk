@@ -18,7 +18,7 @@ import ImportProblem from '../components/import/ImportProblem.vue';
 import ExternalItemsNotice from '../components/import/ExternalItemsNotice.vue';
 import { formatCents } from '../../i18n/useMoney.ts';
 import { useServices } from '../../application/useServices.ts';
-import { useEvents } from '../../composables/useEvents.ts';
+import { useEvents } from '../../application/useEvents.ts';
 import { useOrderSearch } from '../composables/useOrderSearch.ts';
 import { useOrders } from '../../application/useOrders.ts';
 import { sumOrders } from '../../domain/orderTotals.ts';

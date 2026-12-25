@@ -18,10 +18,10 @@ import type { CommissionWork } from '../../../domain/commissionWork.ts';
 const props = defineProps<{ commissionId: string; title: string }>();
 const { t } = useI18n();
 
-const { load: loadWork, tick, remove } = useCommissionWork(props.commissionId);
+const { load: loadWork, tick, remove } = useCommissionWork();
 const work = ref<CommissionWork | null>(null);
 const loadError = ref<Error | null>(null);
-const load = () => loadWork(work, loadError);
+const load = () => loadWork(props.commissionId, work, loadError);
 const { run, busy } = useMutation({ reload: load });
 const done = useSaved({ reload: load });
 const open = ref(false);
@@ -31,8 +31,8 @@ async function onSaved() {
     await done(t('planning.commission.saved', { title: props.title }));
 }
 
-const onTick = (finished: boolean) => run(() => tick(finished));
-const onRemove = () => run(() => remove(), t('planning.commission.removed', { title: props.title }));
+const onTick = (finished: boolean) => run(() => tick(props.commissionId, finished));
+const onRemove = () => run(() => remove(props.commissionId), t('planning.commission.removed', { title: props.title }));
 
 onMounted(load);
 </script>

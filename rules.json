@@ -391,7 +391,7 @@
         "assets/vue/presentation/components/products/ProductAttention.vue": "the few warnings of one product, a sentence each",
         "assets/vue/presentation/components/purchasing/SupplierOrderReception.vue": "editable lines in a form: a second page would hide what is about to be saved",
         "assets/vue/presentation/components/reports/AbcConcentration.vue": "the three classes of the key of a chart",
-        "assets/vue/presentation/components/reports/ProductDecisions.vue": "the explanation of the verdicts, not data",
+        "assets/vue/presentation/components/reports/ProductDecisionsExplanation.vue": "the explanation of the verdicts, not data",
         "assets/vue/presentation/components/reports/QuadrantMatrix.vue": "the names of the four quadrants",
         "assets/vue/presentation/components/reports/QuadrantPanel.vue": "the count of the four quadrants",
         "assets/vue/presentation/components/reports/SheetChecks.vue": "the fixed checks behind one verdict",
@@ -840,7 +840,7 @@
                 "assets/vue/presentation/components/reports/StockCover.vue",
                 "assets/vue/presentation/components/settings/ReferenceFormats.vue",
                 "assets/vue/presentation/components/stock/StockDiscrepancies.vue",
-                "assets/vue/presentation/pages/CommissionDetailPage.vue",
+                "assets/vue/presentation/components/commission/CommissionLineTable.vue",
                 "assets/vue/presentation/components/purchasing/SupplierOrderLinesTable.vue",
                 "assets/vue/presentation/components/channels/ChannelPrices.vue",
                 "assets/vue/presentation/components/dashboard/ResultsTable.vue",
@@ -849,7 +849,7 @@
                 "assets/vue/presentation/components/events/ExpenseList.vue",
                 "assets/vue/presentation/components/orders/OrderLines.vue",
                 "assets/vue/presentation/components/products/ProductMovements.vue",
-                "assets/vue/presentation/components/reports/ProductDecisions.vue",
+                "assets/vue/presentation/components/reports/ProductDecisionsTable.vue",
                 "assets/vue/presentation/components/stock/StockCountTable.vue"
             ],
             "allowReasons": {
@@ -871,7 +871,7 @@
                 "assets/vue/presentation/components/reports/StockCover.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
                 "assets/vue/presentation/components/settings/ReferenceFormats.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
                 "assets/vue/presentation/components/stock/StockDiscrepancies.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
-                "assets/vue/presentation/pages/CommissionDetailPage.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
+                "assets/vue/presentation/components/commission/CommissionLineTable.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
                 "assets/vue/presentation/components/purchasing/SupplierOrderLinesTable.vue": "the rows its page or its card already loaded: a failed load is reported there and never reaches this table",
                 "assets/vue/presentation/components/channels/ChannelPrices.vue": "the products of one channel the page already loaded: a channel that failed to load never reaches this table",
                 "assets/vue/presentation/components/dashboard/ResultsTable.vue": "a report table that takes the rows its page computed; its failed load is not yet reported there",
@@ -880,7 +880,7 @@
                 "assets/vue/presentation/components/events/ExpenseList.vue": "the expenses of one event the page already loaded: an event that failed to load never reaches this table",
                 "assets/vue/presentation/components/orders/OrderLines.vue": "the lines of one order the page already loaded: an order that failed to load never reaches this table",
                 "assets/vue/presentation/components/products/ProductMovements.vue": "the stock movements of one product the page already loaded, fetched by the stock history modal",
-                "assets/vue/presentation/components/reports/ProductDecisions.vue": "a report table that takes the rows its page computed; its failed load is not yet reported there",
+                "assets/vue/presentation/components/reports/ProductDecisionsTable.vue": "a report table that takes the rows its page computed; its failed load is not yet reported there",
                 "assets/vue/presentation/components/stock/StockCountTable.vue": "the lines of a stock count the page already loaded"
             }
         },

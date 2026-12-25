@@ -12,8 +12,9 @@ import ProgressBar from '../components/ui/ProgressBar.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import OrderToCheck from '../components/orders/OrderToCheck.vue';
 import { firstError } from '../../application/loadErrors.ts';
-import { useEvent } from '../../composables/useEvents.ts';
+import { useEvent } from '../../application/useEvent.ts';
 import { useOrderCheck } from '../../application/useOrderCheck.ts';
+import { useToast } from '../../application/useToast.ts';
 
 const props = defineProps<{ eventId: string }>();
 

@@ -10,16 +10,21 @@ import OverdueAlert from '../components/planning/OverdueAlert.vue';
 import ReplanLateForm from '../components/planning/ReplanLateForm.vue';
 import AgendaBlock from '../components/planning/AgendaBlock.vue';
 import PlanningTimeline from '../components/planning/PlanningTimeline.vue';
-import RestockForm from '../components/planning/RestockForm.vue';
+import RestockEditor from '../components/planning/RestockEditor.vue';
 import { useCommissionWork } from '../../application/useCommissionWork.ts';
 import { useLateWork } from '../../application/useLateWork.ts';
-import { agendaOf, usePlanning, useReleaseActions } from '../../composables/usePlanning.ts';
+import { usePlanning } from '../../application/usePlanning.ts';
+import { useReleaseActions } from '../../application/useReleaseActions.ts';
+import { useRestockWrites } from '../../application/useRestockWrites.ts';
 import { useSaved } from '../../application/useSaved.ts';
+import { agendaOf } from '../../domain/agenda.ts';
 import type { OverdueItem } from '../../domain/lateWork.ts';
 import type { Restock } from '../../domain/planning.ts';
 import { useMutation } from '../../application/useMutation.ts';
 
-const { planning, loadError, load, cancelRestock, tickRestock } = usePlanning();
+const { planning, loadError, load } = usePlanning();
+const { cancel: cancelRestock, tick: tickRestock } = useRestockWrites();
+const { tick: tickWork } = useCommissionWork();
 const { tickSteps } = useLateWork();
 const { t } = useI18n();
 const { run, busy } = useMutation({ reload: load });
@@ -54,7 +59,7 @@ const replanIds = ref<string[]>();
 const lateCommission = ref<OverdueItem>();
 
 const onStepsDone = (item: OverdueItem, labels: string[]) => run(() => tickSteps(item, labels, load));
-const onCommissionDone = (item: OverdueItem) => run(() => useCommissionWork(item.id).tick(true));
+const onCommissionDone = (item: OverdueItem) => run(() => tickWork(item.id, true));
 const onOrdered = (item: OverdueItem) => run(() => tickRestock(item.id, true));
 const onEditLate = (item: OverdueItem) => openRestock(planning.value?.restocks.find((restock) => restock.id === item.id));
 
@@ -146,7 +151,7 @@ onMounted(load);
         </div>
 
         <BaseModal v-model:open="restockOpen" size="lg" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
-            <RestockForm :restock="editingRestock" @saved="onRestockSaved" @cancel="restockOpen = false" />
+            <RestockEditor :restock="editingRestock" @saved="onRestockSaved" @cancel="restockOpen = false" />
         </BaseModal>
         <BaseModal :open="!!replanIds" size="lg" :title="t('planning.overdue.formTitle')" @update:open="replanIds = undefined">
             <ReplanLateForm v-if="replanIds" :release-ids="replanIds" @saved="onReplanned" @cancel="replanIds = undefined" />

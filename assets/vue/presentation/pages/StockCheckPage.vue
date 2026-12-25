@@ -9,7 +9,7 @@ import StockCountTable from '../components/stock/StockCountTable.vue';
 import type { StockCheck, StockSheetLine } from '../../domain/stock.ts';
 import { normalize } from '../composables/useSearch.ts';
 import { firstError } from '../../application/loadErrors.ts';
-import { useEvent } from '../../composables/useEvents.ts';
+import { useEvent } from '../../application/useEvent.ts';
 import { useStock } from '../../composables/useStock.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { ApiError } from '../../infrastructure/http.ts';
