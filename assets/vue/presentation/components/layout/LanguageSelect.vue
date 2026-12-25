@@ -1,9 +1,9 @@
 <script setup>
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import BaseSelect from './BaseSelect.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
 import { LANGUAGES, currentLanguage } from '../../../i18n/locale.js';
-import { useLanguage } from '../../../composables/useLanguage.ts';
+import { useLanguage } from '../../../application/useLanguage.ts';
 
 const { t } = useI18n();
 const { choose } = useLanguage();

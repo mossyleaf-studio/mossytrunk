@@ -18,7 +18,7 @@ import type { DatedPrice, DesignChoice, ProductPayload } from '../../domain/prod
 import { useProduct } from '../../application/useProduct.ts';
 import { useProductWrites } from '../../application/useProductWrites.ts';
 import { useProductPagePreference } from '../../application/useProductPagePreference.ts';
-import { useDesignBoard } from '../../composables/useDesigns.ts';
+import { useDesignBoard } from '../../application/useDesignBoard.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';

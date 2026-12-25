@@ -25,7 +25,6 @@ const membersGuard = {
 
 const wideComposables = {
     'assets/vue/presentation/composables/useDesignFilters.ts': 'filters, sort and URL state of the designs list, split with the page that reads them',
-    'assets/vue/composables/useDesigns.ts': 'one design: reads, edits and the renditions it carries, split with its page',
     'assets/vue/presentation/composables/useProductFilters.ts': 'every filter, sort and URL state of the products list, split with the list',
 };
 
@@ -78,13 +77,8 @@ const queryStateInComponents = {
     'assets/vue/presentation/components/ui/DataTable.vue': 'remembers its own page size and page in the URL for any table it renders',
 };
 
-export const importExceptions = {
-    'assets/vue/presentation/components/layout/AccountMenu.vue': { modules: ['../../../infrastructure/useSession.ts'], reason: 'shows the signed-in user, until a later ticket' },
-    'assets/vue/presentation/pages/SettingsPage.vue': { modules: ['../../infrastructure/useSession.ts'], reason: 'reads the signed-in user, until a later ticket' },
-};
-
 const directions = {
-    presentation: { regex: '/infrastructure(/|$)', message: 'Presentation imports application/, composables/, domain/ and i18n/, never infrastructure/.' },
+    presentation: { regex: '/infrastructure(/|$)', message: 'Presentation imports application/, domain/ and i18n/, never infrastructure/.' },
     application: { regex: '/presentation(/|$)', message: 'Application imports infrastructure/, domain/ and i18n/, never presentation/.' },
     infrastructure: { regex: '^\\.\\./(?!domain/)', message: 'Infrastructure imports domain/, its own folder and packages only.' },
     infrastructureApi: { regex: '^\\.\\./\\.\\./(?!domain/)', message: 'Infrastructure imports domain/, infrastructure/ and packages only.' },
@@ -96,17 +90,12 @@ const directions = {
 const directionOf = (path) => {
     const folder = path.split('/')[2];
     if (path.startsWith('assets/vue/infrastructure/api/')) return directions.infrastructureApi;
-    if (folder === 'composables') return directions.application;
     if (folder === 'domain' && path.includes('.test.')) return directions.domainTest;
     return directions[folder];
 };
 
-const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 const importGuard = (path) => {
-    const allowed = importExceptions[path]?.modules;
-    const { regex, message } = directionOf(path);
-    const patterns = [{ regex: allowed ? `^(?!(?:${allowed.map(escaped).join('|')})$).*?(?:${regex})` : regex, message }];
+    const patterns = [directionOf(path)];
     if (path.startsWith('assets/vue/presentation/pages/')) patterns.push({ group: ['**/useImport.ts'], message: 'Pages go through useServiceImporters.' });
     if (path.startsWith('assets/vue/presentation/components/') && !(path in queryStateInComponents)) patterns.push(queryStateGuard);
     return { 'no-restricted-imports': ['error', { patterns }] };
@@ -211,14 +200,14 @@ export default [
         rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, formResetGuard, attemptGuard] },
     },
     {
-        files: ['assets/vue/{application,composables,presentation/composables,infrastructure}/**/*.{js,ts}'],
+        files: ['assets/vue/{application,presentation/composables,infrastructure}/**/*.{js,ts}'],
         rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, loadFailureGuard, membersGuard] },
     },
     ...Object.keys({ ...unreportedLoad, ...wideComposables }).map((file) => ({
         files: [file],
         rules: { 'no-restricted-syntax': ['error', staleAnswerGuard, currentTimeGuard, ...(file in unreportedLoad ? [] : [loadFailureGuard]), ...(file in wideComposables ? [] : [membersGuard])] },
     })),
-    ...['presentation/', 'presentation/pages/', 'presentation/components/', 'composables/', 'application/', 'infrastructure/', 'infrastructure/api/', 'domain/', 'i18n/'].map((folder) => ({
+    ...['presentation/', 'presentation/pages/', 'presentation/components/', 'application/', 'infrastructure/', 'infrastructure/api/', 'domain/', 'i18n/'].map((folder) => ({
         files: [`assets/vue/${folder}**/*.{js,ts,vue}`],
         rules: importGuard(`assets/vue/${folder}`),
     })),
@@ -226,7 +215,7 @@ export default [
         files: ['assets/vue/domain/**/*.test.{js,ts}'],
         rules: importGuard('assets/vue/domain/x.test.ts'),
     },
-    ...Object.keys({ ...queryStateInComponents, ...importExceptions }).map((file) => ({ files: [file], rules: importGuard(file) })),
+    ...Object.keys(queryStateInComponents).map((file) => ({ files: [file], rules: importGuard(file) })),
     ...Object.keys(nonMoneyRounding).map((file) => ({ files: [file], rules: { 'no-restricted-properties': 'off' } })),
     ...Object.keys(rawNetwork).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...storageGlobals] } })),
     ...Object.keys(rawStorage).map((file) => ({ files: [file], rules: { 'no-restricted-globals': ['error', ...networkGlobals] } })),

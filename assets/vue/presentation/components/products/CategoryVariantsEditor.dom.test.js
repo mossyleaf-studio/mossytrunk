@@ -48,6 +48,31 @@ async function type(input, text) {
 }
 
 describe('CategoryVariantsEditor', () => {
+    it('keeps the variant being typed when the variants arrive again', async () => {
+        const { variants, input } = await mount();
+        input.value = 'Jour';
+        input.dispatchEvent(new Event('input'));
+
+        variants.value = ['Nuit', 'Aube'];
+        await nextTick();
+
+        expect(input.value).toBe('Jour');
+    });
+
+    it('keeps the new name being typed for a variant when the variants arrive again', async () => {
+        const { variants } = await mount();
+        host.querySelector('button[aria-label="products.categories.variants.rename"]').click();
+        await nextTick();
+        const field = host.querySelector('.category-variants__rename');
+        field.value = 'Soir';
+        field.dispatchEvent(new Event('input'));
+
+        variants.value = ['Nuit', 'Aube'];
+        await nextTick();
+
+        expect(host.querySelector('.category-variants__rename').value).toBe('Soir');
+    });
+
     it('adds a typed variant when the field is left', async () => {
         const { variants, input } = await mount();
 

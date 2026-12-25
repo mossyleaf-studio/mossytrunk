@@ -24,6 +24,7 @@ const props = defineProps({
 const emit = defineEmits(['withdraw', 'saved']);
 const { t } = useI18n();
 const editing = ref(false);
+let typedIn = null;
 
 const { form, dirty, settle } = useFormFrom(() => props.rendition, (rendition) => ({
     productName: rendition.productName,
@@ -31,7 +32,7 @@ const { form, dirty, settle } = useFormFrom(() => props.rendition, (rendition) =
     prices: rendition.formats.length
         ? Object.fromEntries(rendition.formats.map((format) => [format.name, format.price]))
         : { '': rendition.sellingPrice },
-}));
+}), () => typedIn !== null && typedIn === document.activeElement);
 const { saving, errors, run } = useFormSubmit('formatPrices');
 
 const formatOptions = computed(() => {
@@ -42,6 +43,12 @@ const usualPrice = (format) => props.categories.find((category) => category.id =
 const priceOf = (format) => (form.prices[format] === undefined ? usualPrice(format) ?? props.rendition.sellingPrice : form.prices[format]);
 const priced = computed(() => (formatOptions.value.length ? form.formats : ['']));
 const summary = computed(() => [props.rendition.formats.map((format) => format.name).join(', '), props.variants.join(' / ')].filter(Boolean).join(' · '));
+
+function onTyping(format, event) {
+    typedIn = event.target;
+    form.prices[format] = priceOf(format);
+}
+const onLeft = () => { typedIn = null; };
 
 async function onSubmit() {
     const formatPrices = Object.fromEntries(priced.value.map((format) => [format, priceOf(format)]));
@@ -92,7 +99,7 @@ async function onSubmit() {
                     :label="format ? t('designs.rendition.formatPrice', { format }) : t('designs.rendition.sellingPrice')"
                     :error="errors[`formatPrices[${format}]`] ?? (formatOptions.length ? null : errors.formatPrices)"
                 >
-                    <BaseMoneyField :model-value="priceOf(format)" class="control--short" @update:model-value="(price) => { form.prices[format] = price; }" />
+                    <BaseMoneyField :model-value="priceOf(format)" class="control--short" @update:model-value="(price) => { form.prices[format] = price; }" @input="onTyping(format, $event)" @focusout="onLeft" />
                 </FormField>
                 <FormActions v-if="dirty">
                     <BaseButton type="submit" variant="secondary" :loading="saving">{{ t('designs.rendition.save') }}</BaseButton>

@@ -39,7 +39,7 @@ class UiComponentRulesTest(unittest.TestCase):
 
     def test_a_form_component_reports_its_unsaved_input(self):
         form = "assets/vue/presentation/components/a/AForm.vue"
-        composable = ("assets/vue/composables/useDraft.ts", "export function useDraft() { useFormDirty(dirty, source); }\n")
+        composable = ("assets/vue/application/useDraft.ts", "export function useDraft() { useFormDirty(dirty, source); }\n")
 
         def scan(text, config=None):
             return list(rules_local.PER_REPO["form-dirty"](".", [(form, text), composable], config or {}))
@@ -48,7 +48,7 @@ class UiComponentRulesTest(unittest.TestCase):
         self.assertEqual([], scan("<script setup>\nuseFormDirty(dirty, () => name.value);\n</script>\n"))
         self.assertEqual([], scan("<script setup>\nconst draft = useDraft();\n</script>\n"))
         self.assertEqual([], scan("<template />\n", {"formDirty": {form: "reason"}}))
-        for folder in ("application", "composables", "presentation/composables"):
+        for folder in ("application", "presentation/composables"):
             moved = ("assets/vue/%s/useDraft.ts" % folder, "export function useDraft() { useDirtyReport(dirty); }\n")
             self.assertEqual([], list(rules_local.PER_REPO["form-dirty"](".", [(form, "useDraft();\n"), moved], {})), folder)
         history = [("assets/vue/presentation/components/a/PriceHistory.vue", "<template><form /></template>\n")]

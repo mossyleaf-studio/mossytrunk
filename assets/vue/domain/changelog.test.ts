@@ -1,7 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { isUserSection, pullRequestUrl } from './useChangelog.ts';
-
-vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({}) }));
+import { describe, expect, it } from 'vitest';
+import { isUserSection, pullRequestUrl } from './changelog.ts';
 
 const section = (title: string) => ({ title, items: [] });
 
