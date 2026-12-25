@@ -1,15 +1,12 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref, useTemplateRef } from 'vue';
 import { Check } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import type { ReceivedLinePayload, SupplierOrder, SupplierOrderLine } from '../../../domain/supplierOrder.ts';
 import BaseButton from '../ui/BaseButton.vue';
-import FieldError from '../ui/FieldError.vue';
-import DataTable from '../ui/DataTable.vue';
-import FormErrors from '../ui/FormErrors.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import QuantityGap from '../ui/QuantityGap.vue';
 import ReceptionCount from './ReceptionCount.vue';
+import ReceptionReview from './ReceptionReview.vue';
 import { inEuros, prorate } from '../../../domain/cents.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
@@ -23,10 +20,11 @@ const emit = defineEmits<{ received: []; cancel: [] }>();
 
 const counts = reactive<Record<string, number | null>>(Object.fromEntries(props.order.lines.map((line) => [line.id, null])));
 const step = ref(0);
+const reception = useTemplateRef<HTMLElement>('reception');
 const { saving, errors, run } = useFormSubmit();
 
 const lines = computed(() => props.order.lines);
-const review = computed(() => lines.value.map((line, index) => ({ line, gap: delta(line) ?? undefined, unitCost: realUnitCost(line), error: errors.value[`lines[${index}].received`] })));
+const review = computed(() => lines.value.map((line, index) => ({ line, count: counts[line.id], gap: delta(line) ?? undefined, unitCost: realUnitCost(line), error: errors.value[`lines[${index}].received`] })));
 const reviewing = computed(() => step.value === lines.value.length);
 const current = computed(() => lines.value[step.value] ?? null);
 const counted = (line: SupplierOrderLine) => counts[line.id] !== null && counts[line.id] !== undefined;
@@ -53,6 +51,14 @@ function next() {
     }
 }
 
+async function enter() {
+    const from = step.value;
+    next();
+    if (step.value === from) return;
+    await nextTick();
+    reception.value?.querySelector<HTMLElement>(reviewing.value ? '.reception-review__title' : '.reception__panel input')?.focus();
+}
+
 async function validate() {
     await run(async () => {
         await props.submit(lines.value.map((line) => ({ lineId: line.id, received: counts[line.id] })));
@@ -62,7 +68,7 @@ async function validate() {
 </script>
 
 <template>
-    <div class="reception">
+    <div ref="reception" class="reception">
         <ol class="reception__steps" :aria-label="t('purchasing.reception.steps')">
             <li v-for="(line, index) in lines" :key="line.id">
                 <button
@@ -122,7 +128,7 @@ async function validate() {
                 </div>
             </dl>
 
-            <ReceptionCount :key="current.id" v-model="counts[current.id]" :ordered="current.orderedQuantity" @conform="conform" @next="next" />
+            <ReceptionCount :key="current.id" v-model="counts[current.id]" :ordered="current.orderedQuantity" @conform="conform" @next="enter" />
             <p v-if="counted(current) && counts[current.id] === 0" class="reception__hint">{{ t('purchasing.reception.nothingHint') }}</p>
 
             <div class="actions-row">
@@ -131,42 +137,16 @@ async function validate() {
             </div>
         </section>
 
-        <section v-else class="reception__panel" :aria-label="t('purchasing.reception.review')">
-            <h3 class="reception__label">{{ t('purchasing.reception.reviewTitle') }}</h3>
-            <DataTable fit :items="review">
-                <template #head>
-                    <tr>
-                        <th>{{ t('purchasing.reception.product') }}</th>
-                        <th class="data-table__cell--number">{{ t('purchasing.reception.ordered') }}</th>
-                        <th class="data-table__cell--number">{{ t('purchasing.reception.received') }}</th>
-                        <th class="data-table__cell--number">{{ t('purchasing.reception.realUnitCost') }}</th>
-                    </tr>
-                </template>
-                <template #default="{ rows }">
-                    <tr v-for="{ line, gap: lineGap, unitCost, error } in rows" :key="line.id">
-                        <td>
-                            {{ line.label }}
-                            <FieldError v-if="error">{{ error }}</FieldError>
-                        </td>
-                        <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
-                        <td class="data-table__cell--number">
-                            <QuantityGap :gap="lineGap" surplus="success" />
-                            {{ counts[line.id] }}
-                        </td>
-                        <td class="data-table__cell--number">
-                            <MoneyAmount v-if="unitCost !== null" :cents="unitCost" />
-                            <span v-else class="reception__muted">{{ t('purchasing.reception.nothingReceived') }}</span>
-                        </td>
-                    </tr>
-                </template>
-            </DataTable>
-            <p class="reception__hint">{{ t('purchasing.reception.reviewHint') }}</p>
-            <FormErrors :errors="errors" />
-            <div class="actions-row">
-                <BaseButton variant="ghost" @click="step--">{{ t('purchasing.reception.previous') }}</BaseButton>
-                <BaseButton :loading="saving" @click="validate">{{ t('purchasing.reception.validate') }}</BaseButton>
-            </div>
-        </section>
+        <ReceptionReview
+            v-else
+            class="reception__panel"
+            :aria-label="t('purchasing.reception.review')"
+            :rows="review"
+            :errors="errors"
+            :saving="saving"
+            @previous="step--"
+            @validate="validate"
+        />
     </div>
 </template>
 
@@ -220,17 +200,15 @@ async function validate() {
 
 .reception__panel { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .reception__progress { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
-.reception__label { margin: calc(-1 * var(--space-3)) 0 0; font-family: var(--font-display); font-size: 1.75rem; font-weight: 400; line-height: 1.2; overflow-wrap: anywhere; }
+.reception__label,
+.reception :deep(.reception-review__title) { margin: calc(-1 * var(--space-3)) 0 0; font-family: var(--font-display); font-size: 1.75rem; font-weight: 400; line-height: 1.2; overflow-wrap: anywhere; }
 
 .reception__figures { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); margin: 0; }
 .reception__figures dt { color: var(--color-muted); font-size: var(--font-size-sm); }
 .reception__figures dd { margin: 0; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.reception__panel td:first-child { min-width: 11rem; overflow-wrap: anywhere; }
 .reception__planned { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
 
 .reception__hint { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
-.reception__muted { color: var(--color-subtle); }
-
 
 @media (max-width: 48rem) {
     .reception { grid-template-columns: minmax(0, 1fr); }

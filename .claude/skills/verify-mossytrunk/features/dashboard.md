@@ -11,7 +11,7 @@ The yearly overview of the business: result, months, events, best sellers and wh
 - `check-stock`: one row per kind of "À traiter", "N stock négatif, M stock bas · Articles" with "Voir les articles à réapprovisionner" (`/products?stock=low`), and the same for "Fournitures" with "Voir les fournitures à réapprovisionner" (`/products?stock=low&kind=supply`).
 - `receipt`: receipt-style card "Résultat {année}": Ventes, Coût d'achat, Dépenses, URSSAF (the year's rate from Paramètres), and the result. When a commission was paid in the year, two groups with a "Sous-total" each: "Ventes de produits", then "Commissions" (Commissions, Cotisations artiste-auteur with its rate), and "{n} commission(s)" under the orders and events. "Fournitures", "Fournitures consommées (inventaire)", "Frais des canaux" and "+ Dons reçus" only when above 0.
 - `summary`: "{n} commandes sur {m} événements".
-- `by-month`: bar chart "Résultat par mois" with a hover tooltip (CA, Résultat).
+- `by-month`: bar chart "Résultat par mois" with a hover tooltip (CA, Résultat); amounts and month names are written vertically when the month columns are narrow (phone).
 - `by-event`: "Marchés & salons de l'année", table Événement (a link, with its date and the bar of the share kept), Résultat, "du meilleur au moins bon"; empty: "Aucun événement en {année}."
 - `best-sellers`: "Meilleures ventes": two lists side by side, "Produits" and "Catégories", each with units sold and amount; empty "Aucune vente en {année}."
 - `monthly-detail`: table "Détail par mois" (Commandes, CA, Coût d'achat, Frais de vente, Dépenses, URSSAF, Résultat; footer row "Total") with "Afficher les N mois" / "Masquer les mois sans activité" (only when some months had no activity); note on how expenses are counted.

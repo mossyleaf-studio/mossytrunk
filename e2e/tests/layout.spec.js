@@ -2,6 +2,7 @@ import { test, expect } from './support/test.js';
 import { expectCleanLayout, expectCleanWidths, SIZES } from './support/layout.js';
 import { addSumUp, createDiscountRule, createEvent, createProduct, createCategory, createWorstCase, placeOrder, restock, LONG_NAME } from './support/api.js';
 import { unique } from './support/unique.js';
+import { choose } from './support/select.js';
 import { measureLayout } from './support/measure.js';
 import { expectAccessible } from './support/accessibility.js';
 import { rowAction } from './support/rowActions.js';
@@ -364,6 +365,110 @@ test('the figures of a parcel being unpacked stay inside their panel on a phone'
     await page.getByRole('button', { name: 'Déballer le colis' }).click();
     await expect(page.locator('.reception__figures')).toBeVisible();
     await expectNoSideScroll(page, AT_EACH_WIDTH.slice(0, 1));
+});
+
+const reviewRows = (page) => page.getByRole('region', { name: 'Vérifier et valider' }).locator('tbody tr');
+
+test('the review of a parcel shows every figure with its name at each width', async ({ page, request }) => {
+    const shirt = await createProduct(request, { name: 'T-shirt Lichen', variants: ['XL'] });
+    const long = await createProduct(request, { name: 'Affiche A3 Forêt enchantée sous la neige' });
+    const bag = await createProduct(request, { name: 'Sac brodé Fougères' });
+    const supplier = await send(request, 'post', '/api/suppliers', { name: unique('Atelier') });
+    const lines = [[shirt, 'XL'], [long, null], [bag, null]].map(([product, variant]) => ({ productId: product.id, variant, quantity: 300, totalPrice: 9_000_000 }));
+    const order = await send(request, 'post', '/api/supplier-orders', { supplierId: supplier.id, orderedOn: '2026-09-01', lines });
+    await page.goto(`/supplier-orders/${order.id}`);
+    await page.getByRole('button', { name: 'Déballer le colis' }).click();
+    for (const count of ['450', '120', '0']) {
+        await page.getByRole('spinbutton', { name: 'Quantité reçue' }).fill(count);
+        await page.getByRole('spinbutton', { name: 'Quantité reçue' }).press('Tab');
+        await page.getByRole('button', { name: /^(Suivant|Vérifier)$/ }).click();
+    }
+    await expect(reviewRows(page)).toHaveCount(3);
+    await expectNoSideScroll(page);
+    for (const viewport of AT_EACH_WIDTH) {
+        await page.setViewportSize(viewport);
+        for (const [index, badge] of ['+150', '-180', 'Rien reçu'].entries()) {
+            const row = reviewRows(page).nth(index);
+            await expect(row.getByText(badge)).toBeInViewport();
+            const named = await page.locator('.reception__panel table').evaluate((table, at) => {
+                const cells = [...table.querySelectorAll('tbody tr')[at].children].slice(1);
+                const headers = [...table.querySelectorAll('thead th')].slice(1);
+                const stacked = getComputedStyle(table.querySelector('thead')).position === 'absolute';
+                return cells.map((cell, column) => (stacked ? cell.innerText.includes(headers[column].textContent) : headers[column].getBoundingClientRect().width > 1));
+            }, index);
+            expect(named, `${viewport.width} px line ${index + 1}`).toEqual([true, true, true]);
+        }
+    }
+    await page.getByRole('button', { name: 'Précédent' }).click();
+    await page.getByRole('spinbutton', { name: 'Quantité reçue' }).fill('2000000');
+    await page.getByRole('spinbutton', { name: 'Quantité reçue' }).press('Tab');
+    await page.getByRole('button', { name: 'Vérifier', exact: true }).click();
+    await page.getByRole('button', { name: 'Valider le déballage' }).click();
+    await expect(reviewRows(page).nth(2).getByRole('alert')).toBeVisible();
+    await expectNoSideScroll(page);
+});
+
+const chartFaults = (figure) => {
+    const textBox = (element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect();
+    };
+    const chart = figure.getBoundingClientRect();
+    const slots = [...figure.querySelectorAll('[role=listitem]')];
+    const names = [...figure.querySelectorAll('.monthly-chart__axis > span')];
+    const texts = [
+        ...slots.flatMap((slot, month) => [...slot.querySelectorAll('.monthly-chart__value')].map((value) => ({ month, text: value.textContent.trim(), box: textBox(value) }))),
+        ...names.map((name, month) => ({ month, text: name.textContent.trim(), box: textBox(name), name: true })),
+    ];
+    const faults = [];
+    texts.forEach((one, index) => {
+        const slot = slots[one.month].getBoundingClientRect();
+        if (Math.abs((one.box.left + one.box.right) / 2 - (slot.left + slot.right) / 2) > 2) faults.push(`${one.text} is off its month`);
+        if (one.box.left < chart.left - 1 || one.box.right > chart.right + 1) faults.push(`${one.text} leaves the chart`);
+        if (!one.name && (one.box.top < slot.top - 1 || one.box.bottom > slot.bottom + 1)) faults.push(`${one.text} leaves its month slot`);
+        for (const other of texts.slice(index + 1)) {
+            const space = one.name && other.name ? 2 : 0;
+            if (one.box.left < other.box.right + space && other.box.left < one.box.right + space && one.box.top < other.box.bottom && other.box.top < one.box.bottom) faults.push(`${one.text} prints over ${other.text}`);
+        }
+    });
+    return { faults, amounts: texts.filter((text) => !text.name).length, months: names.length };
+};
+
+async function tooltipsOffScreen(page, figure) {
+    const off = [];
+    for (const slot of await figure.getByRole('listitem').all()) {
+        await slot.focus();
+        const box = await figure.getByRole('tooltip').boundingBox();
+        if (box.x < 0 || box.x + box.width > page.viewportSize().width) off.push(`${Math.round(box.x)}-${Math.round(box.x + box.width)}`);
+        await slot.blur();
+    }
+    return off;
+}
+
+test('the months of the dashboard chart read apart, with their amounts, at each width', async ({ page, request }) => {
+    const costly = await createProduct(request, { name: unique('Fresque'), sellingPrice: 100_000 });
+    const months = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0'));
+    for (const [index, month] of months.entries()) {
+        const event = await createEvent(request, { startDate: `2024-${month}-10` });
+        if (index % 3 === 2) await send(request, 'post', `/api/events/${event.id}/expenses`, { label: 'Stand', amount: 1_234_500 + index * 100_000 });
+        else await send(request, 'post', '/api/orders', { placedAt: `2024-${month}-10T10:00`, lines: [{ productId: costly.id, variant: null, quantity: index % 3 ? 5 : 23 }] });
+    }
+    for (const month of months.slice(0, 3)) await createEvent(request, { startDate: `2023-${month}-10` });
+    for (const month of months.slice(0, 3)) await send(request, 'post', '/api/orders', { placedAt: `2023-${month}-10T10:00`, lines: [{ productId: costly.id, variant: null, quantity: 23 }] });
+    await page.goto('/dashboard');
+    const figure = page.getByRole('figure', { name: 'Résultat par mois' });
+
+    for (const [year, count] of [['2024', 12], ['2023', 3]]) {
+        await page.setViewportSize(AT_EACH_WIDTH[3]);
+        await choose(page, page.getByRole('combobox', { name: 'Année' }), year);
+        await expect(figure.getByRole('listitem')).toHaveCount(count);
+        for (const viewport of AT_EACH_WIDTH) {
+            await page.setViewportSize(viewport);
+            await expect.poll(() => figure.evaluate(chartFaults), { message: `${year} at ${viewport.width} px` }).toEqual({ faults: [], amounts: count, months: count });
+            expect(await tooltipsOffScreen(page, figure), `${year} at ${viewport.width} px`).toEqual([]);
+        }
+    }
 });
 
 test('the header that stays over the inventory gaps is opaque', async ({ page, request }) => {

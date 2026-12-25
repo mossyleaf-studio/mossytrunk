@@ -30,8 +30,10 @@ const scale = computed(() => {
     const max = Math.max(0, ...values);
     const min = Math.min(0, ...values);
     const span = max - min || 1;
-    return { span, zero: (max / span) * 100 };
+    return { span, zero: (max / span) * 100, gains: max > 0, losses: min < 0 };
 });
+
+const position = (index) => (visibleMonths.value.length > 1 ? index / (visibleMonths.value.length - 1) : 0.5);
 
 const barStyle = (result) => {
     const { span, zero } = scale.value;
@@ -43,27 +45,29 @@ const barStyle = (result) => {
 </script>
 
 <template>
-    <figure class="monthly-chart" :aria-label="t('dashboard.chart.label')">
-        <div class="monthly-chart__plot" role="list" :style="columns">
-            <div class="monthly-chart__zero" :style="{ top: `${scale.zero}%` }" aria-hidden="true" />
+    <figure :class="['monthly-chart', { 'monthly-chart--gains': scale.gains, 'monthly-chart--losses': scale.losses }]" :aria-label="t('dashboard.chart.label')">
+        <div class="monthly-chart__plot" role="list" :style="{ ...columns, '--zero': `${scale.zero}%` }">
             <div
-                v-for="month in visibleMonths"
+                v-for="(month, index) in visibleMonths"
                 :key="month.month"
                 class="monthly-chart__slot"
                 role="listitem"
                 tabindex="0"
+                :style="{ '--at': position(index) }"
                 :aria-label="t('dashboard.chart.slot', { month: monthName(month.month), result: formatCents(month.result) })"
                 @mouseenter="hovered = month"
                 @mouseleave="hovered = null"
                 @focus="hovered = month"
                 @blur="hovered = null"
             >
-                <div
-                    v-if="month.result !== 0"
-                    :class="['monthly-chart__bar', month.result > 0 ? 'monthly-chart__bar--gain' : 'monthly-chart__bar--loss']"
-                    :style="barStyle(month.result)"
-                >
-                    <span class="monthly-chart__value" aria-hidden="true">{{ formatWholeCents(month.result) }}</span>
+                <div class="monthly-chart__track">
+                    <div
+                        v-if="month.result !== 0"
+                        :class="['monthly-chart__bar', month.result > 0 ? 'monthly-chart__bar--gain' : 'monthly-chart__bar--loss']"
+                        :style="barStyle(month.result)"
+                    >
+                        <span class="monthly-chart__value" aria-hidden="true">{{ formatWholeCents(month.result) }}</span>
+                    </div>
                 </div>
                 <div v-if="hovered === month" class="monthly-chart__tooltip" role="tooltip">
                     <strong>{{ monthName(month.month) }}</strong>
@@ -73,27 +77,30 @@ const barStyle = (result) => {
             </div>
         </div>
         <div class="monthly-chart__axis" aria-hidden="true" :style="columns">
-            <span v-for="month in visibleMonths" :key="month.month">{{ monthName(month.month) }}</span>
+            <span v-for="month in visibleMonths" :key="month.month" class="monthly-chart__column">
+                <span class="monthly-chart__month">{{ monthName(month.month) }}</span>
+            </span>
         </div>
     </figure>
 </template>
 
 <style scoped>
-.monthly-chart { margin: 0; padding-top: var(--space-5); }
+.monthly-chart { margin: 0; }
 
 .monthly-chart__plot {
     position: relative;
     display: grid;
     gap: var(--space-2);
-    height: 10rem;
-    margin-bottom: var(--space-5);
 }
 
-.monthly-chart__zero { position: absolute; left: 0; right: 0; border-top: 0.0625rem solid var(--color-border-strong); }
-
-.monthly-chart__slot { position: relative; border-radius: var(--radius); }
+.monthly-chart__slot { position: relative; container-type: inline-size; border-radius: var(--radius); }
 .monthly-chart__slot:hover,
 .monthly-chart__slot:focus-visible { background: var(--color-bg); }
+.monthly-chart__slot:hover,
+.monthly-chart__slot:focus { z-index: 2; }
+
+.monthly-chart__track { position: relative; height: 10rem; margin-block: var(--space-5); }
+.monthly-chart__track::before { content: ''; position: absolute; top: var(--zero); right: calc(-1 * var(--space-1)); left: calc(-1 * var(--space-1)); border-top: 0.0625rem solid var(--color-border-strong); }
 
 .monthly-chart__bar { position: absolute; left: 50%; width: min(56%, 3.5rem); transform: translateX(-50%); }
 .monthly-chart__bar--gain { background: var(--color-accent); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
@@ -115,12 +122,12 @@ const barStyle = (result) => {
 .monthly-chart__tooltip {
     position: absolute;
     bottom: calc(100% + var(--space-1));
-    left: 50%;
+    left: calc(var(--at) * 100%);
     z-index: 2;
     display: flex;
     flex-direction: column;
     padding: var(--space-2) var(--space-3);
-    transform: translateX(-50%);
+    transform: translateX(calc(var(--at) * -100%));
     white-space: nowrap;
     background: var(--color-ink);
     color: var(--color-surface);
@@ -135,5 +142,14 @@ const barStyle = (result) => {
     text-align: center;
     font-size: var(--font-size-xs);
     color: var(--color-muted);
+}
+
+.monthly-chart__column { container-type: inline-size; }
+
+@container (width < 4rem) {
+    .monthly-chart--gains .monthly-chart__track { margin-top: calc(var(--space-7) + var(--space-5)); }
+    .monthly-chart--losses .monthly-chart__track { margin-bottom: calc(var(--space-7) + var(--space-5)); }
+    .monthly-chart__value { writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); }
+    .monthly-chart__month { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); }
 }
 </style>
