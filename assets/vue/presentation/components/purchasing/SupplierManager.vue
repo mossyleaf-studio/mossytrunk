@@ -25,7 +25,7 @@ const props = defineProps<{
 const emit = defineEmits<{ saved: [name: string] }>();
 
 const editingId = ref<string | null>(null);
-const form = reactive({ name: '', contact: '', notes: '', leadDays: null as number | null });
+const form = reactive<{ name: string; contact: string; notes: string; leadDays: number | null }>({ name: '', contact: '', notes: '', leadDays: null });
 const { saving, errors, run } = useFormSubmit('name');
 const dirty = defineModel<boolean>('dirty', { default: false });
 const { settle } = useFormDirty(dirty, () => form);

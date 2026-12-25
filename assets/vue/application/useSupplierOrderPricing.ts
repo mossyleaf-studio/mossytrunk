@@ -31,7 +31,11 @@ export function useSupplierOrderPricing(form: PricingForm) {
     const dollars = computed(() => form.currency === 'USD');
     const rate = computed(() => (dollars.value ? form.exchangeRate ?? 0 : 1));
     const inEuros = (cents: number) => convert(cents, rate.value);
-    const unitCosts = computed(() => form.lines.map((line, index) => ((line.quantity ?? 0) > 0 ? inEuros(prorate(present(landed.value[index]), 1, line.quantity as number)) : toCents(0))));
+    const unitCosts = computed(() => form.lines.map(({ quantity }, index) => {
+        const units = quantity ?? 0;
+
+        return units > 0 ? inEuros(prorate(present(landed.value[index]), 1, units)) : toCents(0);
+    }));
 
     return { adjustBy, paid, prices, subtotal, paidTooHigh, discount, total, dollars, inEuros, unitCosts };
 }
