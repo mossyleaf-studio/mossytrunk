@@ -51,7 +51,6 @@ export function useDesignFilters(board: Ref<DesignBoard | null>) {
             [DESIGN_STATUSES.all]: designs.length,
         };
     });
-    const shown = computed(() => inScope.value.flatMap((shelf) => shelf.matching.filter(hasStatus)).length);
     const groups = computed(() => inScope.value
         .map((shelf) => ({ ...shelf, shown: shelf.matching.filter(hasStatus).sort(benchFirst) }))
         .filter((shelf) => activeScope.value !== DESIGN_SCOPES.all || shelf.shown.length > 0));
@@ -63,5 +62,5 @@ export function useDesignFilters(board: Ref<DesignBoard | null>) {
         status.value = DESIGN_STATUSES.open;
     };
 
-    return { reset, search, status, scope, activeScope, searching, index, counts, shown, groups, selected, allDesigns };
+    return { reset, search, status, scope, activeScope, searching, index, counts, groups, selected, allDesigns };
 }
