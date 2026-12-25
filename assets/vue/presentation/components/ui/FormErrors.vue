@@ -14,10 +14,10 @@ const unshown = ref(null);
 
 const fields = computed(() => Object.entries(props.errors).filter(([key, message]) => key !== 'form' && message).map(([, message]) => message));
 const messages = computed(() => [...new Set([props.errors.form, ...(unshown.value ?? [])].filter(Boolean))]);
-const shownCount = computed(() => (unshown.value === null ? 0 : fields.value.length - unshown.value.length));
+const shownCount = ref(0);
 
 const scope = () => root.value?.closest('form') ?? root.value?.parentElement;
-const alerts = () => [...(scope()?.querySelectorAll('[role="alert"]') ?? [])].filter((alert) => !root.value.contains(alert));
+const alerts = () => [...(scope()?.querySelectorAll('[role="alert"], [aria-live]') ?? [])].filter((alert) => !root.value.contains(alert));
 
 async function rendered() {
     await nextTick();
@@ -26,15 +26,19 @@ async function rendered() {
 
 async function findUnshown() {
     unshown.value = null;
+    shownCount.value = 0;
     if (fields.value.length === 0) return;
     await rendered();
     const left = alerts().map((alert) => alert.textContent.trim());
+    const shown = new Set();
     unshown.value = fields.value.filter((message) => {
-        const found = left.indexOf(message.trim());
+        const found = left.findIndex((text) => text.includes(message.trim()));
         if (found === -1) return true;
-        left.splice(found, 1);
+        left[found] = left[found].replace(message.trim(), '');
+        shown.add(found);
         return false;
     });
+    shownCount.value = shown.size;
 }
 
 function see(element) {
@@ -56,7 +60,7 @@ async function reveal() {
         see(field.querySelector('[role="alert"]') ?? field);
         return;
     }
-    const shown = alerts().find((alert) => fields.value.includes(alert.textContent.trim()));
+    const shown = alerts().find((alert) => fields.value.some((message) => alert.textContent.includes(message.trim())));
     if (shown) {
         see(shown);
     } else if (box.value) {

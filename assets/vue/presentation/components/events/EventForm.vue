@@ -27,6 +27,7 @@ const fromEvent = (event) => ({ name: event.name, location: event.location, star
 const form = reactive(props.event ? fromEvent(props.event) : emptyForm());
 const { saving, errors, run } = useFormSubmit();
 const isEditing = computed(() => props.event !== null);
+const datesError = computed(() => [...new Set([errors.value.startDate, errors.value.endDate])].filter(Boolean).join(' ') || undefined);
 async function onSubmit() {
     await run(async () => {
         await props.submit({ ...form, readyDaysBefore: form.readyDaysBefore ?? null });
@@ -56,8 +57,8 @@ useFormDirty(dirty, () => form);
                         <input v-model="form.location" type="text" required :placeholder="t('events.form.locationPlaceholder')">
                     </FormField>
                 </FormRow>
-                <FormField as="group" :label="t('events.form.dates')" :error="errors.startDate ?? errors.endDate">
-                    <BaseDateRangePicker v-model:start="form.startDate" v-model:end="form.endDate" :invalid="Boolean(errors.startDate ?? errors.endDate)" />
+                <FormField as="group" :label="t('events.form.dates')" :error="datesError">
+                    <BaseDateRangePicker v-model:start="form.startDate" v-model:end="form.endDate" :invalid="Boolean(datesError)" />
                 </FormField>
                 <FormField
                     as="group"

@@ -30,7 +30,8 @@ test.describe('signed out', () => {
         await expect(page.getByRole('link', { name: 'Sign in with mossyleaf' })).toBeVisible();
 
         await choose(page, page.getByRole('combobox', { name: 'Language' }), 'Français');
-        await expect(page.locator('input[name="username"]')).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+        await expect(page.getByRole('link', { name: 'Se connecter avec mossyleaf' })).toBeVisible();
 
         await page.goto('/login/check?state=forged&code=forged');
         await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
