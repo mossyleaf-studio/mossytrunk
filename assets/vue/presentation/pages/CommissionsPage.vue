@@ -57,7 +57,7 @@ onMounted(reload);
                     <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
                 </ChoiceGroup>
             </ListToolbar>
-            <CommissionList :commissions="visible" :filtered="commissions.length > 0" :error="commissionsError ?? undefined" @retry="loadCommissions" @reset="status = 'all'" />
+            <CommissionList :commissions="visible" :filtered="commissions.length > 0" v-bind="commissionsError ? { error: commissionsError } : {}" @retry="loadCommissions" @reset="status = 'all'" />
         </BaseCard>
 
         <BaseModal v-model:open="commissionOpen" :title="t('commissions.newCommission')" variant="large">

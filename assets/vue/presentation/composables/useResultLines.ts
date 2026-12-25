@@ -15,7 +15,7 @@ interface ResultLine {
     label: string;
     amount: number;
     sign?: string;
-    hint?: string;
+    hint?: string | undefined;
     open?: boolean;
 }
 

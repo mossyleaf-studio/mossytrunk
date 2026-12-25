@@ -13,7 +13,7 @@ function tickItem(item: AgendaItem, done: boolean) {
     return item.kind === 'restock' ? tickRestock(item.id, done) : tickReleaseStep(item.release.id, item.label, done);
 }
 
-export function useReleaseActions({ reload, busy }: { reload: Reload; busy?: Ref<boolean> }) {
+export function useReleaseActions({ reload, busy }: { reload: Reload; busy?: Ref<boolean> | undefined }) {
     const toast = useToast();
     const saved = useSaved({ reload });
     const { run, busy: saving } = useMutation({ reload, busy });

@@ -63,7 +63,7 @@ onMounted(() => Promise.all([salesChannels.load(), services.load()]));
             <SalesChannelForm
                 v-if="modalOpen"
                 :key="editing?.id ?? 'new'"
-                :channel="editing"
+                v-bind="editing ? { channel: editing } : {}"
                 :services="services.services.value"
                 :submit="save"
                 @saved="onSaved"

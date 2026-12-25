@@ -60,18 +60,18 @@ async function onSubmit() {
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <FormSection>
-                <FormField as="group" :label="t('commissions.form.customer')" :error="errors.customerId">
+                <FormField as="group" :label="t('commissions.form.customer')" :error="errors['customerId']">
                     <CustomerSelect v-model="form.customerId" :customers="customers" :save="saveCustomer" />
                 </FormField>
                 <FormRow tracks="2 1">
-                    <FormField :label="t('commissions.form.title')" :error="errors.title">
+                    <FormField :label="t('commissions.form.title')" :error="errors['title']">
                         <input v-model="form.title" type="text" maxlength="255">
                     </FormField>
-                    <FormField as="group" :label="t('commissions.form.date')" :error="errors.date">
+                    <FormField as="group" :label="t('commissions.form.date')" :error="errors['date']">
                         <BaseDatePicker required v-model="form.date" />
                     </FormField>
                 </FormRow>
-                <FormField :label="t('commissions.form.note')" :error="errors.note" optional>
+                <FormField :label="t('commissions.form.note')" :error="errors['note']" optional>
                     <textarea v-model="form.note" rows="2" maxlength="2000" />
                 </FormField>
             </FormSection>

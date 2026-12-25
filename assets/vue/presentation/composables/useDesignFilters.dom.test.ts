@@ -27,7 +27,7 @@ const board = (designs: Design[]): DesignBoard => ({
 
 const shown = (search: string, designs: Design[]) => {
     window.history.replaceState(null, '', `/designs${search}`);
-    return useDesignFilters(ref(board(designs))).groups.value[0].shown.map((item) => item.id);
+    return useDesignFilters(ref(board(designs))).groups.value[0]?.shown.map((item) => item.id);
 };
 
 describe('useDesignFilters bench first', () => {

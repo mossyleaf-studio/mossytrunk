@@ -3,8 +3,10 @@ export interface Theme {
     accent: string;
 }
 
+export const DEFAULT_THEME = { name: 'moss', background: '#f5f5f3', accent: '#5b7f3a' };
+
 export const THEMES = [
-    { name: 'moss', background: '#f5f5f3', accent: '#5b7f3a' },
+    DEFAULT_THEME,
     { name: 'terracotta', background: '#f7f2ec', accent: '#b0532c' },
     { name: 'fjord', background: '#eef2f5', accent: '#2f6a8f' },
     { name: 'plum', background: '#f6f2f6', accent: '#7a4d84' },
@@ -15,11 +17,9 @@ const DARK_LUMINANCE = 0.24;
 
 const linear = (channel: number): number => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
 
-function luminance(color: string): number {
-    const [red, green, blue] = [1, 3, 5].map((start) => linear(parseInt(color.slice(start, start + 2), 16) / 255));
+const channelAt = (color: string, start: number): number => linear(parseInt(color.slice(start, start + 2), 16) / 255);
 
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
+const luminance = (color: string): number => 0.2126 * channelAt(color, 1) + 0.7152 * channelAt(color, 3) + 0.0722 * channelAt(color, 5);
 
 export const themeNamed = (name: string) => THEMES.find((theme) => theme.name === name);
 

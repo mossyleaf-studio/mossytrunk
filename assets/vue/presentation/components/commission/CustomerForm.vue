@@ -63,12 +63,12 @@ async function onSubmit() {
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <FormSection>
-                <FormField as="group" :label="t('commissions.kind')" :error="errors.kind">
+                <FormField as="group" :label="t('commissions.kind')" :error="errors['kind']">
                     <ChoiceGroup v-model="form.kind" class="customer-form__kinds" :aria-label="t('commissions.kind')">
                         <ToggleGroupItem v-for="kind in kinds" :key="kind" :value="kind" class="chip">{{ t(`commissions.kinds.${kind}`) }}</ToggleGroupItem>
                     </ChoiceGroup>
                 </FormField>
-                <FormField :label="t(`commissions.names.${form.kind}`)" :error="errors.name">
+                <FormField :label="t(`commissions.names.${form.kind}`)" :error="errors['name']">
                     <input v-model="form.name" type="text" maxlength="255">
                 </FormField>
                 <FormField v-if="form.kind === 'business'" :label="t('commissions.contactName')" :error="errors['business.contactName']" optional>

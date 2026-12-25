@@ -47,32 +47,32 @@ const onSubmit = () => run(async () => {
     <form class="document-settings-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormSection :title="t('settings.documents.seller')">
-                <FormField :label="t('settings.documents.sellerName')" :hint="t('settings.documents.sellerNameHint')" :error="errors.sellerName">
+                <FormField :label="t('settings.documents.sellerName')" :hint="t('settings.documents.sellerNameHint')" :error="errors['sellerName']">
                     <input v-model="form.sellerName" type="text" maxlength="255">
                 </FormField>
-                <FormField :label="t('settings.documents.sellerAddress')" :error="errors.sellerAddress">
+                <FormField :label="t('settings.documents.sellerAddress')" :error="errors['sellerAddress']">
                     <textarea v-model="form.sellerAddress" rows="3" maxlength="1000" />
                 </FormField>
-                <FormField :label="t('settings.documents.sellerSiret')" :error="errors.sellerSiret">
+                <FormField :label="t('settings.documents.sellerSiret')" :error="errors['sellerSiret']">
                     <input v-model="form.sellerSiret" type="text" inputmode="numeric" maxlength="20">
                 </FormField>
-                <FormField :label="t('settings.documents.vatMention')" :hint="t('settings.documents.vatMentionHint')" :error="errors.vatMention">
+                <FormField :label="t('settings.documents.vatMention')" :hint="t('settings.documents.vatMentionHint')" :error="errors['vatMention']">
                     <textarea v-model="form.vatMention" rows="2" maxlength="1000" />
                 </FormField>
             </FormSection>
             <FormSection :title="t('settings.documents.payment')">
-                <FormField :label="t('settings.documents.paymentTerms')" :hint="t('settings.documents.paymentTermsHint')" :error="errors.paymentTerms">
+                <FormField :label="t('settings.documents.paymentTerms')" :hint="t('settings.documents.paymentTermsHint')" :error="errors['paymentTerms']">
                     <textarea v-model="form.paymentTerms" rows="2" maxlength="1000" />
                 </FormField>
                 <FormRow>
-                    <FormField :label="t('settings.documents.paymentDays')" :error="errors.paymentDays">
+                    <FormField :label="t('settings.documents.paymentDays')" :error="errors['paymentDays']">
                         <input v-model="form.paymentDays" type="text" inputmode="numeric" maxlength="3">
                     </FormField>
-                    <FormField :label="t('settings.documents.latePenaltyRate')" :hint="t('settings.documents.latePenaltyRateHint')" :error="errors.latePenaltyRate">
+                    <FormField :label="t('settings.documents.latePenaltyRate')" :hint="t('settings.documents.latePenaltyRateHint')" :error="errors['latePenaltyRate']">
                         <input v-model="form.latePenaltyRate" type="text" maxlength="255">
                     </FormField>
                 </FormRow>
-                <FormField :label="t('settings.documents.firstInvoiceNumber')" :hint="t(settings.invoiceIssued ? 'settings.documents.firstInvoiceNumberLocked' : 'settings.documents.firstInvoiceNumberHint')" :error="errors.firstInvoiceNumber">
+                <FormField :label="t('settings.documents.firstInvoiceNumber')" :hint="t(settings.invoiceIssued ? 'settings.documents.firstInvoiceNumberLocked' : 'settings.documents.firstInvoiceNumberHint')" :error="errors['firstInvoiceNumber']">
                     <input v-model="form.firstInvoiceNumber" type="text" inputmode="numeric" maxlength="9" :readonly="settings.invoiceIssued">
                 </FormField>
             </FormSection>

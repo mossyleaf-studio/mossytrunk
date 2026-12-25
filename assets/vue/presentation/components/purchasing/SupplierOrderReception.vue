@@ -61,7 +61,7 @@ async function enter() {
 
 async function validate() {
     await run(async () => {
-        await props.submit(lines.value.map((line) => ({ lineId: line.id, received: counts[line.id] })));
+        await props.submit(lines.value.map((line) => ({ lineId: line.id, received: counts[line.id] ?? null })));
         emit('received');
     });
 }
@@ -128,7 +128,7 @@ async function validate() {
                 </div>
             </dl>
 
-            <ReceptionCount :key="current.id" v-model="counts[current.id]" :ordered="current.orderedQuantity" @conform="conform" @next="enter" />
+            <ReceptionCount :key="current.id" :model-value="counts[current.id] ?? null" @update:model-value="counts[current.id] = $event" :ordered="current.orderedQuantity" @conform="conform" @next="enter" />
             <p v-if="counted(current) && counts[current.id] === 0" class="reception__hint">{{ t('purchasing.reception.nothingHint') }}</p>
 
             <div class="actions-row">

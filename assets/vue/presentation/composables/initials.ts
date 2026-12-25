@@ -2,7 +2,8 @@ const graphemes = (text: string): string[] => Array.from(new Intl.Segmenter(unde
 
 export function initials(name: string): string {
     const words = name.trim().split(/\s+/).filter(Boolean);
-    if (words.length === 0) return '';
-    const letters = words.length === 1 ? graphemes(words[0]).slice(0, 2) : words.slice(0, 2).map((word) => graphemes(word)[0]);
+    const [first, second] = words;
+    if (first === undefined) return '';
+    const letters = second === undefined ? graphemes(first).slice(0, 2) : [first, second].map((word) => graphemes(word)[0]);
     return letters.join('').toUpperCase();
 }

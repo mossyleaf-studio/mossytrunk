@@ -1,3 +1,4 @@
+import { present } from './present.ts';
 import type { Cents } from './cents.ts';
 import type { SalesChannel } from './channel.ts';
 import type { Category, Product } from './product.ts';
@@ -55,7 +56,7 @@ function carriedKey({ product }: PriceContext, key: string): string {
     const held = product?.formats;
     if (!held) return key;
     if (!held.length) return '';
-    return key === '' ? [...held].sort((a, b) => a.price - b.price)[0].name : key;
+    return key === '' ? present([...held].sort((a, b) => a.price - b.price)[0]).name : key;
 }
 
 const channelPricesOf = (context: PriceContext, key: string): ChannelPrices | undefined => context.form.channelPrices[key] ?? context.form.channelPrices[carriedKey(context, key)];

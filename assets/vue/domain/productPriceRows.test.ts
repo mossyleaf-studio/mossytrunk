@@ -24,7 +24,7 @@ describe('priceRowsOf', () => {
     });
 
     it('has no margin for a product never bought', () => {
-        expect(priceRowsOf(detail({ stockUnitCost: toCents(0) }))[0].margin).toBeNull();
+        expect(priceRowsOf(detail({ stockUnitCost: toCents(0) }))[0]?.margin).toBeNull();
     });
 
     it('has no row for a supply or before the product is loaded', () => {

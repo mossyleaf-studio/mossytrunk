@@ -27,7 +27,7 @@ describe('grouped lines selection', () => {
     it('does not offer the only group when every ticked line is already in it', () => {
         const lines = [line('a', 'g'), line('b', 'g')];
 
-        expect(joinableGroups(lines, [groups[0]], [0, 1])).toEqual([]);
+        expect(joinableGroups(lines, groups.slice(0, 1), [0, 1])).toEqual([]);
     });
 
     it('counts an empty quantity as no item', () => {

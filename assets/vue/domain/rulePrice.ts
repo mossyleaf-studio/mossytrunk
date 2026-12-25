@@ -22,8 +22,9 @@ export function pricingDay(startsOn?: string | null, endsOn?: string | null, tod
 
 export function priceAt(product: PricedProduct, day: string | null, format: ProductFormat | null = null): number {
     const history = (product.priceHistory ?? []).filter((change) => (format ? sameVariant(change.format ?? '', format.name) : !change.format));
-    if (!day || history.length === 0) return format?.price ?? product.sellingPrice;
-    let price = history[0].price;
+    const [first] = history;
+    if (!day || !first) return format?.price ?? product.sellingPrice;
+    let price = first.price;
     for (const change of history) {
         if (change.sinceDay > day) break;
         price = change.price;

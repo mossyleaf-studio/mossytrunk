@@ -42,7 +42,7 @@ export function useOrderDraft(defaultChannelId: () => string = () => '') {
         () => (items.lines.length === 0 || !placedAt.value ? null : previewOrder(payload())),
         { delay: 200, deep: true },
     );
-    const previewError = computed(() => (error.value ? (error.value as ApiError).fieldErrors?.lines ?? describeError(error.value).message : null));
+    const previewError = computed(() => (error.value ? (error.value as ApiError).fieldErrors?.['lines'] ?? describeError(error.value).message : null));
 
     return { placedAt, items, discountRuleIds, channelId, eventId, note, preview, previewError, reset, payload };
 }

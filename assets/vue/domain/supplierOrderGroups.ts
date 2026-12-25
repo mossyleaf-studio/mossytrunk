@@ -1,4 +1,5 @@
 import { proportionally } from './cents.ts';
+import { present } from './present.ts';
 import type { SupplierOrderFormLine } from './supplierOrder.ts';
 
 export interface PriceGroup {
@@ -44,12 +45,12 @@ export const membersOf = (lines: GroupedLine[], id: string): number[] => lines.f
 export function effectivePrices(lines: GroupedLine[], groups: PriceGroup[]): (number | null)[] {
     const prices = lines.map((line) => line.totalPrice);
     for (const { id, price } of groups) {
-        const members = membersOf(lines, id);
-        const open = members.filter((index) => lines[index].totalPrice === null);
-        const fixed = members.reduce((sum, index) => sum + (lines[index].totalPrice ?? 0), 0);
+        const members = lines.flatMap((line, index) => (line.group === id ? [{ line, index }] : []));
+        const open = members.filter(({ line }) => line.totalPrice === null);
+        const fixed = members.reduce((sum, { line }) => sum + (line.totalPrice ?? 0), 0);
         if (price === null || price < fixed || open.length === 0) continue;
-        const shares = proportionally(price - fixed, open.map((index) => lines[index].quantity ?? 0));
-        open.forEach((index, rank) => { prices[index] = shares[rank]; });
+        const shares = proportionally(price - fixed, open.map(({ line }) => line.quantity ?? 0));
+        open.forEach(({ index }, rank) => { prices[index] = present(shares[rank]); });
     }
     return prices;
 }
@@ -70,9 +71,7 @@ export function createGroup(groups: PriceGroup[]): PriceGroup {
 }
 
 function prune({ lines, groups }: Grouped): void {
-    for (let index = groups.length - 1; index >= 0; index -= 1) {
-        if (membersOf(lines, groups[index].id).length === 0) groups.splice(index, 1);
-    }
+    groups.splice(0, groups.length, ...groups.filter((group) => lines.some((line) => line.group === group.id)));
 }
 
 function sortByDisplay({ lines, groups }: Grouped): void {
@@ -84,7 +83,7 @@ function sortByDisplay({ lines, groups }: Grouped): void {
 }
 
 export function moveLines(grouped: Grouped, indices: number[], id: string | null): void {
-    indices.forEach((index) => { grouped.lines[index].group = id; });
+    indices.forEach((index) => { present(grouped.lines[index]).group = id; });
     prune(grouped);
     sortByDisplay(grouped);
 }
@@ -97,9 +96,10 @@ export function moveToNewGroup(grouped: Grouped, indices: number[]): PriceGroup 
 
 export function ungroup({ lines, groups }: Grouped, id: string): void {
     const prices = effectivePrices(lines, groups);
-    membersOf(lines, id).forEach((index) => {
-        lines[index].totalPrice = prices[index];
-        lines[index].group = null;
+    lines.forEach((line, index) => {
+        if (line.group !== id) return;
+        line.totalPrice = present(prices[index]);
+        line.group = null;
     });
     groups.splice(groups.findIndex((group) => group.id === id), 1);
     sortByDisplay({ lines, groups });
@@ -134,7 +134,7 @@ export function groupLines(saved: SupplierOrderFormLine[]): Grouped {
         if (!ids.has(line.group)) ids.set(line.group, createGroup(groups).id);
         line.group = ids.get(line.group) ?? null;
     });
-    groups.forEach((group) => { group.price = membersOf(lines, group.id).reduce((sum, index) => sum + (lines[index].totalPrice ?? 0), 0); });
+    groups.forEach((group) => { group.price = lines.filter((line) => line.group === group.id).reduce((sum, line) => sum + (line.totalPrice ?? 0), 0); });
     return { lines, groups };
 }
 

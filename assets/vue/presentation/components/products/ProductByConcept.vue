@@ -65,7 +65,7 @@ const designed = (designId: string) => emit('designed', designId);
                 />
                 <ProductCostCard class="product-concepts__cost" :product="product" :price-rows="priceRows" :channel="mainChannelOf(channels)?.name ?? ''" />
                 <BaseCard v-if="!supply" class="product-concepts__design" :title="t('products.detail.design')">
-                    <ProductDesign :product="product" :design="detail.design ?? undefined" :designs="designs" :submit="submitDesign" @designed="designed" />
+                    <ProductDesign :product="product" v-bind="detail.design ? { design: detail.design } : {}" :designs="designs" :submit="submitDesign" @designed="designed" />
                 </BaseCard>
             </div>
         </div>

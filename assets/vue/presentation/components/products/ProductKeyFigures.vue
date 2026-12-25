@@ -58,7 +58,7 @@ const designed = (designId: string) => emit('designed', designId);
                 <BaseCard v-if="!supply" :title="t('products.detail.design')">
                     <ProductDesign
                         :product="product"
-                        :design="detail.design ?? undefined"
+                        v-bind="detail.design ? { design: detail.design } : {}"
                         :designs="designs"
                         :submit="submitDesign"
                         @designed="designed"

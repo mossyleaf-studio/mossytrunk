@@ -49,7 +49,7 @@ useFormDirty(dirty, () => [follow.value, price.value]);
                     <BaseSwitch v-model="follow" />
                     {{ t('channels.prices.follow', { main: main.name }) }}
                 </label>
-                <FormField :label="t('channels.prices.amount')" :error="errors.price">
+                <FormField :label="t('channels.prices.amount')" :error="errors['price']">
                     <BaseMoneyField
                         :model-value="shownPrice"
                         :disabled="follow"

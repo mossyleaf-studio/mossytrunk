@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { present } from '../domain/present.ts';
 
 const api = { load: vi.fn(() => Promise.resolve()) };
 vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => api }));
@@ -13,11 +14,11 @@ describe('loading', () => {
 
         const first = load();
         const second = load();
-        settle[0]();
+        present(settle[0])();
         await first;
         expect(loading.value).toBe(true);
 
-        settle[1]();
+        present(settle[1])();
         await second;
         expect(loading.value).toBe(false);
     });

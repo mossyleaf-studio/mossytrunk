@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { X } from '@lucide/vue';
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
@@ -11,19 +11,19 @@ import ConfirmDialog from './ConfirmDialog.vue';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    title: { type: String, required: true },
-    variant: { type: String, default: 'dialog' },
-    size: { type: String, default: 'md' },
-    context: { type: String, default: undefined },
-    focusField: { type: Boolean, default: true },
-    stacked: { type: Boolean, default: false },
-});
-const open = defineModel('open', { type: Boolean, required: true });
+const props = withDefaults(defineProps<{
+    title: string;
+    variant?: string;
+    size?: string;
+    context?: string | undefined;
+    focusField?: boolean;
+    stacked?: boolean;
+}>(), { variant: 'dialog', size: 'md', context: undefined, focusField: true });
+const open = defineModel<boolean>('open', { required: true });
 
 const dirty = provideModalDirty();
 const discarding = ref(false);
-let giveBack = null;
+let giveBack: ReturnType<typeof holdActive> = null;
 
 const { toasts } = useToast();
 const lastSeenToast = ref(0);
@@ -35,7 +35,7 @@ watch(open, (value) => {
     lastSeenToast.value = toasts.at(-1)?.id ?? 0;
 }, { immediate: true, flush: 'sync' });
 
-async function requestOpen(value) {
+async function requestOpen(value: boolean) {
     if (!value) {
         commitTypedNumber();
         await nextTick();
@@ -50,24 +50,27 @@ async function requestOpen(value) {
 const FIELD = '.modal__body :is(input:not([type="hidden"], [aria-hidden="true"]), textarea, [role="combobox"]):not(:disabled)';
 const SUBMIT = '.modal__body button[type="submit"]:not(:disabled, [aria-disabled="true"])';
 
-function focusFirstField(event) {
+function focusFirstField(event: Event) {
     event.preventDefault();
-    const target = props.focusField && (event.target.querySelector(FIELD) ?? event.target.querySelector(SUBMIT));
-    (target || event.target).focus({ preventScroll: !target });
+    const panel = event.target;
+    if (!(panel instanceof HTMLElement)) return;
+    const target = props.focusField && (panel.querySelector<HTMLElement>(FIELD) ?? panel.querySelector<HTMLElement>(SUBMIT));
+    (target || panel).focus({ preventScroll: !target });
 }
 
-function restoreTrigger(event) {
+function restoreTrigger(event: Event) {
     if (!giveBack) return;
     event.preventDefault();
     giveBack(document.activeElement?.closest('[role="alertdialog"]') ?? event.target);
 }
 
-function closeIfFieldKeptEscape(event) {
+function closeIfFieldKeptEscape(event: KeyboardEvent) {
     if (event.defaultPrevented) requestOpen(false);
 }
 
-function keepWhenDirtyOrOnMessage(event) {
-    if (dirty.value || event.detail.originalEvent.target.closest('.toast')) event.preventDefault();
+function keepWhenDirtyOrOnMessage(event: CustomEvent<{ originalEvent: Event }>) {
+    const { target } = event.detail.originalEvent;
+    if (dirty.value || (target instanceof Element && target.closest('.toast'))) event.preventDefault();
 }
 </script>
 

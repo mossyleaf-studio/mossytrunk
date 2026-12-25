@@ -2,6 +2,7 @@ import { watch, type Ref } from 'vue';
 import { vi, type Mock } from 'vitest';
 import type { ApiError } from './http.ts';
 import type { useApi } from './useApi.ts';
+import { present } from '../domain/present.ts';
 
 interface PreloadElement {
     textContent: string;
@@ -45,7 +46,7 @@ export function preloadWith(payload: Record<string, unknown>): PreloadElement {
 }
 
 export function sentInit(call: number): RequestInit {
-    return env.fetchMock.mock.calls[call][1] as RequestInit;
+    return present(env.fetchMock.mock.calls[call])[1] as RequestInit;
 }
 
 export function sentHeaders(call: number): Record<string, string> {

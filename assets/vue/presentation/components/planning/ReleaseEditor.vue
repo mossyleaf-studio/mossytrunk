@@ -19,12 +19,9 @@ onMounted(() => Promise.all([loadEvents(), props.release ? null : loadSettings()
 
 <template>
     <ReleaseForm
-        :release="release"
-        :settings="settings ?? undefined"
-        :settings-error="settingsError ?? undefined"
+        v-bind="{ ...(release ? { release } : {}), ...(settings ? { settings } : {}), ...(settingsError ? { settingsError } : {}), ...(eventsError ? { eventsError } : {}) }"
         :events="events"
         :events-loaded="eventsLoaded && !eventsError"
-        :events-error="eventsError ?? undefined"
         :submit="submit"
         @retry-settings="loadSettings"
         @retry-events="loadEvents"

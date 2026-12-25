@@ -187,7 +187,7 @@ onMounted(reload);
             />
         </BaseModal>
         <BaseModal v-model:open="restockOpen" stacked :context="product?.displayName" :title="t('products.page.restockTitle')">
-            <RestockForm v-if="product" :product="product" :variant="restockVariant" :submit="restock" @saved="onRestocked" @cancel="restockOpen = false" />
+            <RestockForm v-if="product" :product="product" v-bind="restockVariant === undefined ? {} : { variant: restockVariant }" :submit="restock" @saved="onRestocked" @cancel="restockOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>

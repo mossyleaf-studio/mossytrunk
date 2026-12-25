@@ -9,7 +9,7 @@ import type { Customer } from '../../../domain/customer.ts';
 
 const { t } = useI18n();
 
-defineProps<{ customers: Customer[]; error?: Error }>();
+defineProps<{ customers: Customer[]; error?: Error | undefined }>();
 const emit = defineEmits<{ edit: [customer: Customer]; remove: [customer: Customer]; retry: [] }>();
 
 </script>
