@@ -1,32 +1,32 @@
-<script setup>
+<script setup lang="ts">
 import { useSlots } from 'vue';
 import { Label } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import FieldError from './FieldError.vue';
 
-const props = defineProps({
-    label: { type: String, required: true },
-    error: { type: String, default: null },
-    hint: { type: String, default: null },
-    optional: { type: Boolean, default: false },
-    aside: { type: String, default: null },
-    asideBelow: { type: Boolean, default: false },
-    as: { type: String, default: 'label' },
-});
+const props = withDefaults(defineProps<{
+    label: string;
+    error?: string | undefined;
+    hint?: string | undefined;
+    optional?: boolean;
+    aside?: string | undefined;
+    asideBelow?: boolean;
+    as?: string;
+}>(), { error: undefined, hint: undefined, aside: undefined, as: 'label' });
 
 const { t } = useI18n();
 const id = `form-field-${Math.random().toString(36).slice(2, 9)}`;
 const slots = useSlots();
 const hintId = `${id}-hint`;
 const asideId = `${id}-aside`;
-const describedBy = () => [props.aside || slots.aside ? asideId : null, !props.error && props.hint ? hintId : null].filter(Boolean).join(' ') || undefined;
+const describedBy = () => [props.aside || slots['aside'] ? asideId : null, !props.error && props.hint ? hintId : null].filter(Boolean).join(' ') || undefined;
 </script>
 
 <template>
     <Label v-if="as === 'label'" :class="['form-field', { 'form-field--invalid': error }]">
         <span class="form-field__line">
             <span class="form-field__title"><span class="form-field__label">{{ label }}</span>{{ ' ' }}<span v-if="optional" class="form-field__optional">{{ t('ui.form.optional') }}</span></span>{{ ' ' }}
-            <span v-if="aside || $slots.aside" :class="['form-field__aside', { 'form-field__aside--below': asideBelow }]"><slot name="aside">{{ aside }}</slot></span>
+            <span v-if="aside || $slots['aside']" :class="['form-field__aside', { 'form-field__aside--below': asideBelow }]"><slot name="aside">{{ aside }}</slot></span>
         </span>
         <span class="form-field__control">
             <slot />
@@ -37,7 +37,7 @@ const describedBy = () => [props.aside || slots.aside ? asideId : null, !props.e
     <div v-else :class="['form-field', { 'form-field--invalid': error }]" role="group" :aria-labelledby="id" :aria-describedby="describedBy()">
         <div class="form-field__line">
             <span class="form-field__title"><span :id="id" class="form-field__label">{{ label }}</span>{{ ' ' }}<span v-if="optional" class="form-field__optional">{{ t('ui.form.optional') }}</span></span>{{ ' ' }}
-            <span v-if="aside || $slots.aside" :id="asideId" :class="['form-field__aside', { 'form-field__aside--below': asideBelow }]"><slot name="aside">{{ aside }}</slot></span>
+            <span v-if="aside || $slots['aside']" :id="asideId" :class="['form-field__aside', { 'form-field__aside--below': asideBelow }]"><slot name="aside">{{ aside }}</slot></span>
         </div>
         <div class="form-field__control">
             <slot />

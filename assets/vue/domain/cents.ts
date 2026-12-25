@@ -24,13 +24,15 @@ export function equally(amount: number, parts: number): Cents[] {
 export function proportionally(amount: number, weights: number[]): Cents[] {
     const total = weights.reduce((sum, weight) => sum + weight, 0);
     if (total === 0) return equally(amount, weights.length);
-    const shares: number[] = weights.map((weight) => Math.floor((amount * weight) / total) || 0);
-    const order = weights.map((weight, index) => ({ index, remainder: amount * weight - shares[index] * total })).sort((a, b) => b.remainder - a.remainder);
-    let left = amount - shares.reduce((sum, share) => sum + share, 0);
-    for (const { index } of order) {
+    const parts = weights.map((weight) => {
+        const share = Math.floor((amount * weight) / total) || 0;
+        return { share, remainder: amount * weight - share * total };
+    });
+    let left = amount - parts.reduce((sum, part) => sum + part.share, 0);
+    for (const part of [...parts].sort((a, b) => b.remainder - a.remainder)) {
         if (left <= 0) break;
-        shares[index] += 1;
+        part.share += 1;
         left -= 1;
     }
-    return shares.map(asCents);
+    return parts.map((part) => asCents(part.share));
 }

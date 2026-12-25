@@ -31,8 +31,8 @@ describe('commissionDocumentRows', () => {
     });
 
     it('does not replace the invoice of a paid commission, but still issues a first one', () => {
-        expect(rows({ paid: true, invoices: [issued(1)] })[1].canGenerate).toBe(false);
-        expect(rows({ paid: true })[1].canGenerate).toBe(true);
-        expect(rows({ paid: true, invoices: [issued(1)] })[0].canGenerate).toBe(true);
+        expect(rows({ paid: true, invoices: [issued(1)] })[1]?.canGenerate).toBe(false);
+        expect(rows({ paid: true })[1]?.canGenerate).toBe(true);
+        expect(rows({ paid: true, invoices: [issued(1)] })[0]?.canGenerate).toBe(true);
     });
 });

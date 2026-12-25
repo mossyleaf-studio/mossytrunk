@@ -38,10 +38,10 @@ const remove = (index: number) => { lines.value = lines.value.filter((_, positio
             <FormField class="commission-lines__details" :label="t('commissions.lines.details')" :hint="t('commissions.lines.detailsHint')" :error="errors[`lines[${index}].details`]" optional>
                 <textarea v-model="line.details" rows="2" maxlength="2000" />
             </FormField>
-            <MoneyAmount class="commission-lines__total" :cents="lineTotal(shown[index])" />
+            <MoneyAmount class="commission-lines__total" :cents="lineTotal(shown[index] ?? line)" />
             <IconButton class="commission-lines__remove" :icon="Trash2" variant="danger" :label="t('commissions.lines.remove', { n: index + 1 })" @click="remove(index)" />
         </div>
-        <p v-if="errors.lines" class="commission-lines__error" role="alert">{{ errors.lines }}</p>
+        <p v-if="errors['lines']" class="commission-lines__error" role="alert">{{ errors['lines'] }}</p>
         <BaseButton variant="secondary" class="commission-lines__add" @click="add"><Plus size="1rem" aria-hidden="true" /> {{ t('commissions.lines.add') }}</BaseButton>
         <p class="commission-lines__sum"><span>{{ t('commissions.lines.total') }}</span> <MoneyAmount :cents="commissionTotal(shown)" /></p>
     </div>

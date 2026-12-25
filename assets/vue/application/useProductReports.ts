@@ -6,7 +6,7 @@ import { queryText } from './useQueryState.ts';
 
 export const LAST_TWELVE_MONTHS = '12m';
 export const SINCE_THE_START = 'all';
-export const VIEWS = ['palmares', 'decisions', 'concentration', 'matrix', 'stock', 'events'];
+export const VIEWS: [string, ...string[]] = ['palmares', 'decisions', 'concentration', 'matrix', 'stock', 'events'];
 
 export function useProductReports() {
     const period = queryText('period', LAST_TWELVE_MONTHS);

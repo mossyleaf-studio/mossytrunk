@@ -9,15 +9,17 @@ const five = () => [line({ productId: 'fox', quantity: 10 }), ...['a', 'b', 'c',
 const messages = { linePrice: 'line', groupPrice: 'price', form: 'form' };
 
 describe('addLines', () => {
-    const added = ['a', 'b'].map((productId) => ({ productId, variant: null, label: productId, quantity: 3 }));
+    const item = (productId: string) => ({ productId, variant: null, label: productId, quantity: 3 });
+    const first = item('a');
+    const added = [first, item('b')];
 
     it('adds priceless lines in a new group from two lines up, and a second add makes another group', () => {
         const grouped = { lines: [], groups: [] as PriceGroup[] };
         addLines(grouped, added, true, false);
-        addLines(grouped, [{ ...added[0], productId: 'c' }, { ...added[0], productId: 'd' }], true, false);
+        addLines(grouped, [{ ...first, productId: 'c' }, { ...first, productId: 'd' }], true, false);
         expect(grouped.groups).toHaveLength(2);
         expect(grouped.lines.map((l: SupplierOrderFormLine) => [l.productId, l.totalPrice, l.group])).toEqual([
-            ['a', null, grouped.groups[0].id], ['b', null, grouped.groups[0].id], ['c', null, grouped.groups[1].id], ['d', null, grouped.groups[1].id],
+            ['a', null, grouped.groups[0]?.id], ['b', null, grouped.groups[0]?.id], ['c', null, grouped.groups[1]?.id], ['d', null, grouped.groups[1]?.id],
         ]);
     });
 
@@ -29,7 +31,7 @@ describe('addLines', () => {
 
     it('leaves a single line ungrouped and only adds the quantity of a line already there', () => {
         const grouped = { lines: [line({ productId: 'a', group: null, totalPrice: 900, quantity: 2, received: 2 })], groups: [] as PriceGroup[] };
-        addLines(grouped, [added[0]], true, true);
+        addLines(grouped, [first], true, true);
         expect(grouped.groups).toEqual([]);
         expect(grouped.lines).toHaveLength(1);
         expect(grouped.lines[0]).toMatchObject({ quantity: 5, received: 5, totalPrice: 900, group: null });

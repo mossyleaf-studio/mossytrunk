@@ -48,7 +48,7 @@ onMounted(load);
         </template>
 
         <BaseCard>
-            <CustomerList v-if="customers.length || loadError" :customers="customers" :error="loadError ?? undefined" @edit="open" @remove="onRemove" @retry="load" />
+            <CustomerList v-if="customers.length || loadError" :customers="customers" v-bind="loadError ? { error: loadError } : {}" @edit="open" @remove="onRemove" @retry="load" />
             <EmptyState v-else>{{ t('commissions.empty') }}</EmptyState>
         </BaseCard>
 
@@ -56,7 +56,7 @@ onMounted(load);
             <CustomerForm
                 v-if="modalOpen"
                 :key="editing?.id ?? 'new'"
-                :customer="editing"
+                v-bind="editing ? { customer: editing } : {}"
                 :submit="submit"
                 @saved="onSaved"
                 @cancel="modalOpen = false"

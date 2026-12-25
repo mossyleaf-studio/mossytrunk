@@ -73,7 +73,7 @@ export async function send(method: 'GET' | WriteMethod, url: string, body?: unkn
             ...(json ? { 'Content-Type': 'application/json' } : {}),
             ...(refresh.length > 0 ? { [REFRESH_HEADER]: JSON.stringify(refresh) } : {}),
         },
-        body: json ? JSON.stringify(body) : (body as FormData | undefined),
+        body: json ? JSON.stringify(body) : body instanceof FormData ? body : null,
     }, readOnly);
 
     if (response.status === 401 && !readOnly) {

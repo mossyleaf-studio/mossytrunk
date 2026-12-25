@@ -45,7 +45,7 @@ onMounted(() => mossyDew.load());
         <form v-else-if="link && !link.linked" class="mossydew-settings" novalidate @submit.prevent="connect">
             <fieldset class="form-lock" :disabled="saving">
                 <FormErrors :errors="errors" />
-                <FormField :label="t('settings.mossydew.token')" :hint="t('settings.mossydew.tokenHint')" :error="errors.token">
+                <FormField :label="t('settings.mossydew.token')" :hint="t('settings.mossydew.tokenHint')" :error="errors['token']">
                     <input v-model="token" type="password" autocomplete="off">
                 </FormField>
                 <div class="mossydew-settings__actions">

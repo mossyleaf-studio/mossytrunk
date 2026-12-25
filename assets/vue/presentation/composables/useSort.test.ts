@@ -4,7 +4,7 @@ import { useSort } from './useSort.ts';
 
 vi.stubGlobal('document', { body: { dataset: { locale: 'en' } } });
 
-type Row = { name?: string | null; count?: number | null };
+type Row = { name?: string | null | undefined; count?: number | null | undefined };
 
 const items = ref<Row[]>([{ name: 'b', count: 2 }, { name: 'a', count: null }, { name: 'c', count: 5 }]);
 const columns = { name: (item: Row) => item.name, count: (item: Row) => item.count };

@@ -1,6 +1,6 @@
 import { computed, ref, watch, type Ref } from 'vue';
 
-export const PAGE_SIZES = [20, 50, 100];
+export const PAGE_SIZES: [number, ...number[]] = [20, 50, 100];
 
 interface PageState {
     page: Ref<number>;

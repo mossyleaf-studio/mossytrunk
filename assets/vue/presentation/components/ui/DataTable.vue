@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<{
     fit?: boolean;
     fixed?: boolean;
     pinFirst?: boolean;
-    error?: Error | null;
+    error?: Error | null | undefined;
 }>(), { pageSize: 20, error: null });
 const emit = defineEmits<{ retry: [] }>();
 defineSlots<{ head?(): unknown; default(props: { rows: Row[] }): unknown; foot?(): unknown }>();
@@ -56,7 +56,7 @@ const showPagination = computed(() => !props.error && pagination.total.value > M
                 <tbody class="data-table__body">
                     <slot :rows="pagination.pageItems.value" />
                 </tbody>
-                <tfoot v-if="$slots.foot" class="data-table__foot"><slot name="foot" /></tfoot>
+                <tfoot v-if="$slots['foot']" class="data-table__foot"><slot name="foot" /></tfoot>
             </table>
         </div>
         <TablePagination

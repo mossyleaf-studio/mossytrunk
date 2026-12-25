@@ -1,3 +1,4 @@
+import { present } from '../domain/present.ts';
 import { computed, ref } from 'vue';
 import { inEuros as convert, prorate } from '../domain/cents.ts';
 import { landedCosts } from '../domain/supplierOrderLines.ts';
@@ -30,7 +31,7 @@ export function useSupplierOrderPricing(form: PricingForm) {
     const dollars = computed(() => form.currency === 'USD');
     const rate = computed(() => (dollars.value ? form.exchangeRate ?? 0 : 1));
     const inEuros = (cents: number) => convert(cents, rate.value);
-    const unitCosts = computed(() => form.lines.map((line, index) => ((line.quantity ?? 0) > 0 ? inEuros(prorate(landed.value[index], 1, line.quantity as number)) : 0)));
+    const unitCosts = computed(() => form.lines.map((line, index) => ((line.quantity ?? 0) > 0 ? inEuros(prorate(present(landed.value[index]), 1, line.quantity as number)) : 0)));
 
     return { adjustBy, paid, prices, subtotal, paidTooHigh, discount, total, dollars, inEuros, unitCosts };
 }

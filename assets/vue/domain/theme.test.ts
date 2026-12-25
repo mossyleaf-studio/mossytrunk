@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isDark, presetOf, THEMES, themeNamed } from './theme.ts';
+import { present } from './present.ts';
 
 const accent = '#5b7f3a';
 
@@ -15,9 +16,9 @@ describe('theme', () => {
     });
 
     it('names the preset having both colours', () => {
-        const { background } = THEMES[1];
+        const { background, accent: terracotta } = present(THEMES[1]);
 
-        expect(presetOf({ background, accent: THEMES[1].accent })).toBe('terracotta');
+        expect(presetOf({ background, accent: terracotta })).toBe('terracotta');
         expect(presetOf({ background, accent })).toBe('');
     });
 

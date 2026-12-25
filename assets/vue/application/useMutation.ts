@@ -6,11 +6,11 @@ const BUSY = Symbol('mutationBusy');
 
 export const useMutationBusy = () => inject(BUSY, ref(false));
 
-export function useMutation({ reload, busy = ref(false) }: { reload?: () => Promise<unknown> | unknown; busy?: Ref<boolean> } = {}) {
+export function useMutation({ reload, busy = ref(false) }: { reload?: () => Promise<unknown> | unknown; busy?: Ref<boolean> | undefined } = {}) {
     const toast = useToast();
     if (getCurrentInstance()) provide(BUSY, busy);
 
-    async function run<T>(action: () => Promise<T>, success: string | ((result: T) => string) | null = null, { undo }: { undo?: () => void } = {}): Promise<boolean> {
+    async function run<T>(action: () => Promise<T>, success: string | ((result: T) => string) | null = null, { undo }: { undo?: (() => void) | undefined } = {}): Promise<boolean> {
         if (busy.value) return false;
         busy.value = true;
         try {

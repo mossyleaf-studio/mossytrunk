@@ -93,7 +93,7 @@ describe('price of a product sold in formats', () => {
         formats: [{ name: 'A4', price: 1000 }, { name: 'A3', price: 2000 }],
         priceHistory: [{ sinceDay: '2026-01-01', price: 1500, format: 'A3' }, { sinceDay: '2026-03-01', price: 2000, format: 'A3' }],
     });
-    const condition = (variant?: string) => [{ quantity: 1, targets: [{ kind: 'product', id: 'p', variant }] }];
+    const condition = (variant?: string) => [{ quantity: 1, targets: [{ kind: 'product', id: 'p', ...(variant === undefined ? {} : { variant }) }] }];
 
     it('follows the history of the format, not of the product', () => {
         expect(priceAt(print, '2026-02-01', { name: 'A3', price: 2000 } as ProductFormat)).toBe(1500);

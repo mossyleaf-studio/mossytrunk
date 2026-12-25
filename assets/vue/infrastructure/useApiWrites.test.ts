@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { deferred, env, reply, setup, sentHeaders } from './useApiHarness.ts';
+import { present } from '../domain/present.ts';
 
 beforeEach(setup);
 
@@ -12,7 +13,7 @@ describe('writes', () => {
 
         await env.api.post('/w', { x: 1 });
 
-        expect(JSON.parse(sentHeaders(0)['X-Refresh'])).toEqual(['/a', '/b']);
+        expect(JSON.parse(present(sentHeaders(0)['X-Refresh']))).toEqual(['/a', '/b']);
         const refresh = deferred();
         env.fetchMock.mockImplementationOnce(() => refresh.promise);
         const target = { value: null };

@@ -17,7 +17,7 @@ function context({ form = {}, ...rest }: Partial<Omit<PriceContext, 'form'>> & {
 }
 
 const category = { usualPrices: { '': toCents(3), A5: toCents(5) } };
-const priceOfFormat = (options: Parameters<typeof context>[0]) => pricePayload(context({ formats: ['A5'], ...options, form: { variants: ['a5 · Bleu'], ...options?.form } })).formatPrices.A5;
+const priceOfFormat = (options: Parameters<typeof context>[0]) => pricePayload(context({ formats: ['A5'], ...options, form: { variants: ['a5 · Bleu'], ...options?.form } })).formatPrices['A5'];
 
 describe('price without format', () => {
     it('is the typed one, else the usual price of the category, else none', () => {

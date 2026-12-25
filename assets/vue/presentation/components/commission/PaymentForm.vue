@@ -31,7 +31,7 @@ async function onSubmit() {
     <form class="payment-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
-            <FormField as="group" :label="t('commissions.payment.day')" :error="errors.paidOn">
+            <FormField as="group" :label="t('commissions.payment.day')" :error="errors['paidOn']">
                 <BaseDatePicker required v-model="form.paidOn" />
             </FormField>
             <FormActions sticky>

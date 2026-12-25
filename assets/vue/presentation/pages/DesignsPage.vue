@@ -90,7 +90,7 @@ onMounted(reload);
                     </div>
                 </header>
 
-                <ListToolbar :count="t('designs.filters.count', filters.counts.value[filters.status.value])">
+                <ListToolbar :count="t('designs.filters.count', filters.shown.value)">
                     <input v-model="filters.search.value" class="control control--compact" type="search" :placeholder="t('designs.filters.placeholder')" :aria-label="t('designs.filters.search')">
                     <ChoiceGroup v-model="filters.status.value" class="designs-page__statuses" :aria-label="t('designs.filters.status')">
                         <ToggleGroupItem v-for="value in Object.values(DESIGN_STATUSES)" :key="value" :value="value" class="designs-page__status">
@@ -101,7 +101,7 @@ onMounted(reload);
 
                 <DesignRows
                     :designs="selected?.shown ?? []"
-                    :groups="selected ? undefined : bands"
+                    v-bind="selected ? {} : { groups: bands }"
                     :empty="emptyShelf"
                     :resettable="filters.searching.value"
                     @open="filters.scope.value = $event"
@@ -144,8 +144,7 @@ onMounted(reload);
             ref="modals"
             :collections="collections"
             :categories="activeCategories"
-            :collection="selected?.collection ?? undefined"
-            :release="collectionRelease ?? undefined"
+            v-bind="{ ...(selected?.collection ? { collection: selected.collection } : {}), ...(collectionRelease ? { release: collectionRelease } : {}) }"
             :actions="modalActions"
             :releases="releases"
         />

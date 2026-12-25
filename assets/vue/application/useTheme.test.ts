@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import 'vue';
-import { THEMES, type Theme } from '../domain/theme.ts';
+import type { Theme } from '../domain/theme.ts';
+import { coloursOf } from '../domain/themeHarness.ts';
 
 const put = vi.fn();
 let element: { textContent: string };
@@ -8,8 +9,7 @@ let element: { textContent: string };
 vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({ put }) }));
 vi.stubGlobal('document', { getElementById: () => element });
 
-const colours = ({ background, accent }: Theme): Theme => ({ background, accent });
-const [moss, terracotta, fjord, plum] = THEMES.map(colours);
+const [moss, terracotta, fjord, plum] = [coloursOf('moss'), coloursOf('terracotta'), coloursOf('fjord'), coloursOf('plum')];
 const page = (theme: Theme) => ({ textContent: JSON.stringify({ theme }) });
 
 let useTheme: typeof import('./useTheme.ts').useTheme;

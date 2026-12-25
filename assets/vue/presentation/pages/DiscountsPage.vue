@@ -92,7 +92,7 @@ onMounted(async () => {
                     :products="products"
                     :categories="categories"
                     :title="t('discounts.page.counted', { title: t('discounts.page.current'), count: currentRules.length })"
-                    :selected-id="selectedId"
+                    v-bind="selectedId ? { selectedId } : {}"
                     @edit="openEdit"
                     @toggle="onToggle"
                     @remove="onRemove"
@@ -110,7 +110,7 @@ onMounted(async () => {
                         :products="products"
                         :categories="categories"
                         :title="t('discounts.page.counted', { title: t('discounts.page.past'), count: pastRules.length })"
-                        :selected-id="selectedId"
+                        v-bind="selectedId ? { selectedId } : {}"
                         @edit="openEdit"
                         @remove="onRemove"
                     />
@@ -120,7 +120,7 @@ onMounted(async () => {
 
         <BaseModal v-model:open="modalOpen" size="lg" :context="editing?.name" :title="modalTitle">
             <LoadFailure v-if="productsError" class="discounts-page__form-error" :error="productsError" @retry="loadProducts" />
-            <DiscountRuleForm :rule="editing" :products="products" :categories="categories" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
+            <DiscountRuleForm v-bind="editing ? { rule: editing } : {}" :products="products" :categories="categories" :submit="submit" @saved="onSaved" @cancel="modalOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>

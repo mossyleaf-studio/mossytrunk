@@ -20,7 +20,7 @@ interface FilterOption {
     value: string;
     label: string;
     count: number;
-    color?: string;
+    color?: string | undefined;
 }
 
 type Reading<T> = { readonly value: T };

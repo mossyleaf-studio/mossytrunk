@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { deferred, env, preloadWith, reply, setup, sentHeaders } from './useApiHarness.ts';
+import { present } from '../domain/present.ts';
 
 beforeEach(setup);
 
@@ -89,7 +90,7 @@ describe('load', () => {
     it('forgets the preload and the loaded urls on a Turbo visit', async () => {
         preloadWith({ '/a': { n: 1 }, '/b': { n: 2 } });
         await env.api.load('/a', { value: null });
-        env.listeners['turbo:visit']();
+        present(env.listeners['turbo:visit'])();
 
         await env.api.post('/w', {});
         expect(sentHeaders(0)['X-Refresh']).toBeUndefined();

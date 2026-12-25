@@ -18,8 +18,8 @@ export function useSort<T>(items: Ref<T[]>, columns: MaybeRefOrGetter<Columns<T>
         const factor = direction.value === 'ascending' ? 1 : -1;
         const { compare } = collator();
         return [...items.value].sort((a, b) => {
-            const left = value(a);
-            const right = value(b);
+            const left = value?.(a);
+            const right = value?.(b);
             if (isMissing(left) || isMissing(right)) return Number(isMissing(left)) - Number(isMissing(right));
             const order = typeof left === 'string' ? compare(left, right) : left - (right as number);
             return order * factor;
@@ -32,7 +32,7 @@ export function useSort<T>(items: Ref<T[]>, columns: MaybeRefOrGetter<Columns<T>
             return;
         }
         key.value = column;
-        direction.value = typeof toValue(columns)[column](items.value[0] ?? ({} as T)) === 'string' ? 'ascending' : 'descending';
+        direction.value = typeof toValue(columns)[column]?.(items.value[0] ?? ({} as T)) === 'string' ? 'ascending' : 'descending';
     }
 
     const ariaSort = (column: string): Direction | 'none' => (key.value === column ? direction.value : 'none');

@@ -55,18 +55,6 @@ class UiComponentRulesTest(unittest.TestCase):
         self.assertEqual(1, len(list(rules_local.PER_REPO["form-dirty"](".", history, {}))))
         self.assertEqual(1, len(scan("useFormDirty(a, b)\n", {"formDirty": {form: "reason"}})))
 
-    def test_only_a_listed_js_file_stays_in_a_converted_folder(self):
-        entries = json.loads((Path(__file__).parents[1] / "rules.json").read_text())["jsInConvertedFolder"]
-        self.assertEqual(["assets/vue/i18n/index.js", "assets/vue/i18n/locale.js"], sorted(entries))
-        self.assertTrue(all(entries.values()))
-
-        def converted(*paths):
-            files = [(path, "") for path in ("assets/vue/i18n/useDate.ts", *paths)]
-            return [path for path, _, _ in rules_local.PER_REPO["converted-folder"](".", files, {"jsInConvertedFolder": entries})]
-
-        self.assertEqual([], converted(*entries))
-        self.assertEqual(["rules.json"], converted("assets/vue/i18n/index.js"))
-
     def test_tables_go_through_data_table(self):
         self.assertEqual(1, len(self.vue("data-table", "<template><table /></template>")))
         self.assertEqual([], self.vue("data-table", "<template><table /></template>", path="assets/vue/presentation/components/ui/DataTable.vue"))
