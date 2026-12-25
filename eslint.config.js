@@ -26,8 +26,6 @@ const membersGuard = {
 const wideComposables = {
     'assets/vue/presentation/composables/useDesignFilters.ts': 'filters, sort and URL state of the designs list, split with the page that reads them',
     'assets/vue/composables/useDesigns.ts': 'one design: reads, edits and the renditions it carries, split with its page',
-    'assets/vue/composables/useOrderDraft.ts': 'the order being typed: lines, charges, customer and totals, split with the order form',
-    'assets/vue/composables/useOrders.ts': 'one order: reads and every write on it, split with the order page',
     'assets/vue/presentation/composables/useProductFilters.ts': 'every filter, sort and URL state of the products list, split with the list',
     'assets/vue/composables/useCategories.ts': 'categories, formats and collections together, split with the settings pages',
 };

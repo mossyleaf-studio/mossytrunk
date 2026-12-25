@@ -82,7 +82,7 @@ describe('money rounding guard', { timeout: 60000 }, () => {
         expect(await lintRounding('export const f = (x) => Math.round(x);\n', filePath)).toHaveLength(1);
     });
 
-    it.each(['assets/vue/domain/cents.ts', 'assets/vue/domain/days.ts', 'assets/vue/presentation/composables/usePagination.ts', 'assets/vue/presentation/pages/OrderCheckPage.vue'])('lets %s round for its own reason', async (filePath) => {
+    it.each(['assets/vue/domain/cents.ts', 'assets/vue/domain/days.ts', 'assets/vue/presentation/composables/usePagination.ts'])('lets %s round for its own reason', async (filePath) => {
         const code = filePath.endsWith('.vue') ? '<script setup>\nexport const f = (x) => Math.round(x);\n</script>\n' : 'export const f = (x) => Math.round(x);\n';
         const messages = await lintRounding(code, filePath);
 
