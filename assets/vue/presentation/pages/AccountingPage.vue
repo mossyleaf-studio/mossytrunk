@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted } from 'vue';
 import { I18nT, useI18n } from 'vue-i18n';
 import { ToggleGroupItem } from 'reka-ui';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -13,10 +13,12 @@ import OrdersExport from '../components/accounting/OrdersExport.vue';
 import PeriodLedger from '../components/accounting/PeriodLedger.vue';
 import StockPotential from '../components/stock/StockPotential.vue';
 import type { DeclarationPeriod } from '../../domain/accounting.ts';
-import { periodLabel, periodOf, useAccounting } from '../../composables/useAccounting.ts';
-import { useArtistAuthor } from '../../composables/useArtistAuthor.ts';
+import { useAccounting } from '../../application/useAccounting.ts';
+import { useArtistAuthor } from '../../application/useArtistAuthor.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { useMutation } from '../../application/useMutation.ts';
+import { periodLabel, periodOf } from '../composables/accountingWording.ts';
+import { usePeriodSelection } from '../composables/usePeriodSelection.ts';
 
 const { t } = useI18n();
 const { overview, potential, loadError, load, loadPotential, setPeriodicity, declare, withdraw, exportUrl } = useAccounting();
@@ -24,30 +26,26 @@ const { artist, artistError, loadArtist, declareYear, withdrawYear } = useArtist
 const failure = firstError(loadError, artistError);
 const { run, busy: saving } = useMutation({ reload: () => reload() });
 
-const selectedKey = ref<string | null>(null);
+const { selected, otherPending, select, clear } = usePeriodSelection(overview);
 
 const yearOptions = computed(() => (overview.value?.years ?? []).map((year) => ({ value: String(year), label: String(year) })));
-const allPeriods = computed(() => [...(overview.value?.pending ?? []), ...(overview.value?.periods ?? [])]);
-const defaultPeriod = computed(() => overview.value?.pending[0] ?? overview.value?.periods.find((period) => period.status === 'current') ?? overview.value?.periods[0] ?? null);
-const selected = computed(() => allPeriods.value.find((period) => period.key === selectedKey.value) ?? defaultPeriod.value);
-const otherPending = computed(() => (overview.value?.pending ?? []).filter((period) => period.key !== selected.value?.key));
 
 async function reload(year = overview.value?.year) {
     await Promise.all([load(year), loadArtist()]);
 }
 
 async function onYear(year: string | number) {
-    selectedKey.value = null;
+    clear();
     await load(Number(year));
 }
 
 async function onPeriodicity(periodicity: string | number) {
     if ((periodicity !== 'monthly' && periodicity !== 'quarterly') || periodicity === overview.value?.periodicity) return;
-    if (await run(() => setPeriodicity(periodicity), periodicity === 'monthly' ? t('accounting.toast.monthly') : t('accounting.toast.quarterly'))) selectedKey.value = null;
+    if (await run(() => setPeriodicity(periodicity), periodicity === 'monthly' ? t('accounting.toast.monthly') : t('accounting.toast.quarterly'))) clear();
 }
 
 async function onDeclare(period: DeclarationPeriod) {
-    if (await run(() => declare(period.key), t('accounting.toast.declared', { period: periodOf(period) }))) selectedKey.value = null;
+    if (await run(() => declare(period.key), t('accounting.toast.declared', { period: periodOf(period) }))) clear();
 }
 
 async function onWithdraw(period: DeclarationPeriod) {
@@ -84,12 +82,12 @@ onMounted(loadAll);
                 <h2 id="urssaf-title" class="accounting-page__heading">{{ t('accounting.urssaf') }}</h2>
                 <p v-if="otherPending.length" class="accounting-page__pending" role="status">
                     {{ t('accounting.pending', otherPending.length) }}
-                    <button v-for="period in otherPending" :key="period.key" type="button" class="accounting-page__pending-link" @click="selectedKey = period.key">{{ periodLabel(period) }}</button>
+                    <button v-for="period in otherPending" :key="period.key" type="button" class="accounting-page__pending-link" @click="select(period.key)">{{ periodLabel(period) }}</button>
                 </p>
                 <DeclarationSlip v-if="selected" :period="selected" :saving="saving" @declare="onDeclare" @withdraw="onWithdraw" />
 
                 <div class="accounting-page__year">
-                    <PeriodLedger :periods="overview.periods" :selected-key="selected?.key" @select="selectedKey = $event.key" />
+                    <PeriodLedger :periods="overview.periods" :selected-key="selected?.key" @select="select($event.key)" />
                     <I18nT keypath="accounting.yearTotal" tag="p" class="accounting-page__year-total">
                         <template #year>{{ overview.year }}</template>
                         <template #turnover><MoneyAmount :cents="overview.yearTurnover" /></template>

@@ -62,3 +62,15 @@ export interface ContributionYear {
 export interface ArtistAuthorOverview {
     years: ArtistAuthorYear[];
 }
+
+export function defaultPeriod(overview: UrssafOverview): DeclarationPeriod | null {
+    return overview.pending[0] ?? overview.periods.find((period) => period.status === 'current') ?? overview.periods[0] ?? null;
+}
+
+export function otherPendingPeriods(pending: DeclarationPeriod[], shownKey: string | undefined): DeclarationPeriod[] {
+    return pending.filter((period) => period.key !== shownKey);
+}
+
+export function defaultArtistYear(years: ArtistAuthorYear[]): ArtistAuthorYear | undefined {
+    return years.findLast((year) => year.status === 'due' || year.status === 'changed') ?? years[0];
+}
