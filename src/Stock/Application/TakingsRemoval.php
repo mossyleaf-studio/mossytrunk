@@ -58,7 +58,11 @@ final readonly class TakingsRemoval
                 $asked[$signature] = [$product, $line->variant()];
                 $removed[$signature] = [...$removed[$signature] ?? [], ...$this->movements($eventId, $line->takings())];
                 if ($line instanceof OrderLine) {
-                    $sales[$signature][(string) $orderId][] = $line->takings();
+                    foreach ($line->takings()->entries() as $taking) {
+                        $part = \sprintf('%s|%s', $line->id(), $taking->item?->signature());
+                        $units = $sales[$signature][(string) $orderId][$part][0] ?? 0;
+                        $sales[$signature][(string) $orderId][$part] = [$units + $taking->quantity, $taking->item];
+                    }
                 }
             }
         }
@@ -67,11 +71,11 @@ final readonly class TakingsRemoval
     }
 
     /**
-     * @param array<string, StockItem>                    $items
-     * @param array<string, list<Movement>>               $removed
-     * @param array<string, array<string, list<Takings>>> $sales
-     * @param list<Ulid>                                  $productIds
-     * @param array<string, true>                         $deleted
+     * @param array<string, StockItem>                                          $items
+     * @param array<string, list<Movement>>                                     $removed
+     * @param array<string, array<string, array<string, array{int, ?ItemKey}>>> $sales
+     * @param list<Ulid>                                                        $productIds
+     * @param array<string, true>                                               $deleted
      */
     private function workOut(array $items, array $removed, array $sales, array $productIds, array $deleted): void
     {
@@ -89,8 +93,8 @@ final readonly class TakingsRemoval
     }
 
     /**
-     * @param list<StockLot>               $returns
-     * @param array<string, list<Takings>> $sales
+     * @param list<StockLot>                                     $returns
+     * @param array<string, array<string, array{int, ?ItemKey}>> $sales
      *
      * @return list<Movement>
      */
@@ -99,11 +103,11 @@ final readonly class TakingsRemoval
         $movements = [];
         foreach ($returns as $lot) {
             $order = (string) $lot->sourceId();
-            $index = array_find_key($sales[$order] ?? [], static fn (Takings $takings): bool => $takings->quantity() === $lot->quantity());
+            $part = array_find_key($sales[$order] ?? [], static fn (array $sold): bool => $sold[0] === $lot->quantity());
             $item = null;
-            if (null !== $index) {
-                $item = $sales[$order][$index]->entries()[0]->item;
-                unset($sales[$order][$index]);
+            if (null !== $part) {
+                $item = $sales[$order][$part][1];
+                unset($sales[$order][$part]);
             }
             $movements[] = new Movement($lot->receivedWith(), $lot->receivedWith(), -$lot->quantity(), $item);
         }

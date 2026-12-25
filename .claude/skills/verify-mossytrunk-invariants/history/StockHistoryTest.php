@@ -184,6 +184,21 @@ final class StockHistoryTest extends TestCase
         self::assertSame(4, $shelf->contents(false)['print'][0]);
     }
 
+    public function testDeletingARefundedOrderWhoseLinesAMoveJoinedErasesBothReturns(): void
+    {
+        $shelf = $this->played([
+            ['restock', 'shirt M', 10, 1_000], ['restock', 'shirt S', 10, 1_000],
+            ['place', 0, 'Lyon', 'shirt M', 2], ['place', 1, 'Lyon', 'shirt S', 3],
+            ['merge orders', 0, 1], ['refund', 0],
+            ['count', 'Lyon', 'shirt M', 8, 'shirt S', 10],
+            ['move', 'shirt S', 'shirt M'],
+            ['place', 2, 'Lyon', 'shirt M', 4], ['delete', 0],
+        ]);
+
+        self::assertSame(16, $shelf->contents(false)['shirt M'][0]);
+        self::assertSame([[10, 0], [10, 0]], array_map(static fn (array $line): array => [$line[2], $line[3]], $shelf->inventories()));
+    }
+
     /**
      * @param list<array<mixed>> $steps
      */
