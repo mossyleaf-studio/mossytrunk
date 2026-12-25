@@ -24,6 +24,7 @@ final readonly class DiscountConditions
      */
     public function replace(DiscountRule $rule, array $specs): void
     {
+        RuleAllowance::assertTargetsFit($specs);
         $built = [];
         foreach ($specs as $spec) {
             $condition = new DiscountCondition($rule, $spec->quantity, $spec->targets);

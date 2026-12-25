@@ -45,8 +45,6 @@ abstract class ConditionTarget
             : new CategoryTarget($condition, $spec->id, $spec->variant, $spec->collectionId);
     }
 
-    abstract protected function matchesSubject(Ulid $productId, Ulid $categoryId): bool;
-
     abstract protected function specificityOfSubject(): int;
 
     abstract public function subjectId(): Ulid;
@@ -57,13 +55,6 @@ abstract class ConditionTarget
     abstract public function concerns(?Ulid $categoryId, array $productIds): bool;
 
     abstract public function kind(): string;
-
-    public function matches(Ulid $productId, Ulid $categoryId, ?string $variant, ?Ulid $collectionId = null): bool
-    {
-        return $this->matchesSubject($productId, $categoryId)
-            && (null === $this->variant || VariantLabel::hasFormat($variant, $this->variant))
-            && (null === $this->collectionId || true === $collectionId?->equals($this->collectionId));
-    }
 
     public function is(TargetKind $kind, Ulid $id, ?string $variant, ?Ulid $collectionId = null): bool
     {

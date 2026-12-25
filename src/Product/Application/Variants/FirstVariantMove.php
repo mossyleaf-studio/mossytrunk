@@ -10,14 +10,10 @@ use App\Shared\Domain\VariantLabel;
 
 final readonly class FirstVariantMove
 {
-    public function __construct(private VariantRelabelling $relabelling)
-    {
-    }
-
     /**
      * @param list<string> $held
      */
-    public function __invoke(Product $product, array $held, Category $former, Category $category): void
+    public function __invoke(Product $product, array $held, Category $former, Category $category, VariantMoves $moves): void
     {
         if (array_any($held, VariantLabel::isCombination(...))) {
             return;
@@ -28,7 +24,7 @@ final readonly class FirstVariantMove
                 ? null !== VariantLabel::split($label, $formats)[1]
                 : VariantLabel::isCombination($label) && VariantLabel::contains($label, $from, $formats));
             if (null !== $to && !$product->sells($from)) {
-                $this->relabelling->move($product->id(), $from, $to);
+                $moves->add($product->id(), $from, $to);
             }
         }
     }

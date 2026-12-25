@@ -56,6 +56,8 @@ discount:
     invalid_percentage: 'The discount percentage must be between 0 and 100%.'
     no_condition: 'Add at least one condition to the discount.'
     only_eligible_product: 'The discount “{rule}” only applies to “{product}”: edit or delete it before deleting the product.'
+    too_many_rules: 'You have reached the maximum of {limit, number} discounts: delete one to create another.'
+    too_many_targets: 'A discount cannot target more than {limit, number} products or categories across its conditions.'
     validity_ends_before_start: 'The end of validity cannot come before its start.'
 event:
     empty_location: 'The event location is required.'
@@ -124,6 +126,7 @@ order:
     refunded_at_source: 'Order {reference} is refunded from the website: refund the payment in SumUp, then cancel the order in the site’s admin. The next import cancels it here.'
     refunded_locked: 'Order {reference} is refunded: it can no longer be changed.'
     manual_discount_blocks_settlement: 'This order carries a discount granted by hand, which a settlement would change: remove it first.'
+    too_many_deleted: 'Too many orders selected: {limit, number} at most per deletion.'
     unknown_product_chosen: 'Choose a product from the catalogue.'
     discount_exceeds_subtotal: 'Discounts cannot exceed the order amount.'
     empty: 'An order must contain at least one product.'

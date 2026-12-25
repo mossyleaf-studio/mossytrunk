@@ -131,6 +131,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineDesignRepository::countInCollections' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignRepository::class)->countInCollections([self::ulid($w('collection'))])];
         yield 'DoctrineDesignRepository::all' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignRepository::class)->all()];
         yield 'DoctrineDiscountRuleRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDiscountRuleRepository::class)->get(self::ulid($w('rule')))];
+        yield 'DoctrineDiscountRuleRepository::count' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineDiscountRuleRepository::class)->count()];
         yield 'DoctrineDiscountRuleRepository::all' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDiscountRuleRepository::class)->all()];
         yield 'DoctrineDiscountRuleRepository::targeting' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDiscountRuleRepository::class)->targeting([self::ulid($w('product'))])];
         yield 'DoctrineEventRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineEventRepository::class)->get(self::ulid($w('event')))];
@@ -150,6 +151,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineOrderRepository::selling' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->selling(self::ulid($w('product')))];
         yield 'DoctrineOrderRepository::missingCostsOf' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->missingCostsOf([self::ulid($w('free'))])];
         yield 'DoctrineOrderRepository::sells' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->sells(self::ulid($w('product')))];
+        yield 'DoctrineOrderRepository::placedAt' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->placedAt(self::ulid($w('event')))];
         yield 'DoctrineOrderRepository::using' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->using(self::ulid($w('sleeve')))];
         yield 'DoctrineOrderRepository::withRuleDiscounts' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->withRuleDiscounts()];
         yield 'DoctrineOrderSummaries::list' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderSummaries::class)->list()];
@@ -210,6 +212,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineStockCheckRepository::get' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockCheckRepository::class)->get(self::ulid($w('check')))];
         yield 'DoctrineStockCheckRepository::ofEvent' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockCheckRepository::class)->ofEvent(self::ulid($w('event')))];
         yield 'DoctrineStockCheckRepository::countingProduct' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockCheckRepository::class)->countingProduct(self::ulid($w('product')))];
+        yield 'DoctrineStockCheckRepository::countingProducts' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockCheckRepository::class)->countingProducts([self::ulid($w('product'))])];
         yield 'DoctrineStockCheckRepository::withUnexplainedUnits' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockCheckRepository::class)->withUnexplainedUnits()];
         yield 'DoctrineStockCheckRepository::consumingSupplies' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockCheckRepository::class)->consumingSupplies()];
         yield 'DoctrineStockRepository::find' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockRepository::class)->find(self::ulid($w('product')), null)];

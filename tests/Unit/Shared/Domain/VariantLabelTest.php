@@ -108,4 +108,10 @@ final class VariantLabelTest extends TestCase
     {
         self::assertSame(['brique', '15x15 · brique', '8x8 · vert'], VariantRenaming::renamed(['Rouge', '15x15 · rouge', '8x8 · vert'], 'rouge', 'brique', VariantSide::Option));
     }
+
+    public function testALabelAnswersToEachFormatThatOpensItWhateverItsCaseAccentsOrSpaces(): void
+    {
+        self::assertSame(['écru', 'écru · mat', 'écru · mat · 2'], VariantLabel::formatKeys('Écru · MAT · 2'));
+        self::assertSame('écru', VariantLabel::formatKey(' ÉCRU '));
+    }
 }

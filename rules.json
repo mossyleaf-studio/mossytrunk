@@ -247,7 +247,7 @@
         "tests/Functional/Planning/Application/PlanningUseCasesTest.php": 456,
         "tests/Functional/Planning/Application/RestockUseCasesTest.php": 418,
         "tests/Functional/Shared/Presentation/Api/QueryCountTest.php": 405,
-        "tests/Unit/Discount/Domain/DiscountRuleTest.php": 452,
+        "tests/Unit/Discount/Domain/DiscountRuleTest.php": 451,
         "tests/Unit/Order/Domain/OrderTest.php": 733,
         "tests/Unit/Purchasing/Domain/SupplierOrderTest.php": 532,
         "tests/Unit/Stock/Domain/StockCheckTest.php": 499,
@@ -311,7 +311,7 @@
         }
     },
     "bareStrings": {
-        "variant": 44
+        "variant": 42
     },
     "spacingScale": {
         "assets/vue/presentation/components/dashboard/BestSellers.vue": 1,
@@ -414,6 +414,8 @@
         "DbalPublicationLock::acquire": "takes an advisory lock keyed on the current workspace, it reads no data"
     },
     "layeredRefusals": {
+        "TooManyDiscountRules": "the handler counts the stored rules of the workspace",
+        "TooManyOrdersDeleted": "the handler refuses the selection before reading or deleting any order",
         "VariantLabelTooLong": "the rename handler also checks the labels stored on past orders and stock, which only the database holds",
         "ReleaseMomentNotChosen": "the handler applies every release of the request or none when one has no choice",
         "ChannelNameTaken": "the handler looks the name up among the channels of the workspace",
@@ -518,10 +520,30 @@
             "UnwrapStrReplace": "without the replacement a separator is left for ever, so the loop never ends"
         },
         "src/Discount/Domain/DiscountCalculator.php": {
-            "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever"
+            "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever",
+            "IfNegation": "a discount that still fits is computed again instead of returned, so the same one is found for ever",
+            "ReturnRemoval": "a discount that still fits is never returned, so the same one is found for ever",
+            "UnwrapArrayFilter": "a discount that takes no unit stays in the running, fits for ever and is found again and again"
+        },
+        "src/Discount/Domain/RuleCandidate.php": {
+            "LessThan": "a discount that just fits is told it does not, computed again the same and asked again for ever",
+            "LessThanNegotiation": "a discount that fits is told it does not, computed again the same and asked again for ever",
+            "TrueValue": "no discount is ever told it fits, so the same one is computed again for ever",
+            "LogicalAndNegation": "the search for the first free unit runs past the end of the lines for ever",
+            "DecrementInteger": "a discount claims more units than are left, is told it does not fit and claims them again for ever",
+            "Coalesce": "a discount claims the units it already holds again, is told it does not fit and claims them for ever",
+            "Minus": "a discount claims more units than are left, is told it does not fit and claims them again for ever",
+            "IncrementInteger": "a discount records one unit more than it takes, is told it does not fit and records it again for ever"
         }
     },
     "mutationEscapes": {
+        "src/Discount/Domain/BasketIndex.php": {
+            "IncrementInteger: return $this->claimed[$index] ?? 1;": "a line no rule holds has nothing to take back, whatever small count it is given",
+            "DecrementInteger: return $this->claimed[$index] ?? -1;": "a line no rule holds has nothing to take back, whatever small count it is given"
+        },
+        "src/Discount/Domain/DiscountCalculator.php": {
+            "LessThan: if ($left[$line] <= $index->claimed($line)) {": "a line with as many units left as the most any rule holds of it takes nothing back from any"
+        },
         "src/Integration/Application/ImportSales/ImportRun.php": {
             "Increment: if (0 === --$this->accepted % self::SALES_HELD_AT_MOST) {": "counting down reaches the same multiples"
         },

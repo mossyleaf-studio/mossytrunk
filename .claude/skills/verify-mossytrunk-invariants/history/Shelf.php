@@ -14,6 +14,7 @@ use App\Stock\Application\CountedGap;
 use App\Stock\Application\LaterTakings;
 use App\Stock\Application\MovedTakings;
 use App\Stock\Application\SaleStock;
+use App\Stock\Application\StockHistory;
 use App\Stock\Application\VariantStock;
 use App\Stock\Application\WithdrawalCancellation;
 use App\Event\Domain\Event;
@@ -118,11 +119,15 @@ final class Shelf
         $stock->method('receivedFrom')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->stock, static fn (StockItem $item): bool => null !== $item->lotFrom($id))));
         $checks = $stub(StockCheckRepository::class);
         $checks->method('ofEvent')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->checks, static fn (StockCheck $check): bool => $check->eventId()->equals($id))));
-        $checks->method('countingProduct')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->checks, static fn (StockCheck $check): bool => [] !== array_filter($check->lines(), static fn ($line): bool => $line->productId()->equals($id)))));
+        $counting = fn (Ulid ...$ids): array => array_values(array_filter($this->checks, static fn (StockCheck $check): bool => array_any($check->lines(), static fn ($line): bool => array_any($ids, static fn (Ulid $id): bool => $line->productId()->equals($id)))));
+        $checks->method('countingProduct')->willReturnCallback(static fn (Ulid $id): array => $counting($id));
+        $checks->method('countingProducts')->willReturnCallback(static fn (array $ids): array => $counting(...$ids));
         $orders = $stub(OrderRepository::class);
         $orders->method('selling')->willReturnCallback(fn (): array => array_values($this->orders));
         $orders->method('using')->willReturnCallback(fn (): array => array_values($this->orders));
-        $this->keeper = new SaleStock($stock, $checks, $products, new WithdrawalCancellation($checks, $laterTakings = new LaterTakings($orders), new CountedGap($checks, $laterTakings)));
+        $orders->method('placedAt')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->orders, static fn (Order $order): bool => true === $order->eventId()?->equals($id))));
+        $history = new StockHistory($checks, $orders, $stock);
+        $this->keeper = new SaleStock($stock, $checks, $products, new WithdrawalCancellation($history, $laterTakings = new LaterTakings($history), new CountedGap($history, $laterTakings)), $history);
         $this->variants = new VariantStock($stock, $checks, new MovedTakings($stock, $orders));
         $this->parcelStock = new SupplierOrderStock($products, $stock, new MissingCosts($orders), new RevisedLotCosts($orders));
     }
@@ -414,7 +419,7 @@ final class Shelf
         if (null === $order) {
             return;
         }
-        $this->keeper->cancelSale($order);
+        $this->keeper->cancelSales($order);
         foreach ($order->lifecycle()->isRefunded() ? [] : $order->lines() as $line) {
             $this->book($this->nameOf($this->productOf($line->productId()), $line->variant()), $line->quantity());
         }

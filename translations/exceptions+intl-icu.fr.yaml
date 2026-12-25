@@ -56,6 +56,8 @@ discount:
     invalid_percentage: 'Le pourcentage de remise doit être compris entre 0 et 100 %.'
     no_condition: 'Ajoutez au moins une condition à la remise.'
     only_eligible_product: 'La remise « {rule} » ne concerne que « {product} » : modifiez ou supprimez-la avant de supprimer le produit.'
+    too_many_rules: 'Vous avez atteint le maximum de {limit, number} remises : supprimez-en une pour en créer une autre.'
+    too_many_targets: 'Une remise ne peut pas viser plus de {limit, number} produits ou catégories, toutes conditions confondues.'
     validity_ends_before_start: 'La fin de validité ne peut pas précéder son début.'
 event:
     empty_location: 'Le lieu de l''événement est obligatoire.'
@@ -124,6 +126,7 @@ order:
     refunded_at_source: 'La commande {reference} se rembourse sur le site : remboursez le paiement dans SumUp, puis annulez la commande dans l’admin du site. Le prochain import l’annulera ici.'
     refunded_locked: 'La commande {reference} est remboursée : elle ne peut plus être modifiée.'
     manual_discount_blocks_settlement: 'Cette commande porte une remise accordée à la main, qu’un ajustement modifierait : retirez-la d’abord.'
+    too_many_deleted: 'Trop de commandes sélectionnées : {limit, number} au maximum par suppression.'
     unknown_product_chosen: 'Choisissez un produit du catalogue.'
     discount_exceeds_subtotal: 'Les remises ne peuvent pas dépasser le montant de la commande.'
     empty: 'Une commande doit contenir au moins un produit.'

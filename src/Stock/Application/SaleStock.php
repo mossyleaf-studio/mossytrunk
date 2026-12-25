@@ -24,6 +24,7 @@ final readonly class SaleStock
         private StockCheckRepository $checks,
         private ProductRepository $products,
         private WithdrawalCancellation $cancellation,
+        private StockHistory $history,
     ) {
     }
 
@@ -74,28 +75,69 @@ final readonly class SaleStock
 
     public function takeBack(Order $order, \DateTimeImmutable $returnedAt): void
     {
-        foreach ($this->soldStock($order) as [$line, $stock]) {
-            $stock->takeBack($line->quantity(), $line->cost(), $returnedAt, $order->id());
-        }
+        $this->history->during([], function () use ($order, $returnedAt): void {
+            foreach ($this->soldStock($order) as [$line, $stock]) {
+                $stock->takeBack($line->quantity(), $line->cost(), $returnedAt, $order->id());
+            }
+        });
     }
 
-    public function cancelSale(Order $order): void
+    public function cancelSales(Order ...$orders): void
+    {
+        $this->history->during($this->preload(array_values($orders)), function () use ($orders): void {
+            foreach ($orders as $order) {
+                $this->cancelSale($order);
+            }
+        });
+    }
+
+    public function giveBack(?Ulid $eventId, OrderSupply $supply): void
+    {
+        $this->history->during([$supply->productId()], fn () => $this->putBack($eventId, $supply));
+    }
+
+    private function cancelSale(Order $order): void
     {
         foreach ($this->soldStock($order) as [$line, $stock]) {
             $kept = $stock->cancelReturnOf($order->id());
             $this->cancellation->cancel($stock, $order->eventId(), $line->takings(), $kept);
         }
         foreach ($order->supplySet()->items() as $supply) {
-            $this->giveBack($order->eventId(), $supply);
+            $this->putBack($order->eventId(), $supply);
         }
     }
 
-    public function giveBack(?Ulid $eventId, OrderSupply $supply): void
+    private function putBack(?Ulid $eventId, OrderSupply $supply): void
     {
         $product = $this->products->find($supply->productId());
         if (null !== $product && $product->sells($supply->variant())) {
-            $this->cancellation->cancel($this->stock->for($product, $supply->variant()), $eventId, $supply->takings());
+            $this->cancellation->cancel($this->history->item($product, $supply->variant()), $eventId, $supply->takings());
         }
+    }
+
+    /**
+     * @param list<Order> $orders
+     *
+     * @return list<Ulid>
+     */
+    private function preload(array $orders): array
+    {
+        $ids = [];
+        foreach ($orders as $order) {
+            foreach ($order->lines() as $line) {
+                $productId = $line->productId();
+                if (null !== $productId) {
+                    $ids[(string) $productId] = $productId;
+                }
+            }
+            foreach ($order->supplySet()->items() as $supply) {
+                $ids[(string) $supply->productId()] = $supply->productId();
+            }
+        }
+        $ids = array_values($ids);
+        $this->stock->ofProducts($ids);
+
+        return $ids;
     }
 
     /**
@@ -108,7 +150,7 @@ final readonly class SaleStock
             $productId = $line->productId();
             $product = null === $productId ? null : $this->products->find($productId);
             if (null !== $product && $product->sells($line->variant())) {
-                $sold[] = [$line, $this->stock->for($product, $line->variant())];
+                $sold[] = [$line, $this->history->item($product, $line->variant())];
             }
         }
 

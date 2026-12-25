@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Order\Application\DeleteOrders;
 
 use App\Order\Application\OrderDeletion;
+use App\Order\Domain\DeletionSelection;
 use App\Order\Domain\OrderRepository;
 use App\Shared\Application\Transaction;
 use Symfony\Component\Uid\Ulid;
@@ -20,10 +21,8 @@ final readonly class DeleteOrdersHandler
 
     public function __invoke(DeleteOrders $command): int
     {
-        $orders = $this->orders->getMany(array_map(Ulid::fromString(...), array_values(array_unique($command->orderIds))));
-        foreach ($orders as $order) {
-            $this->deletion->delete($order);
-        }
+        $orders = $this->orders->getMany(array_map(Ulid::fromString(...), new DeletionSelection($command->orderIds)->orderIds));
+        $this->deletion->delete(...$orders);
         $this->transaction->saveChanges();
 
         return \count($orders);

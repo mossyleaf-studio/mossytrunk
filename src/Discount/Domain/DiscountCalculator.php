@@ -23,21 +23,30 @@ final class DiscountCalculator
 
         usort($basket, static fn (BasketLine $a, BasketLine $b): int => $b->unitPrice->amount() <=> $a->unitPrice->amount());
         $left = array_map(static fn (BasketLine $line): int => $line->quantity, $basket);
+        $index = new BasketIndex($basket);
+        $drawn = [];
+        $candidates = array_filter(
+            array_map(static fn (DiscountRule $rule): RuleCandidate => new RuleCandidate($rule, $index), $rules),
+            static fn (RuleCandidate $candidate): bool => $candidate->settle($left, $drawn),
+        );
         /** @var array<string, array{rule: DiscountRule, times: int, saving: Money, units: list<CoveredUnits>}> $applied */
         $applied = [];
 
-        while (null !== $best = $this->bestApplication($basket, $left, $rules)) {
-            [$rule, $taken, $saving] = $best;
-            $times = self::repeats($left, $taken);
-            $id = (string) $rule->id();
-            $applied[$id] ??= ['rule' => $rule, 'times' => 0, 'saving' => Money::zero(), 'units' => []];
-            foreach ($taken as [$index, $units]) {
-                $applied[$id]['units'][] = new CoveredUnits($basket[$index]->productId, $basket[$index]->variant, $units * $times);
-                $left[$index] -= $units * $times;
+        while (null !== $best = $this->best($candidates, $left, $drawn)) {
+            $holdings = $best->holdings();
+            $times = self::repeats($left, $holdings);
+            $id = (string) $best->rule->id();
+            $applied[$id] ??= ['rule' => $best->rule, 'times' => 0, 'saving' => Money::zero(), 'units' => []];
+            foreach ($holdings as [$line, $units]) {
+                $applied[$id]['units'][] = new CoveredUnits($basket[$line]->productId, $basket[$line]->variant, $units * $times);
+                $left[$line] -= $units * $times;
+                if ($left[$line] < $index->claimed($line)) {
+                    $drawn[] = $line;
+                }
             }
 
             $applied[$id]['times'] += $times;
-            $applied[$id]['saving'] = $applied[$id]['saving']->add($saving->multiply($times));
+            $applied[$id]['saving'] = $applied[$id]['saving']->add($best->saving()->multiply($times));
         }
 
         return array_values(array_map(
@@ -52,25 +61,21 @@ final class DiscountCalculator
     }
 
     /**
-     * @param list<BasketLine>   $basket
-     * @param array<int, int>    $left
-     * @param list<DiscountRule> $rules
-     *
-     * @return array{DiscountRule, list<array{int, int}>, Money}|null
+     * @param array<int, RuleCandidate> $candidates
+     * @param array<int, int>           $left
+     * @param list<int>                 $drawn
      */
-    private function bestApplication(array $basket, array $left, array $rules): ?array
+    private function best(array &$candidates, array $left, array $drawn): ?RuleCandidate
     {
         $best = null;
-
-        foreach ($rules as $rule) {
-            $taken = $this->take($basket, $left, $rule);
-            if (null === $taken) {
+        foreach ($candidates as $key => $candidate) {
+            if (null !== $best && !$candidate->saving()->greaterThan($best->saving())) {
                 continue;
             }
-
-            $saving = $rule->action()->saving(Money::sum(array_map(static fn (array $take): Money => $basket[$take[0]]->unitPrice->multiply($take[1]), $taken)));
-            if ($saving->isPositive() && (null === $best || $saving->greaterThan($best[2]))) {
-                $best = [$rule, $taken, $saving];
+            if (!$candidate->settle($left, $drawn)) {
+                unset($candidates[$key]);
+            } elseif (null === $best || $candidate->saving()->greaterThan($best->saving())) {
+                $best = $candidate;
             }
         }
 
@@ -78,46 +83,19 @@ final class DiscountCalculator
     }
 
     /**
-     * @param list<BasketLine> $basket
-     * @param array<int, int>  $left
-     *
-     * @return list<array{int, int}>|null
-     */
-    private function take(array $basket, array $left, DiscountRule $rule): ?array
-    {
-        $taken = [];
-        foreach ($rule->conditionsMostSpecificFirst() as $condition) {
-            $needed = $condition->quantity();
-            foreach ($basket as $index => $line) {
-                $units = min($needed, $left[$index]);
-                if ($units > 0 && $condition->matches($line->productId, $line->categoryId, $line->variant, $line->collectionId)) {
-                    $taken[] = [$index, $units];
-                    $left[$index] -= $units;
-                    $needed -= $units;
-                }
-            }
-            if ($needed > 0) {
-                return null;
-            }
-        }
-
-        return $taken;
-    }
-
-    /**
      * @param array<int, int>       $left
-     * @param list<array{int, int}> $taken
+     * @param list<array{int, int}> $holdings
      */
-    private static function repeats(array $left, array $taken): int
+    private static function repeats(array $left, array $holdings): int
     {
         $perLine = [];
-        foreach ($taken as [$index, $units]) {
-            $perLine[$index] = ($perLine[$index] ?? 0) + $units;
+        foreach ($holdings as [$line, $units]) {
+            $perLine[$line] = ($perLine[$line] ?? 0) + $units;
         }
 
         $times = \PHP_INT_MAX;
-        foreach ($perLine as $index => $units) {
-            $times = min($times, (int) floor($left[$index] / $units));
+        foreach ($perLine as $line => $units) {
+            $times = min($times, (int) floor($left[$line] / $units));
         }
 
         return $times;

@@ -8,13 +8,12 @@ use App\Order\Domain\Taking;
 use App\Shared\Domain\ItemKey;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckLine;
-use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockItem;
 
 final readonly class CountedGap
 {
     public function __construct(
-        private StockCheckRepository $checks,
+        private StockHistory $checks,
         private LaterTakings $laterTakings,
     ) {
     }

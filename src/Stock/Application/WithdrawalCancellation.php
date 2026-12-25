@@ -10,14 +10,13 @@ use App\Shared\Domain\ItemKey;
 use App\Stock\Domain\ReturnedUnits;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckLine;
-use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockItem;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class WithdrawalCancellation
 {
     public function __construct(
-        private StockCheckRepository $checks,
+        private StockHistory $checks,
         private LaterTakings $laterTakings,
         private CountedGap $countedGap,
     ) {

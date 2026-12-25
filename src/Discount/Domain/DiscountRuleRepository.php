@@ -14,6 +14,8 @@ interface DiscountRuleRepository
 
     public function get(Ulid $id): DiscountRule;
 
+    public function count(): int;
+
     /**
      * @return list<DiscountRule>
      */

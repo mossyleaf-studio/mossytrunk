@@ -27,8 +27,12 @@ final readonly class SoldVariants
         $spelled = $category->spellSold($variants);
         VariantLengths::assertFit($spelled, [...$category->variants(), ...$held]);
         $product->replaceVariants($spelled);
-        $this->respell($product, $held);
-        ($this->firstVariant)($product, $held, $product->category(), $category);
+        $respelled = new VariantMoves();
+        $this->respell($product, $held, $respelled);
+        $respelled->applyWith($this->relabelling);
+        $first = new VariantMoves();
+        ($this->firstVariant)($product, $held, $product->category(), $category, $first);
+        $first->applyWith($this->relabelling);
         $this->stock->followVariants($product);
     }
 
@@ -38,23 +42,27 @@ final readonly class SoldVariants
      */
     public function follow(array $products, array $former): void
     {
+        $respelled = new VariantMoves();
+        $first = new VariantMoves();
         foreach ($products as $product) {
             [$category, $held] = $former[(string) $product->id()];
-            $this->respell($product, $held);
-            ($this->firstVariant)($product, $held, $category, $product->category());
+            $this->respell($product, $held, $respelled);
+            ($this->firstVariant)($product, $held, $category, $product->category(), $first);
         }
+        $respelled->applyWith($this->relabelling);
+        $first->applyWith($this->relabelling);
         $this->stock->followVariantsOf($products);
     }
 
     /**
      * @param list<string> $held
      */
-    private function respell(Product $product, array $held): void
+    private function respell(Product $product, array $held, VariantMoves $moves): void
     {
         foreach ($held as $label) {
             $spelled = $product->variantNamed($label);
             if (null !== $spelled && $spelled !== $label) {
-                $this->relabelling->move($product->id(), $label, $spelled);
+                $moves->add($product->id(), $label, $spelled);
             }
         }
     }

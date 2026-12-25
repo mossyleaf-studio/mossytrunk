@@ -41,6 +41,6 @@ final class WithdrawProductsVariantTest extends TestCase
 
         $this->expectExceptionObject(new VariantSoldOrStocked('Vert'));
 
-        new WithdrawProductsVariant($products, $history, new DiscountTargetUpkeep(self::createStub(DiscountRuleRepository::class)), new RecombinedProducts(new SoldVariants(new FirstVariantMove(self::createStub(VariantRelabelling::class)), self::createStub(VariantRelabelling::class), $stock), new MockClock()))([], 'Vert');
+        new WithdrawProductsVariant($products, $history, new DiscountTargetUpkeep(self::createStub(DiscountRuleRepository::class)), new RecombinedProducts(new SoldVariants(new FirstVariantMove(), self::createStub(VariantRelabelling::class), $stock), new MockClock()))([], 'Vert');
     }
 }

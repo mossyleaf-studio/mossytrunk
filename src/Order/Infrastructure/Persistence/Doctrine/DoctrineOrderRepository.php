@@ -87,6 +87,11 @@ final readonly class DoctrineOrderRepository implements OrderRepository
             ->getResult();
     }
 
+    public function placedAt(Ulid $eventId): array
+    {
+        return $this->loaded($this->orders($eventId)->getQuery(), 'lines', 'supplies');
+    }
+
     public function missingCostsOf(array $productIds): array
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'l')->from(Order::class, 'o'), 'o')

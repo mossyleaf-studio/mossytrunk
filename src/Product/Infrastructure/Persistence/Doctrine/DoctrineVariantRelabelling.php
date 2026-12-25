@@ -53,9 +53,9 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
         }
     }
 
-    public function move(Ulid $productId, ?string $from, string $to): void
+    public function move(array $productIds, ?string $from, string $to): void
     {
-        $this->apply([$productId], ['from' => $from, 'to' => $to], self::EXACT_MATCHES, self::EXACT_RENAMED);
+        $this->apply($productIds, ['from' => $from, 'to' => $to], self::EXACT_MATCHES, self::EXACT_RENAMED);
     }
 
     /**
