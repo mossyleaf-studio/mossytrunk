@@ -25,8 +25,6 @@ const deferred = () => {
     return { resolve: () => resolve(), reject: () => reject(new Error('down')) };
 };
 
-const settled = () => new Promise((done) => setTimeout(done));
-
 const started = () => {
     const theme = useTheme();
     theme.startPage();
@@ -90,23 +88,21 @@ describe('useTheme', () => {
         expect(theme.value).toEqual(moss);
     });
 
-    it.each(['resolve', 'reject'] as const)('sends a second choice once the first save ends by %s, and keeps it, even the theme saved before', async (end) => {
+    it.each(['resolve', 'reject'] as const)('keeps a second choice when the first save ends by %s, even the theme saved before', async (end) => {
         const { theme, choose } = started();
         const first = deferred();
         const second = deferred();
         const firstSaving = choose(terracotta)?.catch(() => {});
         const secondSaving = choose(moss);
 
-        second.resolve();
-        await settled();
-        expect(put).toHaveBeenCalledTimes(1);
         first[end]();
         await firstSaving;
+        expect(theme.value).toEqual(moss);
+        second.resolve();
         await secondSaving;
 
-        expect(put).toHaveBeenLastCalledWith('/api/me/theme', moss);
-        expect(put).toHaveBeenCalledTimes(2);
         expect(theme.value).toEqual(moss);
+        expect(put).toHaveBeenCalledTimes(2);
     });
 
     it('is not shown an older save while the same theme is chosen again', async () => {

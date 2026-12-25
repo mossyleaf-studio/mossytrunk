@@ -53,4 +53,22 @@ describe('saved theme', () => {
 
         expect(savedTheme.value).toEqual(terracotta);
     });
+
+    it.each(['succeeds', 'fails'])('is sent one at a time, the next one once the first %s', async (end) => {
+        const { savedTheme, saveTheme } = await load();
+        let finish!: () => void;
+        put.mockImplementationOnce(() => new Promise<void>((done, fail) => {
+            finish = end === 'fails' ? () => fail(new Error('down')) : done;
+        }));
+
+        const first = saveTheme(moss).catch(() => {});
+        const second = saveTheme(fjord);
+        await new Promise((done) => setTimeout(done));
+        expect(put).toHaveBeenCalledTimes(1);
+        finish();
+        await Promise.all([first, second]);
+
+        expect(put).toHaveBeenLastCalledWith('/api/me/theme', fjord);
+        expect(savedTheme.value).toEqual(fjord);
+    });
 });
