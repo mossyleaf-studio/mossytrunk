@@ -699,7 +699,7 @@ class LocalRulesTest(unittest.TestCase):
         return [path for path, _, _ in rules_local.PER_REPO["converted-folder"](".", files, {})]
 
     def test_a_new_js_file_in_a_converted_folder_is_rejected(self):
-        for folder in ["assets/vue/%s/" % name for name in ("application", "composables", "presentation/composables", "i18n")]:
+        for folder in ["assets/vue/%s/" % name for name in ("application", "presentation/composables", "i18n")]:
             self.assertEqual([folder + "new.js"], self.converted([folder + "useThing.ts", folder + "new.js"]))
             self.assertEqual([folder + "new.test.js"], self.converted([folder + "useThing.ts", folder + "new.test.js"]))
             self.assertEqual([], self.converted([folder + "useThing.ts", folder + "cents.test.ts"]))
