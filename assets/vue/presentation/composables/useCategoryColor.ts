@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { t } from '../../i18n/index.js';
 import type { Category } from '../../domain/product.ts';
-import { useCategories } from '../../composables/useCategories.ts';
+import { useCategories } from '../../application/useCategories.ts';
 
 export const CATEGORY_COLORS = [
     { value: '#5b7f3a', name: 'moss' },

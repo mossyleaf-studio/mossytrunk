@@ -4,7 +4,7 @@ import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatDateTime } from '../../../i18n/useDate.ts';
-import { movementLabel } from '../../../composables/useStock.ts';
+import { movementLabel } from '../../composables/stockWording.ts';
 import { unbroken } from '../../composables/unbroken.ts';
 
 defineProps({

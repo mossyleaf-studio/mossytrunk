@@ -11,18 +11,18 @@ import RadioCard from '../ui/RadioCard.vue';
 import ProductPicker from './ProductPicker.vue';
 import VariantChoice from './VariantChoice.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { useCategories } from '../../../composables/useCategories.ts';
+import { variantsOf } from '../../../domain/category.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },
     products: { type: Array, required: true },
+    categories: { type: Array, required: true },
     submit: { type: Function, required: true },
 });
 const emit = defineEmits(['moved', 'cancel']);
 const { t } = useI18n();
-const { variantsOf } = useCategories();
 
 const lastWord = (name) => name.trim().split(/\s+/).at(-1) ?? '';
 const withoutLastWord = (name) => name.trim().split(/\s+/).slice(0, -1).join(' ');
@@ -44,7 +44,7 @@ const targetName = computed(() => (form.mode === 'new' ? form.newProductName.tri
 
 const targetCategoryId = computed(() => (form.mode === 'new' ? props.product.categoryId : target.value?.categoryId) ?? null);
 const ownVariants = computed(() => (form.mode === 'existing' ? target.value?.variants ?? [] : [form.variant].filter(Boolean)));
-const targetVariants = computed(() => [...new Set([...variantsOf(targetCategoryId.value), ...ownVariants.value])]);
+const targetVariants = computed(() => [...new Set([...variantsOf(props.categories, targetCategoryId.value), ...ownVariants.value])]);
 const targetChosen = computed(() => form.mode === 'new' || target.value !== null);
 
 const suggestedVariant = computed(() => {

@@ -17,7 +17,7 @@ import VariantPicker from './VariantPicker.vue';
 import VariantsInput from './VariantsInput.vue';
 import { useCombinations } from '../../../application/useCombinations.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { useCategories } from '../../../composables/useCategories.ts';
+import { allVariantsOf, variantsOf } from '../../../domain/category.ts';
 import { useReferenceSuggestion } from '../../../application/useReferenceSuggestion.ts';
 import { formatCents } from '../../../i18n/useMoney.ts';
 import { mainChannelOf, otherChannelsOf } from '../../../domain/useChannelPrices.ts';
@@ -26,6 +26,9 @@ import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     product: { type: Object, default: null },
+    categories: { type: Array, required: true },
+    reloadCategories: { type: Function, required: true },
+    createCategory: { type: Function, required: true },
     submit: { type: Function, required: true },
     channels: { type: Array, default: () => [] },
     kind: { type: String, default: 'article' },
@@ -54,10 +57,9 @@ const { saving, errors, run } = useFormSubmit();
 const isEditing = computed(() => props.product !== null);
 const declared = computed(() => props.product?.designVariants ?? null);
 const supply = computed(() => form.kind === 'supply');
-const { categories, variantsOf, allVariantsOf, load: loadCategories } = useCategories();
 const referenceSuggestion = useReferenceSuggestion(toRef(form, 'reference'), () => [form.name, form.categoryId], { follow: props.product === null });
 
-const category = computed(() => categories.value.find((candidate) => candidate.id === form.categoryId) ?? null);
+const category = computed(() => props.categories.find((candidate) => candidate.id === form.categoryId) ?? null);
 const displayName = computed(() => [category.value?.prefixesNames ? category.value.name : null, form.name.trim()].filter(Boolean).join(' '));
 const otherChannels = computed(() => otherChannelsOf(props.channels));
 const mainChannel = computed(() => mainChannelOf(props.channels));
@@ -90,7 +92,7 @@ watch(() => props.kind, (kind) => {
     if (!isEditing.value) form.kind = kind;
 });
 
-const offeredBy = (categoryId, variant) => allVariantsOf(categoryId).some((offered) => offered.toLowerCase() === variant.toLowerCase());
+const offeredBy = (categoryId, variant) => allVariantsOf(props.categories, categoryId).some((offered) => offered.toLowerCase() === variant.toLowerCase());
 
 watch(() => form.categoryId, (categoryId, previous) => {
     if (previous) {
@@ -110,7 +112,7 @@ function onSubmit() {
             lowStockThreshold: form.lowStockThreshold ?? 0,
         });
         emit('saved', displayName.value);
-        await loadCategories();
+        await props.reloadCategories();
         if (!isEditing.value) {
             Object.assign(form, emptyForm());
             combinations.reset([], []);
@@ -144,14 +146,14 @@ watch(category, (loaded) => {
                 </FormField>
                 <FormRow tracks="1 2">
                     <FormField as="group" :label="t('products.form.category')" :error="errors.categoryId">
-                        <CategorySelect v-model="form.categoryId" />
+                        <CategorySelect v-model="form.categoryId" :categories="categories" :create="createCategory" />
                     </FormField>
                     <FormField :label="t('products.form.name')" :error="errors.name">
                         <input v-model="form.name" type="text" required :placeholder="t('products.form.namePlaceholder')">
                     </FormField>
                 </FormRow>
                 <FormField as="group" :label="t('products.form.formats')" :error="errors.variants">
-                    <VariantPicker v-model="formats" :options="variantsOf(form.categoryId)" required :empty="t(form.categoryId ? 'products.form.noFormats' : 'products.variantPicker.chooseCategoryFirst')" />
+                    <VariantPicker v-model="formats" :options="variantsOf(categories, form.categoryId)" required :empty="t(form.categoryId ? 'products.form.noFormats' : 'products.variantPicker.chooseCategoryFirst')" />
                 </FormField>
                 <FormField v-if="declared === null" as="group" :label="t('products.form.variants')">
                     <VariantsInput v-model="options" />

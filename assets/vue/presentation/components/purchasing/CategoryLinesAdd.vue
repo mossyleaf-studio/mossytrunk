@@ -8,16 +8,17 @@ import FieldError from '../ui/FieldError.vue';
 import VariantPicker from '../products/VariantPicker.vue';
 import PurchaseLineField from './PurchaseLineField.vue';
 import { lineLabel } from '../../../domain/supplierOrderLines.ts';
-import { useCategories } from '../../../composables/useCategories.ts';
+import { variantsOf } from '../../../domain/category.ts';
+import { activeOf } from '../../../domain/product.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
 
 const { t } = useI18n();
 
 const props = defineProps({
     products: { type: Array, required: true },
+    categories: { type: Array, required: true },
 });
 const emit = defineEmits(['add']);
-const { activeCategories, variantsOf } = useCategories();
 
 const ANY = '__any__';
 const categoryId = ref('');
@@ -27,7 +28,7 @@ const quantity = ref(1);
 const error = ref(null);
 
 const purchasable = computed(() => props.products.filter((p) => !p.archived));
-const categoryOptions = computed(() => activeCategories.value
+const categoryOptions = computed(() => activeOf(props.categories)
     .filter((category) => purchasable.value.some((p) => p.categoryId === category.id))
     .map((category) => ({ value: category.id, label: category.name })));
 
@@ -87,8 +88,8 @@ function add() {
     <PurchaseLineField v-if="categoryId && collectionOptions.length > 1" size="wide" :label="t('purchasing.picker.collection')">
         <BaseSelect v-model="collectionId" :options="collectionOptions" :aria-label="t('purchasing.picker.collection')" />
     </PurchaseLineField>
-    <PurchaseLineField v-if="categoryId && variantsOf(categoryId).length" size="wide" :label="t('purchasing.picker.onlyVariants')">
-        <VariantPicker v-model="categoryVariants" :options="variantsOf(categoryId)" />
+    <PurchaseLineField v-if="categoryId && variantsOf(categories, categoryId).length" size="wide" :label="t('purchasing.picker.onlyVariants')">
+        <VariantPicker v-model="categoryVariants" :options="variantsOf(categories, categoryId)" />
     </PurchaseLineField>
     <PurchaseLineField size="quantity" :label="t('purchasing.picker.quantityEach')">
         <BaseNumberField v-model="quantity" :min="1" :label="t('purchasing.picker.quantityEach')" />

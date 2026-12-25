@@ -14,7 +14,7 @@ const loadFailureGuard = {
 };
 
 const unreportedLoad = {
-    'assets/vue/composables/useCategories.ts': 'types are shared by every page for colours and pickers, never the data a page is about: a failed load toasts',
+    'assets/vue/infrastructure/api/categories.ts': 'types are shared by every page for colours and pickers, never the data a page is about: a failed load toasts',
     'assets/vue/infrastructure/api/services.ts': 'connected services only decorate pages (badges, import buttons), and the items of one service are listed inside their settings: a failed load toasts',
 };
 
@@ -29,7 +29,6 @@ const wideComposables = {
     'assets/vue/composables/useOrderDraft.ts': 'the order being typed: lines, charges, customer and totals, split with the order form',
     'assets/vue/composables/useOrders.ts': 'one order: reads and every write on it, split with the order page',
     'assets/vue/presentation/composables/useProductFilters.ts': 'every filter, sort and URL state of the products list, split with the list',
-    'assets/vue/composables/useCategories.ts': 'categories, formats and collections together, split with the settings pages',
     'assets/vue/composables/useSalesChannels.ts': 'channels, their costs and their writes, split with the channel pages',
 };
 
@@ -86,8 +85,6 @@ const queryStateInComponents = {
 export const importExceptions = {
     'assets/vue/presentation/components/layout/AccountMenu.vue': { modules: ['../../../infrastructure/useSession.ts'], reason: 'shows the signed-in user, until a later ticket' },
     'assets/vue/presentation/pages/SettingsPage.vue': { modules: ['../../infrastructure/useSession.ts'], reason: 'reads the signed-in user, until a later ticket' },
-    'assets/vue/presentation/pages/StockCheckPage.vue': { modules: ['../../infrastructure/http.ts'], reason: 'tells an ApiError apart, until #635' },
-    'assets/vue/presentation/pages/StockCheckPage.dom.test.js': { modules: ['../../infrastructure/http.ts'], reason: 'throws the ApiError the page tells apart, until #635' },
 };
 
 const directions = {

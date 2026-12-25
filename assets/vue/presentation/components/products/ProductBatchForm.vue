@@ -20,23 +20,24 @@ import VariantPicker from './VariantPicker.vue';
 import VariantsInput from './VariantsInput.vue';
 import { NO_FORMAT, UNCHANGED, channelPriceChangePayload, emptyChannelPriceChange, mainChannelOf } from '../../../domain/useChannelPrices.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { useCategories } from '../../../composables/useCategories.ts';
+import { allVariantsOf, variantsOf } from '../../../domain/category.ts';
+import { activeOf } from '../../../domain/product.ts';
 import { holds, partsOf } from '../../../domain/variantLabel.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     count: { type: Number, required: true },
     products: { type: Array, required: true },
+    categories: { type: Array, required: true },
     channels: { type: Array, default: () => [] },
     submit: { type: Function, required: true },
 });
 const emit = defineEmits(['saved', 'cancel']);
 const { t } = useI18n();
-const { activeCategories, variantsOf, allVariantsOf } = useCategories();
 
 const categoryOptions = computed(() => [
     { value: UNCHANGED, label: t('products.batch.unchanged') },
-    ...activeCategories.value.map((category) => ({ value: category.id, label: category.name })),
+    ...activeOf(props.categories).map((category) => ({ value: category.id, label: category.name })),
 ]);
 
 const form = reactive({ sellingPrice: null, categoryId: UNCHANGED, addFormats: [], addVariants: [], removeVariants: [], lowStockThreshold: null, channelPrice: emptyChannelPriceChange(), priceSince: null, priceFormat: NO_FORMAT });
@@ -50,10 +51,10 @@ const changeCategory = computed(() => form.categoryId !== UNCHANGED);
 const union = (lists) => [...new Set(lists.flat())];
 const everyProductHas = (part) => props.products.every((product) => product.variants.some((existing) => holds(existing, part)));
 const addable = computed(() => (changeCategory.value
-    ? variantsOf(form.categoryId)
-    : union(props.products.map((product) => variantsOf(product.categoryId)))).filter((variant) => !everyProductHas(variant)));
+    ? variantsOf(props.categories, form.categoryId)
+    : union(props.products.map((product) => variantsOf(props.categories, product.categoryId)))).filter((variant) => !everyProductHas(variant)));
 const removable = computed(() => union(props.products.map((product) => {
-    const known = allVariantsOf(product.categoryId);
+    const known = allVariantsOf(props.categories, product.categoryId);
     return [...partsOf(product.variants, known, 0), ...partsOf(product.variants, known, 1)];
 })));
 
