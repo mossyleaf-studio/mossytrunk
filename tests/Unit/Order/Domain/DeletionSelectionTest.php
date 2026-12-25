@@ -18,4 +18,9 @@ final class DeletionSelectionTest extends TestCase
         self::assertCount(1_000, new DeletionSelection([...\array_slice($ids, 0, 1_000), '1'])->orderIds);
         DomainExceptions::assertThrown(new TooManyOrdersDeleted(1_000), static fn () => new DeletionSelection($ids));
     }
+
+    public function testAnOrderNamedInTwoLetterCasesIsDeletedOnce(): void
+    {
+        self::assertSame(['01MAPF9K9N1TESRNDDHRZD5HYM'], new DeletionSelection(['01MAPF9K9N1TESRNDDHRZD5HYM', '01mapf9k9n1tesrnddhrzd5hym'])->orderIds);
+    }
 }

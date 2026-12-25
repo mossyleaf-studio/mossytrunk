@@ -18,7 +18,7 @@ final readonly class DeletionSelection
      */
     public function __construct(array $orderIds)
     {
-        $this->orderIds = array_values(array_unique($orderIds));
+        $this->orderIds = array_values(array_unique(array_map(strtoupper(...), $orderIds)));
         if (\count($this->orderIds) > self::MAXIMUM) {
             throw new TooManyOrdersDeleted(self::MAXIMUM);
         }
