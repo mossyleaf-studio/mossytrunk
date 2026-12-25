@@ -18,21 +18,21 @@ final class StockHistory
     /** @var array<string, list<StockCheck>> */
     private array $checksOfEvent = [];
 
-    /** @var array<string, list<StockCheck>>|null */
+    /** @var array<string, array<string, StockCheck>>|null */
     private ?array $checksCounting = null;
 
     /** @var list<Ulid> */
     private array $productIds = [];
 
-    /** @var array<string, array{array<string, array<string, Order>>, array<string, array<string, Order>>}> */
+    /** @var array<string, array{selling: array<string, array<string, Order>>, using: array<string, array<string, Order>>}> */
     private array $ordersOfEvent = [];
 
-    /** @var array<string, StockItem> */
+    /** @var array<string, array<string, StockItem>> */
     private array $items = [];
 
     public function __construct(
         private readonly StockCheckRepository $checks,
-        private readonly OrderRepository $orders,
+        private readonly OrderRepository $placed,
         private readonly StockRepository $stock,
     ) {
     }
@@ -55,15 +55,15 @@ final class StockHistory
     /**
      * @return list<StockCheck>
      */
-    public function checksOfEvent(Ulid $eventId): array
+    public function ofEvent(Ulid $eventId): array
     {
         return $this->checksOfEvent[(string) $eventId] ??= $this->checks->ofEvent($eventId);
     }
 
     /**
-     * @return list<StockCheck>
+     * @return array<string, StockCheck>
      */
-    public function checksCounting(Ulid $productId): array
+    public function countingProduct(Ulid $productId): array
     {
         $this->checksCounting ??= $this->byProduct($this->checks->countingProducts($this->productIds));
 
@@ -73,33 +73,27 @@ final class StockHistory
     /**
      * @return array<string, Order>
      */
-    public function ordersAt(Ulid $eventId, Ulid $productId, bool $supply): array
+    public function orders(Ulid $eventId, Ulid $productId, bool $supply): array
     {
-        $this->ordersOfEvent[(string) $eventId] ??= $this->indexed($this->orders->placedAt($eventId));
-
-        return $this->ordersOfEvent[(string) $eventId][(int) $supply][(string) $productId] ?? [];
+        return $this->indexed($eventId)[$supply ? 'using' : 'selling'][(string) $productId] ?? [];
     }
 
     public function item(Product $product, ?string $variant): StockItem
     {
-        return $this->items[$product->id().'|'.$variant] ??= $this->stock->for($product, $variant);
+        return $this->items[(string) $product->id()][$variant ?? ''] ??= $this->stock->for($product, $variant);
     }
 
     /**
      * @param list<StockCheck> $checks
      *
-     * @return array<string, list<StockCheck>>
+     * @return array<string, array<string, StockCheck>>
      */
     private function byProduct(array $checks): array
     {
         $counting = [];
         foreach ($checks as $check) {
-            $products = [];
             foreach ($check->lines() as $line) {
-                $products[(string) $line->productId()] = true;
-            }
-            foreach (array_keys($products) as $productId) {
-                $counting[$productId][] = $check;
+                $counting[(string) $line->productId()][(string) $check->id()] = $check;
             }
         }
 
@@ -107,11 +101,19 @@ final class StockHistory
     }
 
     /**
+     * @return array{selling: array<string, array<string, Order>>, using: array<string, array<string, Order>>}
+     */
+    private function indexed(Ulid $eventId): array
+    {
+        return $this->ordersOfEvent[(string) $eventId] ??= $this->index($this->placed->placedAt($eventId));
+    }
+
+    /**
      * @param list<Order> $orders
      *
-     * @return array{array<string, array<string, Order>>, array<string, array<string, Order>>}
+     * @return array{selling: array<string, array<string, Order>>, using: array<string, array<string, Order>>}
      */
-    private function indexed(array $orders): array
+    private function index(array $orders): array
     {
         $selling = $using = [];
         foreach ($orders as $order) {
@@ -124,6 +126,6 @@ final class StockHistory
             }
         }
 
-        return [$selling, $using];
+        return ['selling' => $selling, 'using' => $using];
     }
 }

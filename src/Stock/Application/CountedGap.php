@@ -13,7 +13,7 @@ use App\Stock\Domain\StockItem;
 final readonly class CountedGap
 {
     public function __construct(
-        private StockHistory $history,
+        private StockHistory $checks,
         private LaterTakings $laterTakings,
     ) {
     }
@@ -105,7 +105,7 @@ final readonly class CountedGap
     private function countingAfter(ItemKey $key, Taking $taking): ?array
     {
         $counting = [];
-        foreach ($this->history->checksCounting($key->productId) as $check) {
+        foreach ($this->checks->countingProduct($key->productId) as $check) {
             $line = $check->lineCounting($key, $taking->takenWith, $taking->item);
             if (null !== $line && $check->id()->compare($taking->countedSince()) > 0) {
                 $counting[] = [$check, $line];

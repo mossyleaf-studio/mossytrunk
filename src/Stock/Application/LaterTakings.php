@@ -32,7 +32,7 @@ final readonly class LaterTakings
     public function after(StockCheck $check, ItemKey $key, bool $supply, array $own, ?StockCheckLine $line = null): array
     {
         $takings = [];
-        foreach ($this->history->ordersAt($check->eventId(), $key->productId, $supply) as $order) {
+        foreach ($this->history->orders($check->eventId(), $key->productId, $supply) as $order) {
             array_push($takings, ...$this->takingsOf($order, $check, $key, $own, $line));
         }
         usort($takings, static fn (Taking $a, Taking $b): int => $a->takenWith->compare($b->takenWith));

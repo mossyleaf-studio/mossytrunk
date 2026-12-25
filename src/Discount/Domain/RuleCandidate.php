@@ -99,12 +99,12 @@ final class RuleCandidate
         $lines = $this->lines[$position];
         $count = \count($lines);
         $first = $this->firstAvailable[$position] ?? 0;
-        while ($first < $count && 0 === $left[$lines[$first]]) {
+        while ($first < $count && !$left[$lines[$first]]) {
             ++$first;
         }
         $this->firstAvailable[$position] = $first;
 
-        for ($next = $first; $needed > 0 && $next < $count; ++$next) {
+        for ($next = $first; $needed && $next < $count; ++$next) {
             $index = $lines[$next];
             $units = min($needed, $left[$index] - ($this->units[$index] ?? 0));
             if ($units > 0) {

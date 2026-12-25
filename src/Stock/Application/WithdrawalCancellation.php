@@ -16,7 +16,7 @@ use Symfony\Component\Uid\Ulid;
 final readonly class WithdrawalCancellation
 {
     public function __construct(
-        private StockHistory $history,
+        private StockHistory $checks,
         private LaterTakings $laterTakings,
         private CountedGap $countedGap,
     ) {
@@ -66,7 +66,7 @@ final readonly class WithdrawalCancellation
      */
     private function release(StockItem $stock, ?Ulid $eventId, ItemKey $key, Taking $taking, array $own): int
     {
-        $explaining = null === $eventId ? [] : array_filter($this->history->checksOfEvent($eventId), static fn (StockCheck $check): bool => $check->id()->compare($taking->takenWith) < 0 && $check->covers($key, $taking->takenWith, $taking->item));
+        $explaining = null === $eventId ? [] : array_filter($this->checks->ofEvent($eventId), static fn (StockCheck $check): bool => $check->id()->compare($taking->takenWith) < 0 && $check->covers($key, $taking->takenWith, $taking->item));
         $released = 0;
         foreach ($explaining as $check) {
             $released += $check->release($key, $taking->takenWith, $taking->item, fn (StockCheckLine $line): int => $this->laterTakings->unitsAfter($check, $key, $stock->product()->isSupply(), $own, $line), $taking->quantity - $released);

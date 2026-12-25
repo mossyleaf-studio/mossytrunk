@@ -13,7 +13,7 @@ final class VariantMoves
 
     public function add(Ulid $productId, ?string $from, string $to): void
     {
-        $key = $from."\0".$to;
+        $key = serialize([$from, $to]);
         $this->moves[$key] = [$from, $to, [...$this->moves[$key][2] ?? [], $productId]];
     }
 

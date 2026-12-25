@@ -4,11 +4,19 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Stock\Application;
 
+use App\Order\Application\AddOrderSupplies\AddOrderSupplies;
+use App\Order\Application\AddOrderSupplies\AddOrderSuppliesHandler;
 use App\Order\Application\DeleteOrder\DeleteOrderHandler;
+use App\Order\Application\DeleteOrders\DeleteOrders;
+use App\Order\Application\DeleteOrders\DeleteOrdersHandler;
+use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\RefundOrder\RefundOrderHandler;
+use App\Order\Application\RemoveOrderSupply\RemoveOrderSupplyHandler;
 use App\Order\Application\RequestedLine;
 use App\Product\Application\MoveVariant\MoveVariant;
 use App\Product\Application\MoveVariant\MoveVariantHandler;
+use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
+use App\Sales\Domain\SalesChannelRepository;
 use App\Stock\Application\DismissDiscrepancy\DismissDiscrepancyHandler;
 use App\Stock\Application\TakeStockCheck\CountedItem;
 use App\Stock\Application\TakeStockCheck\TakeStockCheck;
@@ -19,6 +27,40 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class DeletedOrderGapStockTest extends KernelTestCase
 {
     use SellsFromStock;
+
+    public function testDeletingASelectionCountedSinceReshapesTheGapOfEveryProductAndVariant(): void
+    {
+        $items = [[$this->sticker, null], [$this->tshirt, 'S'], [$this->tshirt, 'M']];
+        foreach ($items as [$product, $variant]) {
+            $this->restock($product, $variant, 10, 1_000);
+        }
+        $lines = array_map(static fn (array $item): RequestedLine => new RequestedLine($item[0], $item[1], 1), $items);
+        $order = $this->place('2026-07-10 15:00', $lines);
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, array_map(static fn (array $item): CountedItem => new CountedItem($item[0], $item[1], 8), $items)));
+        $this->clear();
+
+        self::getContainer()->get(DeleteOrdersHandler::class)(new DeleteOrders([(string) $order->id()]));
+        $this->clear();
+
+        self::assertSame([8, 16, 6], [$this->product($this->sticker)->onHand, $this->product($this->tshirt)->onHand, $this->checks()[0]->unexplainedUnits]);
+    }
+
+    public function testASupplyTakenBackAfterACountWidensWhatTheCountSaysWasUsed(): void
+    {
+        $flyer = $this->flyer();
+        $this->restock($flyer, null, 10, 1_000);
+        self::getContainer()->get(OfferSuppliesHandler::class)((string) self::getContainer()->get(SalesChannelRepository::class)->main()->id(), [$flyer]);
+        $order = (string) $this->place('2026-07-10 15:00', [new RequestedLine($this->sticker, null, 1)])->id();
+        self::getContainer()->get(AddOrderSuppliesHandler::class)(new AddOrderSupplies([$order], [new RequestedLine($flyer, null, 2)]));
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($flyer, null, 6)]));
+        $this->clear();
+        $supplyId = self::getContainer()->get(GetOrderHandler::class)($order)->supplies[0]['id'];
+
+        self::getContainer()->get(RemoveOrderSupplyHandler::class)($order, $supplyId);
+        $this->clear();
+
+        self::assertSame([6, 10], [$this->product($flyer)->onHand, $this->checks()[0]->lines[0]['expected']]);
+    }
 
     public function testDeletingAnOrderThatExplainedAnInventoryGapFlagsTheGapAgain(): void
     {

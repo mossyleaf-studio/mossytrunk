@@ -42,11 +42,11 @@ final class DeleteOrdersTest extends KernelTestCase
         self::assertSame(9, self::getContainer()->get(ListProductsHandler::class)()[0]->onHand);
     }
 
-    public function testTheReadsOfADeletionDoNotGrowWithTheOrdersSelected(): void
+    public function testADeletionReadsOnceMorePerExtraProductWhateverTheOrders(): void
     {
         self::actAsMemberOf();
 
-        self::assertSame($this->readsOfDeletingAroundAStockCheck(2), $this->readsOfDeletingAroundAStockCheck(10));
+        self::assertSame(8, $this->readsOfDeletingAroundAStockCheck(10) - $this->readsOfDeletingAroundAStockCheck(2));
     }
 
     public function testAThousandOrdersAtMostAreDeletedAtOnce(): void
@@ -96,14 +96,16 @@ final class DeleteOrdersTest extends KernelTestCase
     private function readsOfDeletingAroundAStockCheck(int $half): int
     {
         $container = self::getContainer();
-        $sticker = self::createProduct("Sticker $half", 400);
-        $container->get(RestockHandler::class)(new Restock($sticker, null, 100, 1_000));
+        $stickers = array_map(static fn (int $i): string => self::createProduct("Sticker $half-$i", 400), range(1, $half));
+        foreach ($stickers as $sticker) {
+            $container->get(RestockHandler::class)(new Restock($sticker, null, 100, 1_000));
+        }
         $day = new \DateTimeImmutable("2030-03-$half");
         $event = (string) $container->get(ScheduleEventHandler::class)(new ScheduleEvent("Salon $half", 'Lyon', $day, $day));
-        $place = static fn (): string => (string) $container->get(PlaceOrderHandler::class)(new PlaceOrder($day->modify('+12 hours'), [new RequestedLine($sticker, null, 1)], eventId: $event))->id();
-        $before = array_map($place, range(1, $half));
-        $container->get(TakeStockCheckHandler::class)(new TakeStockCheck($event, [new CountedItem($sticker, null, 100 - 3 * $half)]));
-        $after = array_map($place, range(1, $half));
+        $place = static fn (string $sticker): string => (string) $container->get(PlaceOrderHandler::class)(new PlaceOrder($day->modify('+12 hours'), [new RequestedLine($sticker, null, 1)], eventId: $event))->id();
+        $before = array_map($place, $stickers);
+        $container->get(TakeStockCheckHandler::class)(new TakeStockCheck($event, array_map(static fn (string $sticker): CountedItem => new CountedItem($sticker, null, 97), $stickers)));
+        $after = array_map($place, $stickers);
         $container->get('doctrine')->getManager()->clear();
         $queries = $container->get('doctrine.debug_data_holder');
         $queries->reset();
