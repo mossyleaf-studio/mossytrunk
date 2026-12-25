@@ -23,7 +23,7 @@ import { useSession } from '../../infrastructure/useSession.ts';
 import { useReferenceFormats } from '../../composables/useReferenceFormats.ts';
 import { usePlanningSettings } from '../../composables/usePlanningSettings.ts';
 import { useContributionRates } from '../../composables/useContributionRates.ts';
-import { useDocumentSettings } from '../../composables/useDocumentSettings.ts';
+import { useDocumentSettings } from '../../application/useDocumentSettings.ts';
 
 const { t } = useI18n();
 

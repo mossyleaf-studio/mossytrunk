@@ -12,15 +12,14 @@ import ListToolbar from '../components/ui/ListToolbar.vue';
 import CommissionForm from '../components/commission/CommissionForm.vue';
 import CommissionList from '../components/commission/CommissionList.vue';
 import { commissionsTotal } from '../../domain/commissionTotals.ts';
-import { useCommissions } from '../../composables/useCommissions.ts';
-import { useCustomers } from '../../composables/useCustomers.ts';
+import { useCommissions } from '../../application/useCommissions.ts';
+import { useCustomers } from '../../application/useCustomers.ts';
 import { useSaved } from '../../application/useSaved.ts';
 import { formatCents } from '../../i18n/useMoney.ts';
 import { queryText } from '../../application/useQueryState.ts';
-import type { CustomerPayload } from '../../domain/customer.ts';
 
 const { t } = useI18n();
-const { customers, loadError, load, save } = useCustomers();
+const { customers, loadError, load, createAndReload: addCustomer } = useCustomers();
 const { commissions, loadError: commissionsError, load: loadCommissions, create } = useCommissions();
 const reload = () => Promise.all([load(), loadCommissions()]);
 const done = useSaved({ reload });
@@ -37,12 +36,6 @@ const filters = computed(() => [
     { value: 'paid', label: t('commissions.list.paid') },
 ]);
 const commissionOpen = ref(false);
-
-async function addCustomer(payload: CustomerPayload) {
-    const customer = await save(undefined, payload);
-    await load();
-    return customer;
-}
 
 async function onCommissionSaved(title: string) {
     commissionOpen.value = false;

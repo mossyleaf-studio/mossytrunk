@@ -9,7 +9,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
 import CustomerForm from '../components/commission/CustomerForm.vue';
 import CustomerList from '../components/commission/CustomerList.vue';
-import { useCustomers } from '../../composables/useCustomers.ts';
+import { useCustomers } from '../../application/useCustomers.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { useSaved } from '../../application/useSaved.ts';
 import type { Customer, CustomerPayload } from '../../domain/customer.ts';
