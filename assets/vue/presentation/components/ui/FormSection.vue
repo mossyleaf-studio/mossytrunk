@@ -1,8 +1,5 @@
-<script setup>
-defineProps({
-    title: { type: String, default: null },
-    description: { type: String, default: null },
-});
+<script setup lang="ts">
+withDefaults(defineProps<{ title?: string | null | undefined; description?: string | null | undefined }>(), { title: null, description: null });
 </script>
 
 <template>

@@ -1,14 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import ColorPanel from './ColorPanel.vue';
 
-defineProps({
-    label: { type: String, required: true },
-});
-const color = defineModel({ type: String, required: true });
-const emit = defineEmits(['commit']);
+defineProps<{ label: string }>();
+const color = defineModel<string>({ required: true });
+const emit = defineEmits<{ commit: [color: string] }>();
 
-function onOpen(open) {
+function onOpen(open: boolean) {
     if (!open) emit('commit', color.value);
 }
 </script>

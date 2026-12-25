@@ -1,18 +1,19 @@
-<script setup>
+<script setup lang="ts" generic="Value extends string">
 import { computed, watch } from 'vue';
 import { Check, ChevronDown, Minus } from '@lucide/vue';
 import { ListboxContent, ListboxItem, ListboxRoot, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
 import CategoryMark from './CategoryMark.vue';
+import type { FilterOption } from '../../composables/useProductFilters.ts';
 
-const props = defineProps({
-    label: { type: String, required: true },
-    allLabel: { type: String, required: true },
-    options: { type: Array, required: true },
-    resultLabel: { type: String, default: '' },
-});
-const model = defineModel({ type: Array, default: () => [] });
+const props = withDefaults(defineProps<{
+    label: string;
+    allLabel: string;
+    options: (FilterOption & { value: Value })[];
+    resultLabel?: string;
+}>(), { resultLabel: '' });
+const model = defineModel<Value[]>({ default: () => [] });
 const { t } = useI18n();
 
 const picked = computed(() => model.value.length);
@@ -26,6 +27,8 @@ watch(() => props.options, (options) => {
 }, { immediate: true });
 
 const clear = () => { model.value = []; };
+const isOffered = (value: unknown): value is Value => props.options.some((option) => option.value === value);
+const pick = (values: unknown) => { model.value = Array.isArray(values) ? values.filter(isOffered) : []; };
 </script>
 
 <template>
@@ -45,7 +48,7 @@ const clear = () => { model.value = []; };
                     </span>
                     {{ t('ui.filter.allOf', { all: allLabel, count: picked === 0 ? options.length : picked, total: options.length }) }}
                 </button>
-                <ListboxRoot v-model="model" multiple class="multi-select__list">
+                <ListboxRoot :model-value="model" @update:model-value="pick" multiple class="multi-select__list">
                     <ListboxContent class="multi-select__options">
                         <ListboxItem v-for="option in options" :key="option.value" :value="option.value" class="multi-select__option" :title="option.label">
                             <span class="multi-select__box"><Check class="multi-select__tick" size="0.75rem" :stroke-width="3" aria-hidden="true" /></span>

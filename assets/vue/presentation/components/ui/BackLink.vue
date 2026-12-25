@@ -1,9 +1,7 @@
-<script setup>
+<script setup lang="ts">
 import { ArrowLeft } from '@lucide/vue';
 
-defineProps({
-    href: { type: String, required: true },
-});
+defineProps<{ href: string }>();
 </script>
 
 <template>

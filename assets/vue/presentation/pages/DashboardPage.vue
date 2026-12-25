@@ -54,7 +54,7 @@ onMounted(reload);
 <template>
     <AppLayout :title="t('dashboard.title')" :failure="failure" @retry="reload">
         <template #actions>
-            <BaseSelect v-if="dashboard && !isEmpty" :model-value="dashboard.year" :options="yearOptions" size="small" :aria-label="t('dashboard.year')" @update:model-value="(year) => load(Number(year))" />
+            <BaseSelect v-if="dashboard && !isEmpty" :model-value="dashboard.year" :options="yearOptions" size="small" :aria-label="t('dashboard.year')" @update:model-value="(year) => load(year)" />
         </template>
 
         <TodoCard v-bind="{ ...(planning ? { planning } : {}), ...(!isEmpty && dashboard ? { dashboard } : {}) }" />

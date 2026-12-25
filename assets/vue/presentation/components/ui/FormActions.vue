@@ -1,12 +1,10 @@
-<script setup>
-defineProps({
-    sticky: { type: Boolean, default: false },
-});
+<script setup lang="ts">
+withDefaults(defineProps<{ sticky?: boolean }>(), { sticky: false });
 </script>
 
 <template>
     <footer :class="['form-actions', { 'form-actions--sticky': sticky }]">
-        <p v-if="$slots.note" class="form-actions__note"><slot name="note" /></p>
+        <p v-if="$slots['note']" class="form-actions__note"><slot name="note" /></p>
         <div class="form-actions__buttons"><slot /></div>
     </footer>
 </template>

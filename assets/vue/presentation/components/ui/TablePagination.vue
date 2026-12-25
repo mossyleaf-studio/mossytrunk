@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/vue';
 import {
@@ -17,29 +17,24 @@ import { PAGE_SIZES } from '../../composables/usePagination.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    page: { type: Number, required: true },
-    from: { type: Number, required: true },
-    to: { type: Number, required: true },
-    total: { type: Number, required: true },
-});
-const pageSize = defineModel('pageSize', { type: Number, required: true });
-const emit = defineEmits(['go']);
+const props = defineProps<{ page: number; from: number; to: number; total: number }>();
+const pageSize = defineModel<number>('pageSize', { required: true });
+const emit = defineEmits<{ go: [page: number] }>();
 
-const pages = ref(null);
+const pages = ref<HTMLElement | null>(null);
 
 watch(() => props.page, () => {
     const used = document.activeElement;
-    if (!used?.disabled || !pages.value?.contains(used)) return;
+    if (!used || !('disabled' in used) || !used.disabled || !pages.value?.contains(used)) return;
     const counterpart = t(props.page === 1 ? 'ui.pagination.next' : 'ui.pagination.previous');
-    pages.value.querySelector(`[aria-label="${counterpart}"]`)?.focus();
+    pages.value.querySelector<HTMLElement>(`[aria-label="${counterpart}"]`)?.focus();
 }, { flush: 'post' });
 
 const sizeOptions = PAGE_SIZES.map((size) => ({ value: size, label: String(size) }));
 
 const current = computed({
     get: () => props.page,
-    set: (page) => emit('go', page),
+    set: (page: number) => emit('go', page),
 });
 </script>
 

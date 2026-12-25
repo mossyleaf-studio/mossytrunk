@@ -1,10 +1,8 @@
-<script setup>
+<script setup lang="ts">
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 
-defineProps({
-    summary: { type: String, required: true },
-});
+defineProps<{ summary: string }>();
 const { t } = useI18n();
 </script>
 

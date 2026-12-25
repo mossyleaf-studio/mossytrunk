@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 </script>
 

@@ -1,18 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
 import Notice from './Notice.vue';
 import { describeError } from '../../../application/describeError.ts';
 
-const props = defineProps({
-    error: { type: Error, required: true },
-    linked: { type: Boolean, default: false },
-});
-const emit = defineEmits(['retry']);
+const props = withDefaults(defineProps<{ error: Error; linked?: boolean }>(), { linked: false });
+const emit = defineEmits<{ retry: [] }>();
 const { t } = useI18n();
 const retrying = ref(false);
-const notFound = computed(() => props.error.status === 404);
+const notFound = computed(() => 'status' in props.error && props.error.status === 404);
 const showRetry = computed(() => !notFound.value || !props.linked);
 
 watch(() => props.error, () => { retrying.value = false; });

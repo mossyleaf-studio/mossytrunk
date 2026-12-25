@@ -1,7 +1,7 @@
 import { reactive } from 'vue';
 import { describeError, type ErrorLink } from './describeError.ts';
 
-type ToastType = 'success' | 'error' | 'warning' | 'info';
+export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
 interface ToastItem {
     id: number;

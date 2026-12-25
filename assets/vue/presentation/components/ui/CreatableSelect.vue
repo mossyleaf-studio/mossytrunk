@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts" generic="Value extends string">
 import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Plus } from '@lucide/vue';
@@ -8,26 +8,26 @@ import FieldError from './FieldError.vue';
 import IconButton from './IconButton.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
-const props = defineProps({
-    options: { type: Array, required: true },
-    create: { type: Function, required: true },
-    label: { type: String, required: true },
-    placeholder: { type: String, required: true },
-    createLabel: { type: String, required: true },
-    nameLabel: { type: String, required: true },
-    namePlaceholder: { type: String, default: '' },
-    nameRequired: { type: String, default: null },
-});
-const emit = defineEmits(['creating']);
-const model = defineModel({ type: String, default: '' });
+const props = withDefaults(defineProps<{
+    options: { value: Value; label: string; disabled?: boolean }[];
+    modelValue?: Value | '' | undefined;
+    create: (name: string) => Promise<{ id: Value }>;
+    label: string;
+    placeholder: string;
+    createLabel: string;
+    nameLabel: string;
+    namePlaceholder?: string;
+    nameRequired?: string | null | undefined;
+}>(), { modelValue: '', namePlaceholder: '', nameRequired: null });
+const emit = defineEmits<{ creating: []; 'update:modelValue': [value: Value] }>();
 const { t } = useI18n();
 
 const creating = ref(false);
 const newName = ref('');
-const error = ref(null);
-const picker = ref(null);
+const error = ref<string | null | undefined>(null);
+const picker = ref<HTMLElement | null>(null);
 const { saving, errors, run } = useFormSubmit('name');
-const vFocus = { mounted: (element) => element.focus() };
+const vFocus = { mounted: (element: HTMLElement) => element.focus() };
 
 function start() {
     creating.value = true;
@@ -46,26 +46,26 @@ async function confirm() {
         return;
     }
     error.value = null;
-    let created;
-    if (await run(async () => { created = await props.create(newName.value); })) {
-        model.value = created.id;
+    let created: { id: Value } | undefined;
+    if (await run(async () => { created = await props.create(newName.value); }) && created) {
+        emit('update:modelValue', created.id);
         close();
     } else {
-        error.value = errors.value.name ?? Object.values(errors.value)[0];
+        error.value = errors.value['name'] ?? Object.values(errors.value)[0];
     }
 }
 
 async function cancel() {
     close();
     await nextTick();
-    picker.value.querySelector('.icon-button').focus();
+    picker.value?.querySelector<HTMLElement>('.icon-button')?.focus();
 }
 </script>
 
 <template>
     <div class="creatable-select">
         <div v-if="!creating" ref="picker" class="creatable-select__pick">
-            <BaseSelect v-model="model" :options="options" :placeholder="placeholder" :aria-label="label" />
+            <BaseSelect :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)" :options="options" :placeholder="placeholder" :aria-label="label" />
             <IconButton :icon="Plus" :label="createLabel" @click="start" />
         </div>
         <div v-else class="creatable-select__create" @keydown.esc.prevent.stop="cancel">

@@ -22,7 +22,7 @@ const { t } = useI18n();
 
 const picked = ref<number>();
 const shown = computed(() => props.years.find((entry) => entry.year === picked.value) ?? defaultArtistYear(props.years));
-const options = computed(() => props.years.map((entry) => ({ value: String(entry.year), label: String(entry.year) })));
+const options = computed(() => props.years.map((entry) => ({ value: entry.year, label: String(entry.year) })));
 
 
 function send(action: 'declare' | 'withdraw', year: number) {
@@ -36,7 +36,7 @@ function send(action: 'declare' | 'withdraw', year: number) {
     <section v-if="shown" class="artist-author" aria-labelledby="artist-author-title">
         <header class="artist-author__toolbar">
             <h2 id="artist-author-title" class="artist-author__heading">{{ t('accounting.artist.title') }}</h2>
-            <BaseSelect :model-value="String(shown.year)" :options="options" :aria-label="t('accounting.artist.year')" size="small" @update:model-value="picked = Number($event)" />
+            <BaseSelect :model-value="shown.year" :options="options" :aria-label="t('accounting.artist.year')" size="small" @update:model-value="picked = $event" />
         </header>
 
         <section class="artist-author__slip" :aria-label="t('accounting.artist.label', { year: shown.year })">

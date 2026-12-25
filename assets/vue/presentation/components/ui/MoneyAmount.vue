@@ -1,12 +1,8 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { formatCents } from '../../../i18n/useMoney.ts';
 
-const props = defineProps({
-    cents: { type: Number, required: true },
-    signed: { type: Boolean, default: false },
-    currency: { type: String, default: 'EUR' },
-});
+const props = withDefaults(defineProps<{ cents: number; signed?: boolean; currency?: string }>(), { signed: false, currency: 'EUR' });
 
 const formatted = computed(() => formatCents(props.cents, props.currency));
 </script>

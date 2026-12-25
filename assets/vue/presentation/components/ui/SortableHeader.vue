@@ -1,11 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import SortButton from './SortButton.vue';
+import type { Direction } from '../../composables/useSort.ts';
 
-defineProps({
-    sort: { type: String, required: true },
-    numeric: { type: Boolean, default: false },
-});
-const emit = defineEmits(['sort']);
+withDefaults(defineProps<{ sort: Direction | 'none'; numeric?: boolean }>(), { numeric: false });
+const emit = defineEmits<{ sort: [] }>();
 </script>
 
 <template>

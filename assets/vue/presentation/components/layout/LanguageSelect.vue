@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseSelect from '../ui/BaseSelect.vue';
@@ -10,7 +10,7 @@ const { choose } = useLanguage();
 const language = ref(currentLanguage());
 const options = LANGUAGES.map(({ value, label }) => ({ value, label }));
 
-function onChange(value) {
+function onChange(value: string) {
     if (value !== currentLanguage()) choose(value);
 }
 </script>

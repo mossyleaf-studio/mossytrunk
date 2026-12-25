@@ -1,10 +1,10 @@
-<script setup>
+<script setup lang="ts">
 import { Check } from '@lucide/vue';
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui';
 import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
-defineProps({ unavailable: { type: Boolean, default: false } });
+withDefaults(defineProps<{ unavailable?: boolean }>(), { unavailable: false });
 </script>
 
 <template>

@@ -1,15 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { ConfigProvider } from 'reka-ui';
 import LanguageSelect from '../components/layout/LanguageSelect.vue';
 import { intlLocale } from '../../i18n/locale.js';
 
-defineProps({
-    title: { type: String, required: true },
-});
+defineProps<{ title: string }>();
 </script>
 
 <template>
-    <ConfigProvider :locale="intlLocale()">
+    <ConfigProvider :locale="String(intlLocale())">
         <main class="auth-layout">
             <div class="auth-layout__panel">
                 <p class="auth-layout__brand">mossytrunk</p>
@@ -17,7 +15,7 @@ defineProps({
                     <h1 class="auth-layout__title">{{ title }}</h1>
                     <slot />
                 </section>
-                <p v-if="$slots.footer" class="auth-layout__footer"><slot name="footer" /></p>
+                <p v-if="$slots['footer']" class="auth-layout__footer"><slot name="footer" /></p>
                 <div class="auth-layout__language"><LanguageSelect /></div>
             </div>
         </main>

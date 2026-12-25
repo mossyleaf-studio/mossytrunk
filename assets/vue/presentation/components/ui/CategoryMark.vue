@@ -1,11 +1,9 @@
-<script setup>
-defineProps({
-    color: { type: String, default: null },
-});
+<script setup lang="ts">
+withDefaults(defineProps<{ color?: string | null | undefined }>(), { color: null });
 </script>
 
 <template>
-    <span :class="['category-mark', { 'category-mark--none': !color }]" :style="color ? { background: color } : null" aria-hidden="true" />
+    <span :class="['category-mark', { 'category-mark--none': !color }]" :style="color ? { background: color } : undefined" aria-hidden="true" />
 </template>
 
 <style scoped>

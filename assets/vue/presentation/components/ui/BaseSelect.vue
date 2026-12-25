@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Value extends string | number">
 import { computed } from 'vue';
 import { Check, ChevronDown } from '@lucide/vue';
 import {
@@ -18,27 +18,27 @@ const { t } = useI18n();
 
 defineOptions({ inheritAttrs: false });
 
-interface SelectOption {
-    value: string | number;
-    label: string;
-    disabled?: boolean;
-}
-
-const props = withDefaults(defineProps<{ options: SelectOption[]; placeholder?: string | undefined; size?: string }>(), { placeholder: undefined, size: 'default' });
-const model = defineModel<string | number>({ default: '' });
+const props = withDefaults(defineProps<{
+    options: { value: Value; label: string; disabled?: boolean }[];
+    modelValue?: Value | '' | undefined;
+    placeholder?: string | undefined;
+    size?: 'default' | 'small';
+}>(), { modelValue: '', placeholder: undefined, size: 'default' });
+const emit = defineEmits<{ 'update:modelValue': [value: Value] }>();
 
 const NONE = '__none__';
-const toItemValue = (value: string | number) => (value === '' ? NONE : String(value));
+const toItemValue = (value: Value) => (value === '' ? NONE : String(value));
 
 const items = computed(() => props.options.map((option) => ({ ...option, itemValue: toItemValue(option.value) })));
 
 const selected = computed({
     get: () => {
-        const item = items.value.find((option) => option.value === model.value);
+        const item = items.value.find((option) => option.value === props.modelValue);
         return item ? item.itemValue : '';
     },
     set: (itemValue: string) => {
-        model.value = items.value.find((option) => option.itemValue === itemValue)?.value ?? '';
+        const item = items.value.find((option) => option.itemValue === itemValue);
+        if (item) emit('update:modelValue', item.value);
     },
 });
 
@@ -50,7 +50,7 @@ function focusPressed(event: PointerEvent) {
 <template>
     <SelectRoot v-model="selected">
         <SelectTrigger :class="['control', 'select', `select--${size}`]" v-bind="$attrs" @pointerdown="focusPressed">
-            <SelectValue class="select__value" :placeholder="placeholder ?? t('common.choose')" :title="options.find((option) => option.value === model)?.label" />
+            <SelectValue class="select__value" :placeholder="placeholder ?? t('common.choose')" :title="options.find((option) => option.value === modelValue)?.label" />
             <ChevronDown class="select__chevron" size="1rem" aria-hidden="true" />
         </SelectTrigger>
         <SelectPortal>

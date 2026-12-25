@@ -69,7 +69,7 @@ onMounted(load);
                     <span>{{ t('planning.overdue.moves', { from: momentOf(item.fromEvent, item.from), to: newMoment(item) }) }}</span>
                     <template v-if="item.options.length">
                         <span class="replan-late__hint">{{ t('planning.overdue.noLongerFits', { event: item.fromEvent }) }}</span>
-                        <BaseSelect :model-value="choices[item.id] ?? ''" @update:model-value="choices[item.id] = String($event)" :options="optionsOf(item)" :aria-label="t('planning.overdue.chooseFor', { name: item.owner.name })" />
+                        <BaseSelect :model-value="choices[item.id] ?? ''" @update:model-value="choices[item.id] = $event" :options="optionsOf(item)" :aria-label="t('planning.overdue.chooseFor', { name: item.owner.name })" />
                     </template>
                 </li>
             </ul>

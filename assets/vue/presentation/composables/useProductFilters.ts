@@ -16,7 +16,7 @@ export type FilterKind = 'category' | 'collection' | 'variant';
 type FilterableProduct = Pick<Product, 'id' | 'categoryId' | 'collectionId' | 'collectionName' | 'kind' | 'archived' | 'variants' | 'buyingPrice' | 'lowStock' | 'displayName' | 'reference'>;
 type FilterableCategory = Pick<Category, 'id' | 'name' | 'variants'>;
 
-interface FilterOption {
+export interface FilterOption {
     value: string;
     label: string;
     count: number;

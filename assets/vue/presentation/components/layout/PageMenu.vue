@@ -1,12 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { ChevronDown } from '@lucide/vue';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 
-defineProps({
-    items: { type: Array, required: true },
-});
+defineProps<{
+    items: ({ label: string; href: string; download?: boolean } | { label: string; href?: undefined; select: () => void })[];
+}>();
 const { t } = useI18n();
 </script>
 
@@ -21,7 +21,7 @@ const { t } = useI18n();
                     <DropdownMenuItem v-if="item.href" as-child class="popover__item">
                         <a :href="item.href" :download="item.download ? '' : undefined" :data-turbo="item.download ? 'false' : undefined">{{ item.label }}</a>
                     </DropdownMenuItem>
-                    <DropdownMenuItem v-else class="popover__item" @select="item.select">{{ item.label }}</DropdownMenuItem>
+                    <DropdownMenuItem v-else class="popover__item" @select="'select' in item && item.select()">{{ item.label }}</DropdownMenuItem>
                 </template>
             </DropdownMenuContent>
         </DropdownMenuPortal>

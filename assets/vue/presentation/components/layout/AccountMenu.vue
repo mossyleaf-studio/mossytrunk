@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { ChevronsUpDown, LogOut } from '@lucide/vue';
 import {
@@ -11,6 +11,7 @@ import {
     DropdownMenuRoot,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
+    type AcceptableValue,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { LANGUAGES, currentLanguage } from '../../../i18n/locale.js';
@@ -23,12 +24,12 @@ const session = useSignedInUser();
 const { choose } = useLanguage();
 const avatar = computed(() => initials(session?.workspace ?? ''));
 
-function onLanguage(value) {
-    if (value !== currentLanguage()) choose(value);
+function onLanguage(value: AcceptableValue) {
+    if (typeof value === 'string' && value !== currentLanguage()) choose(value);
 }
 
-const logoutForm = ref(null);
-const signOut = () => logoutForm.value.requestSubmit();
+const logoutForm = ref<HTMLFormElement | null>(null);
+const signOut = () => logoutForm.value?.requestSubmit();
 </script>
 
 <template>
@@ -54,7 +55,7 @@ const signOut = () => logoutForm.value.requestSubmit();
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator class="account-menu__separator" />
                     <DropdownMenuLabel class="account-menu__group">{{ t('common.language') }}</DropdownMenuLabel>
-                    <DropdownMenuRadioGroup :model-value="currentLanguage()" @update:model-value="onLanguage">
+                    <DropdownMenuRadioGroup :model-value="String(currentLanguage())" @update:model-value="onLanguage">
                         <DropdownMenuRadioItem v-for="language in LANGUAGES" :key="language.value" :value="language.value" class="popover__item" :title="language.label">
                             {{ language.label }}
                         </DropdownMenuRadioItem>

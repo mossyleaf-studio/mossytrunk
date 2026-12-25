@@ -1,8 +1,8 @@
-<script setup>
+<script setup lang="ts">
 import { ColorAreaArea, ColorAreaRoot, ColorAreaThumb, ColorFieldInput, ColorFieldRoot, ColorSliderRoot, ColorSliderThumb, ColorSliderTrack } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 
-const color = defineModel({ type: String, required: true });
+const color = defineModel<string>({ required: true });
 const { t } = useI18n();
 </script>
 

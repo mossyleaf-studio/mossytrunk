@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts" generic="Value extends string">
 import { Check, ChevronDown } from '@lucide/vue';
 import {
     ComboboxAnchor,
@@ -18,17 +18,24 @@ const { t } = useI18n();
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps({
-    options: { type: Array, required: true },
-    placeholder: { type: String, default: undefined },
-});
-const model = defineModel({ type: String, default: '' });
+const props = withDefaults(defineProps<{
+    options: { value: Value; label: string; disabled?: boolean }[];
+    modelValue?: Value | '' | undefined;
+    placeholder?: string | undefined;
+}>(), { modelValue: '', placeholder: undefined });
+const emit = defineEmits<{ 'update:modelValue': [value: Value] }>();
 
-const labelOf = (value) => props.options.find((option) => option.value === value)?.label ?? '';
+const optionOf = (value: unknown) => props.options.find((option) => option.value === value);
+const labelOf = (value: unknown) => optionOf(value)?.label ?? '';
+
+function choose(value: unknown) {
+    const option = optionOf(value);
+    if (option) emit('update:modelValue', option.value);
+}
 </script>
 
 <template>
-    <ComboboxRoot v-model="model" open-on-click reset-search-term-on-select>
+    <ComboboxRoot :model-value="modelValue" @update:model-value="choose" open-on-click reset-search-term-on-select>
         <ComboboxAnchor class="control combobox">
             <ComboboxInput class="combobox__input" :display-value="labelOf" :placeholder="placeholder ?? t('ui.combobox.placeholder')" v-bind="$attrs" />
             <ComboboxTrigger class="combobox__trigger" :aria-label="t('ui.combobox.showChoices')">
@@ -43,7 +50,7 @@ const labelOf = (value) => props.options.find((option) => option.value === value
                         v-for="option in options"
                         :key="option.value"
                         :value="option.value"
-                        :disabled="option.disabled"
+                        :disabled="option.disabled === true"
                         class="popover__item"
                     >
                         <span>{{ option.label }}</span>

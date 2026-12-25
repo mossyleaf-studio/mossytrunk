@@ -1,5 +1,5 @@
-<script setup>
-import { ref } from 'vue';
+<script setup lang="ts">
+import { ref, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMutationBusy } from '../../../application/useMutation.ts';
 import BaseButton from './BaseButton.vue';
@@ -9,26 +9,36 @@ import IconButton from './IconButton.vue';
 const busy = useMutationBusy();
 const { t } = useI18n();
 
-defineProps({
-    label: { type: String, required: true },
-    title: { type: String, default: undefined },
-    consequence: { type: String, default: undefined },
-    message: { type: String, required: true },
-    confirmLabel: { type: String, default: undefined },
-    cancelLabel: { type: String, default: undefined },
-    destructive: { type: Boolean, default: false },
-    icon: { type: [Object, Function], default: null },
-    variant: { type: String, default: 'ghost' },
-    loading: { type: Boolean, default: false },
-    disabled: { type: Boolean, default: false },
+withDefaults(defineProps<{
+    label: string;
+    title?: string | undefined;
+    consequence?: string | undefined;
+    message: string;
+    confirmLabel?: string | undefined;
+    cancelLabel?: string | undefined;
+    destructive?: boolean;
+    icon?: Component | null | undefined;
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'delete' | 'link' | 'inverse';
+    loading?: boolean;
+    disabled?: boolean;
+}>(), {
+    title: undefined,
+    consequence: undefined,
+    confirmLabel: undefined,
+    cancelLabel: undefined,
+    destructive: false,
+    icon: null,
+    variant: 'ghost',
+    loading: false,
+    disabled: false,
 });
-const emit = defineEmits(['confirm']);
+const emit = defineEmits<{ confirm: [] }>();
 
 const used = ref(false);
 const open = ref(false);
 
-function ask(event) {
-    event.currentTarget.focus();
+function ask({ currentTarget }: MouseEvent) {
+    if (currentTarget instanceof HTMLElement) currentTarget.focus();
     used.value = true;
     open.value = true;
 }

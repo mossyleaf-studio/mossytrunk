@@ -1,10 +1,7 @@
-<script setup>
+<script setup lang="ts">
 import { CircleAlert, CircleCheck, TriangleAlert } from '@lucide/vue';
 
-defineProps({
-    tone: { type: String, default: 'warning' },
-    as: { type: String, default: 'p' },
-});
+withDefaults(defineProps<{ tone?: 'warning' | 'danger' | 'success'; as?: string }>(), { tone: 'warning', as: 'p' });
 
 const ICONS = { warning: TriangleAlert, danger: CircleAlert, success: CircleCheck };
 </script>
@@ -13,7 +10,7 @@ const ICONS = { warning: TriangleAlert, danger: CircleAlert, success: CircleChec
     <component :is="as" :class="['notice', `notice--${tone}`]">
         <component :is="ICONS[tone]" class="notice__icon" size="1rem" aria-hidden="true" />
         <span class="notice__text"><slot /></span>
-        <span v-if="$slots.action" class="notice__action"><slot name="action" /></span>
+        <span v-if="$slots['action']" class="notice__action"><slot name="action" /></span>
     </component>
 </template>
 
