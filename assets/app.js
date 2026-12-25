@@ -22,6 +22,14 @@ installSignInRedirect();
 const pages = import.meta.webpackContext('./vue/presentation/pages', { recursive: true, regExp: /\.vue$/, mode: 'lazy', prefetch: true });
 registerVueControllerComponents(pages);
 
+document.addEventListener('turbo:before-render', async (event) => {
+    const page = event.detail.newBody.querySelector('[data-symfony--ux-vue--vue-component-value]');
+    if (!page) return;
+    event.preventDefault();
+    await Promise.allSettled([pages(`./${page.getAttribute('data-symfony--ux-vue--vue-component-value')}.vue`)]);
+    event.detail.resume();
+});
+
 const report = (error) => {
     console.error(error);
     if (error instanceof ApiError) {
