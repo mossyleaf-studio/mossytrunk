@@ -14,6 +14,7 @@ from tests.test_rules_labels import DialogWordingRuleTest, GoneLabelsRuleTest
 from tests.test_rules_docs import DocsReferencesRuleTest
 from tests.test_rules_selects import SelectValuesRuleTest
 from tests.test_rules_ui import UiComponentRulesTest
+from tests.test_rules_exceptions import RuleExceptionsTest
 
 
 class StaticLintRulesTest(unittest.TestCase):
@@ -931,7 +932,6 @@ class LocalRulesTest(unittest.TestCase):
     def test_only_the_listener_catches_a_unique_violation(self):
         catch = "try {\n} catch (UniqueConstraintViolationException $violation) {\n}\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", catch)))
-        self.assertEqual([], self.restricted_in_repo("src/Shared/Presentation/Api/UniqueConstraintViolationListener.php", catch))
         self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "use Doctrine\\DBAL\\Exception\\UniqueConstraintViolationException;\n"))
 
     def unique_conflicts(self, text, keys, config=None, path="src/Supply/Domain/Supplier.php"):

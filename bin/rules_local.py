@@ -539,17 +539,34 @@ def rule_only_callers(root, files, config):
                     yield path, number, message
 
 
+def refused_at(entry, text):
+    pattern, unless = re.compile(entry["pattern"], re.M), entry.get("unless")
+    scopes = methods(text, entry.get("withSignature", False)) if entry.get("perMethod") else [("", 0, text)]
+    for _, offset, body in scopes:
+        hit = pattern.search(body)
+        if hit and not (unless and re.search(unless, body, re.M)):
+            yield offset + hit.start()
+
+
 def rule_restricted(root, files, config):
     for entry in config.get("restricted", []):
-        pattern, unless, why = re.compile(entry["pattern"], re.M), entry.get("unless"), entry["reason"]
         for path, text in files:
             if not within(path, entry["paths"]) or within(path, entry.get("allow", [])):
                 continue
-            scopes = methods(text, entry.get("withSignature", False)) if entry.get("perMethod") else [("", 0, text)]
-            for name, offset, body in scopes:
-                hit = pattern.search(body)
-                if hit and not (unless and re.search(unless, body, re.M)):
-                    yield path, line_of(text, offset + hit.start()), "%s: %s" % (entry["pattern"], why)
+            for offset in refused_at(entry, text):
+                yield path, line_of(text, offset), "%s: %s" % (entry["pattern"], entry["reason"])
+
+
+def rule_restricted_exceptions(root, files, config):
+    for entry in config.get("restricted", []):
+        allow = entry.get("allow", [])
+        for exception in allow:
+            covered = (text for path, text in files if within(path, [exception]) and within(path, entry["paths"]))
+            if not any(next(refused_at(entry, text), None) is not None for text in covered):
+                yield "rules.json", 1, "%s no longer needs its exception to %s: remove it" % (exception, entry["pattern"])
+        for exception in entry.get("allowReasons", {}):
+            if exception not in allow:
+                yield "rules.json", 1, "%s has a reason but no exception to %s: remove its allowReasons entry" % (exception, entry["pattern"])
 
 
 def rule_get_handler_writes(root, files, config):
@@ -1149,6 +1166,7 @@ PER_REPO = {
     "must-call": rule_must_call,
     "only-callers": rule_only_callers,
     "restricted": rule_restricted,
+    "restricted-exceptions": rule_restricted_exceptions,
     "get-handler-writes": rule_get_handler_writes,
     "own-transaction-listed": rule_own_transaction_listed,
     "unique-conflict-messages": rule_unique_conflicts,
