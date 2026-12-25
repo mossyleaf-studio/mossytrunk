@@ -89,8 +89,9 @@ class GateTest(unittest.TestCase):
     def test_changed_front_code_is_typed_tested_and_built(self):
         commands = self.commands("assets/vue/a.ts", "assets/styles/a.css")
         self.assertEqual(["rules", "typecheck", "vitest", "e2e"], list(commands))
-        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.js", commands["e2e"][-1])
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.ts", commands["e2e"][-1])
         self.assertEqual(["related", "--run", "assets/vue/a.ts"], commands["vitest"][-3:])
+        self.assertEqual(["npm", "run", "typecheck"], commands["typecheck"][-3:])
         self.assertIn("audit", self.commands("package-lock.json"))
         self.assertIn("assets", self.commands("webpack.config.js"))
         self.assertNotIn("e2e", self.commands("webpack.config.js"))
@@ -99,16 +100,17 @@ class GateTest(unittest.TestCase):
         def specs(*changed):
             return self.commands(*changed)["e2e"][-1]
 
-        self.assertEqual("PLAYWRIGHT_ARGS=tests/orders.spec.js tests/layout.spec.js", specs("assets/vue/a.ts", "e2e/tests/orders.spec.js"))
-        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.js tests/layout-measure.spec.js", specs("assets/vue/a.ts", "e2e/tests/layout.spec.js"))
-        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.js tests/layout-measure.spec.js", specs("e2e/tests/support/measure.js"))
-        self.assertNotIn("e2e", self.commands("e2e/tests/support/api.js"))
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/orders.spec.ts tests/layout.spec.ts", specs("assets/vue/a.ts", "e2e/tests/orders.spec.ts"))
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.ts tests/layout-measure.spec.ts", specs("assets/vue/a.ts", "e2e/tests/layout.spec.ts"))
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.ts tests/layout-measure.spec.ts", specs("e2e/tests/support/measure.ts"))
+        self.assertNotIn("e2e", self.commands("e2e/tests/support/api.ts"))
 
     def test_only_the_changed_specs_and_journeys_run(self):
-        commands = self.commands("e2e/tests/orders.spec.js", "e2e/tests/stock.spec.js", "e2e/tests/support/api.js", STEPS + "orders.mjs", STEPS + "tour.mjs")
-        self.assertEqual("PLAYWRIGHT_ARGS=tests/orders.spec.js tests/stock.spec.js", commands["e2e"][-1])
+        commands = self.commands("e2e/tests/orders.spec.ts", "e2e/tests/stock.spec.ts", "e2e/tests/support/api.ts", STEPS + "orders.mjs", STEPS + "tour.mjs")
+        self.assertEqual("PLAYWRIGHT_ARGS=tests/orders.spec.ts tests/stock.spec.ts", commands["e2e"][-1])
         self.assertEqual(["JOURNEYS=%sorders.mjs %stour.mjs" % (STEPS, STEPS), "STOP=var/check/stop"], commands["journeys"][-2:])
-        self.assertEqual(["rules"], list(self.commands("e2e/tests/support/api.js", ".claude/skills/verify-mossytrunk/drive.mjs")))
+        self.assertEqual(["rules", "typecheck"], list(self.commands("e2e/tests/support/api.ts", ".claude/skills/verify-mossytrunk/drive.mjs")))
+        self.assertEqual(["rules"], list(self.commands(".claude/skills/verify-mossytrunk/drive.mjs")))
 
     def test_the_stock_and_order_promises_run_when_their_code_changed(self):
         for path in ("src/Stock/Domain/StockItem.php", "migrations/Version1.php", "src/Shared/Infrastructure/Persistence/Doctrine/WorkspaceLock.php"):

@@ -356,7 +356,10 @@
         "assets/vue/presentation/components/stock/LotStrip.vue": "the accent border marks the next lot to be consumed, the current one of the strip"
     },
     "mockedErrors": {
-        "e2e/tests/products.spec.js": 1
+        "e2e/tests/products.spec.ts": 1
+    },
+    "jsInBrowserTests": {
+        "e2e/soak.config.js": "`make soak` names it in the Makefile, which changes in a pull request of its own"
     },
     "untypedFront": [
         "assets/app.js",
@@ -1746,5 +1749,8 @@
             "pattern": "grid-template-columns:\\s*1fr\\s*[;}]",
             "reason": "a single column is minmax(0, 1fr): a bare 1fr grows with its widest content, and the page clips what goes past the screen on a phone"
         }
-    ]
+    ],
+    "ci": {
+        "lint-js": ["e2e/*"]
+    }
 }
