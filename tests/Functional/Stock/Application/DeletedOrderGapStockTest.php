@@ -36,13 +36,15 @@ final class DeletedOrderGapStockTest extends KernelTestCase
         }
         $lines = array_map(static fn (array $item): RequestedLine => new RequestedLine($item[0], $item[1], 1), $items);
         $order = $this->place('2026-07-10 15:00', $lines);
-        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, array_map(static fn (array $item): CountedItem => new CountedItem($item[0], $item[1], 8), $items)));
+        foreach ($items as [$product, $variant]) {
+            self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($product, $variant, 8)]));
+        }
         $this->clear();
 
         self::getContainer()->get(DeleteOrdersHandler::class)(new DeleteOrders([(string) $order->id()]));
         $this->clear();
 
-        self::assertSame([8, 16, 6], [$this->product($this->sticker)->onHand, $this->product($this->tshirt)->onHand, $this->checks()[0]->unexplainedUnits]);
+        self::assertSame([8, 16, [2, 2, 2]], [$this->product($this->sticker)->onHand, $this->product($this->tshirt)->onHand, array_column($this->checks(), 'unexplainedUnits')]);
     }
 
     public function testASupplyTakenBackAfterACountWidensWhatTheCountSaysWasUsed(): void

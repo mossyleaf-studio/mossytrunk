@@ -520,7 +520,19 @@
             "UnwrapStrReplace": "without the replacement a separator is left for ever, so the loop never ends"
         },
         "src/Discount/Domain/DiscountCalculator.php": {
-            "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever"
+            "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever",
+            "IfNegation": "a discount that still fits is computed again instead of returned, so the same one is found for ever",
+            "ReturnRemoval": "a discount that still fits is never returned, so the same one is found for ever"
+        },
+        "src/Discount/Domain/RuleCandidate.php": {
+            "LessThan": "a discount that just fits is told it does not, computed again the same and asked again for ever",
+            "LessThanNegotiation": "a discount that fits is told it does not, computed again the same and asked again for ever",
+            "TrueValue": "no discount is ever told it fits, so the same one is computed again for ever",
+            "LogicalAndNegation": "the search for the first free unit runs past the end of the lines for ever",
+            "DecrementInteger": "a discount claims more units than are left, is told it does not fit and claims them again for ever",
+            "Coalesce": "a discount claims the units it already holds again, is told it does not fit and claims them for ever",
+            "Minus": "a discount claims more units than are left, is told it does not fit and claims them again for ever",
+            "IncrementInteger": "a discount records one unit more than it takes, is told it does not fit and records it again for ever"
         }
     },
     "mutationEscapes": {

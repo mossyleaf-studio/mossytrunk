@@ -135,7 +135,6 @@ final readonly class SaleStock
             }
         }
         $ids = array_values($ids);
-        $this->products->findByIds($ids);
         $this->stock->ofProducts($ids);
 
         return $ids;
