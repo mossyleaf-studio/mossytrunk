@@ -18,7 +18,7 @@ import {
 } from 'reka-ui';
 import TargetChip from './TargetChip.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
-import { pickTargets, targetKey } from '../../../composables/discountTargets.ts';
+import { pickTargets, targetKey } from '../../../domain/discountTargets.ts';
 import { rowKey } from '../../composables/useRowKey.ts';
 
 const props = defineProps({
