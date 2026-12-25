@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import OrderForm from './OrderForm.vue';
 import { nowForInput } from '../../../domain/days.ts';
 
-const query = vi.fn(async () => ({ discounts: [], subtotal: 0, total: 0 }));
+const query = vi.hoisted(() => vi.fn(async () => ({ discounts: [], subtotal: 0, total: 0 })));
 vi.mock('../../../infrastructure/useApi.ts', () => ({ useApi: () => ({ query }) }));
 vi.mock('./OrderLinePicker.vue', () => ({
     default: defineComponent({

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted } from 'vue';
 import { CircleCheck } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -11,46 +11,20 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import OrderToCheck from '../components/orders/OrderToCheck.vue';
-import type { OrderCheckItem } from '../../domain/order.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { useEvent } from '../../composables/useEvents.ts';
-import { useOrderCheck } from '../../composables/useOrderCheck.ts';
-import { useToast } from '../../application/useToast.ts';
+import { useOrderCheck } from '../../application/useOrderCheck.ts';
 
 const props = defineProps<{ eventId: string }>();
 
 const { event, loadError: eventError, load: loadEvent } = useEvent(props.eventId);
-const orderCheck = useOrderCheck(props.eventId);
-const toast = useToast();
+const { orders, loadError: ordersError, load, saving, toCheckOnly, visible, progress, toggle } = useOrderCheck(props.eventId);
 const { t } = useI18n();
 
-const orders = ref<OrderCheckItem[]>([]);
-const ordersError = ref<Error | null>(null);
 const failure = firstError(ordersError, eventError);
-const toCheckOnly = ref(false);
-const saving = ref(new Set<string>());
-
-const checkedCount = computed(() => orders.value.filter((order) => order.checked).length);
-const allChecked = computed(() => orders.value.length > 0 && checkedCount.value === orders.value.length);
-const visible = computed(() => (toCheckOnly.value ? orders.value.filter((order) => !order.checked) : orders.value));
-const percent = computed(() => (orders.value.length ? Math.round((checkedCount.value / orders.value.length) * 100) : 0));
 const stockCheckUrl = computed(() => `/events/${props.eventId}/stock-check`);
 
-const setChecked = (id: string, checked: boolean) => {
-    orders.value = orders.value.map((order) => (order.id === id ? { ...order, checked } : order));
-};
-
-async function onToggle(order: OrderCheckItem) {
-    if (saving.value.has(order.id)) return;
-    const checked = !order.checked;
-    setChecked(order.id, checked);
-    saving.value = new Set([...saving.value, order.id]);
-    const saved = await toast.attempt(() => (checked ? orderCheck.check(order.id) : orderCheck.uncheck(order.id)));
-    if (!saved) setChecked(order.id, !checked);
-    saving.value = new Set([...saving.value].filter((id) => id !== order.id));
-}
-
-const reload = () => Promise.all([orderCheck.load(orders, ordersError), loadEvent()]);
+const reload = () => Promise.all([load(), loadEvent()]);
 
 onMounted(reload);
 </script>
@@ -64,7 +38,7 @@ onMounted(reload);
         <template #meta><PageHelp :summary="t('check.subtitle')">{{ t('check.intro') }}</PageHelp></template>
 
         <div class="order-check-page">
-            <section v-if="allChecked" class="order-check-page__done" role="status">
+            <section v-if="progress.allChecked" class="order-check-page__done" role="status">
                 <CircleCheck class="order-check-page__done-icon" size="1.25rem" aria-hidden="true" />
                 <p class="order-check-page__done-text">{{ t('check.allChecked', orders.length) }}</p>
                 <BaseButton variant="secondary" :href="`/events/${eventId}`">{{ t('check.backToEvent') }}</BaseButton>
@@ -73,15 +47,15 @@ onMounted(reload);
 
             <BaseCard v-if="!ordersError">
                 <div class="order-check-page__progress">
-                    <ProgressBar :percent="percent" :label="t('check.progressLabel')" class="order-check-page__bar" />
-                    <span class="order-check-page__count">{{ t('check.progress', { checked: checkedCount, total: orders.length }, orders.length) }}</span>
+                    <ProgressBar :percent="progress.percent" :label="t('check.progressLabel')" class="order-check-page__bar" />
+                    <span class="order-check-page__count">{{ t('check.progress', { checked: progress.checked, total: progress.total }, progress.total) }}</span>
                     <label class="order-check-page__filter"><BaseSwitch v-model="toCheckOnly" /> {{ t('check.toCheckOnly') }}</label>
                 </div>
 
                 <EmptyState v-if="orders.length === 0">{{ t('check.empty') }}</EmptyState>
                 <EmptyState v-else-if="visible.length === 0">{{ t('check.nothingLeft') }}</EmptyState>
                 <ol v-else class="order-check-page__orders">
-                    <li v-for="order in visible" :key="order.id"><OrderToCheck :order="order" :saving="saving.has(order.id)" @toggle="onToggle" /></li>
+                    <li v-for="order in visible" :key="order.id"><OrderToCheck :order="order" :saving="saving.has(order.id)" @toggle="toggle" /></li>
                 </ol>
 
                 <div class="actions-row order-check-page__actions">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sumChecked, sumOrders } from './orderTotals.ts';
+import { hasUnknownCosts, sumChecked, sumOrders } from './orderTotals.ts';
 
 const orders = [
     { id: 'a', total: 1000, profit: 400, refundedAt: null },
@@ -20,5 +20,12 @@ describe('sumOrders', () => {
 describe('sumChecked', () => {
     it('sums only the ticked orders', () => {
         expect(sumChecked(orders, ['b', 'c'])).toEqual({ total: 500, profit: 150 });
+    });
+});
+
+describe('hasUnknownCosts', () => {
+    it('is true as soon as one order has a line of unknown cost', () => {
+        expect(hasUnknownCosts([{ unknownCosts: 0 }, { unknownCosts: 2 }])).toBe(true);
+        expect(hasUnknownCosts([{ unknownCosts: 0 }])).toBe(false);
     });
 });

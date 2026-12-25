@@ -1,4 +1,4 @@
-import { archiveProduct, batchUpdateProducts, createProduct, deleteProduct, deleteProducts, moveProductVariant, restoreProduct, updateProduct } from '../infrastructure/api/products.ts';
+import { archiveProduct, batchUpdateProducts, createProduct, deleteProduct, deleteProducts, moveProductVariant, restoreProduct, saveChannelPrice, updateProduct } from '../infrastructure/api/products.ts';
 
 export function useProductWrites() {
     return {
@@ -10,5 +10,6 @@ export function useProductWrites() {
         batchUpdate: batchUpdateProducts,
         removeSelected: deleteProducts,
         moveVariant: moveProductVariant,
+        setChannelPrice: saveChannelPrice,
     };
 }

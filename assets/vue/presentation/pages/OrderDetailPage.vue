@@ -1,91 +1,56 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { Ban, Plus, Undo2 } from '@lucide/vue';
+import { Ban, Undo2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
-import BaseCard from '../components/ui/BaseCard.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
 import NoteForm from '../components/orders/NoteForm.vue';
 import OrderNote from '../components/orders/OrderNote.vue';
-import GrantDiscountForm from '../components/orders/GrantDiscountForm.vue';
-import IdentifyLineForm from '../components/orders/IdentifyLineForm.vue';
 import MergeOrderForm from '../components/orders/MergeOrderForm.vue';
-import SplitLineForm from '../components/orders/SplitLineForm.vue';
+import OrderArticlesCard from '../components/orders/OrderArticlesCard.vue';
+import OrderSuppliesCard from '../components/orders/OrderSuppliesCard.vue';
+import OrderSummaryCard from '../components/orders/OrderSummaryCard.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import ConfirmButton from '../components/ui/ConfirmButton.vue';
-import OrderLines from '../components/orders/OrderLines.vue';
-import OrderTotals from '../components/orders/OrderTotals.vue';
-import OrderMargin from '../components/orders/OrderMargin.vue';
-import PostageForm from '../components/orders/PostageForm.vue';
 import OrderSourceLine from '../components/orders/OrderSourceLine.vue';
-import OrderSupplies from '../components/orders/OrderSupplies.vue';
-import SupplyForm from '../components/orders/SupplyForm.vue';
 import PaymentMethod from '../components/orders/PaymentMethod.vue';
 import StatusBadge from '../components/ui/StatusBadge.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import Notice from '../components/ui/Notice.vue';
 import { formatCents } from '../../i18n/useMoney.ts';
-import type { OrderDiscount, OrderLine, OrderSupply } from '../../domain/order.ts';
-import { useOrder } from '../../composables/useOrders.ts';
+import type { NotePayload } from '../../domain/orderPayload.ts';
+import { useOrder } from '../../application/useOrder.ts';
+import { useOrderWrites } from '../../application/useOrderWrites.ts';
 import { useProducts } from '../../application/useProducts.ts';
 import { useDiscountRules } from '../../application/useDiscountRules.ts';
-import { manualRulesOn } from '../../domain/discountRule.ts';
-import { useSalesChannels } from '../../composables/useSalesChannels.ts';
-import { useModalTarget } from '../composables/useModalTarget.ts';
+import { useSalesChannels } from '../../application/useSalesChannels.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { useSaved } from '../../application/useSaved.ts';
 import { formatDate, formatDateTime } from '../../i18n/useDate.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
+import { refundConsequenceOf } from '../composables/orderWording.ts';
 
 const props = defineProps<{ orderId: string }>();
 
 const { t } = useI18n();
-const { order, loadError: orderError, load, remove, refund, identifyLine, markLineOutsideCatalogue, splitLine, mergeWith, candidates, addSupply, removeSupply, stamp, annotate, grantDiscount, withdrawDiscount } = useOrder(props.orderId);
+const { order, loadError: orderError, load: loadOrder } = useOrder();
+const { remove, refund, mergeWith, candidates, annotate } = useOrderWrites();
 const { rules: discountRules, loadError: rulesError, load: loadDiscountRules } = useDiscountRules();
 const { channels, loadError: channelsError, load: loadChannels } = useSalesChannels();
 const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
 const failure = firstError(orderError, rulesError, channelsError, productsError);
-const { run } = useMutation({ reload: () => load() });
-const done = useSaved({ reload: () => load() });
-const postageOpen = ref(false);
+const load = () => loadOrder(props.orderId);
+const { run } = useMutation({ reload: load });
+const done = useSaved({ reload: load });
 const noteOpen = ref(false);
-const supplyOpen = ref(false);
 const mergeOpen = ref(false);
-const discountOpen = ref(false);
-const { target: identifying, open: identifyOpen } = useModalTarget<OrderLine>();
-const { target: splitting, open: splitOpen } = useModalTarget<OrderLine>();
-const offeredDiscounts = computed(() => (order.value ? manualRulesOn(discountRules.value, order.value.placedAt.slice(0, 10))
-    .filter((rule) => !order.value?.discounts.some((discount) => discount.manual && discount.ruleId === rule.id)) : []));
-const unitCount = computed(() => order.value?.lines.reduce((count, line) => count + line.quantity, 0) ?? 0);
-const channelSupplies = computed(() => channels.value.find((channel) => channel.id === order.value?.channelId)?.supplies ?? []);
-
-async function onPostageSaved() {
-    postageOpen.value = false;
-    await done(t('orders.postage.saved'));
-}
+const refundConsequence = computed(() => (order.value ? refundConsequenceOf(order.value) : ''));
 
 async function onNoteSaved() {
     noteOpen.value = false;
     await done(t('orders.note.saved'));
-}
-
-async function onSupplyAdded() {
-    supplyOpen.value = false;
-    await done(t('orders.supplies.added'));
-}
-
-const onSupplyRemoved = ({ id, label }: OrderSupply) => run(() => removeSupply(id), t('orders.supplies.removed', { label }));
-const onMarkedOutsideCatalogue = ({ id, label }: OrderLine) => run(() => markLineOutsideCatalogue(id), t('orders.lines.markedOutsideCatalogue', { label }));
-
-async function onDiscountGranted(name: string) {
-    discountOpen.value = false;
-    await done(t('orders.discounts.granted', { name }));
-}
-
-async function onDiscountWithdrawn({ ruleId, label }: OrderDiscount) {
-    if (ruleId !== null) await run(() => withdrawDiscount(ruleId), t('orders.discounts.withdrawn', { name: label }));
 }
 
 async function onMerged(other: { reference: string }) {
@@ -93,32 +58,16 @@ async function onMerged(other: { reference: string }) {
     await done(t('orders.merge.done', { reference: other.reference }));
 }
 
-async function onIdentified(name: string) {
-    identifying.value = null;
-    await done(t('orders.identify.saved', { name }));
-}
-
-async function onSplit() {
-    splitting.value = null;
-    await done(t('orders.split.saved'));
-}
-
-const refundConsequence = computed(() => {
-    if (!order.value) return '';
-    const items = order.value.lines.reduce((count, line) => count + (line.productId ? line.quantity : 0), 0);
-    const amount = formatCents(order.value.total);
-    return items ? t('orders.detail.refundConsequence', { amount, count: items }, items) : t('orders.detail.refundConsequenceNone', { amount });
-});
-
-const onRefund = () => run(refund, t('orders.detail.refunded'));
+const onRefund = () => run(() => refund(props.orderId), t('orders.detail.refunded'));
 
 async function onDelete() {
-    await remove();
+    await remove(props.orderId);
     leaveAfterSave(listUrl('/orders'));
 }
 
-const submitSplit = (payload: Record<string, unknown>) => (splitting.value ? splitLine(splitting.value.id, payload) : Promise.resolve());
-const submitIdentify = (payload: Record<string, unknown>) => (identifying.value ? identifyLine(identifying.value.id, payload) : Promise.resolve());
+const submitNote = (payload: NotePayload) => annotate(props.orderId, payload);
+const submitMerge = (otherOrderId: string) => mergeWith(props.orderId, otherOrderId);
+const loadCandidates = () => candidates(props.orderId);
 const reload = () => Promise.all([load(), loadProducts(), loadChannels(), loadDiscountRules()]);
 
 onMounted(reload);
@@ -164,74 +113,21 @@ onMounted(reload);
             </Notice>
             <div class="order-detail-page__grid">
                 <div class="order-detail-page__main">
-                    <BaseCard :title="t('orders.detail.items')">
-                        <template #actions>
-                            <span class="order-detail-page__meta">{{ t('orders.detail.articleCount', order.lines.length) }} · {{ t('orders.detail.unitCount', unitCount) }}</span>
-                        </template>
-                        <OrderLines :lines="order.lines" :identifiable="!order.refundedAt" @identify="identifying = $event" @split="splitting = $event" @mark-outside-catalogue="onMarkedOutsideCatalogue" />
-                    </BaseCard>
-                    <BaseCard :title="t('orders.supplies.title')">
-                        <template #actions>
-                            <span v-if="order.suppliesCost > 0" class="order-detail-page__meta">{{ t('orders.supplies.cost', { amount: formatCents(order.suppliesCost) }) }}</span>
-                            <BaseButton v-if="!order.refundedAt && channelSupplies.length" variant="ghost" :aria-label="t('orders.supplies.add')" @click="supplyOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.supplies.addShort') }}</BaseButton>
-                        </template>
-                        <OrderSupplies :supplies="order.supplies" :removable="!order.refundedAt" @remove="onSupplyRemoved" />
-                        <p v-if="!order.channelId" class="order-detail-page__hint">{{ t('orders.supplies.noChannel') }}</p>
-                        <p v-else-if="!channelSupplies.length" class="order-detail-page__hint">
-                            <a :href="`/channels/${order.channelId}`">{{ t('orders.supplies.noneOnChannel', { channel: order.channelName }) }}</a>
-                        </p>
-                    </BaseCard>
+                    <OrderArticlesCard :order="order" :products="products" :reload="load" />
+                    <OrderSuppliesCard :order="order" :channels="channels" :reload="load" />
                 </div>
                 <div class="order-detail-page__side">
-                    <BaseCard class="order-detail-page__summary" :aria-label="t('orders.detail.summary')">
-                        <OrderTotals
-                            :subtotal="order.subtotal"
-                            :discounts="order.discounts"
-                            :shipping="order.shipping"
-                            :total="order.total"
-                            link-rules
-                            :withdrawable="!order.refundedAt"
-                            @withdraw="onDiscountWithdrawn"
-                        >
-                            <template v-if="!order.refundedAt && offeredDiscounts.length" #add>
-                                <BaseButton variant="ghost" @click="discountOpen = true"><Plus size="1rem" aria-hidden="true" /> {{ t('orders.discounts.add') }}</BaseButton>
-                            </template>
-                        </OrderTotals>
-                        <OrderMargin
-                            :cost-of-goods="order.costOfGoods"
-                            :supplies-cost="order.suppliesCost"
-                            :charges="order.charges"
-                            :postage="order.postage"
-                            :postage-editable="order.channelId !== null"
-                            :margin="order.margin"
-                            @edit-postage="postageOpen = true"
-                        />
-                    </BaseCard>
+                    <OrderSummaryCard :order="order" :discount-rules="discountRules" :reload="load" />
                     <OrderNote :note="order.note" @edit="noteOpen = true" />
                 </div>
             </div>
         </div>
 
-        <BaseModal v-model:open="postageOpen" size="sm" :context="order?.reference" :title="t('orders.postage.title')">
-            <PostageForm v-if="postageOpen && order" :postage="order.postage" :submit="stamp" @saved="onPostageSaved" @cancel="postageOpen = false" />
-        </BaseModal>
         <BaseModal v-model:open="noteOpen" size="sm" :context="order?.reference" :title="t('orders.note.title')">
-            <NoteForm v-if="noteOpen && order" :note="order.note ?? undefined" :submit="annotate" @saved="onNoteSaved" @cancel="noteOpen = false" />
-        </BaseModal>
-        <BaseModal v-model:open="supplyOpen" size="md" :context="order?.reference" :title="t('orders.supplies.add')">
-            <SupplyForm v-if="supplyOpen" :supplies="channelSupplies" :submit="addSupply" @saved="onSupplyAdded" @cancel="supplyOpen = false" />
-        </BaseModal>
-        <BaseModal v-model:open="discountOpen" size="sm" :context="order?.reference" :title="t('orders.discounts.add')">
-            <GrantDiscountForm v-if="discountOpen" :rules="offeredDiscounts" :submit="grantDiscount" @saved="onDiscountGranted" @cancel="discountOpen = false" />
+            <NoteForm v-if="noteOpen && order" :note="order.note ?? undefined" :submit="submitNote" @saved="onNoteSaved" @cancel="noteOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="mergeOpen" size="md" :context="order?.reference" :title="t('orders.merge.title')">
-            <MergeOrderForm v-if="mergeOpen && order" :order="order" :candidates="candidates" :submit="mergeWith" @merged="onMerged" @cancel="mergeOpen = false" />
-        </BaseModal>
-        <BaseModal v-model:open="splitOpen" size="md" :context="order?.reference" :title="t('orders.split.title')">
-            <SplitLineForm v-if="splitting" :line="splitting" :others="order?.lines.filter((line) => line.productId === null && !line.outsideCatalogue && line.id !== splitting?.id) ?? []" :products="products" :submit="submitSplit" @saved="onSplit" @cancel="splitting = null" />
-        </BaseModal>
-        <BaseModal v-model:open="identifyOpen" size="sm" :context="order?.reference" :title="t('orders.identify.title')">
-            <IdentifyLineForm v-if="identifying" :line="identifying" :products="products" :submit="submitIdentify" @saved="onIdentified" @cancel="identifying = null" />
+            <MergeOrderForm v-if="mergeOpen && order" :order="order" :candidates="loadCandidates" :submit="submitMerge" @merged="onMerged" @cancel="mergeOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>
@@ -239,11 +135,8 @@ onMounted(reload);
 <style scoped>
 .order-detail-page { display: flex; flex-direction: column; gap: var(--space-4); }
 .order-detail-page__grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-4); align-items: start; }
-.order-detail-page__hint { margin: var(--space-2) 0 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .order-detail-page__site-link { color: inherit; font-weight: 600; }
-.order-detail-page__main, .order-detail-page__side, .order-detail-page__summary { display: flex; flex-direction: column; gap: var(--space-4); }
-.order-detail-page__meta { color: var(--color-muted); font-size: var(--font-size-md); }
+.order-detail-page__main, .order-detail-page__side { display: flex; flex-direction: column; gap: var(--space-4); }
 
 @media (max-width: 56.25rem) { .order-detail-page__grid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 40rem) { .order-detail-page__meta { display: none; } }
 </style>

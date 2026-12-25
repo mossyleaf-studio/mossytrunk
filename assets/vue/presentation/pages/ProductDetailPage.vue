@@ -16,13 +16,14 @@ import type { SalesChannel } from '../../domain/channel.ts';
 import { designsOf } from '../../domain/design.ts';
 import type { DatedPrice, DesignChoice, ProductPayload } from '../../domain/productPayload.ts';
 import { useProduct } from '../../application/useProduct.ts';
+import { useProductWrites } from '../../application/useProductWrites.ts';
 import { useProductPagePreference } from '../../application/useProductPagePreference.ts';
 import { useDesignBoard } from '../../composables/useDesigns.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
 import { useCategories } from '../../composables/useCategories.ts';
-import { useSalesChannels } from '../../composables/useSalesChannels.ts';
+import { useSalesChannels } from '../../application/useSalesChannels.ts';
 import { mainChannelOf } from '../../domain/useChannelPrices.ts';
 import { useStock } from '../../composables/useStock.ts';
 import { useMutation } from '../../application/useMutation.ts';
@@ -34,7 +35,8 @@ const { detail, priceRows, loadError: detailError, load: loadDetail, update, des
 const { restock } = useStock();
 const { board, loadError: boardError, load: loadBoard } = useDesignBoard();
 const { load: loadCategories } = useCategories();
-const { channels, loadError: channelsError, load: loadChannels, setPrice } = useSalesChannels();
+const { channels, loadError: channelsError, load: loadChannels } = useSalesChannels();
+const { setChannelPrice } = useProductWrites();
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const announced = useSaved();
@@ -85,7 +87,7 @@ async function onSaved(name: string) {
     await done(t('products.toast.updated', { name }));
 }
 
-const submitChannelPrice = (price: number | null, custom: boolean) => (pricingChannel.value ? setPrice(props.productId, pricingChannel.value.id, price, custom, pricingFormat.value) : Promise.resolve());
+const submitChannelPrice = (price: number | null, custom: boolean) => (pricingChannel.value ? setChannelPrice(props.productId, pricingChannel.value.id, { price, custom, format: pricingFormat.value }) : Promise.resolve());
 
 const saveHistoryPrice = (format: string | null) => (changeId: string | null | undefined, payload: DatedPrice) => savePrice(props.productId, changeId, { ...payload, format });
 const submitDesign = (choice: DesignChoice) => design(props.productId, choice);

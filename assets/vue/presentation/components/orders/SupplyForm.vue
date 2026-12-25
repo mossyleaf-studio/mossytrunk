@@ -12,7 +12,7 @@ import IconButton from '../ui/IconButton.vue';
 import { rowKey } from '../../composables/useRowKey.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
-import { MAX_QUANTITY } from '../../../composables/useOrderDraft.ts';
+import { MAX_QUANTITY } from '../../../domain/orderDraft.ts';
 
 const props = defineProps({
     supplies: { type: Array, required: true },

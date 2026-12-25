@@ -1,3 +1,5 @@
+import type { Order } from './order.ts';
+
 export interface DiscountRuleTarget {
     kind: 'category' | 'product';
     id: string;
@@ -55,6 +57,9 @@ export interface DiscountRulePayload {
 export const manualRulesOn = (rules: DiscountRule[], day: string): DiscountRule[] => rules.filter((rule) => rule.manual
     && (!rule.startsOn || rule.startsOn <= day)
     && (!rule.endsOn || day <= rule.endsOn));
+
+export const offeredDiscounts = (rules: DiscountRule[], order: Pick<Order, 'placedAt' | 'discounts'>): DiscountRule[] => manualRulesOn(rules, order.placedAt.slice(0, 10))
+    .filter((rule) => !order.discounts.some((discount) => discount.manual && discount.ruleId === rule.id));
 
 export const currentRulesOf = (rules: DiscountRule[]): DiscountRule[] => rules.filter((rule) => rule.status !== 'expired');
 

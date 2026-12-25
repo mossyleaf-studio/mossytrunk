@@ -2,7 +2,7 @@ import { computed, ref, watch, type Ref, type WatchSource } from 'vue';
 import { t } from '../i18n/index.js';
 import type { SalesChannel } from '../domain/channel.ts';
 import { sumChecked, type Totalled } from '../domain/orderTotals.ts';
-import { useCheckedChannel } from '../composables/useOrders.ts';
+import { suppliesTarget } from '../domain/supplies.ts';
 
 type OnChecked<Result> = (ids: string[]) => Promise<Result>;
 
@@ -18,7 +18,9 @@ interface Options {
 
 export function useOrderSelection({ orders, visible, channels, clearOn, run, removeSelected, recomputeCharges }: Options) {
     const checkedIds = ref<string[]>([]);
-    const { channel: checkedChannel, supplyBlocker } = useCheckedChannel(orders, checkedIds, channels);
+    const supplies = computed(() => suppliesTarget(orders.value, checkedIds.value, channels.value));
+    const checkedChannel = computed(() => supplies.value.channel);
+    const supplyBlocker = computed(() => supplies.value.blocker);
 
     const checkedTotals = computed(() => sumChecked(orders.value, checkedIds.value));
 

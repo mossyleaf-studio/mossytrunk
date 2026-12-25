@@ -27,7 +27,7 @@ import { useProductSelection } from '../composables/useProductSelection.ts';
 import { useCatalogueExports } from '../composables/useCatalogueExports.ts';
 import type { MoveVariantPayload, ProductBatchChanges, ProductPayload } from '../../domain/productPayload.ts';
 import { useCategories } from '../../composables/useCategories.ts';
-import { useSalesChannels } from '../../composables/useSalesChannels.ts';
+import { useSalesChannels } from '../../application/useSalesChannels.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import type { Product } from '../../domain/product.ts';
 import { useStock } from '../../composables/useStock.ts';

@@ -8,7 +8,7 @@ import FormError from '../ui/FormError.vue';
 import FormSection from '../ui/FormSection.vue';
 import OrderDraftLines from '../orders/OrderDraftLines.vue';
 import OrderLinePicker from '../orders/OrderLinePicker.vue';
-import { useDraftLines } from '../../../composables/useOrderDraft.ts';
+import { useDraftLines } from '../../../application/useDraftLines.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 

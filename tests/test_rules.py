@@ -1194,7 +1194,6 @@ class LocalRulesTest(unittest.TestCase):
         code = "saving.value = true;\n"
         self.assertEqual(1, len(self.repo("restricted", [("assets/vue/presentation/pages/StockCheckPage.vue", code)], config)))
         self.assertEqual(1, len(self.repo("restricted", [("assets/vue/presentation/components/stock/Form.vue", "busy.value = false;\n")], config)))
-        self.assertEqual([], self.repo("restricted", [("assets/vue/presentation/pages/OrderCheckPage.vue", code)], config))
         self.assertEqual([], self.repo("restricted", [("assets/vue/presentation/composables/useFormSubmit.ts", code)], config))
         self.assertEqual([], self.repo("restricted", [("assets/vue/presentation/pages/StockCheckPage.vue", "const { run, busy } = useMutation();\n")], config))
 

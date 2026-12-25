@@ -16,7 +16,8 @@ import ChannelPriceForm from '../components/channels/ChannelPriceForm.vue';
 import ChannelPrices from '../components/channels/ChannelPrices.vue';
 import ChannelSupplies from '../components/channels/ChannelSupplies.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
-import type { ChannelCost, SalesChannel } from '../../domain/channel.ts';
+import type { ChannelCost } from '../../domain/channel.ts';
+import type { ChannelCostPayload, ChannelPayload } from '../../domain/channelPayload.ts';
 import type { Product } from '../../domain/product.ts';
 import { mainChannelOf } from '../../domain/useChannelPrices.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
@@ -24,7 +25,8 @@ import { firstError } from '../../application/loadErrors.ts';
 import { listUrl, queryText } from '../../application/useQueryState.ts';
 import { useProducts } from '../../application/useProducts.ts';
 import { useProductWrites } from '../../application/useProductWrites.ts';
-import { useSalesChannels } from '../../composables/useSalesChannels.ts';
+import { useSalesChannel } from '../../application/useSalesChannel.ts';
+import { useSalesChannels } from '../../application/useSalesChannels.ts';
 import { useServices } from '../../application/useServices.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { useSaved } from '../../application/useSaved.ts';
@@ -34,14 +36,13 @@ const props = defineProps<{ channelId: string }>();
 
 const { t } = useI18n();
 const salesChannels = useSalesChannels();
+const { channel, loadError: channelError, load: loadOne, offerSupplies, addCost, reviseCost, removeCost } = useSalesChannel();
 const { run } = useMutation({ reload: () => loadChannel() });
 const done = useSaved({ reload: () => loadChannel() });
 const services = useServices();
 const { activeArticles, activeSupplies, loadError: productsError, load: loadProducts } = useProducts();
-const { batchUpdate } = useProductWrites();
+const { batchUpdate, setChannelPrice } = useProductWrites();
 
-const channel = ref<SalesChannel | null>(null);
-const channelError = ref<Error | null>(null);
 const failure = firstError(channelError, salesChannels.loadError, productsError);
 const search = queryText('q', '');
 const editOpen = ref(false);
@@ -51,7 +52,7 @@ const priceOpen = ref(false);
 const pricingFormat = ref<string | null>(null);
 
 const savePrice = async (price: number | null, custom: boolean) => {
-    if (pricing.value) await salesChannels.setPrice(pricing.value.id, props.channelId, price, custom, pricingFormat.value);
+    if (pricing.value) await setChannelPrice(pricing.value.id, props.channelId, { price, custom, format: pricingFormat.value });
 };
 
 function openPrice(product: Product, format: string | null) {
@@ -66,8 +67,8 @@ const shownProducts = computed(() => {
     return activeArticles.value.filter((product) => needle === '' || normalize(`${product.displayName} ${product.reference}`).includes(needle));
 });
 
-const submitChannel = (payload: Record<string, unknown>) => salesChannels.update(props.channelId, payload);
-const loadChannel = () => salesChannels.loadOne(props.channelId, channel, channelError);
+const submitChannel = (payload: ChannelPayload) => salesChannels.update(props.channelId, payload);
+const loadChannel = () => loadOne(props.channelId);
 
 async function onSaved(name: string) {
     editOpen.value = false;
@@ -86,7 +87,7 @@ function openCost(cost?: ChannelCost) {
     costOpen.value = true;
 }
 
-const saveCost = (payload: Record<string, unknown>) => (editingCost.value ? salesChannels.reviseCost(props.channelId, editingCost.value.id, payload) : salesChannels.addCost(props.channelId, payload));
+const saveCost = (payload: ChannelCostPayload) => (editingCost.value ? reviseCost(props.channelId, editingCost.value.id, payload) : addCost(props.channelId, payload));
 
 async function onCostSaved(label: string) {
     costOpen.value = false;
@@ -94,11 +95,11 @@ async function onCostSaved(label: string) {
 }
 
 async function onCostRemoved(cost: ChannelCost) {
-    await run(() => salesChannels.removeCost(props.channelId, cost.id), t('channels.costs.removed', { label: cost.label }));
+    await run(() => removeCost(props.channelId, cost.id), t('channels.costs.removed', { label: cost.label }));
 }
 
 async function onSuppliesChanged(supplyIds: string[]) {
-    await run(() => salesChannels.offerSupplies(props.channelId, supplyIds), t('channels.supplies.saved'));
+    await run(() => offerSupplies(props.channelId, supplyIds), t('channels.supplies.saved'));
 }
 
 async function onPriceSaved(name: string) {
