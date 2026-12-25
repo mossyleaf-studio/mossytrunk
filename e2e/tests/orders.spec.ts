@@ -521,7 +521,7 @@ test('the long name of a line without a product reads in full beside its figures
     await withoutPreload(page);
     await page.route(`**/api/orders/${id}`, async (route) => {
         const response = await route.fetch();
-        const order = await readJson(response, shaped<{ lines: Record<string, unknown>[] }>({ lines: listOf(isRecord) }));
+        const order = await readJson(response, shaped({ lines: listOf(isRecord) }));
         order.lines = [spaced, unbroken, outside].map((label, index) => ({ ...order.lines[index], label, productId: null, outsideCatalogue: label === outside, quantity: 100, unitPrice: 100_000, total: 10_000_000 }));
         await route.fulfill({ response, json: order });
     });

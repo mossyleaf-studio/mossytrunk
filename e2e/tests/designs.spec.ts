@@ -8,7 +8,7 @@ import { SIZES } from './support/layout.ts';
 
 const SEARCH = 'Rechercher un design, une collection, une catégorie';
 
-const isDesigned = listOf(shaped<{ id: string; name: string; variants: string[]; formats: { name: string; price: number }[] }>({ id: isText, name: isText, variants: listOf(isText), formats: listOf(shaped<{ name: string; price: number }>({ name: isText, price: isNumber })) }));
+const isDesigned = listOf(shaped({ id: isText, name: isText, variants: listOf(isText), formats: listOf(shaped({ name: isText, price: isNumber })) }));
 
 test('decline a design with two variants on a category, validate it into one product and add a variant', async ({ page, request }) => {
     const design = unique('Clairière');

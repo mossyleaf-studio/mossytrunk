@@ -36,7 +36,7 @@ export async function readJson<T>(response: APIResponse, guard: Guard<T>): Promi
     return checked(value, guard, response.url());
 }
 
-export const hasId = shaped<{ id: string }>({ id: isText });
+export const hasId = shaped({ id: isText });
 
 export function present<T>(value: T | null | undefined, what: string): T {
     if (value === null || value === undefined) throw new Error(`Missing ${what}`);

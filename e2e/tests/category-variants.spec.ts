@@ -321,7 +321,7 @@ for (const [name, viewport] of [['on a phone', { width: 390, height: 844 }], ['o
         await createCategory(request, print, { variants: Array.from({ length: 16 }, (_, index) => `F${index + 1}`) });
         await page.route('**/api/categories/*', (route) => {
             if (route.request().method() !== 'PUT') return route.continue();
-            const sent = checked(route.request().postDataJSON(), shaped<{ variants: string[] }>({ variants: listOf(isText) }), 'the saved category');
+            const sent = checked(route.request().postDataJSON(), shaped({ variants: listOf(isText) }), 'the saved category');
             sent.variants[3] = 'x'.repeat(101);
             return route.continue({ postData: JSON.stringify(sent) });
         });

@@ -7,7 +7,7 @@ import { choose } from './support/select.ts';
 
 test('import SumUp orders: one error for uncovered dates, no duplicates on re-import', async ({ page, request }) => {
     await addSumUp(request);
-    const products = await readJson(await request.get('/api/products'), listOf(shaped<{ displayName: string }>({ displayName: isText })));
+    const products = await readJson(await request.get('/api/products'), listOf(shaped({ displayName: isText })));
     if (!products.some((product) => product.displayName === 'Sticker Mousse')) {
         await createProduct(request, { name: 'Sticker Mousse', sellingPrice: 400 });
     }

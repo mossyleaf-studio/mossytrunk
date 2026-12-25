@@ -77,6 +77,6 @@ test('publish the catalogue to the website after importing the sales of its shop
     await page.getByRole('alertdialog').getByRole('button', { name: 'Publier le catalogue' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Catalogue publié sur Site web : 0 nouveau produit, 2 mis à jour, 0 retiré de la boutique.');
 
-    const stock = await readJson(await request.get(`/api/products/${sticker.id}/stock`), listOf(shaped<{ onHand: number }>({ onHand: isNumber })));
+    const stock = await readJson(await request.get(`/api/products/${sticker.id}/stock`), listOf(shaped({ onHand: isNumber })));
     expect(stock.map((item) => item.onHand)).toEqual([8]);
 });

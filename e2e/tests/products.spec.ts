@@ -323,7 +323,7 @@ test('the batch edit dialog closes clean, explains its price date, asks before d
     await batch.getByRole('button', { name: 'Appliquer à 1 produit' }).click();
     await expect(page.getByTestId('toast')).toContainText('1 produit mis à jour.');
 
-    const detail = await readJson(await request.get(`/api/products/${card.id}`), shaped<{ priceHistory: { price: number; sinceDay: string }[] }>({ priceHistory: listOf(shaped<{ price: number; sinceDay: string }>({ price: isNumber, sinceDay: isText })) }));
+    const detail = await readJson(await request.get(`/api/products/${card.id}`), shaped({ priceHistory: listOf(shaped({ price: isNumber, sinceDay: isText })) }));
     expect(detail.priceHistory.map((change) => [change.price, change.sinceDay])).toContainEqual([350, since]);
 });
 

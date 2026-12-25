@@ -5,7 +5,7 @@ import { fillDate } from './support/date.ts';
 import { unique } from './support/unique.ts';
 import { createEvent, createProduct, createCategory } from './support/api.ts';
 
-const isPreview = shaped<{ discounts: Record<string, unknown>[]; total: number }>({ discounts: listOf(isRecord), total: isNumber });
+const isPreview = shaped({ discounts: listOf(isRecord), total: isNumber });
 
 test('create "2 prints and 1 sticker for 15 €", start it today and delete it', async ({ page, request }) => {
     const printCategory = await createCategory(request, unique('Print'));

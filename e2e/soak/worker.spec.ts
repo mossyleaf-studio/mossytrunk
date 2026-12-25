@@ -90,7 +90,7 @@ test('a never-restarted worker neither leaks nor keeps per-request state', async
         }
         expect((await request.post('/_e2e/rollback', { maxRedirects: 0 })).status()).toBe(204);
         for (const account of accounts) account.productIds.clear();
-        readings.push(checked(await getJson(request, '/_e2e/memory'), shaped<{ bytes: number }>({ bytes: isNumber }), '/_e2e/memory').bytes);
+        readings.push(checked(await getJson(request, '/_e2e/memory'), shaped({ bytes: isNumber }), '/_e2e/memory').bytes);
         console.log(`batch ${batch}/${BATCHES} · ${requests.toLocaleString('fr-FR')} requests · worker memory ${Math.round(present(readings.at(-1), 'a memory reading') / 1024).toLocaleString('fr-FR')} KB`);
     }
 

@@ -155,9 +155,9 @@ type Analysis = {
 const isAnalysis = shaped<Analysis>({
     products: listOf(shaped<Judged>({ id: isText, categoryId: isText, fullPriceUnits: isNumber, discountedUnits: isNumber, units: isNumber, exposure: isNumber, ordersSinceArrival: isNumber, per100Orders: nullable(isNumber), gross: isNumber, discount: isNumber, revenue: isNumber, cost: isNumber, margin: isNumber, unitMargin: nullable(isNumber) })),
     categories: listOf(shaped<JudgedCategory>({ id: isText, popularFrom: nullable(isNumber), averagePace: nullable(isNumber), unitMarginFrom: nullable(isNumber), averageUnitMargin: nullable(isNumber) })),
-    totals: shaped<{ discountedUnits: number }>({ discountedUnits: isNumber }),
+    totals: shaped({ discountedUnits: isNumber }),
     rules: shaped<Analysis['rules']>({ enoughOrders: isNumber, popularPercent: isNumber, profitablePercent: isNumber, classAPercent: isNumber, classBPercent: isNumber }),
-    busiestEvent: nullable(shaped<{ name: string; orders: number }>({ name: isText, orders: isNumber })),
+    busiestEvent: nullable(shaped({ name: isText, orders: isNumber })),
 });
 
 async function readAnalysis(request: APIRequestContext, period = YEAR) {

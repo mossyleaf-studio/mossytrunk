@@ -1,6 +1,6 @@
 import { isNamed } from './support/views.ts';
-import { hasId, readJson } from './support/json.ts';
-import type { APIRequestContext } from '@playwright/test';
+import { checked, hasId, isText, readJson, shaped } from './support/json.ts';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from './support/test.ts';
 import { choose } from './support/select.ts';
 import { unique } from './support/unique.ts';
@@ -11,6 +11,11 @@ const shortDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZo
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 const inDays = (days: number) => new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
 const dayIn = (days: number) => shortDate.format(new Date(inDays(days)));
+
+async function workspaceOf(page: Page) {
+    const session = await page.locator('#app-session').textContent();
+    return checked(JSON.parse(session ?? ''), shaped({ workspace: isText }), 'the session').workspace;
+}
 
 async function createSupplier(request: APIRequestContext, data = {}) {
     const response = await request.post('/api/suppliers', { data: { name: unique('Imprimerie'), ...data } });
@@ -143,12 +148,10 @@ test('place the order of a restock from the planning, and the restock is ordered
     const draft = { form: { supplierId: 'another-supplier', lines: [{ productId: product.id, variant: null, label: product.name, quantity: 3, totalPrice: 300 }] } };
 
     await page.goto('/planning');
-    await page.evaluate((value) => {
-        const session: unknown = JSON.parse(document.getElementById('app-session')?.textContent ?? '');
-        if (typeof session !== 'object' || !session || !('workspace' in session) || typeof session.workspace !== 'string') throw new Error('The session names no workspace');
-        const { workspace } = session;
-        window.localStorage.setItem(`${workspace}:mossytrunk.supplier-order-draft`, JSON.stringify(value));
-    }, draft);
+    const workspace = await workspaceOf(page);
+    await page.evaluate(({ workspace, draft }) => {
+        window.localStorage.setItem(`${workspace}:mossytrunk.supplier-order-draft`, JSON.stringify(draft));
+    }, { workspace, draft });
     const later = page.getByRole('region', { name: 'Plus tard' });
     await later.getByRole('button', { name: /^Plus tard/ }).click();
     await later.getByRole('listitem').filter({ hasText: supplier.name }).getByRole('link', { name: 'Passer la commande' }).click();
@@ -157,25 +160,14 @@ test('place the order of a restock from the planning, and the restock is ordered
     await expect(form.getByRole('combobox', { name: 'Fournisseur' })).toHaveText(supplier.name);
     await expect(form.getByRole('status')).toContainText('Votre brouillon chez un autre fournisseur est gardé pour plus tard.');
     await expect(page).toHaveURL(/\/supplier-orders$/);
-    expect(await page.evaluate(() => {
-        const session: unknown = JSON.parse(document.getElementById('app-session')?.textContent ?? '');
-        if (typeof session !== 'object' || !session || !('workspace' in session) || typeof session.workspace !== 'string') throw new Error('The session names no workspace');
-        const { workspace } = session;
-        return window.sessionStorage.getItem(`${workspace}:mossytrunk.list-urls`) ?? '';
-    })).not.toContain('restock');
+    expect(await page.evaluate((workspace) => window.sessionStorage.getItem(`${workspace}:mossytrunk.list-urls`) ?? '', workspace)).not.toContain('restock');
     await choose(page, form.getByRole('combobox', { name: 'Produit' }), product.name);
     await form.getByRole('spinbutton', { name: 'Quantité commandée' }).fill('50');
     await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await form.getByLabel(`Prix total de ${product.name}`, { exact: true }).getByRole('spinbutton').fill('25');
     await form.getByRole('button', { name: 'Passer la commande' }).click();
     await expect(page.getByTestId('toast').last()).toContainText('Commande fournisseur passée.');
-    expect(await page.evaluate(() => {
-        const session: unknown = JSON.parse(document.getElementById('app-session')?.textContent ?? '');
-        if (typeof session !== 'object' || !session || !('workspace' in session) || typeof session.workspace !== 'string') throw new Error('The session names no workspace');
-        const { workspace } = session;
-        const kept: unknown = JSON.parse(window.localStorage.getItem(`${workspace}:mossytrunk.supplier-order-draft`) ?? 'null');
-        return kept;
-    })).toEqual(draft);
+    expect(await page.evaluate((workspace): unknown => JSON.parse(window.localStorage.getItem(`${workspace}:mossytrunk.supplier-order-draft`) ?? 'null'), workspace)).toEqual(draft);
 
     await page.goto('/planning');
     await later.getByRole('button', { name: /^Plus tard/ }).click();

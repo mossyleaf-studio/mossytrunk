@@ -8,7 +8,7 @@ import { closeToast } from './support/toast.ts';
 import { unique } from './support/unique.ts';
 import { createEvent, createProduct, createCategory, restock } from './support/api.ts';
 
-const isChannel = shaped<{ id: string; name: string; main: boolean }>({ id: isText, name: isText, main: isBoolean });
+const isChannel = shaped({ id: isText, name: isText, main: isBoolean });
 
 test('a sales channel gets its own prices, one by one or in batch', async ({ page, request }) => {
     const main = present((await readJson(await request.get('/api/sales-channels'), listOf(isChannel))).find((channel) => channel.main), 'the main channel');

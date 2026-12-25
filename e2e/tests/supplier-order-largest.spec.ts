@@ -47,7 +47,7 @@ test('the largest received quantity and paid amount are read in full', async ({ 
     const product = await createProduct(request, { name: unique('Print') });
     const supplier = await readJson(await request.post('/api/suppliers', { data: { name: unique('Atelier') } }), hasId);
     const { id } = await readJson(await request.post('/api/supplier-orders', { data: { supplierId: supplier.id, orderedOn: '2026-09-01', currency: 'USD', lines: [{ productId: product.id, variant: null, quantity: 1_000_000, totalPrice: 2_147_483_647 }] } }), hasId);
-    const [first] = (await readJson(await request.get(`/api/supplier-orders/${id}`), shaped<{ lines: { id: string }[] }>({ lines: listOf(hasId) }))).lines;
+    const [first] = (await readJson(await request.get(`/api/supplier-orders/${id}`), shaped({ lines: listOf(hasId) }))).lines;
     const line = present(first, 'the line of the order');
     await request.post(`/api/supplier-orders/${id}/reception`, { data: { lines: [{ lineId: line.id, received: 1_000_000 }] } });
 
