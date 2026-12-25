@@ -1,23 +1,24 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUpdated, ref } from 'vue';
 import { Check, Flag } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { ScrollAreaRoot, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport, TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 import EmptyState from '../ui/EmptyState.vue';
 import { timelineOf } from '../../composables/usePlanningTimeline.ts';
+import type { Planning } from '../../../domain/planning.ts';
 
-const props = defineProps({
-    planning: { type: Object, required: true },
-});
+const props = defineProps<{
+    planning: Planning;
+}>();
 const { t } = useI18n();
 
 const timeline = computed(() => timelineOf(props.planning));
 const DAYS_SHOWN_BEFORE_TODAY = 2;
-const scrollArea = ref(null);
-const chart = ref(null);
+const scrollArea = ref<InstanceType<typeof ScrollAreaRoot> | null>(null);
+const chart = ref<HTMLElement | null>(null);
 
 function fitSegments() {
-    chart.value?.querySelectorAll('.planning-timeline__item--segment').forEach((segment) => segment.toggleAttribute('data-cramped', segment.scrollWidth > segment.clientWidth));
+    chart.value?.querySelectorAll<HTMLElement>('.planning-timeline__item--segment').forEach((segment) => segment.toggleAttribute('data-cramped', segment.scrollWidth > segment.clientWidth));
 }
 
 onUpdated(fitSegments);
@@ -25,8 +26,9 @@ onUpdated(fitSegments);
 onMounted(() => {
     const viewport = scrollArea.value?.viewport;
     if (!viewport) return;
-    const label = chart.value.querySelector('.planning-timeline__label').offsetWidth;
-    const day = (chart.value.offsetWidth - label) / timeline.value.days;
+    const label = chart.value?.querySelector<HTMLElement>('.planning-timeline__label');
+    if (!chart.value || !label) return;
+    const day = (chart.value.offsetWidth - label.offsetWidth) / timeline.value.days;
     viewport.scrollLeft = day * (timeline.value.today - DAYS_SHOWN_BEFORE_TODAY);
     fitSegments();
     document.fonts?.ready.then(fitSegments);

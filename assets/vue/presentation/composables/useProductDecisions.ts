@@ -28,7 +28,7 @@ interface Choices {
 
 export function useProductDecisions(analysis: () => ProductsAnalysis, choices: Choices) {
     const verdict = computed({
-        get: () => (VERDICTS.includes(choices.verdict.value) ? choices.verdict.value : ALL),
+        get: () => (VERDICTS.some((known) => known === choices.verdict.value) ? choices.verdict.value : ALL),
         set: (value: string) => { choices.verdict.value = value; },
     });
     const filtered = computed(() => {

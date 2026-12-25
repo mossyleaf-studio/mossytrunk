@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Clock, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { useMutationBusy } from '../../../application/useMutation.ts';
@@ -9,28 +9,29 @@ import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { orderRestockUrl } from '../../composables/planningLinks.ts';
+import type { Restock, StepState } from '../../../domain/planning.ts';
 
-defineProps({
-    restock: { type: Object, required: true },
-    editable: { type: Boolean, default: false },
-});
-const emit = defineEmits(['tick', 'edit', 'cancel']);
+withDefaults(defineProps<{
+    restock: Restock;
+    editable?: boolean | undefined;
+}>(), { editable: false });
+const emit = defineEmits<{ tick: [restock: Restock, done: boolean]; edit: [restock: Restock]; cancel: [restock: Restock] }>();
 const { t } = useI18n();
 const busy = useMutationBusy();
 
-const ICONS = { upcoming: Clock };
-const TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
+const ICONS: Partial<Record<StepState, typeof Clock>> = { upcoming: Clock };
+const TONES: Partial<Record<StepState, 'danger' | 'neutral' | 'success'>> = { late: 'danger', upcoming: 'neutral', done: 'success' };
 </script>
 
 <template>
     <li class="restock-row">
-        <BaseCheckbox :model-value="restock.ordered" :aria-label="t('planning.restock.item.ordered')" :unavailable="busy || undefined" @update:model-value="emit('tick', restock, $event)" />
+        <BaseCheckbox :model-value="restock.ordered" :aria-label="t('planning.restock.item.ordered')" :unavailable="busy" @update:model-value="emit('tick', restock, $event)" />
         <span class="restock-row__what">
             <span class="restock-row__label">{{ t('planning.restock.item.title', { supplier: restock.supplier.name }) }}</span>
             <span v-if="restock.note" class="restock-row__meta">· {{ restock.note }}</span>
         </span>
         <span class="restock-row__when">{{ t('planning.restock.item.orderBy', { day: formatDate(restock.orderBy) }) }}</span>
-        <StatusBadge :tone="TONES[restock.state]" :icon="ICONS[restock.state]">{{ t(`planning.restock.states.${restock.state}`, { day: formatDate(restock.orderedOn) }) }}</StatusBadge>
+        <StatusBadge :tone="TONES[restock.state] ?? 'neutral'" :icon="ICONS[restock.state] ?? null">{{ t(`planning.restock.states.${restock.state}`, { day: formatDate(restock.orderedOn) }) }}</StatusBadge>
         <span class="restock-row__order">
             <BaseButton v-if="!restock.ordered" variant="secondary" :href="orderRestockUrl(restock)">{{ t('planning.restock.item.order') }}</BaseButton>
             <a v-else-if="restock.supplierOrder" :href="`/supplier-orders/${restock.supplierOrder.id}`">{{ restock.supplierOrder.reference }}</a>

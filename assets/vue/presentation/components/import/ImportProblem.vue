@@ -1,12 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { vKeepFocus } from '../../composables/holdFocus.ts';
 import Callout from '../ui/Callout.vue';
-defineProps({
-    problem: { type: Object, required: true },
-});
-const emit = defineEmits(['dismiss']);
+import type { ImportProblem } from '../../../application/importMessages.ts';
+defineProps<{
+    problem: ImportProblem;
+}>();
+const emit = defineEmits<{ dismiss: [] }>();
 const { t } = useI18n();
 </script>
 

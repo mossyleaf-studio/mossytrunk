@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -8,12 +8,13 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { CollectionPayload, DesignCollection } from '../../../domain/design.ts';
 
-const props = defineProps({
-    collection: { type: Object, default: null },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = withDefaults(defineProps<{
+    collection?: DesignCollection | null | undefined;
+    submit: (payload: CollectionPayload) => Promise<unknown>;
+}>(), { collection: null });
+const emit = defineEmits<{ saved: [name: string]; cancel: [] }>();
 const { t } = useI18n();
 
 const form = reactive({ name: props.collection?.name ?? '', description: props.collection?.description ?? '' });
@@ -26,7 +27,7 @@ function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => form);
 </script>
 
@@ -35,10 +36,10 @@ useFormDirty(dirty, () => form);
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <FormSection>
-                <FormField :label="t('designs.collectionForm.name')" :error="errors.name">
+                <FormField :label="t('designs.collectionForm.name')" :error="errors['name']">
                     <input v-model="form.name" type="text">
                 </FormField>
-                <FormField :label="t('designs.collectionForm.description')" :error="errors.description" optional>
+                <FormField :label="t('designs.collectionForm.description')" :error="errors['description']" optional>
                     <textarea v-model="form.description" rows="3" />
                 </FormField>
             </FormSection>

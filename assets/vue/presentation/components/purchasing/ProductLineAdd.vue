@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -6,21 +6,24 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import ProductPicker from '../products/ProductPicker.vue';
 import PurchaseLineField from './PurchaseLineField.vue';
 import { lineLabel } from '../../../domain/supplierOrderLines.ts';
+import type { Product } from '../../../domain/product.ts';
+import type { AddedLine } from '../../../domain/supplierOrderGroups.ts';
+import { present } from '../../../domain/present.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    products: { type: Array, required: true },
-});
-const productId = defineModel({ type: String, default: '' });
-const emit = defineEmits(['add']);
+const props = defineProps<{
+    products: Product[];
+}>();
+const productId = defineModel<string>({ default: '' });
+const emit = defineEmits<{ add: [added: { lines: AddedLine[]; grouped: boolean }] }>();
 
-const picker = ref(null);
+const picker = ref<InstanceType<typeof ProductPicker> | null>(null);
 const variant = ref('');
 const quantity = ref(1);
 
 function add() {
-    if (!picker.value.validate()) {
+    if (!picker.value?.validate()) {
         return;
     }
     const chosen = variant.value || null;
@@ -28,7 +31,7 @@ function add() {
         lines: [{
             productId: productId.value,
             variant: chosen,
-            label: lineLabel(props.products.find((p) => p.id === productId.value), chosen),
+            label: lineLabel(present(props.products.find((p) => p.id === productId.value)), chosen),
             quantity: Math.max(1, quantity.value ?? 1),
         }],
         grouped: false,

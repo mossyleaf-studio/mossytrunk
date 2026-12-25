@@ -1,18 +1,20 @@
-<script setup>
+<script setup lang="ts">
 import { RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import RadioCard from '../ui/RadioCard.vue';
 
 const { t } = useI18n();
 
-defineProps({
-    label: { type: String, required: true },
-    options: { type: Array, required: true },
-    disabled: { type: Boolean, default: false },
-});
-const model = defineModel({ type: String, required: true });
+interface ServiceOption { value: string; label: string; description: string; count?: number }
 
-const describe = (option) => (option.count === undefined ? t(option.description) : t(option.description, { count: option.count }, option.count));
+withDefaults(defineProps<{
+    label: string;
+    options: ServiceOption[];
+    disabled?: boolean | undefined;
+}>(), { disabled: false });
+const model = defineModel<string>({ required: true });
+
+const describe = (option: ServiceOption) => (option.count === undefined ? t(option.description) : t(option.description, { count: option.count }, option.count));
 </script>
 
 <template>

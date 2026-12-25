@@ -60,7 +60,7 @@ const onWithdraw = (rendition: Rendition) => run(() => withdraw(props.designId, 
 const onBench = (current: boolean) => run(() => workOn(props.designId, current), t(current ? 'designs.detail.backOnBench' : 'designs.detail.setAside'));
 
 const submitAdjust = (rendition: Rendition) => (payload: RenditionPayload) => adjust(props.designId, rendition.id, payload);
-const onUpdate = (payload: DesignPayload) => update(props.designId, payload);
+const onUpdate = async (payload: DesignPayload) => { await update(props.designId, payload); };
 
 const onAdjusted = (rendition: Rendition) => done(t('designs.detail.adjusted', { name: rendition.category.name }));
 

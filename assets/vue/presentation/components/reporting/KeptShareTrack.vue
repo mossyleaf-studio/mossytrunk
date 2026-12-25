@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
+import type { Cents } from '../../../domain/cents.ts';
 
-const props = defineProps({
-    result: { type: Number, required: true },
-    turnover: { type: Number, required: true },
-});
+const props = defineProps<{
+    result: Cents;
+    turnover: Cents;
+}>();
 
 const keptShare = computed(() => (props.turnover > 0 ? Math.max(0, Math.min(1, props.result / props.turnover)) * 100 : 0));
 </script>

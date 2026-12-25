@@ -1,11 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 
-const props = defineProps({
-    placeholder: { type: Number, default: null },
-});
-const days = defineModel({ type: Number, default: null });
+const props = withDefaults(defineProps<{
+    placeholder?: number | null | undefined;
+}>(), { placeholder: null });
+const days = defineModel<number | null>({ default: null });
 const { t } = useI18n();
 </script>
 

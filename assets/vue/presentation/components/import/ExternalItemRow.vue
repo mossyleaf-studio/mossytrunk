@@ -1,16 +1,18 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ExternalItemLinkForm from './ExternalItemLinkForm.vue';
 import { isToLink } from '../../../domain/serviceImport.ts';
+import type { ExternalItem, LinkedLine } from '../../../domain/serviceImport.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    item: { type: Object, required: true },
-    products: { type: Array, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['linked']);
+const props = defineProps<{
+    item: ExternalItem;
+    products: Product[];
+    submit: (id: string, lines: LinkedLine[], outsideCatalogue: boolean) => Promise<unknown>;
+}>();
+const emit = defineEmits<{ linked: [item: ExternalItem] }>();
 const { t } = useI18n();
 
 const editing = ref(false);
@@ -19,7 +21,7 @@ const summary = computed(() => props.item.components
     .map(({ name, variant, quantity }) => `${variant ? `${name} — ${variant}` : name} ×${quantity}`)
     .join(', '));
 
-function onSaved(item) {
+function onSaved(item: ExternalItem) {
     editing.value = false;
     emit('linked', item);
 }

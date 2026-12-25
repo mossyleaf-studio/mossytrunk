@@ -38,7 +38,7 @@ const props = withDefaults(defineProps<{
     categories: Category[];
     suppliers: Supplier[];
     supplierId?: string;
-    saveSupplier: (id: string | null | undefined, payload: SupplierPayload) => Promise<unknown>;
+    saveSupplier: (id: string | null, payload: SupplierPayload) => Promise<Supplier>;
     submit: (payload: SupplierOrderPayload) => Promise<unknown>;
     reloadProducts: () => Promise<unknown>;
 }>(), { order: undefined, supplierId: '' });

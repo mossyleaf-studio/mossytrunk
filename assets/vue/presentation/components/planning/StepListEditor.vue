@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ArrowDown, ArrowUp, Plus, Trash2 } from '@lucide/vue';
 import { nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -9,20 +9,22 @@ import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import { holdActive } from '../../composables/holdFocus.ts';
 import { rowKey } from '../../composables/useRowKey.ts';
+import type { PlanningStepSetting } from '../../../domain/planning.ts';
+import { present } from '../../../domain/present.ts';
 
-const steps = defineModel({ type: Array, required: true });
+const steps = defineModel<(PlanningStepSetting & { done?: boolean })[]>({ required: true });
 const { t } = useI18n();
 
-async function move(index, offset) {
+async function move(index: number, offset: number) {
     const giveBack = holdActive();
     const next = [...steps.value];
-    [next[index], next[index + offset]] = [next[index + offset], next[index]];
+    [next[index], next[index + offset]] = [present(next[index + offset]), present(next[index])];
     steps.value = next;
     await nextTick();
     giveBack?.();
 }
 
-const remove = (index) => { steps.value = steps.value.filter((_, position) => position !== index); };
+const remove = (index: number) => { steps.value = steps.value.filter((_, position) => position !== index); };
 const add = () => { steps.value = [...steps.value, { label: '', days: 1, perDesign: false, waiting: false }]; };
 </script>
 

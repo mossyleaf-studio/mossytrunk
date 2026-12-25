@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -12,19 +12,20 @@ import StepListEditor from '../planning/StepListEditor.vue';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { intlLocale } from '../../../i18n/locale.js';
+import type { PlanningSettings } from '../../../domain/planning.ts';
 
-const props = defineProps({
-    settings: { type: Object, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved']);
+const props = defineProps<{
+    settings: PlanningSettings;
+    submit: (settings: PlanningSettings) => Promise<unknown>;
+}>();
+const emit = defineEmits<{ saved: [] }>();
 const { t } = useI18n();
 
 const steps = ref(props.settings.steps.map((step) => ({ ...step })));
 const readyDaysBefore = ref(props.settings.readyDaysBefore);
-const restDay = ref(props.settings.restDay ?? '');
+const restDay = ref<string | number>(props.settings.restDay ?? '');
 const commissionMargin = ref(props.settings.commissionMargin);
-const weekday = new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', timeZone: 'UTC' });
+const weekday = new Intl.DateTimeFormat(String(intlLocale()), { weekday: 'long', timeZone: 'UTC' });
 const restDays = computed(() => [
     { value: '', label: t('settings.planning.noRestDay') },
     ...[1, 2, 3, 4, 5, 6, 7].map((day) => ({ value: day, label: weekday.format(Date.UTC(2026, 0, 4 + day)) })),
@@ -40,7 +41,7 @@ const onSubmit = () => run(async () => {
     if (!Number.isInteger(commissionMargin.value)) {
         throw new Error(t('settings.planning.commissionMarginRequired'));
     }
-    await props.submit({ commissionMargin: commissionMargin.value, steps: steps.value, readyDaysBefore: readyDaysBefore.value, restDay: restDay.value === '' ? null : restDay.value });
+    await props.submit({ commissionMargin: commissionMargin.value, steps: steps.value, readyDaysBefore: readyDaysBefore.value, restDay: restDay.value === '' ? null : Number(restDay.value) });
     settle();
     emit('saved');
 });
@@ -56,7 +57,7 @@ const onSubmit = () => run(async () => {
                     <p>{{ t('settings.planning.marginHint') }}</p>
                 </div>
                 <div class="planning-settings-form__margin">
-                    <FormField as="group" :label="t('settings.planning.margin')" :error="errors.readyDaysBefore">
+                    <FormField as="group" :label="t('settings.planning.margin')" :error="errors['readyDaysBefore']">
                         <ReadyMarginField v-model="readyDaysBefore" />
                     </FormField>
                     <BaseButton type="submit" :loading="saving">{{ t('settings.planning.save') }}</BaseButton>

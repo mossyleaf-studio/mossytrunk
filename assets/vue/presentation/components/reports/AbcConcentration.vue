@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import { present } from '../../../domain/present.ts';
 import { computed } from 'vue';
 import { RovingFocusGroup, RovingFocusItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -8,12 +9,14 @@ import EmptyState from '../ui/EmptyState.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
 import { CLASSES, classTone } from '../../composables/useProductAnalysis.ts';
 import { formatCents, formatPercent, formatRatio } from '../../../i18n/useMoney.ts';
+import type { AnalysisProduct, ProductsAnalysis } from '../../../domain/productReport.ts';
+import type { AbcClass } from '../../../domain/productReport.ts';
 
-const props = defineProps({
-    analysis: { type: Object, required: true },
-    selectedId: { type: String, default: '' },
-});
-const emit = defineEmits(['select']);
+const props = withDefaults(defineProps<{
+    analysis: ProductsAnalysis;
+    selectedId?: string | undefined;
+}>(), { selectedId: '' });
+const emit = defineEmits<{ select: [product: AnalysisProduct] }>();
 const { t } = useI18n();
 
 const marks = computed(() => [props.analysis.rules.classAPercent / 100, props.analysis.rules.classBPercent / 100]);
@@ -29,9 +32,9 @@ const classes = computed(() => CLASSES.map((abcClass) => {
         earned: members.reduce((sum, product) => sum + Math.max(0, product.margin), 0),
     };
 }));
-const classOf = (abcClass) => classes.value.find((entry) => entry.abcClass === abcClass);
-const countOf = (abcClass) => classOf(abcClass).count;
-const shareOfClass = (abcClass) => formatRatio(classOf(abcClass).earned, earned.value);
+const classOf = (abcClass: AbcClass) => present(classes.value.find((entry) => entry.abcClass === abcClass));
+const countOf = (abcClass: AbcClass) => classOf(abcClass).count;
+const shareOfClass = (abcClass: AbcClass) => formatRatio(classOf(abcClass).earned, earned.value);
 
 const headline = computed(() => {
     const total = products.value.length;
@@ -42,16 +45,17 @@ const headline = computed(() => {
     return t('reports-concentration.sentence', { head, tail });
 });
 
-const shareOf = (product) => product.cumulativeMargin / earned.value;
-const x = (index) => ((index + 0.5) / products.value.length) * 100;
-const y = (share) => 100 - share * 100;
+const shareOf = (product: AnalysisProduct) => product.cumulativeMargin / earned.value;
+const x = (index: number) => ((index + 0.5) / products.value.length) * 100;
+const y = (share: number) => 100 - share * 100;
 const line = computed(() => ['0,100', ...products.value.map((product, index) => `${x(index)},${y(shareOf(product))}`)].join(' '));
 const area = computed(() => `${line.value} ${x(products.value.length - 1)},100`);
 const columns = computed(() => ({ gridTemplateColumns: `repeat(${products.value.length}, minmax(0, 1fr))` }));
 const slotCount = computed(() => ({ '--slots': products.value.length }));
-const segments = (key) => classes.value.filter((entry) => entry[key] > 0);
-const track = (key) => ({ gridTemplateColumns: segments(key).map((entry) => `${entry[key]}fr`).join(' ') });
-const tip = (product, index) => t('reports-concentration.tip', {
+type Segment = 'count' | 'earned';
+const segments = (key: Segment) => classes.value.filter((entry) => entry[key] > 0);
+const track = (key: Segment) => ({ gridTemplateColumns: segments(key).map((entry) => `${entry[key]}fr`).join(' ') });
+const tip = (product: AnalysisProduct, index: number) => t('reports-concentration.tip', {
     rank: index + 1,
     name: product.name,
     margin: formatCents(product.margin),

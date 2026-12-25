@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -48,7 +48,7 @@ const { importingCatalogue, onImportCatalogue, onPublishCatalogue, onPublishRefe
             :importing-sales="importingSales"
             :publishing="publishingCatalogue"
             @import-sales="importSales"
-            @open-items="(service) => (linking = importerOf(service))"
+            @open-items="(service) => (linking = importerOf(service) ?? null)"
             @import-catalogue="(service, file) => onImportCatalogue(service, () => services.importCatalogue(service.key, file))"
             @read-catalogue="(service) => onImportCatalogue(service, () => services.readCatalogue(service.key))"
             @publish-references="onPublishReferences"

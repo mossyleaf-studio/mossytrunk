@@ -101,7 +101,7 @@ onMounted(reload);
 
                 <DesignRows
                     :designs="selected?.shown ?? []"
-                    v-bind="selected ? {} : { groups: bands }"
+                    :groups="selected ? undefined : bands"
                     :empty="emptyShelf"
                     :resettable="filters.searching.value"
                     @open="filters.scope.value = $event"
@@ -144,7 +144,8 @@ onMounted(reload);
             ref="modals"
             :collections="collections"
             :categories="activeCategories"
-            v-bind="{ ...(selected?.collection ? { collection: selected.collection } : {}), ...(collectionRelease ? { release: collectionRelease } : {}) }"
+            :collection="selected?.collection"
+            :release="collectionRelease"
             :actions="modalActions"
             :releases="releases"
         />

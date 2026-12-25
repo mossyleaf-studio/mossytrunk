@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -12,31 +12,33 @@ import RadioCard from '../ui/RadioCard.vue';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { SupplierOrder } from '../../../domain/supplierOrder.ts';
+import { present } from '../../../domain/present.ts';
 
-const props = defineProps({
-    order: { type: Object, required: true },
-    orders: { type: Function, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['merged', 'cancel']);
+const props = defineProps<{
+    order: SupplierOrder;
+    orders: () => Promise<SupplierOrder[]>;
+    submit: (id: string) => Promise<unknown>;
+}>();
+const emit = defineEmits<{ merged: [other: SupplierOrder]; cancel: [] }>();
 const { t } = useI18n();
 
-const candidates = ref(null);
-const loadError = ref(null);
+const candidates = ref<SupplierOrder[] | null>(null);
+const loadError = ref<Error | null>(null);
 const chosen = ref('');
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
 
-const mergeable = (other) => other.id !== props.order.id && other.supplier.id === props.order.supplier.id && other.status === props.order.status;
+const mergeable = (other: SupplierOrder) => other.id !== props.order.id && other.supplier.id === props.order.supplier.id && other.status === props.order.status;
 
 async function loadCandidates() {
     try {
         candidates.value = (await props.orders()).filter(mergeable);
         loadError.value = null;
     } catch (error) {
-        loadError.value = error;
+        loadError.value = error instanceof Error ? error : new Error(String(error));
         return;
     }
-    chosen.value = candidates.value[0]?.id ?? '';
+    chosen.value = candidates.value?.[0]?.id ?? '';
     settle();
 }
 
@@ -45,11 +47,11 @@ onMounted(loadCandidates);
 async function onSubmit() {
     await run(async () => {
         await props.submit(chosen.value);
-        emit('merged', candidates.value.find((other) => other.id === chosen.value));
+        emit('merged', present(candidates.value?.find((other) => other.id === chosen.value)));
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 const { settle } = useFormDirty(dirty, () => chosen.value);
 </script>
 

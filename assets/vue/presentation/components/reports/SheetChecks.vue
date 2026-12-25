@@ -1,27 +1,29 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatCents } from '../../../i18n/useMoney.ts';
 import { POPULAR_QUADRANTS, formatRate } from '../../composables/useProductAnalysis.ts';
+import type { AnalysisProduct, ProductsAnalysis } from '../../../domain/productReport.ts';
+import type { AnalysisCategory } from '../../../domain/productReport.ts';
 
-const props = defineProps({
-    product: { type: Object, required: true },
-    analysis: { type: Object, required: true },
-    category: { type: Object, default: null },
-});
+const props = withDefaults(defineProps<{
+    product: AnalysisProduct;
+    analysis: ProductsAnalysis;
+    category?: AnalysisCategory | null | undefined;
+}>(), { category: null });
 const { t } = useI18n();
 
-const PROFITABLE = ['star', 'puzzle'];
-const TOO_EARLY = { too_few_orders: 'tooFew', arrived_late: 'late' };
+const PROFITABLE: (string | null)[] = ['star', 'puzzle'];
+const TOO_EARLY: Record<string, string> = { too_few_orders: 'tooFew', arrived_late: 'late' };
 
 const judged = computed(() => props.product.quadrant !== null);
-const quadrantOutcome = (positives, yes, no) => {
+const quadrantOutcome = (positives: (string | null)[], yes: string, no: string) => {
     if (!judged.value) return t('reports-sheet.why.unjudged');
     return t(`reports-sheet.why.${positives.includes(props.product.quadrant) ? yes : no}`);
 };
 
 const timeOutcome = () => {
-    const early = TOO_EARLY[props.product.reason];
+    const early = TOO_EARLY[props.product.reason ?? ''];
     if (early) return t(`reports-sheet.why.time.${early}`);
     return props.product.reason || judged.value ? t('reports-sheet.why.time.enough') : null;
 };
@@ -36,18 +38,18 @@ const time = () => ({
 const pace = () => ({
     key: 'pace',
     figure: props.product.per100Orders === null ? t('reports-sheet.why.pace.none') : t('reports-sheet.why.pace.figure', { units: props.product.units, exposure: props.product.exposure, pace: formatRate(props.product.per100Orders) }),
-    limit: (props.category?.popularFrom ?? null) === null
+    limit: (props.category?.popularFrom ?? null) === null || !props.category
         ? t('reports-sheet.why.pace.noLimit')
-        : t('reports-sheet.why.pace.limit', { limit: formatRate(props.category.popularFrom), percent: props.analysis.rules.popularPercent, category: props.category.name, average: formatRate(props.category.averagePace) }),
+        : t('reports-sheet.why.pace.limit', { limit: formatRate(props.category.popularFrom ?? 0), percent: props.analysis.rules.popularPercent, category: props.category.name, average: formatRate(props.category.averagePace ?? 0) }),
     outcome: quadrantOutcome(POPULAR_QUADRANTS, 'pace.popular', 'pace.unpopular'),
 });
 
 const margin = () => ({
     key: 'margin',
     figure: props.product.unitMargin === null ? t('reports-sheet.why.margin.none') : t('reports-sheet.why.margin.figure', { margin: formatCents(props.product.unitMargin) }),
-    limit: (props.category?.unitMarginFrom ?? null) === null
+    limit: (props.category?.unitMarginFrom ?? null) === null || !props.category
         ? t('reports-sheet.why.margin.noLimit')
-        : t('reports-sheet.why.margin.limit', { limit: formatCents(props.category.unitMarginFrom), percent: props.analysis.rules.profitablePercent, average: formatCents(props.category.averageUnitMargin) }),
+        : t('reports-sheet.why.margin.limit', { limit: formatCents(props.category.unitMarginFrom ?? 0), percent: props.analysis.rules.profitablePercent, average: formatCents(props.category.averageUnitMargin ?? 0) }),
     outcome: quadrantOutcome(PROFITABLE, 'margin.profitable', 'margin.unprofitable'),
 });
 

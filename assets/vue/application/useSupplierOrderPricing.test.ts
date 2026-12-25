@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
+import { fromCents, toCents } from '../domain/cents.ts';
+
+const cents = (value: number) => toCents(fromCents(value));
 
 vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({}) }));
 
 const { BY_PAID, useSupplierOrderPricing } = await import('./useSupplierOrderPricing.ts');
 
 const formWith = (overrides = {}) => reactive({
-    lines: [{ quantity: 2, totalPrice: 1000, group: null }, { quantity: 1, totalPrice: 3000, group: null }],
+    lines: [{ quantity: 2, totalPrice: cents(1000), group: null }, { quantity: 1, totalPrice: cents(3000), group: null }],
     discount: 0,
     deliveryFees: 0,
     currency: 'EUR',
@@ -47,14 +50,14 @@ describe('useSupplierOrderPricing', () => {
     });
 
     it('gives a zero unit cost to a line without quantity', () => {
-        const pricing = useSupplierOrderPricing(formWith({ lines: [{ quantity: 0, totalPrice: 1000, group: null }] }));
+        const pricing = useSupplierOrderPricing(formWith({ lines: [{ quantity: 0, totalPrice: cents(1000), group: null }] }));
         expect(pricing.unitCosts.value).toEqual([0]);
     });
 
     it('prices open lines of a group from its price and counts them in the subtotal and unit costs', () => {
         const pricing = useSupplierOrderPricing(formWith({
-            groups: [{ id: 'g', price: 3000 }],
-            lines: [{ quantity: 10, totalPrice: null, group: 'g' }, { quantity: 5, totalPrice: 1000, group: 'g' }],
+            groups: [{ id: 'g', price: cents(3000) }],
+            lines: [{ quantity: 10, totalPrice: null, group: 'g' }, { quantity: 5, totalPrice: cents(1000), group: 'g' }],
         }));
         expect(pricing.prices.value).toEqual([2000, 1000]);
         expect(pricing.subtotal.value).toBe(3000);
