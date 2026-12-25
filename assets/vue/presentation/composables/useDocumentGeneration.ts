@@ -7,7 +7,7 @@ import { invoiceNumber } from './documentWording.ts';
 interface Generation {
     label: string;
     title: string;
-    message?: string;
+    message?: string | undefined;
     day?: string;
     success: string;
     submit: (issuedOn: string) => Promise<unknown>;

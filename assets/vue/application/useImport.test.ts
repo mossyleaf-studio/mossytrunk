@@ -20,7 +20,7 @@ describe('createImporter', () => {
 
         await createImporter({ key: 'sumup' }).run();
 
-        expect(toast.success.mock.calls[0][0]).toContain('import.summary.salesUnreadable:2');
+        expect(toast.success.mock.calls[0]?.[0]).toContain('import.summary.salesUnreadable:2');
     });
 
     it('mentions the links dropped in the summary', async () => {
@@ -29,7 +29,7 @@ describe('createImporter', () => {
 
         await createImporter({ key: 'sumup' }).run();
 
-        expect(toast.success.mock.calls[0][0]).toContain('import.summary.linksDropped:1');
+        expect(toast.success.mock.calls[0]?.[0]).toContain('import.summary.linksDropped:1');
     });
 
     it('keeps the import report and warns when only the reload of the items fails', async () => {
@@ -52,7 +52,7 @@ describe('createImporter', () => {
 
         await importer.run();
 
-        expect(toast.success.mock.calls[0][0]).toContain('import.summary.salesRefused:1');
+        expect(toast.success.mock.calls[0]?.[0]).toContain('import.summary.salesRefused:1');
         expect(importer.problem.value?.message).toBe('import.problem.salesRefused:1');
         expect(importer.problem.value?.refused).toMatchObject([{ reference: 'BAD', reason: 'No' }]);
     });

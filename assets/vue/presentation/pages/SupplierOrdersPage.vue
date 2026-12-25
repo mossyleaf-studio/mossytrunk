@@ -87,12 +87,12 @@ onMounted(async () => {
         </template>
 
         <BaseCard>
-            <ListToolbar :count="t('purchasing.list.count', visible.length)" :total="total">
+            <ListToolbar :count="t('purchasing.list.count', visible.length)" v-bind="total === undefined ? {} : { total }">
                 <ChoiceGroup v-model="status" class="supplier-orders-page__filters" :aria-label="t('purchasing.page.filterLabel')">
                     <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
                 </ChoiceGroup>
             </ListToolbar>
-            <SupplierOrderList :orders="visible" :filtered="orders.length > 0" :error="listError ?? undefined" @retry="reloadList" @reset="status = 'all'" />
+            <SupplierOrderList :orders="visible" :filtered="orders.length > 0" v-bind="listError ? { error: listError } : {}" @retry="reloadList" @reset="status = 'all'" />
         </BaseCard>
 
         <BaseModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="large">

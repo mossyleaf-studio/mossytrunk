@@ -4,7 +4,7 @@ import { NumberFieldInput, NumberFieldRoot } from 'reka-ui';
 import { fromCents, toCents } from '../../../domain/cents.ts';
 import { intlLocale } from '../../../i18n/locale.js';
 
-const props = withDefaults(defineProps<{ placeholder?: string; currency?: string }>(), { placeholder: undefined, currency: 'EUR' });
+const props = withDefaults(defineProps<{ placeholder?: string | undefined; currency?: string }>(), { placeholder: undefined, currency: 'EUR' });
 const cents = defineModel<number | null>({ default: null });
 
 const format = computed(() => ({ style: 'currency' as const, currency: props.currency }));
@@ -16,7 +16,7 @@ const euros = computed({
 </script>
 
 <template>
-    <NumberFieldRoot v-model="euros" :min="0" :step="0.01" :format-options="format" :locale="intlLocale() ?? undefined" class="money-field">
+    <NumberFieldRoot v-bind="euros === undefined ? {} : { modelValue: euros }" @update:model-value="euros = $event" :min="0" :step="0.01" :format-options="format" :locale="String(intlLocale())" class="money-field">
         <NumberFieldInput class="control money-field__input" :placeholder="placeholder" />
     </NumberFieldRoot>
 </template>

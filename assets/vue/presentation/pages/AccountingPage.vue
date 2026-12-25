@@ -88,7 +88,7 @@ onMounted(loadAll);
                 <DeclarationSlip v-if="selected" :period="selected" :saving="saving" @declare="onDeclare" @withdraw="onWithdraw" />
 
                 <div class="accounting-page__year">
-                    <PeriodLedger :periods="overview.periods" :selected-key="selected?.key" @select="select($event.key)" />
+                    <PeriodLedger :periods="overview.periods" v-bind="selected ? { 'selected-key': selected.key } : {}" @select="select($event.key)" />
                     <I18nT keypath="accounting.yearTotal" tag="p" class="accounting-page__year-total">
                         <template #year>{{ overview.year }}</template>
                         <template #turnover><MoneyAmount :cents="overview.yearTurnover" /></template>
@@ -106,7 +106,7 @@ onMounted(loadAll);
                 </BaseCard>
             </div>
 
-            <ArtistAuthorSection v-if="artist?.years.length" :years="artist.years" :saving="saving" :error="artistError ?? undefined" @retry="loadArtist" @declare="onDeclareYear" @withdraw="onWithdrawYear" />
+            <ArtistAuthorSection v-if="artist?.years.length" :years="artist.years" :saving="saving" v-bind="artistError ? { error: artistError } : {}" @retry="loadArtist" @declare="onDeclareYear" @withdraw="onWithdrawYear" />
         </div>
     </AppLayout>
 </template>

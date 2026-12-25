@@ -33,7 +33,7 @@ import type { Supplier, SupplierPayload } from '../../../domain/supplier.ts';
 const { t } = useI18n();
 
 const props = withDefaults(defineProps<{
-    order?: SupplierOrder;
+    order?: SupplierOrder | undefined;
     products: Product[];
     categories: Category[];
     suppliers: Supplier[];
@@ -120,29 +120,29 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
 
             <FormSection :title="t('purchasing.form.orderSection')">
                 <FormRow>
-                    <FormField as="group" :label="t('purchasing.form.supplier')" :error="errors.supplierId">
+                    <FormField as="group" :label="t('purchasing.form.supplier')" :error="errors['supplierId']">
                         <SupplierSelect v-model="form.supplierId" :suppliers="suppliers" :save="saveSupplier" />
                     </FormField>
-                    <FormField :label="t('purchasing.form.supplierReference')" :error="errors.supplierReference" :hint="t('purchasing.form.supplierReferenceHint')" optional>
+                    <FormField :label="t('purchasing.form.supplierReference')" :error="errors['supplierReference']" :hint="t('purchasing.form.supplierReferenceHint')" optional>
                         <input v-model="form.supplierReference" type="text" maxlength="100" autocomplete="off">
                     </FormField>
                 </FormRow>
                 <FormRow :tracks="received ? '1 1' : '1'">
-                    <FormField as="group" :label="t('purchasing.form.orderedOn')" :error="errors.orderedOn">
+                    <FormField as="group" :label="t('purchasing.form.orderedOn')" :error="errors['orderedOn']">
                         <BaseDatePicker required v-model="form.orderedOn" :aria-label="t('purchasing.form.orderedOn')" />
                     </FormField>
-                    <FormField v-if="received" as="group" :label="t('purchasing.form.receivedOn')" :error="errors.receivedOn">
+                    <FormField v-if="received" as="group" :label="t('purchasing.form.receivedOn')" :error="errors['receivedOn']">
                         <BaseDatePicker required :model-value="form.receivedOn ?? ''" :aria-label="t('purchasing.form.receivedOn')" @update:model-value="form.receivedOn = $event" />
                     </FormField>
                 </FormRow>
             </FormSection>
 
-            <FormSection :title="t('purchasing.form.orderedProducts')" :description="received ? t('purchasing.form.receivedHint') : undefined">
+            <FormSection :title="t('purchasing.form.orderedProducts')" v-bind="received ? { description: t('purchasing.form.receivedHint') } : {}">
                 <FormRow :tracks="dollars ? '1 1' : '1'">
-                    <FormField as="group" :label="t('purchasing.form.currency')" :error="errors.currency">
+                    <FormField as="group" :label="t('purchasing.form.currency')" :error="errors['currency']">
                         <BaseSelect v-model="form.currency" :options="currencyOptions" :aria-label="t('purchasing.form.currency')" />
                     </FormField>
-                    <FormField v-if="dollars" as="group" :label="t('purchasing.form.exchangeRate')" :error="errors.exchangeRate" :aside="t('purchasing.form.exchangeRateAside')">
+                    <FormField v-if="dollars" as="group" :label="t('purchasing.form.exchangeRate')" :error="errors['exchangeRate']" :aside="t('purchasing.form.exchangeRateAside')">
                         <BaseNumberField v-model="form.exchangeRate" :min="0" :step="0.01" :step-snapping="false" :format-options="rateFormat" :label="t('purchasing.form.exchangeRate')" />
                     </FormField>
                 </FormRow>
@@ -151,7 +151,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
             </FormSection>
 
             <FormSection :title="t('purchasing.form.extras')" :description="t('purchasing.form.extrasHint')">
-                <FormField :label="t('purchasing.form.deliveryFees')" :error="errors.deliveryFees">
+                <FormField :label="t('purchasing.form.deliveryFees')" :error="errors['deliveryFees']">
                     <BaseMoneyField v-model="form.deliveryFees" :currency="form.currency" class="control--short" />
                 </FormField>
                 <div class="supplier-order-form__adjust">
@@ -161,11 +161,11 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
                             <ToggleGroupItem :value="BY_PAID" class="segmented__item">{{ t('purchasing.form.byPaid') }}</ToggleGroupItem>
                         </ChoiceGroup>
                     </FormField>
-                    <FormField v-if="adjustBy === BY_DISCOUNT" :label="t('purchasing.form.discount')" :error="errors.discount">
+                    <FormField v-if="adjustBy === BY_DISCOUNT" :label="t('purchasing.form.discount')" :error="errors['discount']">
                         <BaseMoneyField v-model="form.discount" :currency="form.currency" class="control--short" />
                     </FormField>
                     <template v-else>
-                        <FormField :label="t('purchasing.form.paid')" :error="errors.paid ?? errors.discount ?? (paidTooHigh ? t('purchasing.form.paidTooHigh') : undefined)" :hint="t('purchasing.form.paidHint')">
+                        <FormField :label="t('purchasing.form.paid')" :error="errors['paid'] ?? errors['discount'] ?? (paidTooHigh ? t('purchasing.form.paidTooHigh') : undefined)" :hint="t('purchasing.form.paidHint')">
                             <BaseMoneyField v-model="paid" :currency="form.currency" class="control--short" />
                         </FormField>
                         <p class="supplier-order-form__deduced">{{ t('purchasing.form.discountFromPaid') }} <MoneyAmount :cents="discount" :currency="form.currency" /></p>

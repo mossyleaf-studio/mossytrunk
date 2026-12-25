@@ -17,7 +17,7 @@ useRootTheme(theme);
 </script>
 
 <template>
-    <ConfigProvider :locale="intlLocale() ?? undefined">
+    <ConfigProvider :locale="String(intlLocale())">
         <TooltipProvider :delay-duration="400">
             <div class="app-layout">
                 <aside class="app-layout__sidebar">
@@ -28,19 +28,19 @@ useRootTheme(theme);
 
                 <main class="app-layout__main">
                     <header class="app-layout__heading">
-                        <div v-if="$slots.back" class="app-layout__back"><slot name="back" /></div>
+                        <div v-if="$slots['back']" class="app-layout__back"><slot name="back" /></div>
                         <div class="app-layout__row">
                             <div class="app-layout__titles">
                                 <div class="app-layout__titleline">
                                     <h1 class="app-layout__title">{{ title }}</h1>
                                     <slot name="badge" />
                                 </div>
-                                <div v-if="$slots.meta" class="app-layout__meta"><slot name="meta" /></div>
+                                <div v-if="$slots['meta']" class="app-layout__meta"><slot name="meta" /></div>
                             </div>
                             <div class="app-layout__actions"><slot name="actions" /></div>
                         </div>
                     </header>
-                    <LoadFailure v-if="failure" :error="failure" :linked="Boolean($slots.back)" @retry="emit('retry')" />
+                    <LoadFailure v-if="failure" :error="failure" :linked="Boolean($slots['back'])" @retry="emit('retry')" />
                     <slot />
                 </main>
 

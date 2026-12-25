@@ -12,7 +12,7 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const { t } = useI18n();
 
-const props = defineProps<{ label: string; action: string; message?: string; day?: string; submit: (issuedOn: string) => Promise<unknown> }>();
+const props = defineProps<{ label: string; action: string; message?: string | undefined; day?: string | undefined; submit: (issuedOn: string) => Promise<unknown> }>();
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 
 const form = reactive({ issuedOn: props.day ?? localDay() });
@@ -32,7 +32,7 @@ async function onSubmit() {
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <p v-if="message" class="document-date-form__message">{{ message }}</p>
-            <FormField as="group" :label="label" :error="errors.issuedOn">
+            <FormField as="group" :label="label" :error="errors['issuedOn']">
                 <BaseDatePicker required v-model="form.issuedOn" />
             </FormField>
             <FormActions sticky>

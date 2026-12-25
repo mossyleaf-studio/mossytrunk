@@ -50,7 +50,7 @@ export function resetToastsForTests(): void {
 export function useToast() {
     return {
         toasts: state.toasts,
-        success: (message: string, { undo }: { undo?: () => void } = {}) => push('success', message, undefined, undo),
+        success: (message: string, { undo }: { undo?: (() => void) | undefined } = {}) => push('success', message, undefined, undo),
         error: (message: string, link?: ErrorLink) => push('error', message, link),
         warning: (message: string) => push('warning', message),
         info: (message: string) => push('info', message),

@@ -24,7 +24,7 @@ interface SelectOption {
     disabled?: boolean;
 }
 
-const props = withDefaults(defineProps<{ options: SelectOption[]; placeholder?: string; size?: string }>(), { placeholder: undefined, size: 'default' });
+const props = withDefaults(defineProps<{ options: SelectOption[]; placeholder?: string | undefined; size?: string }>(), { placeholder: undefined, size: 'default' });
 const model = defineModel<string | number>({ default: '' });
 
 const NONE = '__none__';
@@ -60,7 +60,7 @@ function focusPressed(event: PointerEvent) {
                         v-for="item in items"
                         :key="item.itemValue"
                         :value="item.itemValue"
-                        :disabled="item.disabled"
+                        :disabled="item.disabled === true"
                         class="popover__item"
                     >
                         <SelectItemText class="select__item-text">{{ item.label }}</SelectItemText>

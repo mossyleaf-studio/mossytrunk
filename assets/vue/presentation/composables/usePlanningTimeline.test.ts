@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CommissionItem, Planning, Restock } from '../../domain/planning.ts';
+import { present } from '../../domain/present.ts';
 
 vi.mock('../../i18n/locale.js', () => ({ perLocale: (make: (locale: string) => unknown) => () => make('en') }));
 vi.mock('../../i18n/index.js', () => ({ t: (key: string, params?: Record<string, string>) => [key, ...Object.values(params ?? {})].join(' ') }));
@@ -14,7 +15,7 @@ const planning = (restocks: Restock[]): Planning => ({
     today: '2026-12-18', late: [], thisWeek: [], later: [], waiting: [], releases: [], restocks, commissions: [], overdue: [],
     events: [{ id: 'e', name: 'Marché', start: '2026-12-30', end: '2026-12-31', readyBy: '2026-12-27', readyDaysBefore: 3 }],
 });
-const restockRows = (restocks: Restock[]) => timelineOf(planning(restocks)).lanes[0].rows.slice(1);
+const restockRows = (restocks: Restock[]) => present(timelineOf(planning(restocks)).lanes[0]).rows.slice(1);
 
 describe('timelineOf restock rows', () => {
     it('leads with the note and puts the supplier in muted text', () => {
@@ -27,13 +28,13 @@ describe('timelineOf restock rows', () => {
     });
 
     it('writes the state beside the diamond', () => {
-        const [toOrder, ordered] = restockRows([restock('a', null), restock('b', null, true)]).map((row) => row.items[0]);
-        expect(toOrder.text).toBe('planning.restock.mark.toOrder Dec 24');
-        expect(ordered.text).toBe('planning.restock.mark.ordered');
+        const [toOrder, ordered] = restockRows([restock('a', null), restock('b', null, true)]).map((row) => present(row.items[0]));
+        expect(toOrder?.text).toBe('planning.restock.mark.toOrder Dec 24');
+        expect(ordered?.text).toBe('planning.restock.mark.ordered');
     });
 
     it('keeps the supplier in the tooltip and accessible label', () => {
-        const [item] = restockRows([restock('a', 'stickers holo')])[0].items;
+        const item = present(restockRows([restock('a', 'stickers holo')])[0]?.items[0]);
         expect(item.label).toContain('planning.restock.item.title Imprimerie');
     });
 });
@@ -45,6 +46,6 @@ describe('timelineOf commission lanes', () => {
 
     it('gives each commission a lane named apart from the designs, and leaves out past finished ones', () => {
         const lanes = timelineOf({ ...planning([]), events: [], commissions: [commission('a', false, '2026-12-19'), commission('b', true, '2026-12-16')] }).lanes;
-        expect(lanes.map((lane) => [lane.name, lane.rows[0].href, lane.rows[0].meta, lane.rows[0].items[0].commission])).toEqual([['Portrait a', '/commissions/a', 'planning.commission.tag · Camille', true]]);
+        expect(lanes.map((lane) => [lane.name, lane.rows[0]?.href, lane.rows[0]?.meta, lane.rows[0]?.items[0]?.commission])).toEqual([['Portrait a', '/commissions/a', 'planning.commission.tag · Camille', true]]);
     });
 });

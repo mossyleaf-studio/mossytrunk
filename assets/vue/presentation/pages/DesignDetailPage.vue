@@ -199,7 +199,7 @@ onMounted(reload);
         </div>
 
         <BaseModal v-model:open="releaseOpen" :context="design?.name" :title="ownRelease ? t('planning.form.editTitle') : t('planning.form.planTitle')">
-            <ReleaseEditor :owner="{ kind: 'design', id: designId }" :release="ownRelease" @saved="onReleaseSaved" @cancel="releaseOpen = false" />
+            <ReleaseEditor :owner="{ kind: 'design', id: designId }" v-bind="ownRelease ? { release: ownRelease } : {}" @saved="onReleaseSaved" @cancel="releaseOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="editOpen" :context="design?.name" :title="t('designs.detail.editTitle')">
             <DesignForm v-if="design" :design="design" :collections="board?.collections ?? []" :submit="onUpdate" :create-collection="startCollection" @saved="onSaved" @cancel="editOpen = false" />

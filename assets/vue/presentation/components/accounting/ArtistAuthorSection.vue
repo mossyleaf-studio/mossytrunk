@@ -16,7 +16,7 @@ import { defaultArtistYear, type ArtistAuthorYear } from '../../../domain/accoun
 
 const URSSAF_URL = 'https://www.artistes-auteurs.urssaf.fr/aa/accueil';
 
-const props = defineProps<{ years: ArtistAuthorYear[]; saving: boolean; error?: Error }>();
+const props = defineProps<{ years: ArtistAuthorYear[]; saving: boolean; error?: Error | undefined }>();
 const emit = defineEmits<{ retry: []; declare: [year: number]; withdraw: [year: number] }>();
 const { t } = useI18n();
 

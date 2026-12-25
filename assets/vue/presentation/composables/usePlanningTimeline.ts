@@ -5,8 +5,6 @@ import { formatDate, formatDateSpan, formatDayMonth } from '../../i18n/useDate.t
 import { ownerUrl } from './planningLinks.ts';
 import { addDays, daysBetween } from '../../domain/days.ts';
 
-const RESTOCK_TONES: Record<string, string> = { late: 'late', upcoming: 'upcoming', done: 'done' };
-
 export type { TimelineItem };
 
 export interface TimelineRow {
@@ -38,7 +36,7 @@ const restockMeta = (restock: Restock) => (restock.note ? restock.supplier.name 
 
 const restockItem = (range: Range, restock: Restock) => place(range, restock.orderBy, restock.orderBy, {
     shape: 'diamond',
-    tone: RESTOCK_TONES[restock.state],
+    tone: restock.state,
     text: restock.ordered ? t('planning.restock.mark.ordered') : t('planning.restock.mark.toOrder', { day: formatDayMonth(restock.orderBy) }),
     parts: [t('planning.restock.item.title', { supplier: restock.supplier.name }), formatDate(restock.orderBy), t(`planning.restock.states.${restock.state}`, { day: formatDate(restock.orderedOn) })],
 });

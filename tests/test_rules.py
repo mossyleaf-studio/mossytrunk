@@ -13,6 +13,7 @@ import rules_local
 from tests.test_rules_labels import DialogWordingRuleTest, GoneLabelsRuleTest
 from tests.test_rules_selects import SelectValuesRuleTest
 from tests.test_rules_ui import UiComponentRulesTest
+from tests.test_rules_untyped import UntypedFrontRuleTest
 from tests.test_rules_exceptions import RuleExceptionsTest
 
 
@@ -692,28 +693,6 @@ class LocalRulesTest(unittest.TestCase):
 
     def test_a_guide_not_linked_from_claude_md_is_rejected(self):
         self.assertEqual(["docs/guides/b.md"], [path for path, _ in self.claude_guides("[a](docs/guides/a.md)", ["a.md", "b.md"])])
-
-    def converted(self, paths):
-        files = [(path, "") for path in paths]
-        return [path for path, _, _ in rules_local.PER_REPO["converted-folder"](".", files, {})]
-
-    def test_a_new_js_file_in_a_converted_folder_is_rejected(self):
-        for folder in ["assets/vue/%s/" % name for name in ("application", "presentation/composables", "i18n")]:
-            self.assertEqual([folder + "new.js"], self.converted([folder + "useThing.ts", folder + "new.js"]))
-            self.assertEqual([folder + "new.test.js"], self.converted([folder + "useThing.ts", folder + "new.test.js"]))
-            self.assertEqual([], self.converted([folder + "useThing.ts", folder + "cents.test.ts"]))
-        self.assertEqual([], self.converted(["assets/vue/presentation/pages/new.js", "assets/vue/i18n/useMoney.ts"]))
-
-    def typed_pages(self, files):
-        return [path for path, _, _ in rules_local.PER_REPO["typed-pages"](".", files, {})]
-
-    def test_a_page_without_typescript_is_rejected(self):
-        page = "assets/vue/presentation/pages/OrdersPage.vue"
-        self.assertEqual([page], self.typed_pages([(page, "<script setup>\nconst a = 1;\n</script>\n")]))
-
-    def test_a_typed_page_and_a_component_outside_the_pages_pass(self):
-        self.assertEqual([], self.typed_pages([("assets/vue/presentation/pages/OrdersPage.vue", '<script setup lang="ts">\nconst a = 1;\n</script>\n')]))
-        self.assertEqual([], self.typed_pages([("assets/vue/presentation/components/orders/OrderList.vue", "<script setup>\nconst a = 1;\n</script>\n")]))
 
     def test_variants_are_not_compared_strictly(self):
         self.assertEqual(1, len(self.scan("variant-equality", "src/Order/Domain/OrderLine.php", "return $this->variant === $variant;\n")))

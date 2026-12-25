@@ -5,7 +5,7 @@ import os
 import re
 import subprocess
 
-from gone_labels import block_end, leaves, rule_gone_labels
+from gone_labels import block_end, git, leaves, rule_gone_labels
 
 MAX_PARAMS = 7
 MAX_PUBLIC_METHODS = 5
@@ -463,11 +463,8 @@ def rule_claude_guide(root, files, config):
             yield "docs/guides/" + name, 1, "link it from CLAUDE.md with when to read it"
 
 
-def rule_converted_folder(root, files, config):
-    paths = [path for path, _ in files if path.startswith("assets/")]
-    converted = {os.path.dirname(path) for path in paths if path.endswith(".ts")}
-    flagged = [(path, 1) for path in paths if path.endswith(".js") and os.path.dirname(path) in converted]
-    yield from allowed_files(config, "jsInConvertedFolder", flagged, "write it in TypeScript: this folder is converted")
+SCRIPT_TAG = re.compile(r"<script\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>")
+TYPED_SCRIPT = re.compile(r"""\slang=["']ts["']""")
 
 
 def rule_browser_tests_typed(root, files, config):
@@ -476,10 +473,27 @@ def rule_browser_tests_typed(root, files, config):
     yield from allowed_files(config, "jsInBrowserTests", flagged, "write it in TypeScript: the browser tests are TypeScript")
 
 
-def rule_typed_pages(root, files, config):
-    for path, text in files:
-        if re.match(r"assets/vue/presentation/pages/[^/]+\.vue$", path) and 'lang="ts"' not in text:
-            yield path, 1, 'write the page with <script setup lang="ts">'
+def untyped(path, text):
+    if path.endswith(".js"):
+        return True
+    return path.endswith(".vue") and not any(TYPED_SCRIPT.search(tag) for tag in SCRIPT_TAG.findall(text))
+
+
+def untyped_at_base(root):
+    base = git(root, "merge-base", os.environ.get("RULES_BASE", "origin/main"), "HEAD")
+    if base.returncode:
+        return None
+    shown = git(root, "show", base.stdout.decode().strip() + ":rules.json")
+    return None if shown.returncode else json.loads(shown.stdout).get("untypedFront")
+
+
+def rule_untyped_front(root, files, config):
+    flagged = [(path, 1) for path, text in files if path.startswith("assets/") and untyped(path, text)]
+    yield from allowed_files(config, "untypedFront", flagged, 'write it in TypeScript (a component: <script setup lang="ts">)')
+    before = untyped_at_base(root)
+    if before is not None:
+        for path in sorted(set(config.get("untypedFront", [])) - set(before)):
+            yield "rules.json", 1, "%s is new in untypedFront: the list only shrinks, write the file in TypeScript" % path
 
 
 def rule_merge_keys(root, files, config):
@@ -1065,9 +1079,8 @@ PER_REPO = {
     "public-methods": rule_public_methods,
     "file-size": rule_file_size,
     "claude-guide": rule_claude_guide,
-    "converted-folder": rule_converted_folder,
     "browser-tests-typed": rule_browser_tests_typed,
-    "typed-pages": rule_typed_pages,
+    "untyped-front": rule_untyped_front,
     "bare-strings": rule_bare_strings,
     "spacing-scale": rule_spacing_scale,
     "font-size-scale": rule_font_size_scale,

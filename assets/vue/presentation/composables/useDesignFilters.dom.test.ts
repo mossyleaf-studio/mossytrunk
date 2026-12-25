@@ -27,8 +27,20 @@ const board = (designs: Design[]): DesignBoard => ({
 
 const shown = (search: string, designs: Design[]) => {
     window.history.replaceState(null, '', `/designs${search}`);
-    return useDesignFilters(ref(board(designs))).groups.value[0].shown.map((item) => item.id);
+    return useDesignFilters(ref(board(designs))).groups.value[0]?.shown.map((item) => item.id);
 };
+
+describe('useDesignFilters shown count', () => {
+    const designs = [design('a'), design('b', { status: 'validated' }), design('c')];
+    const counted = (search: string) => {
+        window.history.replaceState(null, '', `/designs${search}`);
+        return useDesignFilters(ref(board(designs))).shown.value;
+    };
+
+    it('counts the designs of the chosen status, those on screen even for an unknown one', () => {
+        expect(['', '?status=validated', '?status=all', '?status=foo'].map(counted)).toEqual([2, 1, 3, 2]);
+    });
+});
 
 describe('useDesignFilters bench first', () => {
     beforeEach(() => window.history.replaceState(null, '', '/designs'));

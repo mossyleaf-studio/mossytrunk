@@ -6,8 +6,8 @@ export interface ExportPeriod {
 }
 
 export function exportPeriods(today: string): { lastMonth: ExportPeriod; lastQuarter: ExportPeriod; thisYear: ExportPeriod } {
-    const [year, month] = today.split('-').map(Number);
-    const monthIndex = month - 1;
+    const year = Number(today.slice(0, 4));
+    const monthIndex = Number(today.slice(5, 7)) - 1;
     const quarterStart = Math.floor(monthIndex / 3) * 3;
 
     return {

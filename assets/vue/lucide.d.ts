@@ -22,4 +22,5 @@ declare module '@lucide/vue' {
     export const Trash2: LucideIcon;
     export const TriangleAlert: LucideIcon;
     export const Undo2: LucideIcon;
+    export const X: LucideIcon;
 }

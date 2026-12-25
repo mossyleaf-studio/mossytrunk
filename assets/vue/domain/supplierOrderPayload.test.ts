@@ -35,7 +35,7 @@ describe('toPayload', () => {
     it('keeps received quantities and date on a received order', () => {
         const payload = toPayload(form(), { received: true, discount: 0 });
         expect(payload.receivedOn).toBe('2026-01-09');
-        expect(payload.lines[0].received).toBe(2);
+        expect(payload.lines[0]?.received).toBe(2);
     });
 
     it('sends null for a received line left blank', () => {

@@ -1,15 +1,15 @@
 import { shallowRef } from 'vue';
-import { THEMES, type Theme } from '../domain/theme.ts';
+import { DEFAULT_THEME, type Theme } from '../domain/theme.ts';
 import { useApi } from './useApi.ts';
 import { updateSession, useSession } from './useSession.ts';
 
-export const savedTheme = shallowRef<Theme>(THEMES[0]);
+export const savedTheme = shallowRef<Theme>(DEFAULT_THEME);
 
 let savedHere: Theme | null = null;
 let lastSent: Promise<unknown> = Promise.resolve();
 
 export function readSavedTheme(): void {
-    savedTheme.value = savedHere ?? useSession()?.theme ?? THEMES[0];
+    savedTheme.value = savedHere ?? useSession()?.theme ?? DEFAULT_THEME;
 }
 
 export async function saveTheme({ background, accent }: Theme): Promise<void> {

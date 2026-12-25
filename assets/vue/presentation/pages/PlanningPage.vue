@@ -151,7 +151,7 @@ onMounted(load);
         </div>
 
         <BaseModal v-model:open="restockOpen" size="lg" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
-            <RestockEditor :restock="editingRestock" @saved="onRestockSaved" @cancel="restockOpen = false" />
+            <RestockEditor v-bind="editingRestock ? { restock: editingRestock } : {}" @saved="onRestockSaved" @cancel="restockOpen = false" />
         </BaseModal>
         <BaseModal :open="!!replanIds" size="lg" :title="t('planning.overdue.formTitle')" @update:open="replanIds = undefined">
             <ReplanLateForm v-if="replanIds" :release-ids="replanIds" @saved="onReplanned" @cancel="replanIds = undefined" />

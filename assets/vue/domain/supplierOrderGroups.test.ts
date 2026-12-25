@@ -4,8 +4,8 @@ import { balanceOf, effectivePrices, groupLines, moveLines, moveToNewGroup, remo
 import type { SupplierOrderFormLine } from './supplierOrder.ts';
 
 const line = (overrides: Partial<SupplierOrderFormLine> = {}): SupplierOrderFormLine => ({ productId: 'p', variant: null, label: 'P', quantity: 5, totalPrice: null, received: null, group: 'g', ...overrides });
-const faune = (price: number | null = 10_000): PriceGroup[] => [{ id: 'g', price }];
-const five = () => [line({ productId: 'fox', quantity: 10 }), ...['a', 'b', 'c', 'd'].map((productId) => line({ productId }))];
+const faune = (price: number | null = 10_000): [PriceGroup] => [{ id: 'g', price }];
+const five = (): [SupplierOrderFormLine, ...SupplierOrderFormLine[]] => [line({ productId: 'fox', quantity: 10 }), ...['a', 'b', 'c', 'd'].map((productId) => line({ productId }))];
 
 describe('effectivePrices', () => {
     it('splits the group price between open lines in proportion to their quantities', () => {
@@ -122,7 +122,7 @@ describe('grouping helpers', () => {
         const { lines, groups } = groupLines(saved);
         expect(groups.map((g) => g.price)).toEqual([700, 400]);
         expect(groups.every((g) => /^[\w-]+$/.test(g.id))).toBe(true);
-        expect(lines.map((l) => l.group)).toEqual([groups[0].id, null, groups[1].id, groups[0].id]);
+        expect(lines.map((l) => l.group)).toEqual([groups[0]?.id, null, groups[1]?.id, groups[0]?.id]);
     });
 
     it('leaves the lines in display order when a group that is not last is undone', () => {

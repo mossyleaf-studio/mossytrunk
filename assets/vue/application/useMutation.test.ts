@@ -22,7 +22,7 @@ describe('useMutation', () => {
 
     it('builds the success message from the action result', async () => {
         await useMutation().run(async () => 3, (count) => `${count} done`);
-        expect(toasts[0].message).toBe('3 done');
+        expect(toasts[0]?.message).toBe('3 done');
     });
 
     it('toasts the error message and neither reloads nor reports success when the action throws', async () => {
@@ -41,7 +41,7 @@ describe('useMutation', () => {
     it('hands the undo to the success toast', async () => {
         const undo = vi.fn();
         await useMutation().run(async () => {}, 'Archived', { undo });
-        expect(toasts[0].action?.run).toBe(undo);
+        expect(toasts[0]?.action?.run).toBe(undo);
     });
 
     it('stays silent without a success message', async () => {

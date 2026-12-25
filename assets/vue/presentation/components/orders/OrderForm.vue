@@ -59,7 +59,7 @@ const itemsAside = computed(() => (draft.items.lines.length ? `${t('orders.form.
 const offeredDiscounts = computed(() => manualRulesOn(props.discountRules, draft.placedAt.value?.slice(0, 10) ?? ''));
 
 watch(() => draft.preview.value, (preview) => {
-    if (preview) delete errors.value.lines;
+    if (preview) delete errors.value['lines'];
 });
 
 async function onSubmit() {
@@ -83,18 +83,18 @@ const { settle } = useFormDirty(dirty, () => [draft.items.lines, draft.discountR
     <form class="order-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
-            <FormError v-if="draft.previewError.value && draft.previewError.value !== errors.lines">{{ draft.previewError.value }}</FormError>
+            <FormError v-if="draft.previewError.value && draft.previewError.value !== errors['lines']">{{ draft.previewError.value }}</FormError>
 
             <FormSection>
                 <FormRow>
-                    <FormField as="group" :label="t('orders.form.date')" :error="errors.placedAt">
+                    <FormField as="group" :label="t('orders.form.date')" :error="errors['placedAt']">
                         <BaseDatePicker required v-model="draft.placedAt.value" with-time />
                     </FormField>
-                    <FormField v-if="channels.length > 1" as="group" :label="t('orders.form.channel')" :error="errors.channelId">
+                    <FormField v-if="channels.length > 1" as="group" :label="t('orders.form.channel')" :error="errors['channelId']">
                         <BaseSelect v-model="draft.channelId.value" :options="channelOptions" :aria-label="t('orders.form.channel')" />
                     </FormField>
                 </FormRow>
-                <FormField v-if="needsEvent" as="group" :label="t('orders.form.event')" :error="errors.eventId">
+                <FormField v-if="needsEvent" as="group" :label="t('orders.form.event')" :error="errors['eventId']">
                     <template v-if="!draft.eventId.value" #aside>
                         {{ t('orders.form.noEventThatDay') }} · <a href="/events" :aria-label="t('orders.form.createEvent')">{{ t('orders.form.create') }}</a>
                     </template>
@@ -114,7 +114,7 @@ const { settle } = useFormDirty(dirty, () => [draft.items.lines, draft.discountR
                         <ToggleGroupItem v-for="rule in offeredDiscounts" :key="rule.id" :value="rule.id" class="chip chip--accent chip--name">{{ rule.name }}</ToggleGroupItem>
                     </ToggleGroupRoot>
                 </FormField>
-                <FormField :label="t('orders.form.note')" :error="errors.note" optional>
+                <FormField :label="t('orders.form.note')" :error="errors['note']" optional>
                     <textarea v-model="draft.note.value" rows="2" :placeholder="t('orders.form.notePlaceholder')" />
                 </FormField>
             </FormSection>

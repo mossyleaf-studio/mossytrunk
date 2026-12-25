@@ -181,7 +181,7 @@ onMounted(reload);
             />
         </BaseModal>
         <BaseModal v-model:open="costOpen" :context="channel?.name" :title="editingCost ? t('channels.costs.editTitle') : t('channels.costs.add')">
-            <ChannelCostForm v-if="costOpen" :key="editingCost?.id ?? 'new'" :cost="editingCost" :submit="saveCost" @saved="onCostSaved" @cancel="costOpen = false" />
+            <ChannelCostForm v-if="costOpen" :key="editingCost?.id ?? 'new'" v-bind="editingCost ? { cost: editingCost } : {}" :submit="saveCost" @saved="onCostSaved" @cancel="costOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="priceOpen" size="sm" :context="[pricing?.displayName, pricingFormat].filter(Boolean).join(' — ')" :title="t('channels.prices.editTitle', { channel: channel?.name ?? '' })">
             <ChannelPriceForm

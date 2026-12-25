@@ -1,6 +1,7 @@
 import { computed, ref, type Ref } from 'vue';
+import { present } from '../../domain/present.ts';
 import type { SupplierOrderFormLine } from '../../domain/supplierOrder.ts';
-import { lineKey, membersOf, moveLines, moveToNewGroup, removeLine, ungroup, type PriceGroup } from '../../domain/supplierOrderGroups.ts';
+import { lineKey, moveLines, moveToNewGroup, removeLine, ungroup, type PriceGroup } from '../../domain/supplierOrderGroups.ts';
 import { canRelease, joinableGroups, pickedIndices } from '../../domain/supplierOrderSelection.ts';
 
 export function useLineSelection(lines: Ref<SupplierOrderFormLine[]>, groups: Ref<PriceGroup[]>) {
@@ -14,7 +15,8 @@ export function useLineSelection(lines: Ref<SupplierOrderFormLine[]>, groups: Re
     const toggle = (key: string) => { selected.value = selected.value.includes(key) ? selected.value.filter((other) => other !== key) : [...selected.value, key]; };
 
     function remove(index: number) {
-        selected.value = selected.value.filter((key) => key !== lineKey(lines.value[index]));
+        const removed = lineKey(present(lines.value[index]));
+        selected.value = selected.value.filter((key) => key !== removed);
         removeLine(grouped(), index);
     }
 
@@ -31,14 +33,14 @@ export function useLineSelection(lines: Ref<SupplierOrderFormLine[]>, groups: Re
     }
 
     function release(): number {
-        const first = lineKey(lines.value[picked.value.filter((index) => lines.value[index].group)[0]]);
+        const first = lineKey(present(lines.value.find((line, index) => picked.value.includes(index) && line.group)));
         moveLines(grouped(), picked.value, null);
         selected.value = [];
         return indexOfKey(first);
     }
 
     function dissolve(id: string): number {
-        const first = lineKey(lines.value[membersOf(lines.value, id)[0]]);
+        const first = lineKey(present(lines.value.find((line) => line.group === id)));
         ungroup(grouped(), id);
         selected.value = [];
         return indexOfKey(first);

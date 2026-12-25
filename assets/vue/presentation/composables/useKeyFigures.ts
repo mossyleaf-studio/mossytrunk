@@ -16,8 +16,8 @@ interface KeyFigure {
     label: string;
     value: string;
     details: string[];
-    change?: Change;
-    detailChange?: Change;
+    change?: Change | undefined;
+    detailChange?: Change | undefined;
 }
 
 const percent = (value: number | null) => (value === null ? '' : formatPercent(value));

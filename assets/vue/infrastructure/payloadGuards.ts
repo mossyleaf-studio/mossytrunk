@@ -40,7 +40,7 @@ const isProduct: Guard<Product> = (data): data is Product => isFields(data)
 
 export const isProducts = listOf(isProduct);
 
-export const isProductDetail: Guard<ProductDetail> = (data): data is ProductDetail => isFields(data) && isProduct(data.product);
+export const isProductDetail: Guard<ProductDetail> = (data): data is ProductDetail => isFields(data) && isProduct(data['product']);
 
 const isStockHistoryItem: Guard<StockHistoryItem> = (data): data is StockHistoryItem => isFields(data)
     && hasAmounts(data, ['onHand', 'remainingValue'])
@@ -65,9 +65,9 @@ export const isCommission: Guard<Commission> = (data): data is Commission => isF
     && hasTexts(data, ['id', 'date', 'title'])
     && hasAmounts(data, ['total'])
     && itemsOf(data, 'lines', ['quantity', 'unitPrice', 'total'])
-    && Array.isArray(data.documents)
-    && data.documents.every((kind) => kind === 'quote' || kind === 'invoice');
+    && Array.isArray(data['documents'])
+    && data['documents'].every((kind) => kind === 'quote' || kind === 'invoice');
 
 export const isArtistAuthorOverview: Guard<ArtistAuthorOverview> = (data): data is ArtistAuthorOverview => isFields(data)
-    && Array.isArray(data.years)
-    && data.years.every((year) => isFields(year) && hasAmounts(year, ['year', 'income', 'contribution']) && itemsOf(year, 'commissions', ['total']));
+    && Array.isArray(data['years'])
+    && data['years'].every((year) => isFields(year) && hasAmounts(year, ['year', 'income', 'contribution']) && itemsOf(year, 'commissions', ['total']));

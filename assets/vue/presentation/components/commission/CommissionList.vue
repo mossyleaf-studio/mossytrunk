@@ -10,7 +10,7 @@ import type { CommissionSummary } from '../../../domain/commission.ts';
 
 const { t } = useI18n();
 
-defineProps<{ commissions: CommissionSummary[]; filtered: boolean; error?: Error }>();
+defineProps<{ commissions: CommissionSummary[]; filtered: boolean; error?: Error | undefined }>();
 const emit = defineEmits<{ retry: []; reset: [] }>();
 
 </script>

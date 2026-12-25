@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OrderCheckItem } from '../domain/order.ts';
 import { useOrderCheck } from './useOrderCheck.ts';
+import { present } from '../domain/present.ts';
 
 const api = vi.hoisted(() => ({ put: vi.fn(), del: vi.fn(), load: vi.fn() }));
 const toast = vi.hoisted(() => ({ attempt: vi.fn((action: () => Promise<unknown>) => action().then(() => true, () => false)) }));
@@ -24,12 +25,12 @@ beforeEach(() => {
 describe('useOrderCheck', () => {
     it('ticks at once, ignores a second click during the save and lets another order be ticked', async () => {
         const check = build(order('a'), order('b'));
-        const first = check.toggle(check.orders.value[0]);
+        const first = check.toggle(present(check.orders.value[0]));
         expect(ticked(check)).toEqual([true, false]);
         expect(check.progress.value.checked).toBe(1);
 
-        await check.toggle(check.orders.value[0]);
-        const other = check.toggle(check.orders.value[1]);
+        await check.toggle(present(check.orders.value[0]));
+        const other = check.toggle(present(check.orders.value[1]));
         await Promise.all([first, other]);
 
         expect(api.put.mock.calls).toEqual([['/api/orders/a/check'], ['/api/orders/b/check']]);
@@ -41,7 +42,7 @@ describe('useOrderCheck', () => {
         api.put.mockRejectedValueOnce(new Error('refused'));
         const check = build(order('a'), order('b'));
 
-        await Promise.all([check.toggle(check.orders.value[0]), check.toggle(check.orders.value[1])]);
+        await Promise.all([check.toggle(present(check.orders.value[0])), check.toggle(present(check.orders.value[1]))]);
 
         expect(ticked(check)).toEqual([false, true]);
     });
@@ -49,7 +50,7 @@ describe('useOrderCheck', () => {
     it('unticks', async () => {
         const check = build(order('a', true));
 
-        await check.toggle(check.orders.value[0]);
+        await check.toggle(present(check.orders.value[0]));
 
         expect(api.del).toHaveBeenCalledWith('/api/orders/a/check');
         expect(ticked(check)).toEqual([false]);

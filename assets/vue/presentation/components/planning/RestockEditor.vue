@@ -19,14 +19,11 @@ onMounted(() => Promise.all([loadSuppliers(), props.event ? null : loadEvents()]
 
 <template>
     <RestockForm
-        :restock="restock"
-        :event="event"
+        v-bind="{ ...(restock ? { restock } : {}), ...(event ? { event } : {}), ...(suppliersError ? { suppliersError } : {}), ...(eventsError ? { eventsError } : {}) }"
         :suppliers="suppliers"
-        :suppliers-error="suppliersError ?? undefined"
         :save-supplier="saveAndReload"
         :events="events"
         :events-loaded="eventsLoaded && !eventsError"
-        :events-error="eventsError ?? undefined"
         :submit="submit"
         @retry-suppliers="loadSuppliers"
         @retry-events="loadEvents"

@@ -47,7 +47,9 @@ export function holdFocus(element: HTMLElement) {
             return;
         }
         const removed = path.findLastIndex(({ node }) => gone(node));
-        const { node: row, block, siblings, position, rank } = path[Math.max(removed, 0)];
+        const from = path[Math.max(removed, 0)];
+        if (!from) return;
+        const { node: row, block, siblings, position, rank } = from;
         const at = siblings.indexOf(row);
         const before = siblings.slice(0, at).reverse();
         const peers = [...siblings.slice(at + 1), ...before].filter((sibling) => !gone(sibling) && isPeer(sibling, row));

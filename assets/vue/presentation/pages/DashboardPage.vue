@@ -57,7 +57,7 @@ onMounted(reload);
             <BaseSelect v-if="dashboard && !isEmpty" :model-value="dashboard.year" :options="yearOptions" size="small" :aria-label="t('dashboard.year')" @update:model-value="(year) => load(Number(year))" />
         </template>
 
-        <TodoCard :planning="planning ?? undefined" :dashboard="isEmpty ? undefined : dashboard ?? undefined" />
+        <TodoCard v-bind="{ ...(planning ? { planning } : {}), ...(!isEmpty && dashboard ? { dashboard } : {}) }" />
 
         <section v-if="isEmpty" class="dashboard-page__welcome" aria-labelledby="dashboard-welcome">
             <h2 id="dashboard-welcome" class="dashboard-page__welcome-title">{{ t('dashboard.welcome.title') }}</h2>

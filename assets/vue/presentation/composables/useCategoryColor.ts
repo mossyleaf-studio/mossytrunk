@@ -1,3 +1,4 @@
+import { present } from '../../domain/present.ts';
 import { computed } from 'vue';
 import { t } from '../../i18n/index.js';
 import type { Category } from '../../domain/product.ts';
@@ -30,7 +31,7 @@ export function availableCategoryColors(categories: Pick<Category, 'color'>[], .
     return [...CATEGORY_COLORS.map(({ value, name }) => ({ value, label: t(`products.colors.${name}`) })), ...custom.map((color) => ({ value: color, label: customColorLabel(color) }))];
 }
 
-export const nextCategoryColor = (categories: unknown[]) => CATEGORY_COLORS[categories.length % CATEGORY_COLORS.length].value;
+export const nextCategoryColor = (categories: unknown[]) => present(CATEGORY_COLORS[categories.length % CATEGORY_COLORS.length]).value;
 
 export function categoryColors(categories: Pick<Category, 'name' | 'color'>[]) {
     return new Map(categories.map((category) => [category.name, category.color]));
