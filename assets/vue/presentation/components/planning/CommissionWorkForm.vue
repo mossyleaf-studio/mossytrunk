@@ -6,6 +6,7 @@ import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormRow from '../ui/FormRow.vue';
 import CommissionWorkChanges from './CommissionWorkChanges.vue';
@@ -60,7 +61,7 @@ const onSubmit = () => run(async () => {
 <template>
     <form class="commission-work-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
             <FormRow>
                 <FormField as="group" :label="t('planning.commission.estimate')">
                     <BaseNumberField v-model="days" :min="0.5" :step="0.5" :label="t('planning.commission.estimate')" />

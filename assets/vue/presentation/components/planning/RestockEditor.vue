@@ -10,7 +10,7 @@ const props = defineProps<{ restock?: Restock; event?: { id: string; name: strin
 const emit = defineEmits<{ saved: [supplier: string]; cancel: [] }>();
 
 const { suppliers, loadError: suppliersError, load: loadSuppliers, saveAndReload } = useSuppliers();
-const { events, loadError: eventsError, load: loadEvents } = useEvents();
+const { events, loaded: eventsLoaded, loadError: eventsError, load: loadEvents } = useEvents();
 const { save } = useRestockWrites();
 const submit = (payload: RestockPayload) => save(props.restock?.id, payload);
 
@@ -25,6 +25,7 @@ onMounted(() => Promise.all([loadSuppliers(), props.event ? null : loadEvents()]
         :suppliers-error="suppliersError ?? undefined"
         :save-supplier="saveAndReload"
         :events="events"
+        :events-loaded="eventsLoaded && !eventsError"
         :events-error="eventsError ?? undefined"
         :submit="submit"
         @retry-suppliers="loadSuppliers"

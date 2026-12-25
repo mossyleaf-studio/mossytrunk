@@ -30,7 +30,7 @@ const add = () => { steps.value = [...steps.value, { label: '', days: 1, perDesi
     <div class="step-list-editor">
         <ol v-if="steps.length" class="step-list-editor__steps">
             <li v-for="(step, index) in steps" :key="rowKey(step)" class="step-list-editor__step">
-                <input v-model="step.label" type="text" class="control step-list-editor__label" :aria-label="t('planning.steps.label', { n: index + 1 })">
+                <input v-model="step.label" type="text" maxlength="255" class="control step-list-editor__label" :aria-label="t('planning.steps.label', { n: index + 1 })">
                 <BaseNumberField v-model="step.days" :min="0.5" :step="0.5" :label="t('planning.steps.days', { n: index + 1 })" class="step-list-editor__days" />
                 <span class="step-list-editor__unit">{{ t(step.perDesign ? 'planning.steps.unitPerDesign' : 'planning.steps.unit', step.days ?? 0) }}</span>
                 <label class="step-list-editor__per-design">

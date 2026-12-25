@@ -7,7 +7,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import BaseSwitch from '../ui/BaseSwitch.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { ownPriceOn, priceOn } from '../../../domain/useChannelPrices.ts';
@@ -43,7 +43,7 @@ useFormDirty(dirty, () => [follow.value, price.value]);
 <template>
     <form class="channel-price-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
             <FormSection>
                 <label v-if="!channel.main" class="channel-price-form__follow">
                     <BaseSwitch v-model="follow" />

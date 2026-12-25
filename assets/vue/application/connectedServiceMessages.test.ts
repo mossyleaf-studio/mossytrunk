@@ -63,3 +63,9 @@ describe('messages', () => {
         expect(catalogueUnprotectedMessage({ salesUnreadable: 1, unreadableReferences: ['ML-1'] })).toBe('');
     });
 });
+
+describe('connectionOutcome of an unknown value', () => {
+    it.each(['constructor', '__proto__', 'toString', 'xyz'])('says nothing for %s', (outcome) => {
+        expect(connectionOutcome(outcome)).toBeNull();
+    });
+});

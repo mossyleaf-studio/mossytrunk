@@ -5,7 +5,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseSwitch from '../ui/BaseSwitch.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
@@ -39,7 +39,7 @@ const form = reactive({
 });
 const { saving, errors, run } = useFormSubmit();
 const dirty = defineModel('dirty', { type: Boolean, default: false });
-useFormDirty(dirty, () => form);
+const { rebase } = useFormDirty(dirty, () => form);
 const savedVariants = ref([...(props.category?.variants ?? [])]);
 const toast = useToast();
 const moreOpen = ref(false);
@@ -64,20 +64,27 @@ const renamesEverywhere = computed(() => props.category !== null && savedVariant
 
 const pricedFormats = computed(() => (form.variants.length ? form.variants : ['']));
 
-function movePrice(from, to) {
-    if (form.usualPrices[from] === undefined) return;
-    const { [from]: price, ...others } = form.usualPrices;
-    form.usualPrices = { ...others, [to]: price };
+const relabel = (variants, from, to) => variants.map((variant) => (variant === from ? to : variant));
+
+function movePrice(state, from, to) {
+    if (state.usualPrices[from] === undefined) return;
+    const { [from]: price, ...others } = state.usualPrices;
+    state.usualPrices = { ...others, [to]: price };
 }
 
 async function renameSaved(from, to) {
     if (!savedVariants.value.includes(from)) {
-        movePrice(from, to);
+        movePrice(form, from, to);
         return;
     }
     await props.renameVariant(props.category.id, { from, to });
-    movePrice(from, to);
-    savedVariants.value = savedVariants.value.map((variant) => (variant === from ? to : variant));
+    movePrice(form, from, to);
+    rebase((saved) => {
+        movePrice(saved, from, to);
+        saved.variants = relabel(saved.variants, from, to);
+        saved.archivedVariants = relabel(saved.archivedVariants, from, to);
+    });
+    savedVariants.value = relabel(savedVariants.value, from, to);
     toast.success(t('products.toast.variantRenamed', { from, to }));
     emit('renamed');
 }
@@ -103,7 +110,7 @@ async function onSubmit() {
 <template>
     <form class="category-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
 
             <FormSection>
                 <FormField :label="t('products.categories.name')" :error="errors.name">

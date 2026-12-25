@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormActions from '../ui/FormActions.vue';
-import FormError from '../ui/FormError.vue';
+import FormErrors from '../ui/FormErrors.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
@@ -61,7 +61,7 @@ onMounted(load);
 <template>
     <form class="replan-late" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
-            <FormError v-if="errors.form">{{ errors.form }}</FormError>
+            <FormErrors :errors="errors" />
             <LoadFailure v-if="loadError" :error="loadError" @retry="load" />
             <ul v-else-if="result" class="replan-late__items">
                 <li v-for="item in result.releases" :key="item.id" class="replan-late__item">

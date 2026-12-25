@@ -99,6 +99,20 @@ final class DesignApiTest extends WebTestCase
         self::assertSame('Clairière', Json::string(self::body($client), 'standalone', 0, 'name'));
     }
 
+    public function testValidatingADeletedCollectionIsNotFound(): void
+    {
+        $client = self::signedInClient();
+        $client->jsonRequest('POST', '/api/design-collections', ['name' => 'Automne']);
+        $collectionId = Json::string(self::body($client), 'id');
+        $client->jsonRequest('POST', "/api/design-collections/$collectionId/validation");
+        self::assertSame(0, self::body($client)['productsCreated']);
+        $client->jsonRequest('DELETE', "/api/design-collections/$collectionId");
+
+        $client->jsonRequest('POST', "/api/design-collections/$collectionId/validation");
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testAnExistingProductGetsANewDesignOrJoinsOne(): void
     {
         $client = self::signedInClient();
