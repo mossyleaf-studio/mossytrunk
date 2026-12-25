@@ -91,17 +91,6 @@ final class TakingsTest extends TestCase
         self::assertSame($item, $restamped->entries()[0]->item);
     }
 
-    public function testTheNewestTakingsComeFirst(): void
-    {
-        [$first, $second, $third] = [new Ulid(), new Ulid(), new Ulid()];
-        $takings = Takings::at($second, 2)->plus(Takings::at($third, 4))->plus(Takings::at($first, 3));
-
-        self::assertSame(
-            [[(string) $third, 4], [(string) $second, 2], [(string) $first, 3]],
-            array_map(static fn (Taking $taking): array => [(string) $taking->takenWith, $taking->quantity], $takings->newestFirst()),
-        );
-    }
-
     /**
      * @return list<array{string, int}>
      */

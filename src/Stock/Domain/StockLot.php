@@ -193,11 +193,6 @@ class StockLot
         $this->receivedWith = $moment;
     }
 
-    public function isReturnOf(Ulid $orderId): bool
-    {
-        return LotOrigin::Return === $this->origin && null !== $this->sourceId && $this->sourceId->equals($orderId);
-    }
-
     public function origin(): LotOrigin
     {
         return $this->origin;

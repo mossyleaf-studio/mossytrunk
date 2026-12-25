@@ -13,14 +13,12 @@ use App\Stock\Domain\Exception\EmptyStockCheck;
 use App\Stock\Domain\Exception\NothingToResolve;
 use App\Stock\Domain\LotOrigin;
 use App\Stock\Domain\StockCheck;
-use App\Stock\Domain\StockCheckLine;
 use App\Stock\Domain\StockCount;
 use App\Stock\Domain\StockItem;
 use App\Tests\Support\Costs;
 use App\Tests\Support\TestCategory;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -69,142 +67,43 @@ final class StockCheckTest extends TestCase
         self::assertSame(0, $check->unexplainedUnits());
     }
 
-    public function testReleasingTheUnitsOfADeletedOrderFlagsThemAgain(): void
-    {
-        $check = $this->check(7);
-        $key = new ItemKey($this->sticker->id(), null);
-        $check->explain($key, 3);
-
-        self::assertSame(2, $check->release($key, new Ulid(), null, static fn (): int => 1, 2));
-        self::assertSame(2, $check->unexplainedUnits());
-    }
-
-    public function testReleasingKeepsTheUnitsOthersExplained(): void
-    {
-        $check = $this->check(7);
-        $key = new ItemKey($this->sticker->id(), null);
-        $check->explain($key, 2);
-
-        self::assertSame(0, $check->release($key, new Ulid(), null, static fn (): int => 5, 2));
-        self::assertSame(1, $check->unexplainedUnits());
-    }
-
-    public function testAClassedGapGivesBackTheUnitsItsOrdersExplainedAndKeepsWhatTheClassCovers(): void
-    {
-        $check = $this->check(7);
-        $key = new ItemKey($this->sticker->id(), null);
-        $check->explain($key, 1);
-        $check->dismiss($check->lines()[0]->id());
-
-        self::assertSame(1, $check->release($key, new Ulid(), null, static fn (): int => 0, 3));
-        self::assertSame(1, $check->unexplainedUnits());
-        self::assertSame(0, $check->release($key, new Ulid(), null, static fn (): int => 0, 3));
-    }
-
-    public function testAGapClassedAgainCoversWhatWasClassedBefore(): void
+    public function testAWorkedOutLineKeepsItsClassAndPricesOnlyWhatIsStillUnexplained(): void
     {
         $check = $this->check(7);
         $key = new ItemKey($this->sticker->id(), null);
         $line = $check->lines()[0];
         self::assertFalse($line->isDismissed());
-        $check->explain($key, 1);
         $check->dismiss($line->id());
         self::assertTrue($line->isDismissed());
-        $check->release($key, new Ulid(), null, static fn (): int => 0, 1);
-        $check->dismiss($line->id());
 
-        self::assertSame(0, $check->release($key, new Ulid(), null, static fn (): int => 0, 3));
-        self::assertSame(0, $check->unexplainedUnits());
+        $line->record(12, 2);
+
+        self::assertSame([12, 5, 3, 2], [$line->expected(), $line->missing(), $line->dismissedUnits(), $check->unexplainedUnits()]);
+        self::assertSame(2, $check->explain($key, 3)->quantity);
     }
 
-    public function testWideningAGapMakesLaterOrdersExplainItAgain(): void
-    {
-        $check = $this->check(8);
-        $key = new ItemKey($this->sticker->id(), null);
-
-        self::assertSame(1, $check->lines()[0]->widen(2, 1));
-        self::assertSame(3, $check->unexplainedUnits());
-        self::assertSame(0, $check->lines()[0]->widen(0, 1));
-    }
-
-    public function testWideningAGapExplainsNothingWhenLaterOrdersAreAllExplained(): void
+    public function testAClassCoversNothingOnceNothingIsMissing(): void
     {
         $check = $this->check(7);
-        $key = new ItemKey($this->sticker->id(), null);
-        $check->explain($key, 3);
+        $line = $check->lines()[0];
+        $check->dismiss($line->id());
 
-        self::assertSame(0, $check->lines()[0]->widen(1, 0));
-        self::assertSame(1, $check->unexplainedUnits());
+        $line->record(7, 0);
+
+        self::assertFalse($line->isDismissed());
+        self::assertSame([0, 0], [$check->explain(new ItemKey($this->sticker->id(), null), 2)->quantity, $check->explain(new ItemKey($this->sticker->id(), null), 2)->cost->amount()]);
     }
 
-    public function testNarrowingAGapShrinksTheUnexplainedUnitsFirst(): void
-    {
-        $check = $this->check(6);
-        $key = new ItemKey($this->sticker->id(), null);
-        $check->explain($key, 1);
-
-        $narrowing = $check->lines()[0]->narrow(2);
-
-        self::assertSame([1, 0], [$narrowing->stillExplained, $narrowing->released]);
-        self::assertSame(1, $check->unexplainedUnits());
-    }
-
-    public function testNarrowingAGapReleasesTheUnitsLaterOrdersExplainedOnceNothingIsLeftUnexplained(): void
-    {
-        $check = $this->check(6);
-        $key = new ItemKey($this->sticker->id(), null);
-        $check->explain($key, 3);
-
-        $narrowing = $check->lines()[0]->narrow(3);
-
-        self::assertSame([1, 2], [$narrowing->stillExplained, $narrowing->released]);
-        self::assertSame(0, $check->unexplainedUnits());
-    }
-
-    public function testNarrowingAClassedGapLowersTheUnitsTheClassCovers(): void
-    {
-        $check = $this->check(6);
-        $key = new ItemKey($this->sticker->id(), null);
-        $check->dismiss($check->lines()[0]->id());
-
-        $narrowing = $check->lines()[0]->narrow(3);
-
-        self::assertSame([0, 0], [$narrowing->stillExplained, $narrowing->released]);
-        self::assertSame(1, $check->lines()[0]->missing());
-        self::assertSame(0, $check->lines()[0]->explainable());
-    }
-
-    public function testNarrowingAClassedGapTakesFromTheUnexplainedThenExplainedThenCoveredUnits(): void
+    public function testAGapSmallerThanItsClassPricesNothingAsAlreadyExplained(): void
     {
         $check = $this->check(4);
-        $key = new ItemKey($this->sticker->id(), null);
-        $check->explain($key, 3);
-        $check->dismiss($check->lines()[0]->id());
-        $check->lines()[0]->widen(2, 0);
+        $line = $check->lines()[0];
+        $check->dismiss($line->id());
 
-        $narrowing = $check->lines()[0]->narrow(6);
+        $line->record(6, 2);
 
-        self::assertSame([0, 3], [$narrowing->stillExplained, $narrowing->released]);
-        self::assertSame([2, 0, 0], [$check->lines()[0]->missing(), $check->lines()[0]->explainable(), $check->unexplainedUnits()]);
-    }
-
-    public function testNarrowingASurplusOrAnUnknownItemChangesNothing(): void
-    {
-        $check = $this->check(12);
-        $key = new ItemKey($this->sticker->id(), null);
-
-        self::assertSame([0, 0], [$check->lines()[0]->narrow(1)->stillExplained, $check->lines()[0]->narrow(1)->released]);
-        self::assertNull($check->lineCounting(new ItemKey($this->sticker->id(), 'unknown'), new Ulid(), null));
-        self::assertSame(0, $check->unexplainedUnits());
-    }
-
-    public function testAWideningNeverMakesAGapOfASurplus(): void
-    {
-        $check = $this->check(12);
-        $key = new ItemKey($this->sticker->id(), null);
-
-        self::assertSame(0, $check->lines()[0]->widen(1, 0));
-        self::assertSame(0, $check->unexplainedUnits());
+        self::assertSame(2, $line->missing());
+        self::assertSame(600, $check->explain(new ItemKey($this->sticker->id(), null), 2)->cost->amount());
     }
 
     public function testAMatchingCountHasNothingToDismiss(): void
@@ -276,57 +175,16 @@ final class StockCheckTest extends TestCase
         $after = new Ulid();
 
         $check->move($formerly, $flyer->sellable(null), true, $moment);
+        $line = $check->lines()[0];
 
-        self::assertTrue($check->covers($now, $before, $formerly));
-        self::assertFalse($check->covers($now, $before, $now));
-        self::assertTrue($check->covers($now, $after, $now));
-        self::assertFalse($check->covers($now, $after, $formerly));
-        self::assertTrue($check->covers($now, $before, null));
-        self::assertFalse($check->covers($formerly, $before, $formerly));
-        self::assertFalse($check->covers(new ItemKey(new Ulid(), null), $before, null));
-    }
-
-    public function testATakingIsReleasedOnlyFromTheLinesThatCountedItsItem(): void
-    {
-        $before = new Ulid();
-        [$check, $key] = $this->twoLinesOnHoodie(7, 7);
-        $check->explain($key, 6);
-
-        self::assertSame(3, $check->release($key, $before, new ItemKey($this->sticker->id(), null), static fn (): int => 0, 10));
-        self::assertSame(3, $check->unexplainedUnits());
-    }
-
-    public function testTheUnitsOthersExplainedAreJudgedLineByLine(): void
-    {
-        $before = new Ulid();
-        [$check, $key] = $this->twoLinesOnHoodie(7, 7);
-        $check->explain($key, 6);
-        $first = $check->lines()[0];
-
-        self::assertSame(2, $check->release($key, $before, new ItemKey($this->sticker->id(), null), static fn (StockCheckLine $line): int => $line === $first ? 1 : 3, 10));
-    }
-
-    public function testTheUnitsOthersExplainedAreSpentAcrossEveryLineBeforeTheNext(): void
-    {
-        [$check, $key] = $this->threeLinesOnHoodie();
-        $lines = $check->lines();
-        $check->explain($key, 9);
-
-        $released = $check->release($key, new Ulid(), null, static fn (StockCheckLine $line): int => [3, 3, 1][array_search($line, $lines, true)], 100);
-
-        self::assertSame(6, $released);
-    }
-
-    public function testTheLineCountingAnItemIsTheOneThatCountedItAtThatMoment(): void
-    {
-        $before = new Ulid();
-        [$check, $key] = $this->twoLinesOnHoodie(7, 7);
-        $sticker = new ItemKey($this->sticker->id(), null);
-
-        self::assertSame($check->lines()[0], $check->lineCounting($key, $before, $sticker));
-        self::assertSame($check->lines()[1], $check->lineCounting($key, $before, $key));
-        self::assertSame($check->lines()[0], $check->lineCounting($key, new Ulid(), null));
-        self::assertNull($check->lineCounting($key, $before, new ItemKey(new Ulid(), null)));
+        self::assertTrue($line->covers($before, $formerly));
+        self::assertFalse($line->covers($before, $now));
+        self::assertTrue($line->covers($after, $now));
+        self::assertFalse($line->covers($after, $formerly));
+        self::assertTrue($line->covers($before, null));
+        self::assertTrue($line->explains($this->eventId, $before, $formerly));
+        self::assertFalse($line->explains($this->eventId, $before, $now));
+        self::assertFalse($line->explains(new Ulid(), $before, $formerly));
     }
 
     public function testAnItemOfAnotherKeyIsNotMoved(): void
@@ -339,7 +197,7 @@ final class StockCheckTest extends TestCase
         self::assertSame($this->sticker->id()->toRfc4122(), $check->lines()[0]->productId()->toRfc4122());
     }
 
-    public function testAMoveOntoACountedItemKeepsBothLinesAndEveryOneIsReleased(): void
+    public function testAMoveOntoACountedItemKeepsBothLines(): void
     {
         $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestCategory::get(), TestMoment::get()), 100);
         $hoodieStock = StockItem::open($hoodie, null);
@@ -348,34 +206,11 @@ final class StockCheckTest extends TestCase
             new StockCount($this->stock, 7, $this->sticker->buyingPrice()),
             new StockCount($hoodieStock, 8, $hoodie->buyingPrice()),
         ]);
-        $key = new ItemKey($hoodie->id(), null);
 
         $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false, new Ulid());
 
-        self::assertSame(4, $check->explain($key, 4)->quantity);
+        self::assertSame(4, $check->explain(new ItemKey($hoodie->id(), null), 4)->quantity);
         self::assertSame(1, $check->unexplainedUnits());
-        self::assertSame(4, $check->release($key, new Ulid(), null, static fn (): int => 0, 4));
-        self::assertSame(5, $check->unexplainedUnits());
-    }
-
-    /**
-     * @return iterable<string, array{int, int, int, int, int}>
-     */
-    public static function releasesAcrossLines(): iterable
-    {
-        yield 'units others explained are skipped on the first line' => [8, 5, 3, 2, 2];
-        yield 'every line is released within the limit left by the ones before' => [7, 6, 0, 4, 4];
-        yield 'units others explained are not negative after a line' => [7, 6, 0, 10, 6];
-    }
-
-    #[DataProvider('releasesAcrossLines')]
-    public function testTheLinesOfAKeyAreReleasedInTurn(int $hoodieCounted, int $explained, int $others, int $limit, int $released): void
-    {
-        [$check, $key] = $this->twoLinesOnHoodie(7, $hoodieCounted);
-        $check->explain($key, $explained);
-
-        self::assertSame($released, $check->release($key, new Ulid(), null, static fn (): int => $others, $limit));
-        self::assertSame($released, $check->unexplainedUnits());
     }
 
     public function testADismissedLineIsMovedToo(): void
@@ -400,15 +235,6 @@ final class StockCheckTest extends TestCase
         $check->move(new ItemKey($this->sticker->id(), 'rose'), $flyer->sellable(null), true, new Ulid());
 
         self::assertTrue($check->lines()[0]->isFor(new ItemKey($flyer->id(), null)));
-    }
-
-    public function testADismissedLineLeavesTheUnitsOthersExplainedToTheNextLine(): void
-    {
-        [$check, $key] = $this->twoLinesOnHoodie(7, 7);
-        $check->dismiss($check->lines()[0]->id());
-        $check->explain($key, 3);
-
-        self::assertSame(1, $check->release($key, new Ulid(), null, static fn (): int => 2, 10));
     }
 
     public function testPartialExplanationsPriceTheMissingUnitsOneAfterTheOther(): void
@@ -454,46 +280,5 @@ final class StockCheckTest extends TestCase
     private function check(int $counted): StockCheck
     {
         return StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [new StockCount($this->stock, $counted, $this->sticker->buyingPrice())]);
-    }
-
-    /**
-     * @return array{StockCheck, ItemKey}
-     */
-    private function threeLinesOnHoodie(): array
-    {
-        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestCategory::get(), TestMoment::get()), 100);
-        $mug = Costs::bought(Product::create(TestWorkspace::get(), 'MUG', 'Mug', Money::cents(900), TestCategory::get(), TestMoment::get()), 100);
-        $stocks = array_map(static function (Product $product): StockItem {
-            $stock = StockItem::open($product, null);
-            $stock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
-
-            return $stock;
-        }, [$hoodie, $mug]);
-        $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [
-            new StockCount($this->stock, 7, $this->sticker->buyingPrice()),
-            new StockCount($stocks[1], 7, $mug->buyingPrice()),
-            new StockCount($stocks[0], 7, $hoodie->buyingPrice()),
-        ]);
-        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false, new Ulid());
-        $check->move(new ItemKey($mug->id(), null), $hoodie->sellable(null), false, new Ulid());
-
-        return [$check, new ItemKey($hoodie->id(), null)];
-    }
-
-    /**
-     * @return array{StockCheck, ItemKey}
-     */
-    private function twoLinesOnHoodie(int $stickerCounted, int $hoodieCounted): array
-    {
-        $hoodie = Costs::bought(Product::create(TestWorkspace::get(), 'HOO', 'Hoodie', Money::cents(4_000), TestCategory::get(), TestMoment::get()), 100);
-        $hoodieStock = StockItem::open($hoodie, null);
-        $hoodieStock->receive(10, Money::cents(1_000), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
-        $check = StockCheck::take(TestWorkspace::get(), $this->eventId, new \DateTimeImmutable('2026-07-13'), [
-            new StockCount($this->stock, $stickerCounted, $this->sticker->buyingPrice()),
-            new StockCount($hoodieStock, $hoodieCounted, $hoodie->buyingPrice()),
-        ]);
-        $check->move(new ItemKey($this->sticker->id(), null), $hoodie->sellable(null), false, new Ulid());
-
-        return [$check, new ItemKey($hoodie->id(), null)];
     }
 }

@@ -130,17 +130,6 @@ final class StockLotsTest extends TestCase
         self::assertSame([$kept], $this->lots->sorted());
     }
 
-    public function testAllTheReturnLotsOfAnOrderAreCounted(): void
-    {
-        $order = new Ulid();
-        $this->add(2, 200, '2026-01-01', LotOrigin::Return, $order);
-        $this->add(3, 300, '2026-02-01', LotOrigin::Return, $order);
-        $this->add(4, 400, '2026-03-01', LotOrigin::Return, new Ulid());
-
-        self::assertSame(5, $this->lots->removeReturnsOf($order, static fn (): bool => false));
-        self::assertCount(1, $this->lots->sorted());
-    }
-
     public function testMovingIntoAnOrderWithoutLotsRelabelsTheLot(): void
     {
         $from = new Ulid();

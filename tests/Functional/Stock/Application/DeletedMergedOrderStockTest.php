@@ -8,6 +8,7 @@ use App\Order\Application\AddOrderSupplies\AddOrderSupplies;
 use App\Order\Application\AddOrderSupplies\AddOrderSuppliesHandler;
 use App\Order\Application\DeleteOrder\DeleteOrderHandler;
 use App\Order\Application\MergeOrders\MergeOrdersHandler;
+use App\Order\Application\RefundOrder\RefundOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Product\Application\MoveVariant\MoveVariant;
 use App\Product\Application\MoveVariant\MoveVariantHandler;
@@ -118,5 +119,28 @@ final class DeletedMergedOrderStockTest extends KernelTestCase
         $this->clear();
 
         self::assertSame(19, $this->product($hoodie)->onHand);
+    }
+
+    public function testDeletingARefundedOrderWhoseLinesAMoveJoinedErasesBothReturns(): void
+    {
+        $hoodie = (string) self::createProduct('Hoodie', 2_000, 900, ['M']);
+        $this->restock($hoodie, 'M', 10, 9_000);
+        $this->restock($this->tshirt, 'S', 10, 9_000);
+        $refunded = $this->place('2026-07-10 15:00', [new RequestedLine($hoodie, 'M', 2), new RequestedLine($this->tshirt, 'S', 3)]);
+        self::getContainer()->get(RefundOrderHandler::class)((string) $refunded->id());
+        self::getContainer()->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->eventId, [new CountedItem($hoodie, 'M', 8), new CountedItem($this->tshirt, 'S', 10)]));
+        $this->clear();
+        self::getContainer()->get(MoveVariantHandler::class)(new MoveVariant($this->tshirt, 'S', $hoodie, null, 'M'));
+        $this->clear();
+        $this->place('2026-07-11 10:00', [new RequestedLine($hoodie, 'M', 4)]);
+        $this->clear();
+        self::assertSame(16, $this->product($hoodie)->onHand);
+
+        self::getContainer()->get(DeleteOrderHandler::class)((string) $refunded->id());
+        $this->clear();
+
+        self::assertSame(16, $this->product($hoodie)->onHand);
+        $lines = array_map(static fn (array $line): array => [$line['expected'], $line['unexplained']], $this->checks()[0]->lines);
+        self::assertSame([[10, 0], [10, 0]], $lines);
     }
 }

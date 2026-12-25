@@ -97,31 +97,21 @@ class StockItem
         return $consumption->cost->add($this->costWhenEmpty($fallbackUnitCost)->multiply($missing));
     }
 
-    public function cancelWithdrawal(int $quantity): void
-    {
-        if ($quantity < 1) {
-            throw new NonPositiveStockQuantity();
-        }
-
-        $this->onHand += $quantity;
-        $this->ledger()->rebalance($this->onHand);
-    }
-
     public function takeBack(int $quantity, Money $totalCost, \DateTimeImmutable $returnedAt, Ulid $orderId): void
     {
         $this->receive($quantity, $totalCost, LotOrigin::Return, $returnedAt, $orderId);
     }
 
     /**
-     * @return list<ReturnedUnits>
+     * @param list<StockLot> $erasedReturns
      */
-    public function cancelReturnOf(Ulid $orderId): array
+    public function record(int $onHand, array $erasedReturns): void
     {
-        $erased = $this->ledger()->removeReturnsOf($orderId, $this->countedAfter(...));
-        $this->onHand -= $erased;
-        $this->ledger()->rebalance($this->onHand);
-
-        return $this->ledger()->returnsOf($orderId);
+        foreach ($erasedReturns as $lot) {
+            $this->ledger()->remove($lot);
+        }
+        $this->onHand = $onHand;
+        $this->ledger()->rebalance($onHand);
     }
 
     public function countedAfter(Ulid $id): bool

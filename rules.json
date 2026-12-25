@@ -185,10 +185,9 @@
         {
             "file": "src/Stock/Domain/StockItem.php",
             "props": ["onHand"],
-            "writers": ["receive", "withdraw", "restate", "cancelWithdrawal", "cancelReturnOf", "absorb"],
+            "writers": ["receive", "withdraw", "restate", "record", "absorb"],
             "writerReasons": {
-                "cancelWithdrawal": "puts back the units of a deleted sale and rebalances the lots in the same step",
-                "cancelReturnOf": "removes the return lots of a deleted order and rebalances the lots in the same step",
+                "record": "writes the balance worked out from the item's history and rebalances the lots in the same step",
                 "absorb": "adds the lots and the balance of the stock item it merges in the same step"
             },
             "reason": "the units on hand change only where the lots are changed with them"
@@ -250,8 +249,7 @@
         "tests/Unit/Discount/Domain/DiscountRuleTest.php": 451,
         "tests/Unit/Order/Domain/OrderTest.php": 733,
         "tests/Unit/Purchasing/Domain/SupplierOrderTest.php": 532,
-        "tests/Unit/Stock/Domain/StockCheckTest.php": 499,
-        "tests/Unit/Stock/Domain/StockItemTest.php": 518,
+        "tests/Unit/Stock/Domain/StockItemTest.php": 474,
         "tests/test_rules.py": 1460
     },
     "claudeMdMaxBytes": 20000,

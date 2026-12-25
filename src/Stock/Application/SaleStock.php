@@ -6,14 +6,12 @@ namespace App\Stock\Application;
 
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
-use App\Order\Domain\OrderLine;
 use App\Order\Domain\OrderSupply;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckRepository;
-use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockRepository;
 use Symfony\Component\Uid\Ulid;
 
@@ -23,8 +21,7 @@ final readonly class SaleStock
         private StockRepository $stock,
         private StockCheckRepository $checks,
         private ProductRepository $products,
-        private WithdrawalCancellation $cancellation,
-        private StockHistory $history,
+        private TakingsRemoval $removal,
     ) {
     }
 
@@ -75,85 +72,29 @@ final readonly class SaleStock
 
     public function takeBack(Order $order, \DateTimeImmutable $returnedAt): void
     {
-        $this->history->during([], function () use ($order, $returnedAt): void {
-            foreach ($this->soldStock($order) as [$line, $stock]) {
-                $stock->takeBack($line->quantity(), $line->cost(), $returnedAt, $order->id());
-            }
-        });
-    }
-
-    public function cancelSales(Order ...$orders): void
-    {
-        $this->history->during($this->preload(array_values($orders)), function () use ($orders): void {
-            foreach ($orders as $order) {
-                $this->cancelSale($order);
-            }
-        });
-    }
-
-    public function giveBack(?Ulid $eventId, OrderSupply $supply): void
-    {
-        $this->history->during([$supply->productId()], fn () => $this->putBack($eventId, $supply));
-    }
-
-    private function cancelSale(Order $order): void
-    {
-        foreach ($this->soldStock($order) as [$line, $stock]) {
-            $kept = $stock->cancelReturnOf($order->id());
-            $this->cancellation->cancel($stock, $order->eventId(), $line->takings(), $kept);
-        }
-        foreach ($order->supplySet()->items() as $supply) {
-            $this->putBack($order->eventId(), $supply);
-        }
-    }
-
-    private function putBack(?Ulid $eventId, OrderSupply $supply): void
-    {
-        $product = $this->products->find($supply->productId());
-        if (null !== $product && $product->sells($supply->variant())) {
-            $this->cancellation->cancel($this->history->item($product, $supply->variant()), $eventId, $supply->takings());
-        }
-    }
-
-    /**
-     * @param list<Order> $orders
-     *
-     * @return list<Ulid>
-     */
-    private function preload(array $orders): array
-    {
-        $ids = [];
-        foreach ($orders as $order) {
-            foreach ($order->lines() as $line) {
-                $productId = $line->productId();
-                if (null !== $productId) {
-                    $ids[(string) $productId] = $productId;
-                }
-            }
-            foreach ($order->supplySet()->items() as $supply) {
-                $ids[(string) $supply->productId()] = $supply->productId();
-            }
-        }
-        $ids = array_values($ids);
-        $this->stock->ofProducts($ids);
-
-        return $ids;
-    }
-
-    /**
-     * @return list<array{OrderLine, StockItem}>
-     */
-    private function soldStock(Order $order): array
-    {
-        $sold = [];
         foreach ($order->lines() as $line) {
             $productId = $line->productId();
             $product = null === $productId ? null : $this->products->find($productId);
             if (null !== $product && $product->sells($line->variant())) {
-                $sold[] = [$line, $this->history->item($product, $line->variant())];
+                $this->stock->for($product, $line->variant())->takeBack($line->quantity(), $line->cost(), $returnedAt, $order->id());
             }
         }
+    }
 
-        return $sold;
+    public function cancelSales(Order ...$orders): void
+    {
+        $taken = $deleted = [];
+        foreach ($orders as $order) {
+            $deleted[] = $order->id();
+            foreach ([...$order->lines(), ...$order->supplySet()->items()] as $line) {
+                $taken[] = [$order->eventId(), $line, $order->id()];
+            }
+        }
+        $this->removal->remove($taken, $deleted);
+    }
+
+    public function giveBack(?Ulid $eventId, OrderSupply $supply): void
+    {
+        $this->removal->remove([[$eventId, $supply, null]]);
     }
 }

@@ -10,7 +10,6 @@ use App\Shared\Domain\Money;
 use App\Stock\Domain\Exception\NegativeCount;
 use App\Stock\Domain\Exception\NonPositiveStockQuantity;
 use App\Stock\Domain\LotOrigin;
-use App\Stock\Domain\ReturnedUnits;
 use App\Stock\Domain\StockItem;
 use App\Stock\Domain\StockLot;
 use App\Tests\Support\Costs;
@@ -101,27 +100,27 @@ final class StockItemTest extends TestCase
         self::assertSame([0, 4, 4], [$short->remaining(), $enough->remaining(), $shortStock->onHand()]);
     }
 
-    public function testCancellingAWithdrawalPutsTheUnitsBackInTheLotsTheyCameFrom(): void
+    public function testAWorkedOutBalanceRefillsTheLotsTheUnitsCameFrom(): void
     {
         $stock = $this->stock();
         $stock->receive(10, Money::cents(500), LotOrigin::Purchase, self::at('2026-01-01'));
         $stock->receive(10, Money::cents(1_000), LotOrigin::Purchase, self::at('2026-02-01'));
         $stock->withdraw(12, Money::zero());
 
-        $stock->cancelWithdrawal(4);
+        $stock->record(12, []);
 
         self::assertSame(12, $stock->onHand());
         self::assertSame([2, 10], array_map(static fn (StockLot $lot): int => $lot->remaining(), $stock->lots()));
         self::assertSame(1_000 + 100, $stock->remainingValue()->amount());
     }
 
-    public function testCancellingAWithdrawalBeyondTheLotsOnlyRaisesTheBalance(): void
+    public function testAWorkedOutBalanceStillBelowZeroLeavesTheLotsEmpty(): void
     {
         $stock = $this->stock();
         $stock->receive(2, Money::cents(200), LotOrigin::Purchase, self::at('2026-01-01'));
         $stock->withdraw(5, Money::cents(90));
 
-        $stock->cancelWithdrawal(2);
+        $stock->record(-1, []);
 
         self::assertSame(-1, $stock->onHand());
         self::assertSame(0, $stock->lots()[0]->remaining());
@@ -135,40 +134,22 @@ final class StockItemTest extends TestCase
         $stock->takeBack(2, Money::cents(300), self::at('2026-02-01'), $orderId);
 
         self::assertSame(7, $stock->onHand());
-        self::assertTrue($stock->lots()[0]->isReturnOf($orderId));
+        self::assertSame([LotOrigin::Return, $orderId], [$stock->lots()[0]->origin(), $stock->lots()[0]->sourceId()]);
         self::assertSame(300, $stock->withdraw(2, Money::zero())->amount());
     }
 
-    public function testCancellingAReturnRemovesItsLotAndTheUnitsItBrought(): void
+    public function testAnErasedReturnLeavesWithTheUnitsItBrought(): void
     {
-        $orderId = new Ulid();
         $stock = $this->stock();
-        $stock->receive(5, Money::cents(1_000), LotOrigin::Purchase, self::at('2026-01-01'));
-        $stock->takeBack(2, Money::cents(300), self::at('2026-02-01'), $orderId);
-        $stock->withdraw(6, Money::zero());
+        $stock->receive(5, Money::cents(500), LotOrigin::Purchase, self::at('2026-03-01'));
+        $stock->takeBack(2, Money::cents(200), self::at('2026-02-01'), new Ulid());
+        $stock->withdraw(2, Money::zero());
 
-        $stock->cancelReturnOf($orderId);
+        $stock->record(3, [$stock->lots()[0]]);
 
-        self::assertSame(-1, $stock->onHand());
-        self::assertCount(1, $stock->lots());
-        self::assertSame(0, $stock->lots()[0]->remaining());
-    }
-
-    public function testCancellingAReturnCountedByALaterInventoryKeepsItsUnitsAndTellsHowMany(): void
-    {
-        $orderId = new Ulid();
-        $stock = $this->stock();
-        $stock->receive(5, Money::cents(1_000), LotOrigin::Purchase, self::at('2026-01-01'));
-        $stock->takeBack(2, Money::cents(300), self::at('2026-02-01'), $orderId);
-        $stock->takeBack(4, Money::cents(300), self::at('2026-02-02'), new Ulid());
-
-        self::assertSame([], $stock->cancelReturnOf($orderId));
-
-        $stock->takeBack(2, Money::cents(300), self::at('2026-02-03'), $orderId);
-        $stock->correctTo(11, Money::cents(90), self::at('2026-04-01'));
-
-        self::assertSame([2], array_map(static fn (ReturnedUnits $returned): int => $returned->quantity, $stock->cancelReturnOf($orderId)));
-        self::assertSame(11, $stock->onHand());
+        self::assertSame(3, $stock->onHand());
+        self::assertSame([3], array_map(static fn (StockLot $lot): int => $lot->remaining(), $stock->lots()));
+        self::assertSame(300, $stock->remainingValue()->amount());
     }
 
     /**
@@ -226,9 +207,8 @@ final class StockItemTest extends TestCase
         $target->correctTo(0, Money::cents(90), self::at('2026-04-01'));
 
         $target->absorb($source);
-        $target->cancelReturnOf($order);
 
-        self::assertSame(0, $target->onHand());
+        self::assertSame(2, self::uncountedReturns($target, $order));
     }
 
     public function testAReturnOfTheItemAbsorbingIsNotCountedByTheCountOfTheAbsorbedItem(): void
@@ -240,9 +220,8 @@ final class StockItemTest extends TestCase
         $source->correctTo(0, Money::cents(90), self::at('2026-04-01'));
 
         $target->absorb($source);
-        $target->cancelReturnOf($order);
 
-        self::assertSame(0, $target->onHand());
+        self::assertSame(2, self::uncountedReturns($target, $order));
     }
 
     public function testAReturnCountedByBothItemsStaysCountedWhenAbsorbed(): void
@@ -255,9 +234,8 @@ final class StockItemTest extends TestCase
         $target->correctTo(0, Money::cents(90), self::at('2026-04-02'));
 
         $target->absorb($source);
-        $target->cancelReturnOf($order);
 
-        self::assertSame(2, $target->onHand());
+        self::assertSame(0, self::uncountedReturns($target, $order));
     }
 
     public function testAReturnCountedByItsOwnItemStaysCountedWhenAbsorbed(): void
@@ -269,9 +247,8 @@ final class StockItemTest extends TestCase
         $target = $this->stock();
 
         $target->absorb($source);
-        $target->cancelReturnOf($order);
 
-        self::assertSame(2, $target->onHand());
+        self::assertSame(0, self::uncountedReturns($target, $order));
     }
 
     public function testCountingLessWithdrawsTheMissingUnits(): void
@@ -364,34 +341,6 @@ final class StockItemTest extends TestCase
         $this->expectException(VariantRequired::class);
 
         StockItem::open(Product::create(TestWorkspace::get(), 'TS', 'T-shirt', Money::cents(2_000), TestCategory::get(), TestMoment::get(), ['S']), null);
-    }
-
-    public function testACancelledWithdrawalOfOneUnitIsAccepted(): void
-    {
-        $stock = $this->stock();
-        $stock->receive(3, Money::cents(300), LotOrigin::Purchase, self::at('2026-01-01'));
-        $stock->withdraw(1, Money::zero());
-
-        $stock->cancelWithdrawal(1);
-
-        self::assertSame([3, 300], [$stock->onHand(), $stock->remainingValue()->amount()]);
-        $this->expectException(NonPositiveStockQuantity::class);
-        $stock->cancelWithdrawal(0);
-    }
-
-    public function testCancellingAReturnTakesItsUnitsOutOfTheLotsTheSaleDrewFrom(): void
-    {
-        $orderId = new Ulid();
-        $stock = $this->stock();
-        $stock->receive(5, Money::cents(500), LotOrigin::Purchase, self::at('2026-03-01'));
-        $stock->takeBack(2, Money::cents(200), self::at('2026-02-01'), $orderId);
-        $stock->withdraw(2, Money::zero());
-
-        $stock->cancelReturnOf($orderId);
-
-        self::assertSame(3, $stock->onHand());
-        self::assertSame([3], array_map(static fn (StockLot $lot): int => $lot->remaining(), $stock->lots()));
-        self::assertSame(300, $stock->remainingValue()->amount());
     }
 
     public function testAbsorbingAnItemInDebtKeepsOnlyWhatIsLeftOfTheBalance(): void
@@ -494,6 +443,13 @@ final class StockItemTest extends TestCase
 
         $stock->withdraw(1, Money::zero());
         self::assertTrue($stock->isNegative());
+    }
+
+    private static function uncountedReturns(StockItem $stock, Ulid $orderId): int
+    {
+        $returns = array_filter($stock->lots(), static fn (StockLot $lot): bool => LotOrigin::Return === $lot->origin() && true === $lot->sourceId()?->equals($orderId) && !$stock->countedAfter($lot->receivedWith()));
+
+        return array_sum(array_map(static fn (StockLot $lot): int => $lot->quantity(), $returns));
     }
 
     private function stock(): StockItem

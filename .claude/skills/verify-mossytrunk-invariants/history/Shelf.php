@@ -10,13 +10,14 @@ use App\Purchasing\Application\SupplierOrderStock;
 use App\Order\Application\MissingCosts;
 use App\Order\Application\RevisedLotCosts;
 use App\Shared\Domain\CostLabel;
-use App\Stock\Application\CountedGap;
-use App\Stock\Application\LaterTakings;
+use App\Order\Domain\Taking;
 use App\Stock\Application\MovedTakings;
 use App\Stock\Application\SaleStock;
-use App\Stock\Application\StockHistory;
+use App\Stock\Application\TakingsRemoval;
 use App\Stock\Application\VariantStock;
-use App\Stock\Application\WithdrawalCancellation;
+use App\Stock\Domain\ItemHistory;
+use App\Stock\Domain\Movement;
+use App\Stock\Domain\StockCheckLine;
 use App\Event\Domain\Event;
 use App\Identity\Domain\Workspace;
 use App\Order\Domain\EventReference;
@@ -75,6 +76,18 @@ final class Shelf
     /** @var array<string, int> */
     private array $expected = [];
 
+    /** @var array<string, int> */
+    private array $incoming = [];
+
+    /** @var array<string, list<int>> */
+    private array $came = [];
+
+    /** @var array<string, true> */
+    private array $moved = [];
+
+    /** @var array<string, true> */
+    private array $parcelled = [];
+
     private SalesChannel $channel;
     private SaleStock $keeper;
     private VariantStock $variants;
@@ -118,16 +131,15 @@ final class Shelf
         });
         $stock->method('receivedFrom')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->stock, static fn (StockItem $item): bool => null !== $item->lotFrom($id))));
         $checks = $stub(StockCheckRepository::class);
-        $checks->method('ofEvent')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->checks, static fn (StockCheck $check): bool => $check->eventId()->equals($id))));
-        $counting = fn (Ulid ...$ids): array => array_values(array_filter($this->checks, static fn (StockCheck $check): bool => array_any($check->lines(), static fn ($line): bool => array_any($ids, static fn (Ulid $id): bool => $line->productId()->equals($id)))));
+        $checks->method('ofEvent')->willReturnCallback(fn (Ulid $id): array => array_reverse(array_values(array_filter($this->checks, static fn (StockCheck $check): bool => $check->eventId()->equals($id)))));
+        $counting = fn (Ulid ...$ids): array => array_values(array_filter(array_reverse($this->checks), static fn (StockCheck $check): bool => array_any($check->lines(), static fn ($line): bool => array_any($ids, static fn (Ulid $id): bool => $line->productId()->equals($id)))));
         $checks->method('countingProduct')->willReturnCallback(static fn (Ulid $id): array => $counting($id));
         $checks->method('countingProducts')->willReturnCallback(static fn (array $ids): array => $counting(...$ids));
         $orders = $stub(OrderRepository::class);
         $orders->method('selling')->willReturnCallback(fn (): array => array_values($this->orders));
         $orders->method('using')->willReturnCallback(fn (): array => array_values($this->orders));
         $orders->method('placedAt')->willReturnCallback(fn (Ulid $id): array => array_values(array_filter($this->orders, static fn (Order $order): bool => true === $order->eventId()?->equals($id))));
-        $history = new StockHistory($checks, $orders, $stock);
-        $this->keeper = new SaleStock($stock, $checks, $products, new WithdrawalCancellation($history, $laterTakings = new LaterTakings($history), new CountedGap($history, $laterTakings)), $history);
+        $this->keeper = new SaleStock($stock, $checks, $products, new TakingsRemoval($checks, $orders, $stock, $products));
         $this->variants = new VariantStock($stock, $checks, new MovedTakings($stock, $orders));
         $this->parcelStock = new SupplierOrderStock($products, $stock, new MissingCosts($orders), new RevisedLotCosts($orders));
     }
@@ -157,6 +169,8 @@ final class Shelf
             'refund' => $this->refund($step[1]),
             'merge orders' => $this->mergeOrders($step[1], $step[2]),
             'delete' => $this->delete($step[1]),
+            'delete together' => $this->delete(...$step[1]),
+            'reprice' => $this->reprice($step[1], $step[2]),
             'count' => $this->takeCount($step[1], $step[2], $step[3], $step[4] ?? null, $step[5] ?? 0),
             'class the gap' => $this->classTheGap($step[1], $step[2]),
             'move' => $this->move($step[1], $step[2]),
@@ -246,6 +260,11 @@ final class Shelf
         $this->expected[$name] = ($this->expected[$name] ?? 0) + $units;
     }
 
+    private function comeIn(string $name, int $units): void
+    {
+        $this->incoming[$name] = ($this->incoming[$name] ?? 0) + $units;
+    }
+
     private function restock(string $name, int $quantity, int $paid): void
     {
         if (!$this->isOffered($name)) {
@@ -253,6 +272,7 @@ final class Shelf
         }
         $this->item($name)->receive($quantity, Money::cents($paid), LotOrigin::Purchase, $this->now);
         $this->book($name, $quantity);
+        $this->comeIn($name, $quantity);
     }
 
     /**
@@ -313,6 +333,8 @@ final class Shelf
     {
         foreach ($units as $name => $received) {
             $this->book($name, $received - ($this->received[$parcel][$name] ?? 0));
+            $this->comeIn($name, $received - ($this->received[$parcel][$name] ?? 0));
+            $this->parcelled[$name] = true;
         }
         $this->received[$parcel] = $units;
     }
@@ -398,7 +420,9 @@ final class Shelf
         $order->refund($this->now);
         $this->keeper->takeBack($order, $this->now);
         foreach ($order->lines() as $line) {
-            $this->book($this->nameOf($this->productOf($line->productId()), $line->variant()), $line->quantity());
+            $name = $this->nameOf($this->productOf($line->productId()), $line->variant());
+            $this->book($name, $line->quantity());
+            $this->comeIn($name, $line->quantity());
         }
     }
 
@@ -413,20 +437,109 @@ final class Shelf
         unset($this->orders[$other]);
     }
 
-    private function delete(int $number): void
+    private function delete(int ...$numbers): void
     {
-        $order = $this->orders[$number] ?? null;
-        if (null === $order) {
+        $gone = array_values(array_intersect_key($this->orders, array_flip($numbers)));
+        if ([] === $gone) {
             return;
         }
-        $this->keeper->cancelSales($order);
-        foreach ($order->lifecycle()->isRefunded() ? [] : $order->lines() as $line) {
-            $this->book($this->nameOf($this->productOf($line->productId()), $line->variant()), $line->quantity());
+        $this->keeper->cancelSales(...$gone);
+        foreach ($gone as $order) {
+            foreach ($order->lifecycle()->isRefunded() ? [] : $order->lines() as $line) {
+                $this->book($this->nameOf($this->productOf($line->productId()), $line->variant()), $line->quantity());
+            }
+            foreach ($order->supplySet()->items() as $supply) {
+                $this->book('sleeve', $supply->quantity());
+            }
         }
-        foreach ($order->supplySet()->items() as $supply) {
-            $this->book('sleeve', $supply->quantity());
+        $this->orders = array_diff_key($this->orders, array_flip($numbers));
+    }
+
+    private function reprice(string $name, int $price): void
+    {
+        [$product, $variant] = self::ITEMS[$name];
+        if ($this->isOffered($name)) {
+            $this->products[$product]->prices()->record(Money::cents($price), $this->now, $this->now, null);
         }
-        unset($this->orders[$number]);
+    }
+
+    /**
+     * @return list<array{string, string, int, int}>
+     */
+    public function inventories(): array
+    {
+        $lines = [];
+        foreach ($this->checks as $number => $check) {
+            foreach ($check->lines() as $line) {
+                $lines[] = ["inventory {$number}", $this->nameOf($this->productOf($line->productId()), $line->variant()), $line->expected(), $line->flagged() + $line->consumed()];
+            }
+        }
+        sort($lines);
+
+        return $lines;
+    }
+
+    public function wasMovedOrParcelled(string $name): bool
+    {
+        return isset($this->moved[$name]) || isset($this->parcelled[$name]) || array_any($this->checks, fn (StockCheck $check): bool => array_any($check->lines(), fn (StockCheckLine $line): bool => $this->nameOf($this->productOf($line->productId()), $line->variant()) === $name));
+    }
+
+    public function workedOutProblem(): ?string
+    {
+        $recorded = [$this->contents(true), $this->inventories()];
+        foreach ($this->stock as $name => $item) {
+            $key = new ItemKey($item->product()->id(), $item->variant());
+            $lines = [];
+            foreach ($this->checks as $check) {
+                array_push($lines, ...array_values(array_filter($check->lines(), static fn (StockCheckLine $line): bool => $line->isFor($key))));
+            }
+            $history = new ItemHistory($lines, $item->onHand());
+            $movements = $this->movements($key);
+            $problem = isset($this->moved[$name]) ? null : $this->cameInProblem($name, $lines, $history->cameIn($movements));
+            if (null !== $problem) {
+                return $problem;
+            }
+            $worked = $history->without($movements, []);
+            foreach ($worked['lines'] as [$line, $expected, $unexplained]) {
+                $line->record($expected, $unexplained);
+            }
+            $item->record($worked['onHand'], []);
+        }
+        $after = [$this->contents(true), $this->inventories()];
+
+        return $recorded == $after ? null : 'recorded '.json_encode($recorded).', worked out '.json_encode($after);
+    }
+
+    /**
+     * @param list<StockCheckLine> $lines
+     * @param list<int>            $cameIn
+     */
+    private function cameInProblem(string $name, array $lines, array $cameIn): ?string
+    {
+        $read = [];
+        foreach ($cameIn as $index => $units) {
+            $read[] = $units - (0 === $index ? 0 : $lines[$index - 1]->counted());
+        }
+        $real = [...$this->came[$name] ?? [], $this->incoming[$name] ?? 0];
+
+        return $read === $real ? null : "{$name}: ".json_encode($real).' came in, but '.json_encode($read).' is read';
+    }
+
+    /**
+     * @return list<Movement>
+     */
+    private function movements(ItemKey $key): array
+    {
+        $movements = [];
+        foreach ($this->orders as $order) {
+            foreach ([...$order->lines(), ...$order->supplySet()->items()] as $line) {
+                if ($line->isFor($key)) {
+                    array_push($movements, ...array_map(static fn (Taking $taking): Movement => new Movement($taking->takenWith, $taking->countedSince(), $taking->quantity, $taking->item, $order->eventId()), $line->takings()->entries()));
+                }
+            }
+        }
+
+        return $movements;
     }
 
     private function productOf(Ulid $id): Product
@@ -443,6 +556,8 @@ final class Shelf
         $this->checks[] = StockCheck::take($this->events[$event]->workspace(), $this->events[$event]->id(), $this->now, array_map(fn (string $each, int $units): StockCount => new StockCount($this->item($each), $units, Money::cents(50)), array_keys($counts), $counts));
         foreach ($counts as $each => $units) {
             $this->expected[$each] = $units;
+            $this->came[$each][] = $this->incoming[$each] ?? 0;
+            $this->incoming[$each] = 0;
         }
         foreach ($this->orders as $number => $order) {
             $this->countedSince[$number] = true;
@@ -479,6 +594,7 @@ final class Shelf
             $order->discounts()->moveSales(new ItemKey($this->products[$source]->id(), $variant), $this->products[$target]->sellable($targetVariant));
         }
         $this->products[$source]->removeVariant($variant);
+        $this->moved[$from] = $this->moved[$to] = true;
         $this->book($to, $this->expected[$from] ?? 0);
         $this->expected[$from] = 0;
     }

@@ -49,14 +49,6 @@ final readonly class Takings
         ));
     }
 
-    /**
-     * @return list<Taking>
-     */
-    public function newestFirst(): array
-    {
-        return array_reverse($this->all);
-    }
-
     public function quantity(): int
     {
         return array_sum(array_map(static fn (Taking $taking): int => $taking->quantity, $this->all));
