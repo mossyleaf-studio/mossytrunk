@@ -1,10 +1,13 @@
 import { defineComponent, h, reactive, ref } from 'vue';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resetToastsForTests, useToast } from '../../../application/useToast.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import BaseDatePicker from './BaseDatePicker.vue';
 import BaseMoneyField from './BaseMoneyField.vue';
 import BaseNumberField from './BaseNumberField.vue';
 import { focus, popIn, pressEscape, question, settle, unmountModal } from './modalHarness.js';
+
+vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
 
 afterEach(unmountModal);
 
@@ -71,5 +74,26 @@ describe('BaseModal with a focused date segment', () => {
 
         expect(question()?.textContent).toContain('Abandonner la saisie ?');
         expect(open.value).toBe(true);
+    });
+});
+
+describe('BaseModal once the session has expired', () => {
+    const link = { href: '/login', label: 'Se connecter' };
+    const offered = () => document.querySelector('[role="dialog"] a');
+
+    afterEach(resetToastsForTests);
+
+    it('offers to sign in from the pop-in only for a refusal met while it is open', async () => {
+        const toast = useToast();
+        toast.error('Session expirée', link);
+        await popIn(() => h('button', 'Enregistrer'));
+        toast.error('Refusé');
+        await settle();
+        expect(offered()).toBeNull();
+
+        toast.error('Session expirée', link);
+        await settle();
+
+        expect([offered()?.textContent, offered()?.getAttribute('href'), offered()?.target]).toEqual(['Se connecter', '/login', '_blank']);
     });
 });

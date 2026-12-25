@@ -1,6 +1,6 @@
 import { nextTick } from 'vue';
 
-const CONTROLS = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const CONTROLS = ':is(a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]):not([tabindex="-1"])';
 
 const usable = (control: HTMLElement) =>
     !control.matches(':disabled') && !control.closest('[hidden], [inert], [aria-hidden="true"]') && control.checkVisibility?.() !== false;
@@ -8,6 +8,8 @@ const usable = (control: HTMLElement) =>
 const controlsIn = (node: Element) => [...(node.matches(CONTROLS) ? [node as HTMLElement] : []), ...node.querySelectorAll<HTMLElement>(CONTROLS)];
 
 const kindOf = (node: Element) => [...node.classList].find((name) => !name.includes('-leave-'));
+
+const sortOf = (control: Element) => [control.tagName, control.className, control.getAttribute('aria-haspopup'), control.parentElement && kindOf(control.parentElement)].join(' ');
 
 const isPeer = (one: Element, other: Element) => one.tagName === other.tagName && kindOf(one) === kindOf(other);
 
@@ -19,10 +21,12 @@ export function openerOf(active: Element | null): HTMLElement | null {
 
 export function holdFocus(element: HTMLElement) {
     const popIn = element.closest('[role="dialog"], [role="alertdialog"]');
-    const path: { node: Element; block: Element; siblings: Element[]; position: number; inBlock: number }[] = [];
+    const path: { node: Element; block: Element; siblings: Element[]; position: number; inBlock: number; rank: number }[] = [];
+    const sort = sortOf(element);
+    const sameSort = (node: Element) => controlsIn(node).filter((control) => sortOf(control) === sort);
     for (let node: Element = element; node.parentElement && node !== document.body; node = node.parentElement) {
         const block = node.parentElement;
-        path.push({ node, block, siblings: [...block.children], position: controlsIn(node).indexOf(element), inBlock: controlsIn(block).indexOf(element) });
+        path.push({ node, block, siblings: [...block.children], position: controlsIn(node).indexOf(element), inBlock: controlsIn(block).indexOf(element), rank: sameSort(node).indexOf(element) });
     }
 
     function giveBack(leaving?: EventTarget | null) {
@@ -43,7 +47,7 @@ export function holdFocus(element: HTMLElement) {
             return;
         }
         const removed = path.findLastIndex(({ node }) => gone(node));
-        const { node: row, block, siblings, position } = path[Math.max(removed, 0)];
+        const { node: row, block, siblings, position, rank } = path[Math.max(removed, 0)];
         const at = siblings.indexOf(row);
         const before = siblings.slice(0, at).reverse();
         const peers = [...siblings.slice(at + 1), ...before].filter((sibling) => !gone(sibling) && isPeer(sibling, row));
@@ -56,7 +60,10 @@ export function holdFocus(element: HTMLElement) {
                 }
                 return undefined;
             },
-            ...peers.map((peer) => () => nearest(controlsIn(peer), position)),
+            ...peers.map((peer) => () => {
+                const twin = sameSort(peer)[rank];
+                return twin && open(twin) ? twin : nearest(controlsIn(peer), position);
+            }),
             ...path.slice(Math.max(removed, 0)).map((level) => () => (level.block.isConnected ? nearest(controlsIn(level.block), level.inBlock) : undefined)),
         ];
         for (const place of places) {

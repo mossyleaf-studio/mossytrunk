@@ -29,6 +29,7 @@ const LOSSES = [
     ['a fieldset disabled around the focused control', 'button "Enregistrer" was disabled', `<fieldset id="lock">${BUTTON}</fieldset>`, onClick("document.getElementById('lock').disabled = true")],
     ['a control enabled again once the save ends', 'button "Enregistrer" was disabled', BUTTON, saving('act.disabled = false')],
     ['a control without a name', 'button.icon.icon--save was removed', '<button id="act" class="icon icon--save" style="width: 20px; height: 20px"></button>', onClick('act.remove()')],
+    ['focus put on a hidden control out of the Tab order', 'textbox "Fichier" got focus while out of the Tab order and invisible', `${BUTTON}<input id="file" type="file" tabindex="-1" aria-label="Fichier" style="position: absolute; width: 1px; height: 1px; clip-path: inset(50%)">`, onClick("document.getElementById('file').focus()")],
 ];
 
 for (const [title, loss, body, script, act] of LOSSES) {
@@ -46,6 +47,7 @@ const SILENT = [
     ['a Turbo visit', BUTTON, onClick("document.dispatchEvent(new Event('turbo:visit')); act.remove()")],
     ['a goto', BUTTON, '', async (page) => { await page.locator('#act').focus(); await page.goto(`${URL}?next`); }],
     ['a click on text', BUTTON, '', async (page) => { await page.locator('#act').focus(); await page.locator('#text').click(); }],
+    ['focus put on a heading out of the Tab order', `${BUTTON}<h2 id="title" tabindex="-1">Titre</h2>`, onClick("document.getElementById('title').focus()")],
     ['code that takes focus off a control still there', BUTTON, onClick('act.blur()')],
     ['a control removed when nothing had focus', BUTTON, 'act.remove();', async () => {}],
 ];

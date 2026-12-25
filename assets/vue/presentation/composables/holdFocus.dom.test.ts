@@ -47,6 +47,19 @@ describe('holdFocus', () => {
         expect(lose('plan', () => byId('plan').replaceWith(Object.assign(document.createElement('button'), { id: 'edit' })))).toBe('edit');
     });
 
+    const waiting = '<button id="waiting" class="waiting">1 article à associer</button>';
+    const service = (name: string, more = '') => `<li id="${name}" class="service"><p class="options">${more}</p><div class="actions"><button id="import-${name}" class="button">Importer</button><button id="more-${name}" class="button" aria-haspopup="menu">Plus</button><input id="file-${name}" type="file" tabindex="-1"></div></li>`;
+
+    it.each([['the one gone', waiting, ''], ['the next one', '', waiting]])('goes to the same button of the next row when only %s has one more', (_case, first, second) => {
+        page(`<ul>${service('etsy', first)}${service('sumup', second)}</ul>`);
+        expect(lose('more-etsy', () => byId('etsy').remove())).toBe('more-sumup');
+    });
+
+    it('never lands on a control out of the Tab order', () => {
+        page('<div><button id="gone">Retirer</button><input type="file" tabindex="-1"><button id="skipped" tabindex="-1">Aide</button></div><button id="next">Ajouter</button>');
+        expect(lose('gone', () => byId('gone').remove())).toBe('next');
+    });
+
     it('never moves focus the user has put on another control', () => {
         page(ROWS);
         const giveBack = holdFocus(byId('delete-one'));
