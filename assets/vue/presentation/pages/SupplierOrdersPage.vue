@@ -13,9 +13,9 @@ import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderList from '../components/purchasing/SupplierOrderList.vue';
 import { useProducts } from '../../application/useProducts.ts';
 import { useCategories } from '../../composables/useCategories.ts';
-import { useSupplierOrders } from '../../composables/useSupplierOrders.ts';
+import { useSupplierOrders } from '../../application/useSupplierOrders.ts';
 import type { SupplierOrderPayload } from '../../domain/supplierOrder.ts';
-import { useSuppliers } from '../../composables/useSuppliers.ts';
+import { useSuppliers } from '../../application/useSuppliers.ts';
 import { queryText, takeQuery } from '../../application/useQueryState.ts';
 import { useSaved } from '../../application/useSaved.ts';
 import { firstError } from '../../application/loadErrors.ts';
@@ -25,7 +25,7 @@ import { listedTotal } from '../../domain/supplierOrdersTotal.ts';
 const { t } = useI18n();
 
 const { orders, loadError, load, create } = useSupplierOrders();
-const { suppliers, loadError: suppliersError, load: loadSuppliers, save: saveSupplier } = useSuppliers();
+const { suppliers, loadError: suppliersError, load: loadSuppliers, save: saveSupplier, saveAndReload } = useSuppliers();
 const listError = firstError(loadError, suppliersError);
 const reloadList = () => Promise.all([load(), loadSuppliers()]);
 const { products, load: loadProducts } = useProducts();
@@ -50,12 +50,6 @@ const filters = computed(() => [
     { value: 'received', label: t('purchasing.page.filters.received') },
     { value: 'all', label: t('purchasing.page.filters.all') },
 ]);
-
-async function saveAndReload(id: string | null | undefined, payload: Record<string, unknown>) {
-    const supplier = await saveSupplier(id, payload);
-    await loadSuppliers();
-    return supplier;
-}
 
 watch(formOpen, (open) => {
     if (open) return;

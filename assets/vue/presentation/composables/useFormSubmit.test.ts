@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { useFormSubmit } from './useFormSubmit.ts';
 import { useToast, resetToastsForTests } from '../../application/useToast.ts';
 
+vi.mock('../../application/describeError.ts', () => ({ describeError: ({ message, link }: Error & { link?: unknown }) => ({ message, link }) }));
+
 describe('useFormSubmit', () => {
     it('sends one request when run twice in a row and exposes saving', async () => {
         const form = useFormSubmit();

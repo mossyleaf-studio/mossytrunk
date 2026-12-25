@@ -4,6 +4,7 @@ import { I18nT, useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import ExternalItemRow from './ExternalItemRow.vue';
+import { isToLink } from '../../../domain/serviceImport.ts';
 
 const props = defineProps({
     label: { type: String, required: true },
@@ -16,8 +17,8 @@ const props = defineProps({
 const emit = defineEmits(['linked', 'reimport']);
 const { t } = useI18n();
 
-const unlinked = computed(() => props.items.filter((item) => item.components.length === 0 && !item.outsideCatalogue));
-const linked = computed(() => props.items.filter((item) => item.components.length > 0 || item.outsideCatalogue));
+const unlinked = computed(() => props.items.filter(isToLink));
+const linked = computed(() => props.items.filter((item) => !isToLink(item)));
 </script>
 
 <template>

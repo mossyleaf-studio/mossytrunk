@@ -11,7 +11,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
 import SalesChannels from '../components/channels/SalesChannels.vue';
 import { useSalesChannels } from '../../composables/useSalesChannels.ts';
-import { useServices } from '../../composables/useServices.ts';
+import { useServices } from '../../application/useServices.ts';
 import { useSaved } from '../../application/useSaved.ts';
 import type { SalesChannel } from '../../domain/channel.ts';
 import { useMutation } from '../../application/useMutation.ts';

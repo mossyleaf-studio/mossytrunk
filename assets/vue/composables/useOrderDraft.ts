@@ -3,6 +3,7 @@ import type { OrderPreview } from '../domain/order.ts';
 import { useApi } from '../infrastructure/useApi.ts';
 import type { ApiError } from '../infrastructure/http.ts';
 import { useDebouncedQuery } from '../application/useDebouncedQuery.ts';
+import { describeError } from '../application/describeError.ts';
 import { nowForInput } from '../domain/days.ts';
 
 export const MAX_QUANTITY = 1_000_000;
@@ -85,7 +86,7 @@ export function useOrderDraft(defaultChannelId: () => string = () => '') {
         () => (lines.length === 0 || !placedAt.value ? null : api.query<OrderPreview>('/api/orders/preview', payload())),
         { delay: 200, deep: true },
     );
-    const previewError = computed(() => (error.value as ApiError | null)?.fieldErrors?.lines ?? error.value?.message ?? null);
+    const previewError = computed(() => (error.value ? (error.value as ApiError).fieldErrors?.lines ?? describeError(error.value).message : null));
 
     return { placedAt, lines, discountRuleIds, channelId, eventId, note, preview, previewError, add, setQuantity, remove, reset, payload };
 }

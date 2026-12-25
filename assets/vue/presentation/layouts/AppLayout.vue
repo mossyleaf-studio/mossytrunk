@@ -4,10 +4,16 @@ import AccountMenu from '../components/layout/AccountMenu.vue';
 import SidebarNav from '../components/layout/SidebarNav.vue';
 import LoadFailure from '../components/ui/LoadFailure.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
+import { useRootTheme } from '../composables/useRootTheme.ts';
+import { useTheme } from '../../application/useTheme.ts';
 import { intlLocale } from '../../i18n/locale.js';
 
 defineProps<{ title: string; failure?: Error | null }>();
 const emit = defineEmits<{ retry: [] }>();
+
+const { theme, startPage } = useTheme();
+startPage();
+useRootTheme(theme);
 </script>
 
 <template>

@@ -41,3 +41,13 @@ export interface ExternalItem {
     outsideCatalogue: boolean;
     seenAt: string;
 }
+
+export interface LinkedLine {
+    productId: string;
+    variant: string | null;
+    quantity: number;
+}
+
+export function isToLink(item: Pick<ExternalItem, 'components' | 'outsideCatalogue'>): boolean {
+    return item.components.length === 0 && !item.outsideCatalogue;
+}

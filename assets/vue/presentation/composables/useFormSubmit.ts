@@ -1,19 +1,9 @@
 import { nextTick, ref } from 'vue';
 import { holdActive } from './holdFocus.ts';
-import { useToast, type ErrorLink } from '../../application/useToast.ts';
-
-interface Failure {
-    message: string;
-    link?: ErrorLink;
-    fieldErrors?: Record<string, string | undefined>;
-}
+import { useToast } from '../../application/useToast.ts';
+import { describeError } from '../../application/describeError.ts';
 
 export type FieldErrors = Record<string, string | undefined>;
-
-export function formErrors(error: Failure, fallbackField = 'form'): FieldErrors {
-    const fields = error.fieldErrors ?? {};
-    return Object.keys(fields).length > 0 ? fields : { [fallbackField]: error.message };
-}
 
 export function useFormSubmit(fallbackField = 'form', { byField = true }: { byField?: boolean } = {}) {
     const saving = ref(false);
@@ -28,9 +18,10 @@ export function useFormSubmit(fallbackField = 'form', { byField = true }: { byFi
             await action();
             return true;
         } catch (caught) {
-            const error = caught as Failure;
-            if (error.link) useToast().error(error.message, error.link);
-            errors.value = byField ? formErrors(error, fallbackField) : { [fallbackField]: error.message };
+            const { message, link } = describeError(caught);
+            if (link) useToast().error(message, link);
+            const fields = (caught as { fieldErrors?: FieldErrors }).fieldErrors ?? {};
+            errors.value = byField && Object.keys(fields).length > 0 ? fields : { [fallbackField]: message };
             return false;
         } finally {
             saving.value = false;

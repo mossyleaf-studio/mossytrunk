@@ -39,7 +39,7 @@ export interface ValidationMessages {
 
 let sequence = 0;
 export const lineKey = (line: { productId: string; variant: string | null }): string => `${line.productId}|${line.variant ?? ''}`;
-const membersOf = (lines: GroupedLine[], id: string): number[] => lines.flatMap((line, index) => (line.group === id ? [index] : []));
+export const membersOf = (lines: GroupedLine[], id: string): number[] => lines.flatMap((line, index) => (line.group === id ? [index] : []));
 
 export function effectivePrices(lines: GroupedLine[], groups: PriceGroup[]): (number | null)[] {
     const prices = lines.map((line) => line.totalPrice);

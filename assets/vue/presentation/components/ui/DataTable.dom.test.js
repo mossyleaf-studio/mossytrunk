@@ -5,6 +5,8 @@ import common from '../../../i18n/fr/common.json';
 import ui from '../../../i18n/fr/ui.json';
 import DataTable from './DataTable.vue';
 
+vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
+
 let app;
 
 afterEach(() => {

@@ -211,14 +211,14 @@ describe('service importer guard', { timeout: 60000 }, () => {
         return result.messages.filter((message) => message.ruleId === 'no-restricted-imports');
     };
 
-    it.each(['assets/vue/presentation/pages/Some.js', 'assets/vue/presentation/pages/Some.ts'])('refuses a page importing useImport in %s', async (filePath) => {
-        const messages = await lintImports('import { useImport } from "../composables/useImport.ts";\nexport const f = useImport;\n', filePath);
+    it.each(['assets/vue/presentation/pages/Some.js', 'assets/vue/presentation/pages/Some.ts'])('refuses a page importing the importer in %s', async (filePath) => {
+        const messages = await lintImports('import { createImporter } from "../../application/useImport.ts";\nexport const f = createImporter;\n', filePath);
 
         expect(messages).toHaveLength(1);
     });
 
-    it('refuses a page written as a component importing useImport', async () => {
-        const code = '<script setup>\nimport { useImport } from "../composables/useImport.ts";\nconst importer = useImport({});\n</script>\n<template><p>{{ importer }}</p></template>\n';
+    it('refuses a page written as a component importing the importer', async () => {
+        const code = '<script setup>\nimport { createImporter } from "../../application/useImport.ts";\nconst importer = createImporter({});\n</script>\n<template><p>{{ importer }}</p></template>\n';
 
         expect(await lintImports(code, 'assets/vue/presentation/pages/Some.vue')).toHaveLength(1);
     });
@@ -229,7 +229,7 @@ describe('service importer guard', { timeout: 60000 }, () => {
         expect(messages).toHaveLength(0);
     });
 
-    it('lets a composable import useImport', async () => {
+    it('lets a composable import the importer', async () => {
         const messages = await lintImports('import { createImporter } from "./useImport.ts";\nexport const f = createImporter;\n', 'assets/vue/application/useServiceImporters.ts');
 
         expect(messages).toHaveLength(0);
@@ -422,7 +422,7 @@ describe('import direction guard', { timeout: 60000 }, () => {
         ['assets/vue/presentation/composables/some.ts', '../../infrastructure/storage.ts', 'never infrastructure/'],
         ['assets/vue/i18n/some.ts', '../infrastructure/http.ts', 'i18n/ imports'],
         ['assets/vue/i18n/some.ts', '../application/useToast.ts', 'i18n/ imports'],
-        ['assets/vue/i18n/some.ts', '../composables/useTheme.ts', 'i18n/ imports'],
+        ['assets/vue/i18n/some.ts', '../composables/useOrders.ts', 'i18n/ imports'],
         ['assets/vue/i18n/some.ts', '../presentation/pages/Some.vue', 'i18n/ imports'],
         ['assets/vue/infrastructure/some.ts', '../application/some.ts', 'Infrastructure imports'],
         ['assets/vue/infrastructure/some.ts', '../i18n/useMoney.ts', 'Infrastructure imports'],
@@ -461,6 +461,7 @@ describe('import direction guard', { timeout: 60000 }, () => {
         ['assets/vue/presentation/pages/Some.js', ['../../i18n/useMoney.ts', '../../domain/cents.ts', '../../i18n/index.js']],
         ['assets/vue/composables/some.ts', ['../infrastructure/useApi.ts', '../domain/cents.ts', '../i18n/index.js']],
         ['assets/vue/infrastructure/some.ts', ['../domain/cents.ts', './http.ts', 'vue']],
+        ['assets/vue/presentation/composables/some.ts', ['../../application/useToast.ts', '../../composables/useOrders.ts', '../../domain/cents.ts', '../../i18n/useMoney.ts']],
         ['assets/vue/infrastructure/api/some.ts', ['../useApi.ts', '../../domain/cents.ts', './other.ts', 'vue']],
         ['assets/vue/presentation/composables/some.ts', ['../../application/useToast.ts', '../../composables/useTheme.ts', '../../domain/cents.ts', '../../i18n/useMoney.ts']],
         ['assets/vue/i18n/some.ts', ['../domain/days.ts', './locale.js', 'vue-i18n']],
@@ -473,7 +474,7 @@ describe('import direction guard', { timeout: 60000 }, () => {
     });
 
     it('keeps the page and component guards next to the direction', async () => {
-        const both = (folder) => `export * from '${folder}composables/useImport.ts';\nexport * from '${folder}application/useQueryState.ts';\nexport * from '${folder}infrastructure/http.ts';\n`;
+        const both = (folder) => `export * from '${folder}application/useImport.ts';\nexport * from '${folder}application/useQueryState.ts';\nexport * from '${folder}infrastructure/http.ts';\n`;
 
         expect(await restrictedImports(both('../../'), 'assets/vue/presentation/pages/Some.js')).toHaveLength(2);
         expect(await restrictedImports(both('../../../'), 'assets/vue/presentation/components/ui/Some.js')).toHaveLength(2);

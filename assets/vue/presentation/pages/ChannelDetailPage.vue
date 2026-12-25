@@ -25,7 +25,7 @@ import { listUrl, queryText } from '../../application/useQueryState.ts';
 import { useProducts } from '../../application/useProducts.ts';
 import { useProductWrites } from '../../application/useProductWrites.ts';
 import { useSalesChannels } from '../../composables/useSalesChannels.ts';
-import { useServices } from '../../composables/useServices.ts';
+import { useServices } from '../../application/useServices.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { useSaved } from '../../application/useSaved.ts';
 import { normalize } from '../composables/useSearch.ts';

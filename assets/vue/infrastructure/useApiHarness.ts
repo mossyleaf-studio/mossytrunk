@@ -1,3 +1,4 @@
+import { watch, type Ref } from 'vue';
 import { vi, type Mock } from 'vitest';
 import type { ApiError } from './http.ts';
 import type { useApi } from './useApi.ts';
@@ -12,7 +13,7 @@ interface Env {
     preloadElement: PreloadElement | null;
     fetchMock: Mock<typeof fetch>;
     begin: Mock;
-    visit: Mock;
+    sessionExpired: Ref<number>;
     api: ReturnType<typeof useApi>;
     ApiError: typeof ApiError;
 }
@@ -72,8 +73,12 @@ export async function setup(): Promise<void> {
         getElementById: () => env.preloadElement,
     });
     vi.stubGlobal('fetch', env.fetchMock);
-    env.begin = vi.mocked((await import('../../progress-bar.js')).begin) as Mock;
-    env.visit = vi.mocked((await import('../application/useNavigation.ts')).visit) as Mock;
+    const http = await import('./http.ts');
+    env.begin = vi.fn();
+    watch(http.pendingRequests, (count, before) => {
+        if (count > before) env.begin();
+    }, { flush: 'sync' });
+    env.sessionExpired = http.sessionExpired;
     const module = await import('./useApi.ts');
     env.api = module.useApi();
     env.ApiError = module.ApiError;

@@ -3,6 +3,7 @@ import { renderToString } from 'vue/server-renderer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetToastsForTests, useToast } from './useToast.ts';
 import { useMutation, useMutationBusy } from './useMutation.ts';
+import { ApiError } from '../infrastructure/http.ts';
 
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
@@ -32,10 +33,9 @@ describe('useMutation', () => {
         expect(reload).not.toHaveBeenCalled();
     });
 
-    it('toasts the sign-in link carried by the error', async () => {
-        const link = { href: '/login', label: 'Sign in' };
-        await useMutation().run(async () => { throw Object.assign(new Error('Expired'), { link }); });
-        expect(toasts[0]).toMatchObject({ type: 'error', message: 'Expired', link });
+    it('toasts the sign-in link when the session expired on a write', async () => {
+        await useMutation().run(async () => { throw new ApiError('', 401, [], 'sessionExpired'); });
+        expect(toasts[0]).toMatchObject({ type: 'error', message: 'common.sessionExpired', link: { href: '/login', label: 'common.signIn' } });
     });
 
     it('hands the undo to the success toast', async () => {

@@ -1,6 +1,6 @@
 import { computed } from 'vue';
 import { t } from '../../i18n/index.js';
-import { useServices } from '../../composables/useServices.ts';
+import { useServices } from '../../application/useServices.ts';
 
 export function useCatalogueExports() {
     const { services, load } = useServices();

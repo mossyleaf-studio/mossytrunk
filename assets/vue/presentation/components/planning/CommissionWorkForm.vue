@@ -11,6 +11,7 @@ import FormRow from '../ui/FormRow.vue';
 import CommissionWorkChanges from './CommissionWorkChanges.vue';
 import { plannedDays, useCommissionWork } from '../../../application/useCommissionWork.ts';
 import { formatDays } from '../../../i18n/useDate.ts';
+import { describeError } from '../../../application/describeError.ts';
 import { useDebouncedQuery } from '../../../application/useDebouncedQuery.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
@@ -80,7 +81,7 @@ const onSubmit = () => run(async () => {
                     <BaseDatePicker v-model="deliveryDay" />
                 </FormField>
             </FormRow>
-            <FormError v-if="error">{{ error.message }}</FormError>
+            <FormError v-if="error">{{ describeError(error).message }}</FormError>
             <CommissionWorkChanges v-else-if="result && complete" :preview="result" />
             <p v-if="work.plan" class="commission-work-form__hint">{{ t('planning.commission.noBringForward') }}</p>
             <FormActions sticky>
