@@ -7,6 +7,7 @@ import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import { formatCostAmount } from '../../composables/useChannelCosts.ts';
+import { unbroken } from '../../composables/unbroken.ts';
 
 defineProps({
     costs: { type: Array, required: true },
@@ -17,7 +18,7 @@ const { t } = useI18n();
 
 <template>
     <EmptyState v-if="costs.length === 0" :action="t('channels.costs.add')" @action="emit('add')">{{ t('channels.costs.empty') }}</EmptyState>
-    <DataTable v-else fit :items="costs">
+    <DataTable v-else fit class="channel-costs" :items="costs">
         <template #head>
             <tr>
                 <th>{{ t('channels.costs.label') }}</th>
@@ -27,7 +28,7 @@ const { t } = useI18n();
         </template>
         <template #default="{ rows }">
             <tr v-for="cost in rows" :key="cost.id">
-                <td>{{ cost.label }}</td>
+                <td :class="{ 'data-table__cell--wrap': unbroken(cost.label) }">{{ cost.label }}</td>
                 <td class="data-table__cell--number">{{ formatCostAmount(cost) }}</td>
                 <td class="data-table__cell--actions">
                     <IconButton :icon="Pencil" :label="t('channels.costs.edit', { label: cost.label })" @click="emit('edit', cost)" />
@@ -44,3 +45,13 @@ const { t } = useI18n();
         </template>
     </DataTable>
 </template>
+
+<style scoped>
+@media (width < 40rem) {
+    .channel-costs.data-table :deep(:is(table, thead, tbody)) { display: block; }
+    .channel-costs.data-table :deep(tr) { display: grid; grid-template-columns: 1fr 6rem; }
+    .channel-costs.data-table :deep(:is(th, td)) { height: auto; padding: var(--space-1) var(--space-2); }
+    .channel-costs.data-table :deep(tr > :first-child) { grid-column: 1 / -1; border-bottom: none; }
+    .channel-costs.data-table :deep(tbody .data-table__cell--number) { align-content: center; }
+}
+</style>

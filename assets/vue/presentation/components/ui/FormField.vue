@@ -52,7 +52,8 @@ const describedBy = () => [props.aside || slots.aside ? asideId : null, !props.e
 .form-field__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); min-width: 0; }
 .form-field__control { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 
-.form-field__label { font-weight: 500; font-size: var(--font-size-md); color: var(--color-text); }
+.form-field__title { min-width: 0; }
+.form-field__label { overflow-wrap: anywhere; font-weight: 500; font-size: var(--font-size-md); color: var(--color-text); }
 .form-field__optional { margin-left: var(--space-1); font-size: var(--font-size-sm); font-weight: 400; color: var(--color-subtle); }
 .form-field__aside { margin-left: auto; font-size: var(--font-size-sm); color: var(--color-muted); text-align: right; }
 

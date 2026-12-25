@@ -1,9 +1,11 @@
 import { test, expect } from './support/test.js';
 import { expectCleanLayout, expectCleanWidths, SIZES } from './support/layout.js';
-import { createEvent, createProduct, createCategory, createWorstCase, placeOrder, LONG_NAME } from './support/api.js';
+import { addSumUp, createDiscountRule, createEvent, createProduct, createCategory, createWorstCase, placeOrder, restock, LONG_NAME } from './support/api.js';
 import { unique } from './support/unique.js';
 import { measureLayout } from './support/measure.js';
 import { expectAccessible } from './support/accessibility.js';
+import { rowAction } from './support/rowActions.js';
+import { arrangeSeason, YEAR } from './support/season.js';
 
 const PAGES = ['/dashboard', '/events', '/planning', '/products', '/designs', '/orders', '/supplier-orders', '/channels', '/commissions', '/customers', '/discounts', '/reports/products', '/accounting', '/settings'];
 
@@ -219,3 +221,231 @@ for (const path of PAGES) {
         expect(await page.evaluate(scrollsVertically)).toEqual([]);
     });
 }
+
+const UNBROKEN = 'Autocollants_holographiques_'.repeat(4).slice(0, 100);
+
+const sideways = () => [...document.querySelectorAll('.data-table__scroll, .modal__body')]
+    .filter((element) => element.checkVisibility() && element.scrollWidth > element.clientWidth + 1)
+    .map((element) => `${element.closest('[class]:not(.data-table__scroll):not(.data-table)')?.classList[0]} needs ${element.scrollWidth}px, has ${element.clientWidth}px`);
+
+async function expectNoSideScroll(page, widths = AT_EACH_WIDTH) {
+    for (const viewport of widths) {
+        await page.setViewportSize(viewport);
+        await expect.poll(() => page.evaluate(sideways), { message: `${viewport.width} px` }).toEqual([]);
+        await expect.poll(async () => (await page.evaluate(measureLayout)).map((fault) => `${fault.kind} ${fault.element} ${fault.text} ${fault.detail}`), { message: `${viewport.width} px` }).toEqual([]);
+    }
+}
+
+const offHeader = (table) => {
+    const rights = (row) => [...row.querySelectorAll('.data-table__cell--number')].map((cell) => cell.getBoundingClientRect().right);
+    const headers = rights(table.querySelector('thead tr'));
+    return [...table.querySelectorAll('tbody tr')].flatMap((row) => rights(row).map((right, column) => Math.round(Math.abs(right - headers[column])))).filter((gap) => gap > 1);
+};
+
+async function send(request, method, url, data) {
+    const response = await request[method](url, { data });
+    expect(response.ok(), `${url}: ${await response.text()}`).toBe(true);
+    return response.status() === 204 ? null : response.json();
+}
+
+async function orderWithSupplies(request, name, supplyName) {
+    const packaging = await createCategory(request, unique('Emballage'), { prefixesNames: false });
+    const supplies = [];
+    for (const label of [supplyName, unique('Pochette kraft')]) {
+        const supply = await send(request, 'post', '/api/products', { name: label, categoryId: packaging.id, kind: 'supply' });
+        await restock(request, supply, { quantity: 500, totalPaid: 5_000_000 });
+        supplies.push(supply);
+    }
+    const channel = await send(request, 'post', '/api/sales-channels', { name: unique('Boutique'), kind: 'online' });
+    await send(request, 'put', `/api/sales-channels/${channel.id}/supplies`, { supplyIds: supplies.map((supply) => supply.id) });
+    const product = await createProduct(request, { name, sellingPrice: 123_456 });
+    const order = await send(request, 'post', '/api/orders', { placedAt: '2026-03-07T10:00', channelId: channel.id, lines: [{ productId: product.id, variant: null, quantity: 120 }] });
+    await send(request, 'post', '/api/orders/supplies', { orderIds: [order.id], supplies: supplies.map((supply) => ({ supplyId: supply.id, variant: null, quantity: 120 })) });
+    return order;
+}
+
+for (const [names, name, supplyName] of [['ordinary', 'Autocollants holographiques', 'Enveloppe cartonnée'], ['long', UNBROKEN, `${UNBROKEN.slice(0, 99)}s`]]) {
+    test(`an order with supplies and ${names} names keeps its totals and buttons in sight`, async ({ page, request }) => {
+        const order = await orderWithSupplies(request, name, supplyName);
+        await page.goto(`/orders/${order.id}`);
+        await expect(page.getByRole('button', { name: `Retirer ${supplyName}` })).toBeAttached();
+        await expectNoSideScroll(page);
+        await page.setViewportSize(SIZES.phone);
+        expect(await page.locator('.order-supplies').evaluate(offHeader)).toEqual([]);
+    });
+}
+
+async function importUnidentified(request) {
+    await addSumUp(request);
+    await createEvent(request, { startDate: '2030-03-14', endDate: '2030-03-15' });
+    await send(request, 'post', '/api/services/sumup/import');
+    const orders = await (await request.get('/api/orders')).json();
+    return (orders.items ?? orders).find((order) => JSON.stringify(order).includes('TFAKE0002'));
+}
+
+test('an order with an unidentified line and a long imported name keeps its row actions in sight', async ({ page, request }) => {
+    const order = await importUnidentified(request);
+    await page.addInitScript((long) => {
+        const parse = JSON.parse;
+        JSON.parse = (text, reviver) => parse(String(text).replaceAll('Produit inconnu', long), reviver);
+    }, UNBROKEN);
+    await page.route('**/api/**', async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, body: (await response.text()).replaceAll('Produit inconnu', UNBROKEN) });
+    });
+    await page.goto(`/orders/${order.id}`);
+    await expect(page.getByRole('button', { name: `Identifier ${UNBROKEN}` })).toHaveCount(1);
+    await expectNoSideScroll(page);
+    await page.getByRole('button', { name: `Marquer ${UNBROKEN} hors catalogue` }).click();
+    await expect(page.getByRole('button', { name: `Marquer ${UNBROKEN} hors catalogue` })).toHaveCount(0);
+    await expectNoSideScroll(page);
+});
+
+test('the orders list keeps its count and total in its card beside the chip', async ({ page, request }) => {
+    await importUnidentified(request);
+    const product = await createProduct(request, { name: unique('Tirage'), sellingPrice: 12_345_600 });
+    await placeOrder(request, '2030-03-14T18:00', [{ product }]);
+    for (const path of ['/orders', '/orders?source=sumup']) {
+        await page.goto(path);
+        await expect(page.getByRole('button', { name: /sans produit/ })).toBeVisible();
+        for (const viewport of AT_EACH_WIDTH) {
+            await page.setViewportSize(viewport);
+            expect(await page.locator('.list-toolbar__count').evaluate((count) => count.closest('.list-toolbar').getBoundingClientRect().right - count.getBoundingClientRect().right), `${viewport.width} px`).toBeGreaterThanOrEqual(-0.5);
+            expect(await page.locator('.list-toolbar').evaluate((toolbar) => toolbar.scrollWidth - toolbar.clientWidth), `${viewport.width} px`).toBeLessThanOrEqual(0);
+        }
+    }
+});
+
+test('a sales channel with a long name and long costs keeps its row buttons clear', async ({ page, request }) => {
+    const channel = await send(request, 'post', '/api/sales-channels', { name: UNBROKEN, kind: 'online' });
+    await send(request, 'post', `/api/sales-channels/${channel.id}/costs`, { label: UNBROKEN, kind: 'fixed', amount: 12_345_600 });
+    await send(request, 'post', `/api/sales-channels/${channel.id}/costs`, { label: 'Commission de la plateforme', kind: 'fixed', amount: 1_200 });
+    await page.goto('/channels');
+    await expectNoSideScroll(page);
+    const ordinary = await send(request, 'post', '/api/sales-channels', { name: 'Boutique en ligne', kind: 'online' });
+    await send(request, 'post', `/api/sales-channels/${ordinary.id}/costs`, { label: UNBROKEN, kind: 'fixed', amount: 12_345_600 });
+    await page.goto(`/channels/${ordinary.id}`);
+    await expectNoSideScroll(page);
+    await page.setViewportSize(SIZES.phone);
+    expect(await page.locator('.channel-costs').evaluate(offHeader)).toEqual([]);
+});
+
+const linesOf = (element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element.firstChild);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+};
+
+test('a past event keeps its result and its article detail readable, a 900 px window included', async ({ page, request }) => {
+    const category = await createCategory(request, 'Autocollants holographiques');
+    const product = await createProduct(request, { name: 'Autocollants holographiques', category, sellingPrice: 1_234 });
+    const long = await createProduct(request, { name: UNBROKEN, sellingPrice: 500 });
+    const event = await createEvent(request, { startDate: '2026-03-07' });
+    await placeOrder(request, `${event.startDate}T10:00`, [{ product, quantity: 120 }, { product: long }]);
+    await page.goto(`/events/${event.id}`);
+    for (const toggle of await page.locator('.order-recap__row--group').all()) await toggle.click();
+    const widths = [390, 900, 1024, 1280, 1440].map((width) => ({ width, height: 900 }));
+    await expectNoSideScroll(page, widths);
+    for (const viewport of widths) {
+        await page.setViewportSize(viewport);
+        expect(await page.getByTestId('order-recap').evaluate(splitWords), `${viewport.width} px`).not.toContain('holographiques');
+        for (const label of await page.locator('.receipt__label').all()) {
+            expect(await label.evaluate(linesOf), `${viewport.width} px ${await label.innerText()}`).toBeLessThanOrEqual(2);
+        }
+    }
+});
+
+test('the figures of a parcel being unpacked stay inside their panel on a phone', async ({ page, request }) => {
+    const product = await createProduct(request, { name: unique('Affiche') });
+    const supplier = await send(request, 'post', '/api/suppliers', { name: unique('Atelier') });
+    const order = await send(request, 'post', '/api/supplier-orders', { supplierId: supplier.id, orderedOn: '2026-09-01', lines: [{ productId: product.id, variant: null, quantity: 1, totalPrice: 12_345_678 }] });
+    await page.setViewportSize(SIZES.phone);
+    await page.goto(`/supplier-orders/${order.id}`);
+    await page.getByRole('button', { name: 'Déballer le colis' }).click();
+    await expect(page.locator('.reception__figures')).toBeVisible();
+    await expectNoSideScroll(page, AT_EACH_WIDTH.slice(0, 1));
+});
+
+test('the header that stays over the inventory gaps is opaque', async ({ page, request }) => {
+    const product = await createProduct(request, { name: unique('Badge'), buyingPrice: 150 });
+    const event = await createEvent(request, { startDate: '2026-03-07' });
+    await placeOrder(request, `${event.startDate}T10:00`, [{ product }]);
+    await restock(request, product, { quantity: 10, totalPaid: 1_000 });
+    await send(request, 'post', `/api/events/${event.id}/stock-checks`, { items: [{ productId: product.id, variant: null, counted: 1 }] });
+    await page.goto(`/events/${event.id}`);
+    await expect(page.locator('.stock-discrepancies__table th').first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
+
+test('the discounts keep their buttons in sight, the past ones too, and the empty list reads whole', async ({ page, request }) => {
+    const widths = [390, 1024, 1280, 1360, 1440].map((width) => ({ width, height: 900 }));
+    await page.goto('/discounts');
+    await expect(page.getByText(/Aucune remise|Aucune règle/).first()).toBeVisible();
+    await expectNoSideScroll(page, widths);
+    const product = await createProduct(request, { name: UNBROKEN, sellingPrice: 600 });
+    const conditions = [{ quantity: 3, targets: [{ kind: 'product', id: product.id }] }];
+    await createDiscountRule(request, { name: UNBROKEN, conditions, action: { kind: 'fixedPrice', value: 1_000 } });
+    await send(request, 'post', '/api/discount-rules', { name: `ancienne_${UNBROKEN.slice(0, 80)}`, startsOn: '2026-01-01', endsOn: '2026-01-31', conditions, action: { kind: 'fixedPrice', value: 1_000 } });
+    await page.goto('/discounts');
+    await page.getByRole('button', { name: /^Passées/ }).click();
+    await expect(page.getByRole('button', { name: /^Supprimer ancienne_/ })).toBeVisible();
+    await expectNoSideScroll(page, widths);
+});
+
+test('an ordinary target of a current discount reads whole', async ({ page, request }) => {
+    const product = await createProduct(request, { name: 'Affiche A3 Forêt enchantée', sellingPrice: 600 });
+    await createDiscountRule(request, { name: '3 affiches pour 10 €', conditions: [{ quantity: 3, targets: [{ kind: 'product', id: product.id }] }], action: { kind: 'fixedPrice', value: 1_000 } });
+    await page.goto('/discounts');
+    for (const width of [1280, 1360, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.locator('.discount-rule-list__label').evaluate((label) => label.scrollWidth - label.clientWidth), `${width} px`).toBeLessThanOrEqual(0);
+    }
+});
+
+test('the categories pop-in and the category form hold long names', async ({ page, request }) => {
+    await createCategory(request, UNBROKEN, { variants: [UNBROKEN.slice(0, 40), 'A5'] });
+    await createCategory(request, 'Aquarelles originales encadrées sur papier épais de montagne, grand format', { variants: ['Format carré avec passe-partout', 'Format panoramique sans cadre'] });
+    await page.goto('/products');
+    await page.getByRole('button', { name: 'Catégories' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('button', { name: `Modifier la catégorie ${UNBROKEN}` })).toBeAttached();
+    await expectNoSideScroll(page);
+    await page.setViewportSize(AT_EACH_WIDTH[2]);
+    await dialog.getByRole('button', { name: `Modifier la catégorie ${UNBROKEN}` }).click();
+    await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeAttached();
+    await expectNoSideScroll(page, [390, 1280, 1360].map((width) => ({ width, height: 900 })));
+});
+
+test('the decisions of a whole season fit their card, a long name and large figures included', async ({ page, request }) => {
+    test.slow();
+    const { category, expo, star, cheap, pricey, rare, unsold } = await arrangeSeason(request);
+    await send(request, 'post', `/api/events/${expo.id}/stock-checks`, { items: [star, cheap, pricey, rare, unsold].map((item) => ({ productId: item.id, variant: null, counted: 1 })) });
+    const product = await createProduct(request, { name: UNBROKEN, sellingPrice: 59_750, category });
+    await placeOrder(request, `${expo.startDate}T10:00`, [{ product, quantity: 20 }]);
+    await page.goto(`/reports/products?period=${YEAR}&view=decisions`);
+    await expect(page.locator('.product-decisions__product').first()).toBeAttached();
+    await page.waitForLoadState('networkidle');
+    for (const viewport of AT_EACH_WIDTH) {
+        await page.setViewportSize(viewport);
+        await expect.poll(async () => (await page.evaluate(measureLayout)).map((fault) => `${fault.kind} ${fault.element} ${fault.text} ${fault.detail}`), { message: `${viewport.width} px` }).toEqual([]);
+        if (viewport.width >= 1280) {
+            await expect.poll(() => page.evaluate(sideways), { message: `${viewport.width} px` }).toEqual([]);
+        }
+    }
+});
+
+test('a message never covers the selection bar of the products', async ({ page, request }) => {
+    const [kept, archived] = [await createProduct(request, { name: unique('Badge') }), await createProduct(request, { name: unique('Carte') })];
+    for (const viewport of [390, 1024, 1360, 1440].map((width) => ({ width, height: 900 }))) {
+        await page.setViewportSize(viewport);
+        await page.goto('/products');
+        await page.getByRole('checkbox', { name: `Sélectionner ${kept.displayName}` }).check();
+        await page.getByLabel('Rechercher un produit').fill(archived.name);
+        await rowAction(page, archived.displayName, 'Archiver');
+        const toast = page.getByTestId('toast').last();
+        await expect(toast).toContainText('archivé');
+        const bar = page.getByRole('region', { name: 'Sélection' });
+        await expect.poll(async () => (await bar.boundingBox()).y - ((await toast.boundingBox()).y + (await toast.boundingBox()).height), { message: `${viewport.width} px` }).toBeGreaterThanOrEqual(0);
+        await toast.getByRole('button', { name: 'Annuler' }).click();
+        await expect(page.getByRole('link', { name: archived.displayName })).toBeVisible();
+    }
+});

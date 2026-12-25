@@ -41,13 +41,16 @@ watch(scroller, (element) => {
 onMounted(measure);
 onUpdated(measure);
 onBeforeUnmount(() => observer?.disconnect());
+const reveal = ({ target }: FocusEvent) => {
+    if (props.pinFirst && wide.value && target instanceof HTMLElement && target.matches(':focus-visible')) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+};
 const showPagination = computed(() => !props.error && pagination.total.value > Math.min(PAGE_SIZES[0], props.pageSize));
 </script>
 
 <template>
     <div :class="['data-table', { 'data-table--dense': dense, 'data-table--fit': fit, 'data-table--fixed': fixed, 'data-table--pin-first': pinFirst }]">
         <LoadFailure v-if="error" :error="error" @retry="emit('retry')" />
-        <div v-else ref="scroller" :class="['data-table__scroll', { 'data-table__scroll--wide': wide }]" v-bind="unreachable ? { tabindex: 0, role: 'group', 'aria-label': t('ui.table.scrollable') } : {}">
+        <div v-else ref="scroller" :class="['data-table__scroll', { 'data-table__scroll--wide': wide }]" @focusin="reveal" v-bind="unreachable ? { tabindex: 0, role: 'group', 'aria-label': t('ui.table.scrollable') } : {}">
             <table class="data-table__table">
                 <thead class="data-table__head"><slot name="head" /></thead>
                 <tbody class="data-table__body">

@@ -42,9 +42,10 @@ const open = defineModel('open', { type: Boolean, default: false });
 }
 
 .form-disclosure__trigger:focus-visible { border-radius: var(--radius); }
-.form-disclosure__chevron { align-self: center; flex-shrink: 0; color: var(--color-muted); transition: transform var(--transition); }
+.form-disclosure__chevron { align-self: flex-start; flex-shrink: 0; height: 1lh; color: var(--color-muted); transition: transform var(--transition); }
 .form-disclosure__trigger[data-state="open"] .form-disclosure__chevron { transform: rotate(90deg); }
-.form-disclosure__summary { overflow: hidden; color: var(--color-muted); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.form-disclosure__title:not(:last-child) { flex-shrink: 0; max-width: 60%; }
+.form-disclosure__summary { min-width: 0; overflow-wrap: anywhere; color: var(--color-muted); font-weight: 400; }
 .form-disclosure__fields { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); }
 
 .form-disclosure__content { overflow: hidden; }
