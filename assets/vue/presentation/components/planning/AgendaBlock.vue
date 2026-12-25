@@ -1,21 +1,23 @@
-<script setup>
+<script setup lang="ts">
 import { useId } from 'vue';
 import { ChevronRight } from '@lucide/vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import EmptyState from '../ui/EmptyState.vue';
 import AgendaRow from './AgendaRow.vue';
 import { itemKey } from '../../../domain/agenda.ts';
+import type { AgendaEntry } from '../../../domain/agenda.ts';
+import type { RestockItem } from '../../../domain/planning.ts';
 
-defineProps({
-    title: { type: String, required: true },
-    items: { type: Array, required: true },
-    today: { type: String, required: true },
-    tone: { type: String, default: 'neutral' },
-    empty: { type: String, default: null },
-    collapsible: { type: Boolean, default: false },
-    editable: { type: Boolean, default: false },
-});
-const emit = defineEmits(['tick', 'edit', 'cancel']);
+withDefaults(defineProps<{
+    title: string;
+    items: AgendaEntry[];
+    today: string;
+    tone?: 'neutral' | 'warning' | 'danger' | undefined;
+    empty?: string | null | undefined;
+    collapsible?: boolean | undefined;
+    editable?: boolean | undefined;
+}>(), { tone: 'neutral', empty: null, collapsible: false, editable: false });
+const emit = defineEmits<{ tick: [item: AgendaEntry, done: boolean]; edit: [restock: RestockItem]; cancel: [restock: RestockItem] }>();
 const titleId = useId();
 </script>
 

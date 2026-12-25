@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { I18nT, useI18n } from 'vue-i18n';
 import { CircleCheck } from '@lucide/vue';
@@ -10,19 +10,22 @@ import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate, formatDateTime, fromToday } from '../../../i18n/useDate.ts';
 import { formatContributionRate } from '../../../i18n/useMoney.ts';
 import { PERIOD_STATUSES, periodLabel, periodOf, periodStatusLabel } from '../../composables/accountingWording.ts';
+import type { DeclarationPeriod } from '../../../domain/accounting.ts';
 
-const props = defineProps({
-    period: { type: Object, required: true },
-    saving: { type: Boolean, default: false },
-});
-const emit = defineEmits(['declare', 'withdraw']);
+const props = withDefaults(defineProps<{
+    period: DeclarationPeriod;
+    saving?: boolean | undefined;
+}>(), { saving: false });
+const emit = defineEmits<{ declare: [period: DeclarationPeriod]; withdraw: [period: DeclarationPeriod] }>();
 const { t } = useI18n();
 
 const status = computed(() => PERIOD_STATUSES[props.period.status]);
 const declarable = computed(() => ['due', 'late', 'changed'].includes(props.period.status));
 const payments = computed(() => ['card', 'cash', 'mixed', 'none']
-    .filter((method) => props.period.payments[method])
-    .map((method) => ({ method, label: method === 'none' ? t('accounting.slip.noPayment') : t(`orders.payment.${method}`), turnover: props.period.payments[method] })));
+    .flatMap((method) => {
+        const turnover = props.period.payments[method];
+        return turnover ? [{ method, label: method === 'none' ? t('accounting.slip.noPayment') : t(`orders.payment.${method}`), turnover }] : [];
+    }));
 const over = computed(() => !['current', 'upcoming', 'inactive'].includes(props.period.status));
 </script>
 
@@ -59,7 +62,7 @@ const over = computed(() => !['current', 'upcoming', 'inactive'].includes(props.
 
         <Notice v-if="period.status === 'changed'" role="status" class="declaration-slip__notice">
             <I18nT keypath="accounting.slip.changed">
-                <template #amount><MoneyAmount :cents="period.declaredTurnover" /></template>
+                <template #amount><MoneyAmount v-if="period.declaredTurnover !== null" :cents="period.declaredTurnover" /></template>
                 <template #date>{{ formatDateTime(period.declaredAt) }}</template>
             </I18nT>
         </Notice>

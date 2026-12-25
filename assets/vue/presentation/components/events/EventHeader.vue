@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { CalendarDays, MapPin } from '@lucide/vue';
 import { formatDateSpan } from '../../../i18n/useDate.ts';
+import type { EventSummary } from '../../../domain/event.ts';
 
-defineProps({
-    event: { type: Object, required: true },
-});
+defineProps<{
+    event: Pick<EventSummary, 'startDate' | 'endDate' | 'location'>;
+}>();
 </script>
 
 <template>

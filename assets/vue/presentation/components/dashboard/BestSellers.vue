@@ -1,18 +1,19 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CategoryMark from '../ui/CategoryMark.vue';
 import { formatCents } from '../../../i18n/useMoney.ts';
+import type { Dashboard } from '../../../domain/dashboard.ts';
 
-const props = defineProps({
-    products: { type: Array, required: true },
-    categories: { type: Array, required: true },
-    categoryColors: { type: Map, required: true },
-});
+const props = defineProps<{
+    products: Dashboard['products'];
+    categories: Dashboard['categories'];
+    categoryColors: Map<string | null, string>;
+}>();
 
 const { t } = useI18n();
 
-const withShares = (rows) => {
+const withShares = <R extends { sales: number }>(rows: R[]) => {
     const top = Math.max(1, ...rows.map((row) => row.sales));
     return rows.map((row) => ({ ...row, share: `${(row.sales / top) * 100}%` }));
 };

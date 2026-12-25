@@ -72,7 +72,7 @@ export interface SupplierOrderFormLine {
     variant: string | null;
     label: string;
     quantity: number | null;
-    totalPrice: number | null;
+    totalPrice: Cents | null;
     received: number | null;
     group: string | null;
 }

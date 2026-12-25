@@ -1,13 +1,14 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CreatableSelect from '../ui/CreatableSelect.vue';
+import type { Supplier, SupplierPayload } from '../../../domain/supplier.ts';
 
-const props = defineProps({
-    suppliers: { type: Array, required: true },
-    save: { type: Function, required: true },
-});
-const supplierId = defineModel({ type: String, default: '' });
+const props = defineProps<{
+    suppliers: Supplier[];
+    save: (id: string | null, payload: SupplierPayload) => Promise<Supplier>;
+}>();
+const supplierId = defineModel<string>({ default: '' });
 const { t } = useI18n();
 
 const options = computed(() => props.suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name })));

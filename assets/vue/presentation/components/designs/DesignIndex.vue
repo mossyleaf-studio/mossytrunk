@@ -1,32 +1,35 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseSelect from '../ui/BaseSelect.vue';
 import { DESIGN_SCOPES } from '../../composables/useDesignFilters.ts';
+import type { Design } from '../../../domain/design.ts';
+import type { Shelf } from '../../composables/useDesignFilters.ts';
 
-const props = defineProps({
-    shelves: { type: Array, required: true },
-    total: { type: Number, required: true },
-    searching: { type: Boolean, default: false },
-});
-const scope = defineModel('scope', { type: String, required: true });
+const props = withDefaults(defineProps<{
+    shelves: (Shelf & { matching: Design[]; open: number })[];
+    total: number;
+    searching?: boolean | undefined;
+}>(), { searching: false });
+const scope = defineModel<string>('scope', { required: true });
 const { t } = useI18n();
 
 const ALL_OPTION = '__all__';
-const nameOf = (shelf) => shelf.collection?.name ?? t('designs.noCollection');
-const tally = (shelf) => {
+type IndexShelf = Shelf & { matching: Design[]; open: number };
+const nameOf = (shelf: IndexShelf) => shelf.collection?.name ?? t('designs.noCollection');
+const tally = (shelf: IndexShelf) => {
     if (props.searching) return String(shelf.matching.length);
     if (shelf.open > 0) return t('designs.index.inProgress', { count: shelf.open });
     return t(shelf.designs.length > 0 ? 'designs.index.done' : 'designs.index.empty');
 };
-const tallyHint = (shelf) => t('designs.index.tallyHint', { open: shelf.open, total: shelf.designs.length }, shelf.open);
+const tallyHint = (shelf: IndexShelf) => t('designs.index.tallyHint', { open: shelf.open, total: shelf.designs.length }, shelf.open);
 const options = computed(() => [
     { value: ALL_OPTION, label: t('designs.index.all') },
     ...props.shelves.map((shelf) => ({ value: shelf.key, label: nameOf(shelf) })),
 ]);
 const selectedOption = computed({
     get: () => scope.value || ALL_OPTION,
-    set: (value) => { scope.value = value === ALL_OPTION ? DESIGN_SCOPES.all : value; },
+    set: (value: string) => { scope.value = value === ALL_OPTION ? DESIGN_SCOPES.all : value; },
 });
 </script>
 

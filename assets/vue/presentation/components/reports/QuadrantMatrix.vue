@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseCard from '../ui/BaseCard.vue';
@@ -9,12 +9,13 @@ import Notice from '../ui/Notice.vue';
 import QuadrantPanel from './QuadrantPanel.vue';
 import VerdictBadge from './VerdictBadge.vue';
 import { QUADRANTS } from '../../composables/useProductAnalysis.ts';
+import type { AnalysisProduct, ProductsAnalysis } from '../../../domain/productReport.ts';
 
-const props = defineProps({
-    analysis: { type: Object, required: true },
-    selectedId: { type: String, default: '' },
-});
-const emit = defineEmits(['select']);
+const props = withDefaults(defineProps<{
+    analysis: ProductsAnalysis;
+    selectedId?: string | undefined;
+}>(), { selectedId: '' });
+const emit = defineEmits<{ select: [product: AnalysisProduct] }>();
 const { t } = useI18n();
 const apartId = useId();
 

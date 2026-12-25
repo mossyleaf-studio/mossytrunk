@@ -1,18 +1,19 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatCents, formatWholeCents } from '../../../i18n/useMoney.ts';
 import { monthName } from '../../composables/dashboardWording.ts';
+import type { Dashboard } from '../../../domain/dashboard.ts';
 
-const props = defineProps({
-    months: { type: Array, required: true },
-});
+const props = defineProps<{
+    months: Dashboard['months'];
+}>();
 
 const { t } = useI18n();
 
-const hovered = ref(null);
+const hovered = ref<Dashboard['months'][number] | null>(null);
 
-const active = (month) => month.result !== 0 || month.turnover !== 0;
+const active = (month: Dashboard['months'][number]) => month.result !== 0 || month.turnover !== 0;
 
 const visibleMonths = computed(() => {
     const first = props.months.findIndex(active);
@@ -33,9 +34,9 @@ const scale = computed(() => {
     return { span, zero: (max / span) * 100, gains: max > 0, losses: min < 0 };
 });
 
-const position = (index) => (visibleMonths.value.length > 1 ? index / (visibleMonths.value.length - 1) : 0.5);
+const position = (index: number) => (visibleMonths.value.length > 1 ? index / (visibleMonths.value.length - 1) : 0.5);
 
-const barStyle = (result) => {
+const barStyle = (result: number) => {
     const { span, zero } = scale.value;
     const height = `max(0.1875rem, ${(Math.abs(result) / span) * 100}%)`;
     return result >= 0

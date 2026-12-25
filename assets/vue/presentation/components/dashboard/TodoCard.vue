@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Brush, CalendarClock, PackageMinus, Truck, TriangleAlert } from '@lucide/vue';
@@ -8,24 +8,26 @@ import { dueOf } from '../../../domain/agenda.ts';
 import { orderRestockUrl } from '../../composables/planningLinks.ts';
 import { useRelativeDay } from '../../../i18n/useRelativeDay.ts';
 import { todoRows } from '../../../domain/todoRows.ts';
+import type { Planning } from '../../../domain/planning.ts';
+import type { DashboardChecks, ProductKind, TodoRow } from '../../../domain/todoRows.ts';
 
-const props = defineProps({
-    planning: { type: Object, default: null },
-    dashboard: { type: Object, default: null },
-});
+const props = withDefaults(defineProps<{
+    planning?: Planning | null | undefined;
+    dashboard?: DashboardChecks | null | undefined;
+}>(), { planning: null, dashboard: null });
 const { t } = useI18n();
 const relativeDay = useRelativeDay();
 
 const rows = computed(() => todoRows(props.planning, props.dashboard));
-const today = computed(() => props.planning?.today);
+const today = computed(() => props.planning?.today ?? '');
 
 const ICONS = { overdue: TriangleAlert, commission: Brush, step: CalendarClock, restock: Truck, more: CalendarClock, cost: TriangleAlert, stock: PackageMinus };
-const tone = (row) => (row.late ? 'danger' : 'warning');
-const eventName = (item) => item.event?.name;
+const tone = (row: TodoRow) => ('late' in row && row.late ? 'danger' : 'warning');
+const eventName = (item: { event: { name: string } | null }) => item.event?.name;
 
-const productsUrl = (row, filter) => `/products?${filter}${row.productKind === 'supply' ? '&kind=supply' : ''}`;
+const productsUrl = (row: { productKind: ProductKind }, filter: string) => `/products?${filter}${row.productKind === 'supply' ? '&kind=supply' : ''}`;
 
-function stockSentence({ out, low }) {
+function stockSentence({ out, low }: { out: number; low: number }) {
     return [out > 0 ? t('dashboard.todo.outOfStock', out) : null, low > 0 ? t('dashboard.todo.lowOnStock', low) : null].filter(Boolean).join(', ');
 }
 </script>

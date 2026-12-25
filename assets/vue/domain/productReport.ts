@@ -1,5 +1,10 @@
 import type { Cents } from './cents.ts';
 
+export type AbcClass = 'A' | 'B' | 'C';
+export type StockLevel = 'out' | 'low' | 'ok';
+export type Quadrant = 'star' | 'workhorse' | 'puzzle' | 'dog';
+export type Verdict = 'too_early' | 'discontinue' | 'restock' | 'reprice' | 'watch' | 'keep';
+
 export interface ReportPeriod {
     choice: string;
     from: string;
@@ -84,15 +89,15 @@ export interface AnalysisProduct extends ReportedProduct {
     exposure: number;
     ordersSinceArrival: number;
     per100Orders: number | null;
-    class: string;
-    quadrant: string | null;
+    class: AbcClass;
+    quadrant: Quadrant | null;
     cumulativeMargin: Cents;
     coverOrders: number | null;
-    stock: string | null;
+    stock: StockLevel | null;
     byEvent: (number | null)[];
     offEvent: number;
     reason: string | null;
-    verdict: string | null;
+    verdict: Verdict | null;
 }
 
 export interface ProductsAnalysis {

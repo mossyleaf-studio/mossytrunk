@@ -1,11 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatCents, formatContributionRate, formatPercent } from '../../../i18n/useMoney.ts';
+import type { SalesTarget } from '../../../domain/event.ts';
 
-defineProps({
-    target: { type: Object, required: true },
-});
+defineProps<{
+    target: SalesTarget;
+}>();
 
 const { t } = useI18n();
 </script>
@@ -19,11 +20,11 @@ const { t } = useI18n();
         <dl v-else-if="target.total !== null && target.sold > 0" class="sales-target__figures">
             <div class="sales-target__figure">
                 <dt>{{ t('events.target.remainingPerDay', target.daysLeft) }}</dt>
-                <dd data-test="target-remaining-per-day"><MoneyAmount :cents="target.remainingPerDay" /></dd>
+                <dd data-test="target-remaining-per-day"><MoneyAmount v-if="target.remainingPerDay !== null" :cents="target.remainingPerDay" /></dd>
             </div>
             <div class="sales-target__figure">
                 <dt>{{ t('events.target.remaining') }}</dt>
-                <dd data-test="target-remaining"><MoneyAmount :cents="target.remaining" /></dd>
+                <dd data-test="target-remaining"><MoneyAmount v-if="target.remaining !== null" :cents="target.remaining" /></dd>
             </div>
             <div class="sales-target__figure sales-target__figure--usual">
                 <dt>{{ t('events.target.sold') }}</dt>
@@ -37,7 +38,7 @@ const { t } = useI18n();
         <dl v-else-if="target.total !== null" class="sales-target__figures">
             <div class="sales-target__figure">
                 <dt>{{ t('events.target.perDay', target.days) }}</dt>
-                <dd data-test="target-per-day"><MoneyAmount :cents="target.perDay" /></dd>
+                <dd data-test="target-per-day"><MoneyAmount v-if="target.perDay !== null" :cents="target.perDay" /></dd>
             </div>
             <div class="sales-target__figure">
                 <dt>{{ t('events.target.total') }}</dt>

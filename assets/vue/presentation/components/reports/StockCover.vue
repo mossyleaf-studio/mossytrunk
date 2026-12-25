@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import { present } from '../../../domain/present.ts';
 import { computed } from 'vue';
 import { ToggleGroupItem, VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -9,35 +10,37 @@ import EmptyState from '../ui/EmptyState.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
 import Notice from '../ui/Notice.vue';
 import StockStateBadge from './StockStateBadge.vue';
+import type { AnalysisProduct, ProductsAnalysis } from '../../../domain/productReport.ts';
+import type { StockLevel } from '../../../domain/productReport.ts';
 
-const props = defineProps({
-    analysis: { type: Object, required: true },
-    selectedId: { type: String, default: '' },
-});
-const emit = defineEmits(['select']);
+const props = withDefaults(defineProps<{
+    analysis: ProductsAnalysis;
+    selectedId?: string | undefined;
+}>(), { selectedId: '' });
+const emit = defineEmits<{ select: [product: AnalysisProduct] }>();
 const { t, n } = useI18n();
 
 const SHORTEST = 'shortest';
-const compare = (a, b) => (a === b ? 0 : a < b ? -1 : 1);
-const coverOf = (product) => product.coverOrders ?? Infinity;
-const ORDERS = {
+const compare = (a: number, b: number) => (a === b ? 0 : a < b ? -1 : 1);
+const coverOf = (product: AnalysisProduct) => product.coverOrders ?? Infinity;
+const ORDERS: Record<string, (a: AnalysisProduct, b: AnalysisProduct) => number> = {
     shortest: (a, b) => compare(coverOf(a), coverOf(b)),
     longest: (a, b) => compare(coverOf(b), coverOf(a)),
     onHand: (a, b) => b.onHand - a.onHand,
 };
 
-const chosenSort = defineModel({ type: String, default: SHORTEST });
+const chosenSort = defineModel<string>({ default: SHORTEST });
 const sort = computed({
     get: () => (Object.hasOwn(ORDERS, chosenSort.value) ? chosenSort.value : SHORTEST),
-    set: (value) => { chosenSort.value = value; },
+    set: (value: string) => { chosenSort.value = value; },
 });
 
 const current = computed(() => props.analysis.period.current);
-const ordered = computed(() => [...props.analysis.products].sort((a, b) => ORDERS[sort.value](a, b) || b.units - a.units || a.name.localeCompare(b.name)));
-const example = computed(() => props.analysis.products.find((product) => product.coverOrders !== null && product.per100Orders !== null && product.onHand > 0));
-const countWhere = (state) => props.analysis.products.filter((product) => product.stock === state).length;
+const ordered = computed(() => [...props.analysis.products].sort((a, b) => present(ORDERS[sort.value])(a, b) || b.units - a.units || a.name.localeCompare(b.name)));
+const example = computed(() => props.analysis.products.find((product): product is AnalysisProduct & { coverOrders: number } => product.coverOrders !== null && product.per100Orders !== null && product.onHand > 0));
+const countWhere = (state: StockLevel) => props.analysis.products.filter((product) => product.stock === state).length;
 const widest = computed(() => Math.max(1, ...props.analysis.products.map((product) => product.units + product.onHand)));
-const share = (units) => `${(units / widest.value) * 100}%`;
+const share = (units: number) => `${(units / widest.value) * 100}%`;
 </script>
 
 <template>

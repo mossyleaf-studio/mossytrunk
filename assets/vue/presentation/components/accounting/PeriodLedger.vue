@@ -1,14 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { Check } from '@lucide/vue';
 import { formatWholeCents } from '../../../i18n/useMoney.ts';
 import { periodLabel, periodShortLabel, periodStatusLabel } from '../../composables/accountingWording.ts';
+import type { DeclarationPeriod } from '../../../domain/accounting.ts';
 
-defineProps({
-    periods: { type: Array, required: true },
-    selectedKey: { type: String, default: null },
-});
-const emit = defineEmits(['select']);
+withDefaults(defineProps<{
+    periods: DeclarationPeriod[];
+    selectedKey?: string | null | undefined;
+}>(), { selectedKey: null });
+const emit = defineEmits<{ select: [period: DeclarationPeriod] }>();
 const { t } = useI18n();
 </script>
 

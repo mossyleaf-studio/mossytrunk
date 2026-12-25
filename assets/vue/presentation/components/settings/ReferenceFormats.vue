@@ -1,16 +1,17 @@
-<script setup>
+<script setup lang="ts">
 import { Pencil } from '@lucide/vue';
 import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import IconButton from '../ui/IconButton.vue';
+import type { ReferenceFormat } from '../../../domain/referenceFormat.ts';
 
 const { t } = useI18n();
 
-defineProps({
-    formats: { type: Array, required: true },
-});
-const emit = defineEmits(['edit']);
+defineProps<{
+    formats: ReferenceFormat[];
+}>();
+const emit = defineEmits<{ edit: [format: ReferenceFormat] }>();
 </script>
 
 <template>

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
@@ -7,19 +7,21 @@ import OrderRecap from './OrderRecap.vue';
 import SalesTarget from './SalesTarget.vue';
 import { formatContributionRate } from '../../../i18n/useMoney.ts';
 import { resultGroups } from '../../composables/useResultLines.ts';
+import type { EventReport } from '../../../domain/eventReport.ts';
+import type { EventTiming, SalesTarget as Target } from '../../../domain/event.ts';
 
-const props = defineProps({
-    report: { type: Object, required: true },
-    eventId: { type: String, required: true },
-    timing: { type: String, required: true },
-    target: { type: Object, default: null },
-    categoryColors: { type: Map, required: true },
-});
+const props = withDefaults(defineProps<{
+    report: EventReport;
+    eventId: string;
+    timing: EventTiming;
+    target?: Target | null | undefined;
+    categoryColors: Map<string | null, string>;
+}>(), { target: null });
 
 const { t } = useI18n();
 
 const groups = computed(() => resultGroups(props.report.total, {
-    label: (key) => t(`events.report.${key}`),
+    label: (key: string) => t(`events.report.${key}`),
     urssafHint: formatContributionRate(props.report.urssaf.rate),
     turnoverOpen: props.report.orders.count > 0,
 }));

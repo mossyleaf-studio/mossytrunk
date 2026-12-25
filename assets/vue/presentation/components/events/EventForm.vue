@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -12,22 +12,23 @@ import FormSection from '../ui/FormSection.vue';
 import ReadyMarginField from '../planning/ReadyMarginField.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { EventDetail, EventPayload } from '../../../domain/event.ts';
 
-const props = defineProps({
-    event: { type: Object, default: null },
-    submit: { type: Function, required: true },
-    workspaceMargin: { type: Number, default: null },
-    settingsError: { type: Error, default: null },
-});
-const emit = defineEmits(['saved', 'cancel', 'retry-settings']);
+const props = withDefaults(defineProps<{
+    event?: EventDetail | null | undefined;
+    submit: (payload: EventPayload) => Promise<unknown>;
+    workspaceMargin?: number | null | undefined;
+    settingsError?: Error | null | undefined;
+}>(), { event: null, workspaceMargin: null, settingsError: null });
+const emit = defineEmits<{ saved: [name: string]; cancel: []; 'retry-settings': [] }>();
 const { t } = useI18n();
 
-const emptyForm = () => ({ name: '', location: '', startDate: '', endDate: '', readyDaysBefore: null });
-const fromEvent = (event) => ({ name: event.name, location: event.location, startDate: event.startDate, endDate: event.endDate, readyDaysBefore: event.readyDaysBefore ?? null });
+const emptyForm = (): EventPayload => ({ name: '', location: '', startDate: '', endDate: '', readyDaysBefore: null });
+const fromEvent = (event: EventDetail): EventPayload => ({ name: event.name, location: event.location, startDate: event.startDate, endDate: event.endDate, readyDaysBefore: event.readyDaysBefore ?? null });
 const form = reactive(props.event ? fromEvent(props.event) : emptyForm());
 const { saving, errors, run } = useFormSubmit();
 const isEditing = computed(() => props.event !== null);
-const datesError = computed(() => [...new Set([errors.value.startDate, errors.value.endDate])].filter(Boolean).join(' ') || undefined);
+const datesError = computed(() => [...new Set([errors.value['startDate'], errors.value['endDate']])].filter(Boolean).join(' ') || undefined);
 async function onSubmit() {
     await run(async () => {
         await props.submit({ ...form, readyDaysBefore: form.readyDaysBefore ?? null });
@@ -38,7 +39,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => form);
 </script>
 
@@ -50,10 +51,10 @@ useFormDirty(dirty, () => form);
 
             <FormSection>
                 <FormRow>
-                    <FormField :label="t('events.form.name')" :error="errors.name">
+                    <FormField :label="t('events.form.name')" :error="errors['name']">
                         <input v-model="form.name" type="text" required :placeholder="t('events.form.namePlaceholder')">
                     </FormField>
-                    <FormField :label="t('events.form.location')" :error="errors.location">
+                    <FormField :label="t('events.form.location')" :error="errors['location']">
                         <input v-model="form.location" type="text" required :placeholder="t('events.form.locationPlaceholder')">
                     </FormField>
                 </FormRow>
@@ -63,8 +64,8 @@ useFormDirty(dirty, () => form);
                 <FormField
                     as="group"
                     :label="t('events.form.readiness')"
-                    :error="errors.readyDaysBefore"
-                    :aside="workspaceMargin === null ? null : t('events.form.readinessDefault', workspaceMargin)"
+                    :error="errors['readyDaysBefore']"
+                    :aside="workspaceMargin === null ? undefined : t('events.form.readinessDefault', workspaceMargin)"
                     optional
                 >
                     <ReadyMarginField v-model="form.readyDaysBefore" :placeholder="workspaceMargin" />

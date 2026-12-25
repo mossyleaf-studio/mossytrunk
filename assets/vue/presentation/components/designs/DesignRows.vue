@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { computed } from 'vue';
 import { Pause } from '@lucide/vue';
@@ -9,20 +9,22 @@ import EmptyState from '../ui/EmptyState.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { isValidated } from '../../../domain/design.ts';
+import type { Design } from '../../../domain/design.ts';
+import { present } from '../../../domain/present.ts';
 
-const props = defineProps({
-    designs: { type: Array, default: () => [] },
-    groups: { type: Array, default: null },
-    empty: { type: String, default: null },
-    resettable: { type: Boolean, default: false },
-});
-const emit = defineEmits(['reset', 'open']);
+const props = withDefaults(defineProps<{
+    designs?: Design[] | undefined;
+    groups?: { key: string; name: string | null; designs: Design[] }[] | null | undefined;
+    empty?: string | null | undefined;
+    resettable?: boolean | undefined;
+}>(), { designs: () => [], groups: null, empty: null, resettable: false });
+const emit = defineEmits<{ reset: []; open: [key: string] }>();
 
 const { t } = useI18n();
 const sections = computed(() => props.groups ?? [{ key: '', name: null, designs: props.designs }]);
 const entries = computed(() => sections.value.flatMap((section) => section.designs.map((design) => ({ design, section }))));
-const opens = (rows, index) => props.groups !== null && rows[index - 1]?.section.key !== rows[index].section.key;
-const categoriesOf = (design) => design.renditions.map((rendition) => rendition.category.name).join(', ');
+const opens = (rows: typeof entries.value, index: number) => props.groups !== null && rows[index - 1]?.section.key !== present(rows[index]).section.key;
+const categoriesOf = (design: Design) => design.renditions.map((rendition) => rendition.category.name).join(', ');
 </script>
 
 <template>

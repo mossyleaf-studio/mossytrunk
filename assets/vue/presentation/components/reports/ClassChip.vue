@@ -1,10 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { classTone } from '../../composables/useProductAnalysis.ts';
+import type { AbcClass } from '../../../domain/productReport.ts';
 
-defineProps({
-    abcClass: { type: String, required: true },
-});
+defineProps<{
+    abcClass: AbcClass;
+}>();
 
 const { t } = useI18n();
 </script>

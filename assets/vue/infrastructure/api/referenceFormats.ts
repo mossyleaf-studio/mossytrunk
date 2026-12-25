@@ -12,4 +12,4 @@ export async function previewReferenceFormat(kind: string, template: string): Pr
     return (await api.peek<{ example: string }>(`${url}/${kind}/preview?${query}`)).example;
 }
 
-export const changeReferenceFormat = (kind: string, template: string, applyToExisting: boolean) => api.put(`${url}/${kind}`, { template, applyToExisting });
+export const changeReferenceFormat = (kind: string, template: string, applyToExisting: boolean) => api.put<{ renamed: number }>(`${url}/${kind}`, { template, applyToExisting });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sumCents } from '../../domain/cents.ts';
 import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
@@ -57,7 +58,7 @@ onMounted(reload);
             <BaseSelect v-if="dashboard && !isEmpty" :model-value="dashboard.year" :options="yearOptions" size="small" :aria-label="t('dashboard.year')" @update:model-value="(year) => load(year)" />
         </template>
 
-        <TodoCard v-bind="{ ...(planning ? { planning } : {}), ...(!isEmpty && dashboard ? { dashboard } : {}) }" />
+        <TodoCard :planning="planning" :dashboard="isEmpty ? null : dashboard" />
 
         <section v-if="isEmpty" class="dashboard-page__welcome" aria-labelledby="dashboard-welcome">
             <h2 id="dashboard-welcome" class="dashboard-page__welcome-title">{{ t('dashboard.welcome.title') }}</h2>
@@ -70,7 +71,7 @@ onMounted(reload);
         </section>
 
         <div v-else-if="dashboard" class="dashboard-page">
-            <ResultReceipt :title="t('dashboard.receipt.title', { year: dashboard.year })" :turnover="dashboard.total.turnover + dashboard.total.commissions" :groups="receiptGroups" :result="dashboard.total.result" result-test="year-result">
+            <ResultReceipt :title="t('dashboard.receipt.title', { year: dashboard.year })" :turnover="sumCents([dashboard.total.turnover, dashboard.total.commissions])" :groups="receiptGroups" :result="dashboard.total.result" result-test="year-result">
                 <template #summary>
                     <p class="dashboard-page__summary">
                         {{ t('dashboard.summary', { orders: t('dashboard.orderCount', dashboard.total.orderCount), events: t('dashboard.eventCount', dashboard.events.length) }) }}

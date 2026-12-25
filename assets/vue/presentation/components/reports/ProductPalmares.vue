@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { ToggleGroupItem, VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -9,17 +9,19 @@ import ListToolbar from '../ui/ListToolbar.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatCents, formatRatio } from '../../../i18n/useMoney.ts';
 import { normalize } from '../../composables/useSearch.ts';
+import type { ReportedProduct } from '../../../domain/productReport.ts';
 
-const props = defineProps({
-    products: { type: Array, required: true },
-    selectedId: { type: String, default: '' },
-});
-const emit = defineEmits(['select']);
+const props = withDefaults(defineProps<{
+    products: ReportedProduct[];
+    selectedId?: string | undefined;
+}>(), { selectedId: '' });
+const emit = defineEmits<{ select: [product: ReportedProduct] }>();
 const { t } = useI18n();
 
-const SORTS = ['revenue', 'units', 'discount', 'margin'];
-const sort = ref('revenue');
-const hovered = ref(null);
+const SORTS = ['revenue', 'units', 'discount', 'margin'] as const;
+type Sort = (typeof SORTS)[number];
+const sort = ref<Sort>('revenue');
+const hovered = ref<string | null>(null);
 const search = ref('');
 
 const byRank = computed(() => [...props.products].sort((a, b) => b[sort.value] - a[sort.value] || b.revenue - a.revenue));
@@ -28,13 +30,13 @@ const ranked = computed(() => {
     const needle = normalize(search.value.trim());
     return needle === '' ? byRank.value : byRank.value.filter((product) => normalize(`${product.name} ${product.categoryName}`).includes(needle));
 });
-const lengthOf = (product) => (sort.value === 'revenue' ? product.gross : Math.max(0, product[sort.value]));
+const lengthOf = (product: ReportedProduct) => (sort.value === 'revenue' ? product.gross : Math.max(0, product[sort.value]));
 const widest = computed(() => Math.max(1, ...props.products.map(lengthOf)));
-const width = (product) => `${(lengthOf(product) / widest.value) * 100}%`;
-const revenueShare = (product) => (product.gross ? (product.revenue / product.gross) * 100 : 0);
-const fullPriceShare = (product) => (product.units ? (product.fullPriceUnits / product.units) * 100 : 0);
-const discountRate = (product) => (product.discount > 0 ? formatRatio(product.discount, product.gross, 1) : '');
-const figure = (product) => (sort.value === 'units' ? product.units : formatCents(product[sort.value]));
+const width = (product: ReportedProduct) => `${(lengthOf(product) / widest.value) * 100}%`;
+const revenueShare = (product: ReportedProduct) => (product.gross ? (product.revenue / product.gross) * 100 : 0);
+const fullPriceShare = (product: ReportedProduct) => (product.units ? (product.fullPriceUnits / product.units) * 100 : 0);
+const discountRate = (product: ReportedProduct) => (product.discount > 0 ? formatRatio(product.discount, product.gross, 1) : '');
+const figure = (product: ReportedProduct) => (sort.value === 'units' ? product.units : formatCents(product[sort.value]));
 </script>
 
 <template>

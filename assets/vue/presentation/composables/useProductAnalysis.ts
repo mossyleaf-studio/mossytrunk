@@ -1,10 +1,11 @@
 import { Ban, Check, Eye, Hourglass, PackagePlus, Tag } from '@lucide/vue';
 import { perLocale } from '../../i18n/locale.js';
+import type { AbcClass, Quadrant, Verdict } from '../../domain/productReport.ts';
 import { formatCents } from '../../i18n/useMoney.ts';
 
-export const VERDICTS = ['restock', 'discontinue', 'reprice', 'watch', 'keep', 'too_early'];
+export const VERDICTS: Verdict[] = ['restock', 'discontinue', 'reprice', 'watch', 'keep', 'too_early'];
 
-export const VERDICT_TONES: Record<string, string> = {
+export const VERDICT_TONES: Record<Verdict, 'success' | 'warning' | 'danger' | 'neutral'> = {
     restock: 'warning',
     discontinue: 'danger',
     reprice: 'neutral',
@@ -22,11 +23,11 @@ export const VERDICT_ICONS = {
     too_early: Hourglass,
 };
 
-export const QUADRANTS = ['star', 'workhorse', 'puzzle', 'dog'];
+export const QUADRANTS: Quadrant[] = ['star', 'workhorse', 'puzzle', 'dog'];
 
 export const POPULAR_QUADRANTS: (string | null)[] = ['star', 'workhorse'];
 
-export const CLASSES = ['A', 'B', 'C'];
+export const CLASSES: AbcClass[] = ['A', 'B', 'C'];
 
 interface AnalysedProduct {
     categoryId: string;
@@ -53,7 +54,7 @@ interface Analysis {
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
 
-export const classTone = (abcClass: string): string => `var(--color-ordinal-${CLASSES.indexOf(abcClass) + 1})`;
+export const classTone = (abcClass: AbcClass): string => `var(--color-ordinal-${CLASSES.indexOf(abcClass) + 1})`;
 
 const paceFormatter = perLocale((locale: string) => new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 

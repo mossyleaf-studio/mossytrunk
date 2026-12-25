@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { Pencil } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -14,22 +14,23 @@ import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import type { Supplier, SupplierPayload } from '../../../domain/supplier.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    suppliers: { type: Array, required: true },
-    save: { type: Function, required: true },
-});
-const emit = defineEmits(['saved']);
+const props = defineProps<{
+    suppliers: Supplier[];
+    save: (id: string | null, payload: SupplierPayload) => Promise<unknown>;
+}>();
+const emit = defineEmits<{ saved: [name: string] }>();
 
-const editingId = ref(null);
-const form = reactive({ name: '', contact: '', notes: '', leadDays: null });
+const editingId = ref<string | null>(null);
+const form = reactive<{ name: string; contact: string; notes: string; leadDays: number | null }>({ name: '', contact: '', notes: '', leadDays: null });
 const { saving, errors, run } = useFormSubmit('name');
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 const { settle } = useFormDirty(dirty, () => form);
 
-function edit(supplier) {
+function edit(supplier: Supplier | null) {
     editingId.value = supplier?.id ?? null;
     Object.assign(form, { name: supplier?.name ?? '', contact: supplier?.contact ?? '', notes: supplier?.notes ?? '', leadDays: supplier?.leadDays ?? null });
     errors.value = {};
@@ -65,17 +66,17 @@ async function onSubmit() {
                 <FormErrors :errors="errors" />
                 <FormSection :title="editingId ? t('purchasing.suppliers.editTitle') : t('purchasing.suppliers.addTitle')">
                     <FormRow>
-                        <FormField :label="t('purchasing.suppliers.name')" :error="errors.name">
+                        <FormField :label="t('purchasing.suppliers.name')" :error="errors['name']">
                             <input v-model="form.name" type="text">
                         </FormField>
-                        <FormField :label="t('purchasing.suppliers.contact')" :error="errors.contact" optional>
+                        <FormField :label="t('purchasing.suppliers.contact')" :error="errors['contact']" optional>
                             <input v-model="form.contact" type="text" :placeholder="t('purchasing.suppliers.contactPlaceholder')">
                         </FormField>
                     </FormRow>
-                    <FormField as="group" :label="t('purchasing.suppliers.leadTime')" :error="errors.leadDays" :aside="t('purchasing.suppliers.leadTimeUnit')" :hint="t('purchasing.suppliers.leadTimeHint')" optional>
+                    <FormField as="group" :label="t('purchasing.suppliers.leadTime')" :error="errors['leadDays']" :aside="t('purchasing.suppliers.leadTimeUnit')" :hint="t('purchasing.suppliers.leadTimeHint')" optional>
                         <BaseNumberField v-model="form.leadDays" :min="1" :label="t('purchasing.suppliers.leadTimeDays')" class="control--short" />
                     </FormField>
-                    <FormField :label="t('purchasing.suppliers.notes')" :error="errors.notes" optional>
+                    <FormField :label="t('purchasing.suppliers.notes')" :error="errors['notes']" optional>
                         <textarea v-model="form.notes" rows="2" />
                     </FormField>
                 </FormSection>

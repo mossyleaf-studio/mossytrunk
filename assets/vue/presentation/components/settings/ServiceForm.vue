@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive } from 'vue';
 import { Copy } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -13,14 +13,15 @@ import { SALES_CONTEXTS, UNKNOWN_ITEMS } from '../../composables/serviceOptions.
 import { useMutation } from '../../../application/useMutation.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { Service, ServiceAccess, ServiceField } from '../../../domain/service.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    service: { type: Object, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = defineProps<{
+    service: Service;
+    submit: (access: ServiceAccess) => Promise<unknown>;
+}>();
+const emit = defineEmits<{ saved: []; cancel: [] }>();
 
 const mutation = useMutation();
 const connection = props.service.connection;
@@ -30,17 +31,17 @@ const options = reactive({
     unknownItems: connection?.unknownItems ?? props.service.defaultUnknownItems,
 });
 const { saving, errors, run } = useFormSubmit();
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => [fields, options]);
 
 const callbackUrl = computed(() => `${window.location.origin}/settings/${props.service.key}/callback`);
 
-function hint(field) {
+function hint(field: ServiceField) {
     const value = connection?.values[field.name];
     if (field.secret && value?.configured) {
-        return t('settings.form.secretKept', { hint: value.hint });
+        return t('settings.form.secretKept', { hint: value.hint ?? '' });
     }
-    return field.hint ? t(field.hint) : field.hint;
+    return field.hint ? t(field.hint) : undefined;
 }
 
 async function copyCallback() {
@@ -63,7 +64,7 @@ async function onSubmit() {
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
 
-            <FormSection :title="t('settings.form.access')" :description="service.authorizes ? t(service.instructions) : null">
+            <FormSection :title="t('settings.form.access')" :description="service.authorizes ? t(service.instructions ?? '') : null">
                 <FormField v-if="service.authorizes" as="group" :label="t('settings.form.callbackUrl')">
                     <div class="service-form__url">
                         <code>{{ callbackUrl }}</code>

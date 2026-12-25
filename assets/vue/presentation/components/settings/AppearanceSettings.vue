@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -6,6 +6,7 @@ import BaseColorPicker from '../ui/BaseColorPicker.vue';
 import { useTheme } from '../../../application/useTheme.ts';
 import { useToast } from '../../../application/useToast.ts';
 import { THEMES, presetOf, themeNamed } from '../../../domain/theme.ts';
+import type { Theme } from '../../../domain/theme.ts';
 
 const { t } = useI18n();
 const toast = useToast();
@@ -13,19 +14,20 @@ const { theme, preview, choose } = useTheme();
 
 const preset = computed(() => presetOf(theme.value));
 
-function save(next) {
+function save(next: Theme | undefined) {
+    if (!next) return;
     const saving = choose(next);
     if (saving) toast.attempt(() => saving, t('settings.appearance.saved'));
 }
 
-const previewColor = (key, color) => preview({ ...theme.value, [key]: color.toLowerCase() });
+const previewColor = (key: keyof Theme, color: string) => preview({ ...theme.value, [key]: color.toLowerCase() });
 
-const pick = (name) => save(themeNamed(name));
+const pick = (name: string) => save(themeNamed(name));
 </script>
 
 <template>
     <div class="appearance">
-        <RadioGroupRoot :model-value="preset" class="appearance__themes" :aria-label="t('settings.appearance.themesLabel')" @update:model-value="pick">
+        <RadioGroupRoot :model-value="preset" class="appearance__themes" :aria-label="t('settings.appearance.themesLabel')" @update:model-value="(name) => pick(String(name))">
             <RadioGroupItem v-for="option in THEMES" :key="option.name" :value="option.name" class="appearance__theme">
                 <span class="appearance__sample" :style="{ background: option.background }" aria-hidden="true">
                     <span class="appearance__sample-accent" :style="{ background: option.accent }" />

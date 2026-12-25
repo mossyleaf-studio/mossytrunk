@@ -15,7 +15,9 @@ onMounted(load);
 <template>
     <EventForm
         :submit="submit"
-        v-bind="{ ...(event ? { event } : {}), ...(settings ? { workspaceMargin: settings.readyDaysBefore } : {}), ...(loadError ? { settingsError: loadError } : {}) }"
+        :event="event"
+        :workspace-margin="settings?.readyDaysBefore"
+        :settings-error="loadError"
         @retry-settings="load"
         @saved="emit('saved', $event)"
         @cancel="emit('cancel')"

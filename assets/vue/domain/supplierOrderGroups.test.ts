@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { PriceGroup } from './supplierOrderGroups.ts';
 import { balanceOf, effectivePrices, groupLines, moveLines, moveToNewGroup, removeLine, ungroup } from './supplierOrderGroups.ts';
 import type { SupplierOrderFormLine } from './supplierOrder.ts';
+import { fromCents, toCents, type Cents } from './cents.ts';
+
+const cents = (value: number) => toCents(fromCents(value));
 
 const line = (overrides: Partial<SupplierOrderFormLine> = {}): SupplierOrderFormLine => ({ productId: 'p', variant: null, label: 'P', quantity: 5, totalPrice: null, received: null, group: 'g', ...overrides });
-const faune = (price: number | null = 10_000): [PriceGroup] => [{ id: 'g', price }];
+const faune = (price: Cents | null = cents(10_000)): [PriceGroup] => [{ id: 'g', price }];
 const five = (): [SupplierOrderFormLine, ...SupplierOrderFormLine[]] => [line({ productId: 'fox', quantity: 10 }), ...['a', 'b', 'c', 'd'].map((productId) => line({ productId }))];
 
 describe('effectivePrices', () => {
@@ -14,7 +17,7 @@ describe('effectivePrices', () => {
 
     it('lets the other lines share what a typed line leaves, and never rewrites it', () => {
         const lines = five();
-        lines[0].totalPrice = 4000;
+        lines[0].totalPrice = cents(4000);
         expect(effectivePrices(lines, faune())).toEqual([4000, 1500, 1500, 1500, 1500]);
         lines[0].quantity = 12;
         expect(effectivePrices(lines, faune())).toEqual([4000, 1500, 1500, 1500, 1500]);
@@ -22,20 +25,20 @@ describe('effectivePrices', () => {
 
     it('changes no typed line nor quantity when the group price changes', () => {
         const lines = five();
-        lines[0].totalPrice = 4000;
-        expect(effectivePrices(lines, faune(8000))).toEqual([4000, 1000, 1000, 1000, 1000]);
+        lines[0].totalPrice = cents(4000);
+        expect(effectivePrices(lines, faune(cents(8000)))).toEqual([4000, 1000, 1000, 1000, 1000]);
         expect(lines.map((l) => l.quantity)).toEqual([10, 5, 5, 5, 5]);
     });
 
     it('gives open lines nothing without a group price or when typed lines exceed it', () => {
         expect(effectivePrices(five(), faune(null))).toEqual([null, null, null, null, null]);
         const lines = five();
-        lines[0].totalPrice = 20_000;
+        lines[0].totalPrice = cents(20_000);
         expect(effectivePrices(lines, faune())).toEqual([20_000, null, null, null, null]);
     });
 
     it('keeps a typed zero and leaves ungrouped prices alone', () => {
-        const lines = [line({ totalPrice: 0 }), line({ group: null, totalPrice: 700 }), line({ group: null })];
+        const lines = [line({ totalPrice: cents(0) }), line({ group: null, totalPrice: cents(700) }), line({ group: null })];
         expect(effectivePrices(lines, faune())).toEqual([0, 700, null]);
     });
 });
@@ -49,8 +52,8 @@ describe('balanceOf', () => {
         [12_000, 'missing', 2000],
         [8000, 'over', -2000],
     ])('group price %s is %s', (price, state, gap) => {
-        const lines = [line({ totalPrice: 6000 }), line({ totalPrice: 4000 })];
-        const balance = balanceOf({ ...group, price }, lines, effectivePrices(lines, [{ ...group, price }]));
+        const lines = [line({ totalPrice: cents(6000) }), line({ totalPrice: cents(4000) })];
+        const balance = balanceOf({ ...group, price: price === null ? null : cents(price) }, lines, effectivePrices(lines, [{ ...group, price: price === null ? null : cents(price) }]));
         expect([balance.state, balance.gap]).toEqual([state, gap]);
     });
 
@@ -61,7 +64,7 @@ describe('balanceOf', () => {
 
     it('is over when typed lines exceed the price, whatever the open lines', () => {
         const lines = five();
-        lines[0].totalPrice = 20_000;
+        lines[0].totalPrice = cents(20_000);
         expect(balanceOf(group, lines, effectivePrices(lines, [group])).state).toBe('over');
     });
 });
@@ -110,7 +113,7 @@ describe('grouping helpers', () => {
     });
 
     it('releases an open line without a price and keeps a typed one', () => {
-        const lines = [line({ productId: 'a', totalPrice: 700 }), line({ productId: 'b' }), line({ productId: 'c', group: null, totalPrice: 5 })];
+        const lines = [line({ productId: 'a', totalPrice: cents(700) }), line({ productId: 'b' }), line({ productId: 'c', group: null, totalPrice: cents(5) })];
         const grouped = { lines, groups: faune() };
         moveLines(grouped, [0, 1], null);
         expect(grouped.groups).toEqual([]);
@@ -118,7 +121,7 @@ describe('grouping helpers', () => {
     });
 
     it('rebuilds the groups of a saved order in first-appearance order under safe fresh ids, with their lines fixed', () => {
-        const saved = [line({ totalPrice: 600, group: 'Groupe 1' }), line({ totalPrice: 50, group: null }), line({ totalPrice: 400, group: 'a"b\\' }), line({ totalPrice: 100, group: 'Groupe 1' })];
+        const saved = [line({ totalPrice: cents(600), group: 'Groupe 1' }), line({ totalPrice: cents(50), group: null }), line({ totalPrice: cents(400), group: 'a"b\\' }), line({ totalPrice: cents(100), group: 'Groupe 1' })];
         const { lines, groups } = groupLines(saved);
         expect(groups.map((g) => g.price)).toEqual([700, 400]);
         expect(groups.every((g) => /^[\w-]+$/.test(g.id))).toBe(true);

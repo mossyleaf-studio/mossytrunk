@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseCard from '../ui/BaseCard.vue';
@@ -8,29 +8,33 @@ import EmptyState from '../ui/EmptyState.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
 import { formatRate } from '../../composables/useProductAnalysis.ts';
 import { formatDateSpan } from '../../../i18n/useDate.ts';
+import type { AnalysisProduct, ProductsAnalysis } from '../../../domain/productReport.ts';
+import type { AnalysisEvent } from '../../../domain/productReport.ts';
 
-const props = defineProps({
-    analysis: { type: Object, required: true },
-    selectedId: { type: String, default: '' },
-});
-const emit = defineEmits(['select']);
+const props = withDefaults(defineProps<{
+    analysis: ProductsAnalysis;
+    selectedId?: string | undefined;
+}>(), { selectedId: '' });
+const emit = defineEmits<{ select: [product: AnalysisProduct] }>();
 const { t } = useI18n();
 
 const LEVELS = [1, 2, 3];
 
-const columns = computed(() => [
-    ...props.analysis.events.map((event, index) => ({ key: event.id, event, orders: event.orders, units: (product) => product.byEvent[index] })),
-    ...(props.analysis.offEventOrders > 0 ? [{ key: 'off', event: null, orders: props.analysis.offEventOrders, units: (product) => product.offEvent }] : []),
+interface Column { key: string; event: AnalysisEvent | null; orders: number; units: (product: AnalysisProduct) => number | null }
+
+const columns = computed((): Column[] => [
+    ...props.analysis.events.map((event, index) => ({ key: event.id, event, orders: event.orders, units: (product: AnalysisProduct) => product.byEvent[index] ?? null })),
+    ...(props.analysis.offEventOrders > 0 ? [{ key: 'off', event: null, orders: props.analysis.offEventOrders, units: (product: AnalysisProduct) => product.offEvent }] : []),
 ]);
-const rate = (units, orders) => (orders > 0 ? (units / orders) * 100 : 0);
+const rate = (units: number, orders: number) => (orders > 0 ? (units / orders) * 100 : 0);
 const highest = computed(() => Math.max(0, ...props.analysis.products.flatMap((product) => columns.value
     .map((column) => rate(column.units(product) ?? 0, column.orders)))));
-const level = (units, orders) => (units > 0 && highest.value > 0 ? Math.max(1, Math.ceil((rate(units, orders) / highest.value) * 3)) : 0);
-const bound = (step) => formatRate((highest.value * step) / 3);
+const level = (units: number | null, orders: number) => (units !== null && units > 0 && highest.value > 0 ? Math.max(1, Math.ceil((rate(units, orders) / highest.value) * 3)) : 0);
+const bound = (step: number) => formatRate((highest.value * step) / 3);
 
 const ranked = computed(() => [...props.analysis.products].sort((a, b) => b.units - a.units || a.name.localeCompare(b.name)));
-const nameOf = (column) => (column.event ? column.event.name : t('reports-events.offEvent'));
-const tip = (column, units) => (units === null
+const nameOf = (column: Column) => (column.event ? column.event.name : t('reports-events.offEvent'));
+const tip = (column: Column, units: number | null) => (units === null
     ? t('reports-events.tip.absent', { event: nameOf(column) })
     : t('reports-events.tip.units', { event: nameOf(column), count: units, rate: formatRate(rate(units, column.orders)) }, units));
 </script>

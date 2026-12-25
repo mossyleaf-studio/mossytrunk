@@ -1,14 +1,16 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { prorate } from '../../../domain/cents.ts';
 import { formatCents, formatRatio } from '../../../i18n/useMoney.ts';
+import type { ReportedProduct } from '../../../domain/productReport.ts';
+import type { Cents } from '../../../domain/cents.ts';
 
-const props = defineProps({
-    product: { type: Object, required: true },
-});
+const props = defineProps<{
+    product: ReportedProduct & { unitMargin?: Cents | null };
+}>();
 const { t } = useI18n();
 
 const sold = computed(() => t('reports-sheet.receipt.sold', { count: props.product.units }, props.product.units));

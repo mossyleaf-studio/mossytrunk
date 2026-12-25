@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { CalendarClock, Clock, Pencil } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { useMutationBusy } from '../../../application/useMutation.ts';
@@ -7,18 +7,19 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate, formatDateSpan, formatDays } from '../../../i18n/useDate.ts';
+import type { Release, StepState } from '../../../domain/planning.ts';
 
-defineProps({
-    release: { type: Object, required: true },
-    editable: { type: Boolean, default: false },
-    readonly: { type: Boolean, default: false },
-});
-const emit = defineEmits(['tick', 'edit', 'cancel']);
+withDefaults(defineProps<{
+    release: Release;
+    editable?: boolean | undefined;
+    readonly?: boolean | undefined;
+}>(), { editable: false, readonly: false });
+const emit = defineEmits<{ tick: [step: string, done: boolean]; edit: []; cancel: [] }>();
 const { t } = useI18n();
 const busy = useMutationBusy();
 
-const ICONS = { waiting: Clock, upcoming: Clock };
-const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 'success', upcoming: 'neutral' };
+const ICONS: Partial<Record<StepState, typeof Clock>> = { waiting: Clock, upcoming: Clock };
+const TONES: Record<StepState, 'danger' | 'warning' | 'neutral' | 'success'> = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 'success', upcoming: 'neutral' };
 </script>
 
 <template>
@@ -44,7 +45,7 @@ const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', done: 's
         </header>
         <ol v-if="release.steps.length" class="release-timeline__steps">
             <li v-for="step in release.steps" :key="step.label" :class="['release-timeline__step', { 'release-timeline__step--done': step.done }]">
-                <BaseCheckbox :model-value="step.done" :aria-label="step.label" :disabled="readonly" :unavailable="busy || undefined" @update:model-value="emit('tick', step.label, $event)" />
+                <BaseCheckbox :model-value="step.done" :aria-label="step.label" :disabled="readonly" :unavailable="busy" @update:model-value="emit('tick', step.label, $event)" />
                 <span class="release-timeline__label">
                     {{ step.label }}
                     <span v-if="step.waiting" class="release-timeline__hint">{{ t('planning.timeline.waiting') }}</span>

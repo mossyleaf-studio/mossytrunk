@@ -1,12 +1,13 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import type { Service } from '../../../domain/service.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    services: { type: Array, required: true },
-});
-const emit = defineEmits(['choose']);
+const props = defineProps<{
+    services: Service[];
+}>();
+const emit = defineEmits<{ choose: [service: Service] }>();
 </script>
 
 <template>

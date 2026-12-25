@@ -1,5 +1,7 @@
 import type { Cents } from './cents.ts';
 
+export type EventTiming = 'upcoming' | 'ongoing' | 'past';
+
 export interface EventSummary {
     id: string;
     name: string;
@@ -13,7 +15,7 @@ export interface EventSummary {
     costOfGoods: Cents;
     urssaf: Cents;
     result: Cents;
-    timing: string;
+    timing: EventTiming;
     unexplainedUnits: number;
 }
 
@@ -44,7 +46,7 @@ export interface EventDetail {
     endDate: string;
     expenses: EventExpense[];
     expensesTotal: Cents;
-    timing: string;
+    timing: EventTiming;
     donations: EventDonation[];
     donationsTotal: Cents;
     readyDaysBefore: number | null;

@@ -1,15 +1,16 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import VerdictBadge from './VerdictBadge.vue';
 import { VERDICTS } from '../../composables/useProductAnalysis.ts';
+import type { AnalysisProduct } from '../../../domain/productReport.ts';
 
-const props = defineProps({
-    products: { type: Array, required: true },
-});
-const verdict = defineModel({ type: String, required: true });
+const props = defineProps<{
+    products: AnalysisProduct[];
+}>();
+const verdict = defineModel<string>({ required: true });
 
 const { t } = useI18n();
 

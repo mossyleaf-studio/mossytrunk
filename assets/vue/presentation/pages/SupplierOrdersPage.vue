@@ -92,7 +92,7 @@ onMounted(async () => {
                     <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
                 </ChoiceGroup>
             </ListToolbar>
-            <SupplierOrderList :orders="visible" :filtered="orders.length > 0" v-bind="listError ? { error: listError } : {}" @retry="reloadList" @reset="status = 'all'" />
+            <SupplierOrderList :orders="visible" :filtered="orders.length > 0" :error="listError" @retry="reloadList" @reset="status = 'all'" />
         </BaseCard>
 
         <BaseModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="large">

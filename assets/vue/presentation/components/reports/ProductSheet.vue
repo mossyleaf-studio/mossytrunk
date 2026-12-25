@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -9,16 +9,18 @@ import SheetEvents from './SheetEvents.vue';
 import SheetReceipt from './SheetReceipt.vue';
 import VerdictBadge from './VerdictBadge.vue';
 import { reasonSentence } from '../../composables/useProductAnalysis.ts';
+import type { AnalysisProduct, ProductsAnalysis, ReportedProduct } from '../../../domain/productReport.ts';
 
-const props = defineProps({
-    product: { type: Object, required: true },
-    analysis: { type: Object, default: null },
-});
-const emit = defineEmits(['close']);
+const props = withDefaults(defineProps<{
+    product: AnalysisProduct | ReportedProduct;
+    analysis?: ProductsAnalysis | null | undefined;
+}>(), { analysis: null });
+const emit = defineEmits<{ close: [] }>();
 const { t } = useI18n();
 
+const analysed = computed(() => ('verdict' in props.product ? props.product : null));
 const category = computed(() => props.analysis?.categories.find((candidate) => candidate.id === props.product.categoryId) ?? null);
-const reason = computed(() => (props.analysis ? reasonSentence(props.product, props.analysis, t) : null));
+const reason = computed(() => (props.analysis && analysed.value ? reasonSentence(analysed.value, props.analysis, t) : null));
 const past = computed(() => props.analysis !== null && !props.analysis.period.current);
 </script>
 
@@ -34,15 +36,15 @@ const past = computed(() => props.analysis !== null && !props.analysis.period.cu
         </header>
 
         <div v-if="reason" class="product-sheet__verdict">
-            <VerdictBadge :verdict="product.verdict" :tip="false" />
+            <VerdictBadge v-if="analysed?.verdict" :verdict="analysed.verdict" :tip="false" />
             <p class="product-sheet__reason">{{ reason }}</p>
         </div>
         <Notice v-else-if="past" tone="success">{{ t('reports-sheet.past') }}</Notice>
         <Notice v-else-if="analysis === null" tone="success">{{ t('reports-sheet.archived') }}</Notice>
 
-        <SheetChecks v-if="analysis" :product="product" :analysis="analysis" :category="category" />
+        <SheetChecks v-if="analysis && analysed" :product="analysed" :analysis="analysis" :category="category" />
         <SheetReceipt :product="product" />
-        <SheetEvents v-if="analysis" :product="product" :analysis="analysis" />
+        <SheetEvents v-if="analysis && analysed" :product="analysed" :analysis="analysis" />
     </article>
 </template>
 

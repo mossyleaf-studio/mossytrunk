@@ -52,15 +52,26 @@ declare module '@lucide/vue' {
     export const ArchiveRestore: LucideIcon;
     export const ArrowRight: LucideIcon;
     export const Banknote: LucideIcon;
+    export const Brush: LucideIcon;
     export const CalendarRange: LucideIcon;
     export const ChevronUp: LucideIcon;
     export const CircleHelp: LucideIcon;
+    export const Copy: LucideIcon;
     export const CreditCard: LucideIcon;
+    export const Download: LucideIcon;
+    export const Flag: LucideIcon;
     export const FolderInput: LucideIcon;
+    export const Link2: LucideIcon;
+    export const MapPin: LucideIcon;
     export const PackageMinus: LucideIcon;
     export const PackageSearch: LucideIcon;
     export const PackageX: LucideIcon;
+    export const Pause: LucideIcon;
+    export const RotateCcw: LucideIcon;
     export const Split: LucideIcon;
+    export const Ungroup: LucideIcon;
     export const Unlink: LucideIcon;
+    export const Unplug: LucideIcon;
+    export const Upload: LucideIcon;
     export const Wallet: LucideIcon;
 }

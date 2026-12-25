@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { Pencil, Trash2 } from '@lucide/vue';
@@ -7,12 +7,14 @@ import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { unbroken } from '../../composables/unbroken.ts';
+import type { Cents } from '../../../domain/cents.ts';
+import type { EventExpense } from '../../../domain/event.ts';
 
-defineProps({
-    expenses: { type: Array, required: true },
-    total: { type: Number, required: true },
-});
-const emit = defineEmits(['edit', 'remove']);
+defineProps<{
+    expenses: EventExpense[];
+    total: Cents;
+}>();
+const emit = defineEmits<{ edit: [expense: EventExpense]; remove: [expense: EventExpense] }>();
 const { t } = useI18n();
 </script>
 

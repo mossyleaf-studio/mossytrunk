@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { ChevronRight, TriangleAlert } from '@lucide/vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
@@ -6,11 +6,12 @@ import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
 import { useRememberedChoice } from '../../../application/useRememberedChoice.ts';
+import type { RecapCategory } from '../../../domain/eventReport.ts';
 
-defineProps({
-    groups: { type: Array, required: true },
-    categoryColors: { type: Map, required: true },
-});
+defineProps<{
+    groups: RecapCategory[];
+    categoryColors: Map<string | null, string>;
+}>();
 
 const { t } = useI18n();
 

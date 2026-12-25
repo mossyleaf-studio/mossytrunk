@@ -3,7 +3,7 @@ import { designsOf, isValidated, type Design, type DesignBoard, type DesignColle
 import { queryText } from '../../application/useQueryState.ts';
 import { normalize } from './useSearch.ts';
 
-interface Shelf {
+export interface Shelf {
     key: string;
     collection: DesignCollection | null;
     designs: Design[];

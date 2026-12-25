@@ -1,18 +1,20 @@
-<script setup>
+<script setup lang="ts">
 import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { Trash2 } from '@lucide/vue';
 import DataTable from '../ui/DataTable.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
+import type { Cents } from '../../../domain/cents.ts';
+import type { EventDonation } from '../../../domain/event.ts';
 
-defineProps({
-    donations: { type: Array, required: true },
-    total: { type: Number, required: true },
-});
-const emit = defineEmits(['remove']);
+defineProps<{
+    donations: EventDonation[];
+    total: Cents;
+}>();
+const emit = defineEmits<{ remove: [donation: EventDonation] }>();
 const { t } = useI18n();
-const labelOf = (donation) => donation.label ?? t('events.donations.unlabelled');
+const labelOf = (donation: EventDonation) => donation.label ?? t('events.donations.unlabelled');
 </script>
 
 <template>

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -11,46 +11,48 @@ import { lineLabel } from '../../../domain/supplierOrderLines.ts';
 import { variantsOf } from '../../../domain/category.ts';
 import { activeOf } from '../../../domain/product.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
+import type { Category, Product } from '../../../domain/product.ts';
+import type { AddedLine } from '../../../domain/supplierOrderGroups.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    products: { type: Array, required: true },
-    categories: { type: Array, required: true },
-});
-const emit = defineEmits(['add']);
+const props = defineProps<{
+    products: Product[];
+    categories: Category[];
+}>();
+const emit = defineEmits<{ add: [added: { lines: AddedLine[]; grouped: boolean }] }>();
 
 const ANY = '__any__';
 const categoryId = ref('');
-const categoryVariants = ref([]);
+const categoryVariants = ref<string[]>([]);
 const collectionId = ref(ANY);
 const quantity = ref(1);
-const error = ref(null);
+const error = ref<string | null>(null);
 
 const purchasable = computed(() => props.products.filter((p) => !p.archived));
 const categoryOptions = computed(() => activeOf(props.categories)
     .filter((category) => purchasable.value.some((p) => p.categoryId === category.id))
     .map((category) => ({ value: category.id, label: category.name })));
 
-const wanted = (candidate) => categoryVariants.value.length === 0 || categoryVariants.value.some((chosen) => sameVariant(chosen, candidate));
+const wanted = (candidate: string) => categoryVariants.value.length === 0 || categoryVariants.value.some((chosen) => sameVariant(chosen, candidate));
 
 const collectionOptions = computed(() => {
-    const seen = new Map();
-    purchasable.value.filter((p) => p.categoryId === categoryId.value && p.collectionId).forEach((p) => seen.set(p.collectionId, p.collectionName));
+    const seen = new Map<string, string>();
+    purchasable.value.filter((p) => p.categoryId === categoryId.value && p.collectionId).forEach((p) => seen.set(p.collectionId ?? '', p.collectionName ?? ''));
     return [{ value: ANY, label: t('purchasing.picker.anyCollection') }, ...[...seen].map(([value, label]) => ({ value, label }))];
 });
-const inCollection = (p) => collectionId.value === ANY || p.collectionId === collectionId.value;
+const inCollection = (p: Product) => collectionId.value === ANY || p.collectionId === collectionId.value;
 
 const categoryItems = computed(() => purchasable.value
     .filter((p) => p.categoryId === categoryId.value && inCollection(p))
-    .flatMap((p) => {
+    .flatMap((p): { product: Product; variant: string | null }[] => {
         if (p.activeVariants.length === 0) {
             return categoryVariants.value.length === 0 ? [{ product: p, variant: null }] : [];
         }
         return p.activeVariants.filter(wanted).map((chosen) => ({ product: p, variant: chosen }));
     }));
 
-function chooseCategory(id) {
+function chooseCategory(id: string) {
     categoryId.value = id;
     categoryVariants.value = [];
     collectionId.value = ANY;
