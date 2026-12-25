@@ -90,7 +90,7 @@ onMounted(reload);
                     </div>
                 </header>
 
-                <ListToolbar :count="t('designs.filters.count', filters.counts.value[filters.status.value])">
+                <ListToolbar :count="t('designs.filters.count', filters.shown.value)">
                     <input v-model="filters.search.value" class="control control--compact" type="search" :placeholder="t('designs.filters.placeholder')" :aria-label="t('designs.filters.search')">
                     <ChoiceGroup v-model="filters.status.value" class="designs-page__statuses" :aria-label="t('designs.filters.status')">
                         <ToggleGroupItem v-for="value in Object.values(DESIGN_STATUSES)" :key="value" :value="value" class="designs-page__status">
