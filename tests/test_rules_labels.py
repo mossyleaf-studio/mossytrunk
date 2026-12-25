@@ -14,7 +14,7 @@ import rules_local
 FR = "assets/vue/i18n/fr/ui.json"
 YAML = "translations/exceptions+intl-icu.fr.yaml"
 MAP = ".claude/skills/verify-mossytrunk/features/map.md"
-SPEC = "e2e/tests/page.spec.js"
+SPEC = "e2e/tests/page.spec.ts"
 
 
 class DialogWordingRuleTest(unittest.TestCase):
@@ -72,15 +72,15 @@ class GoneLabelsRuleTest(unittest.TestCase):
         found = self.scan({FR: before}, {FR: after}, {
             MAP: "- `type-on-the-fly`: \"＋ Créer un type…\" in the product form.\n",
             ".claude/skills/verify-mossytrunk/steps/products-stock.mjs": "    await choose(form.getByRole('combobox', { name: 'Type' }), '＋ Créer un type…');\n",
-            "e2e/tests/support/pick.js": "    await choose(page, supplier, 'Nouveau fournisseur…');\n    await form.getByRole('button', { name: 'Nouveau fournisseur' }).click();\n",
+            "e2e/tests/support/pick.ts": "    await choose(page, supplier, 'Nouveau fournisseur…');\n    await form.getByRole('button', { name: 'Nouveau fournisseur' }).click();\n",
         })
 
         self.assertEqual(
-            [(".claude/skills/verify-mossytrunk/features/map.md", 1), (".claude/skills/verify-mossytrunk/steps/products-stock.mjs", 1), ("e2e/tests/support/pick.js", 1)],
+            [(".claude/skills/verify-mossytrunk/features/map.md", 1), (".claude/skills/verify-mossytrunk/steps/products-stock.mjs", 1), ("e2e/tests/support/pick.ts", 1)],
             sorted((path, line) for path, line, _ in found),
         )
         reasons = {path: why for path, _, why in found}
-        self.assertIn("« Nouveau fournisseur… » is now « Nouveau fournisseur »", reasons["e2e/tests/support/pick.js"])
+        self.assertIn("« Nouveau fournisseur… » is now « Nouveau fournisseur »", reasons["e2e/tests/support/pick.ts"])
         self.assertIn("« ＋ Créer un type… » was removed", reasons[MAP])
 
     def test_a_reworded_sentence_with_a_parameter_is_gone(self):

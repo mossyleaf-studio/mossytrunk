@@ -1,3 +1,5 @@
+import tempfile
+import subprocess
 import json
 import os
 import sys
@@ -66,6 +68,25 @@ class UiComponentRulesTest(unittest.TestCase):
 
         self.assertEqual([], converted(*entries))
         self.assertEqual(["rules.json"], converted("assets/vue/i18n/index.js"))
+
+    def test_the_browser_tests_take_no_javascript_file_but_a_listed_one(self):
+        entries = json.loads((Path(__file__).parents[1] / "rules.json").read_text())["jsInBrowserTests"]
+        self.assertEqual(["e2e/soak.config.js"], list(entries))
+
+        def scan(*paths):
+            with tempfile.TemporaryDirectory() as root:
+                subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+                for path in (".gitignore", *paths):
+                    target = Path(root, path)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text("e2e/playwright-report/\n" if path == ".gitignore" else "")
+                return [path for path, _, _ in rules_local.PER_REPO["browser-tests-typed"](root, [], {"jsInBrowserTests": entries})]
+
+        ignored = ("e2e/playwright-report/index.js", "e2e/node_modules/a/index.js")
+        self.assertEqual([], scan("e2e/soak.config.js", "e2e/tests/a.spec.ts", *ignored))
+        added = ["e2e/c.cjs", "e2e/tests/a.spec.js", "e2e/tests/support/b.mjs"]
+        self.assertEqual(added, sorted(scan("e2e/soak.config.js", *added)))
+        self.assertEqual(["rules.json"], scan("e2e/tests/a.spec.ts"))
 
     def test_tables_go_through_data_table(self):
         self.assertEqual(1, len(self.vue("data-table", "<template><table /></template>")))

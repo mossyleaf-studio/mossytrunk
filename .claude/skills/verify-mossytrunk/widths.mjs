@@ -1,4 +1,4 @@
-import { measureLayout, WIDTHS } from '../../../e2e/tests/support/measure.js';
+import { measureLayout, WIDTHS } from '../../../e2e/tests/support/measure.ts';
 
 const observe = () => {
     const found = new Map();
