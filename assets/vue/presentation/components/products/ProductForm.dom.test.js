@@ -9,10 +9,6 @@ vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
 const print = { id: 't1', name: 'Print', color: '#000000', code: 'PR', variants: ['15x15', '8x8'], archivedVariants: [], usualPrices: {}, prefixesNames: true, archived: false };
 const card = { ...print, id: 't2', name: 'Carte', variants: [] };
 
-vi.mock('../../../composables/useCategories.ts', () => ({
-    useCategories: () => ({ categories: ref([print, card]), variantsOf: () => [], allVariantsOf: () => [], load: vi.fn() }),
-}));
-
 let host;
 
 afterEach(() => host.remove());
@@ -22,7 +18,7 @@ async function submitted(product) {
     host = document.createElement('div');
     document.body.append(host);
     const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
-    createApp({ render: () => h(TooltipProvider, null, () => h(ProductForm, { product, submit, channels: [{ id: 'stand', name: 'Stand', main: false }] })) })
+    createApp({ render: () => h(TooltipProvider, null, () => h(ProductForm, { product, submit, categories: [print, card], reloadCategories: vi.fn(), createCategory: vi.fn(), channels: [{ id: 'stand', name: 'Stand', main: false }] })) })
         .use(i18n)
         .component('CategorySelect', { render: () => null })
         .mount(host);
@@ -49,5 +45,75 @@ describe('ProductForm', () => {
     it('sends a format left without a price as empty', async () => {
         const payload = await submitted({ ...product, categoryId: 't1', sellingPrice: null, variants: ['15x15'] });
         expect(payload.formatPrices).toEqual({ '15x15': null });
+    });
+});
+
+describe('ProductForm given its categories a second time', () => {
+    it.each([['there at opening', [print]], ['arriving later', []]])('keeps what is typed and still counts as changed, categories %s', async (_, first) => {
+        const categories = ref(first);
+        const dirty = ref(false);
+        const submit = vi.fn(() => Promise.resolve());
+        host = document.createElement('div');
+        document.body.append(host);
+        const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
+        createApp({
+            render: () => h(TooltipProvider, null, () => h(ProductForm, {
+                product: { ...product, categoryId: 't1', variants: ['15x15'], formats: [] },
+                categories: categories.value,
+                reloadCategories: vi.fn(),
+                createCategory: vi.fn(),
+                submit,
+                channels: [],
+                dirty: dirty.value,
+                'onUpdate:dirty': (value) => (dirty.value = value),
+            })),
+        }).use(i18n).mount(host);
+        await nextTick();
+        const name = host.querySelector('input[type="text"][required]');
+        name.value = 'Soleil';
+        name.dispatchEvent(new Event('input'));
+        await nextTick();
+        categories.value = [{ ...print }];
+        await nextTick();
+
+        categories.value = [{ ...print, variants: ['15x15', '8x8'] }];
+        await nextTick();
+        host.querySelector('form').dispatchEvent(new Event('submit'));
+        await nextTick();
+
+        expect(submit.mock.calls[0][0]).toMatchObject({ name: 'Soleil', variants: ['15x15'] });
+        expect(dirty.value).toBe(true);
+    });
+
+    it('keeps a variant typed before the categories arrive, next to those of the product', async () => {
+        const categories = ref([]);
+        const submit = vi.fn(() => Promise.resolve());
+        host = document.createElement('div');
+        document.body.append(host);
+        const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
+        createApp({
+            render: () => h(TooltipProvider, null, () => h(ProductForm, {
+                product: { ...product, categoryId: 't2', variants: ['rouge'], formats: [] },
+                categories: categories.value,
+                reloadCategories: vi.fn(),
+                createCategory: vi.fn(),
+                submit,
+                channels: [],
+            })),
+        }).use(i18n).mount(host);
+        await nextTick();
+        const field = host.querySelector('.variants-input__field');
+        field.focus();
+        field.value = 'bleu';
+        field.dispatchEvent(new Event('input'));
+        field.blur();
+        await new Promise((resolve) => setTimeout(resolve));
+
+        categories.value = [card];
+        await nextTick();
+        host.querySelector('form').dispatchEvent(new Event('submit'));
+        await nextTick();
+
+        expect(submit.mock.calls[0][0].variants).toEqual(['rouge', 'bleu']);
     });
 });

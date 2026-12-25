@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
@@ -8,19 +8,17 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import StockBadge from './StockBadge.vue';
 import LotStrip from '../stock/LotStrip.vue';
 import { formatDate } from '../../../i18n/useDate.ts';
-import { lotOriginLabel, useStock } from '../../../composables/useStock.ts';
+import { useProductStock } from '../../../application/useProductStock.ts';
+import { lotOriginLabel } from '../../composables/stockWording.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },
     variant: { type: String, default: undefined },
 });
 
-const items = ref(null);
-const failure = ref(null);
-const { productStock } = useStock();
+const { items, loadError: failure, load } = useProductStock(props.product.id);
 const { t } = useI18n();
 
-const load = () => productStock(props.product.id, items, failure);
 const shown = computed(() => (items.value ?? []).filter((item) => props.variant === undefined || (item.variant ?? '') === props.variant));
 
 onMounted(load);

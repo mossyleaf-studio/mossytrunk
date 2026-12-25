@@ -12,7 +12,7 @@ import SupplierManager from '../components/purchasing/SupplierManager.vue';
 import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderList from '../components/purchasing/SupplierOrderList.vue';
 import { useProducts } from '../../application/useProducts.ts';
-import { useCategories } from '../../composables/useCategories.ts';
+import { useCategories } from '../../application/useCategories.ts';
 import { useSupplierOrders } from '../../application/useSupplierOrders.ts';
 import type { SupplierOrderPayload } from '../../domain/supplierOrder.ts';
 import { useSuppliers } from '../../application/useSuppliers.ts';
@@ -29,7 +29,7 @@ const { suppliers, loadError: suppliersError, load: loadSuppliers, save: saveSup
 const listError = firstError(loadError, suppliersError);
 const reloadList = () => Promise.all([load(), loadSuppliers()]);
 const { products, load: loadProducts } = useProducts();
-const { load: loadCategories } = useCategories();
+const { categories, load: loadCategories } = useCategories();
 
 const done = useSaved({ reload: () => load() });
 
@@ -96,7 +96,7 @@ onMounted(async () => {
         </BaseCard>
 
         <BaseModal v-model:open="formOpen" :title="t('purchasing.page.newOrderTitle')" variant="large">
-            <SupplierOrderForm :products="products" :suppliers="suppliers" :supplier-id="restockSupplier" :save-supplier="saveAndReload" :submit="place" :reload-products="loadProducts" @saved="onOrderSaved" @cancel="formOpen = false" />
+            <SupplierOrderForm :categories="categories" :products="products" :suppliers="suppliers" :supplier-id="restockSupplier" :save-supplier="saveAndReload" :submit="place" :reload-products="loadProducts" @saved="onOrderSaved" @cancel="formOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="suppliersOpen" size="lg" :title="t('purchasing.page.suppliers')">
             <SupplierManager :suppliers="suppliers" :save="saveSupplier" @saved="onSupplierSaved" />

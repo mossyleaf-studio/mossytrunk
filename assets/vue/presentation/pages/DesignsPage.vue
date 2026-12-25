@@ -20,7 +20,7 @@ import { firstError } from '../../application/loadErrors.ts';
 import { usePlanning } from '../../application/usePlanning.ts';
 import { useReleaseActions } from '../../application/useReleaseActions.ts';
 import { releaseOf } from '../../domain/planning.ts';
-import { useCategories } from '../../composables/useCategories.ts';
+import { useCategories } from '../../application/useCategories.ts';
 import { useMutation } from '../../application/useMutation.ts';
 
 const { board, loadError: boardError, load, createDesign, saveCollection, removeCollection, workOnCollection, validateCollection } = useDesignBoard();

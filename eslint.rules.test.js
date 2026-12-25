@@ -48,7 +48,7 @@ describe('load failure guard', { timeout: 60000 }, () => {
     });
 
     it('lets a listed composable load without one', async () => {
-        const messages = await lint('export const useCategories = (api, categories) => api.load("/api/categories", categories);\n', 'assets/vue/composables/useCategories.ts');
+        const messages = await lint('export const loadCategories = (categories) => api.load("/api/categories", categories);\n', 'assets/vue/infrastructure/api/categories.ts');
 
         expect(messages).toHaveLength(0);
     });

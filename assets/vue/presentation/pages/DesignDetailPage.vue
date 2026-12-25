@@ -22,7 +22,7 @@ import { formatDateTime } from '../../i18n/useDate.ts';
 import { useDesignRelease } from '../../application/useDesignRelease.ts';
 import { useReleaseActions } from '../../application/useReleaseActions.ts';
 import { ownerUrl } from '../composables/planningLinks.ts';
-import { useCategories } from '../../composables/useCategories.ts';
+import { useCategories } from '../../application/useCategories.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
@@ -33,7 +33,7 @@ const props = defineProps<{ designId: string }>();
 
 const { design, loadError: designError, load, update, remove, workOn, decline, adjust, withdraw, validate, addVariant, renameVariant, archiveVariant, removeVariant } = useDesign(props.designId);
 const { board, loadError: boardError, load: loadBoard, saveCollection } = useDesignBoard();
-const { activeCategories, load: loadCategories } = useCategories();
+const { categories, activeCategories, load: loadCategories } = useCategories();
 const { designRelease, loadError: releaseError, load: loadRelease } = useDesignRelease(props.designId);
 async function createCollection(name: string) {
     const created = await saveCollection(null, { name });
@@ -161,6 +161,7 @@ onMounted(reload);
                         v-for="rendition in design.renditions"
                         :key="rendition.id"
                         :rendition="rendition"
+                        :categories="categories"
                         :locked="Boolean(rendition.productId)"
                         :variants="offeredVariants"
                         :submit="submitAdjust(rendition)"

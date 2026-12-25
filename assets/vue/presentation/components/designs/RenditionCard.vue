@@ -12,17 +12,17 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import VariantPicker from '../products/VariantPicker.vue';
 import { useFormFrom } from '../../composables/useFormFrom.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { useCategories } from '../../../composables/useCategories.ts';
+import { variantsOf } from '../../../domain/category.ts';
 
 const props = defineProps({
     rendition: { type: Object, required: true },
+    categories: { type: Array, required: true },
     locked: { type: Boolean, default: false },
     variants: { type: Array, default: () => [] },
     submit: { type: Function, required: true },
 });
 const emit = defineEmits(['withdraw', 'saved']);
 const { t } = useI18n();
-const { categories, variantsOf } = useCategories();
 const editing = ref(false);
 
 const { form, dirty, settle } = useFormFrom(() => props.rendition, (rendition) => ({
@@ -35,10 +35,10 @@ const { form, dirty, settle } = useFormFrom(() => props.rendition, (rendition) =
 const { saving, errors, run } = useFormSubmit('formatPrices');
 
 const formatOptions = computed(() => {
-    const offered = variantsOf(props.rendition.category.id);
+    const offered = variantsOf(props.categories, props.rendition.category.id);
     return [...offered, ...props.rendition.formats.map((format) => format.name).filter((name) => !offered.includes(name))];
 });
-const usualPrice = (format) => categories.value.find((category) => category.id === props.rendition.category.id)?.usualPrices[format];
+const usualPrice = (format) => props.categories.find((category) => category.id === props.rendition.category.id)?.usualPrices[format];
 const priceOf = (format) => (form.prices[format] === undefined ? usualPrice(format) ?? props.rendition.sellingPrice : form.prices[format]);
 const priced = computed(() => (formatOptions.value.length ? form.formats : ['']));
 const summary = computed(() => [props.rendition.formats.map((format) => format.name).join(', '), props.variants.join(' / ')].filter(Boolean).join(' · '));
