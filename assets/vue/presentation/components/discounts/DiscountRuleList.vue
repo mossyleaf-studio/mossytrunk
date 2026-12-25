@@ -9,8 +9,8 @@ import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
-import { targetColor, targetLabel } from '../../../composables/discountTargets.ts';
-import { describeAction, describePeriod, describeRange, pricingDay, regularPrice, savingOn } from '../../../composables/useRulePrice.ts';
+import { describeAction, describePeriod, describeRange, targetColor, targetLabel } from '../../composables/discountWording.ts';
+import { pricingDay, regularPrice, savingOn } from '../../../domain/rulePrice.ts';
 import { formatDate } from '../../../i18n/useDate.ts';
 
 const props = defineProps({

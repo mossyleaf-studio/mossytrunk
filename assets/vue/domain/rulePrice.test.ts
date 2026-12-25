@@ -1,9 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import fixture from '../../../tests/Fixtures/rule-price.json';
-
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
-
-const { pricingDay, priceAt, regularPrice, savingOn } = await import('./useRulePrice.ts');
+import type { ProductFormat } from './product.ts';
+import { priceAt, pricingDay, regularPrice, savingOn } from './rulePrice.ts';
 
 describe('pricingDay', () => {
     it('is null while the rule is running', () => {
@@ -85,5 +83,26 @@ describe('savingOn', () => {
 describe('savingOn shared fixture', () => {
     it.each(fixture.saving)('saves $expected with $kind $value on $regular', ({ kind, value, regular, expected }) => {
         expect(savingOn(regular, { kind, value })).toBe(expected);
+    });
+});
+
+describe('price of a product sold in formats', () => {
+    const print = product({
+        sellingPrice: 100,
+        variants: ['A4', 'A3'],
+        formats: [{ name: 'A4', price: 1000 }, { name: 'A3', price: 2000 }],
+        priceHistory: [{ sinceDay: '2026-01-01', price: 1500, format: 'A3' }, { sinceDay: '2026-03-01', price: 2000, format: 'A3' }],
+    });
+    const condition = (variant?: string) => [{ quantity: 1, targets: [{ kind: 'product', id: 'p', variant }] }];
+
+    it('follows the history of the format, not of the product', () => {
+        expect(priceAt(print, '2026-02-01', { name: 'A3', price: 2000 } as ProductFormat)).toBe(1500);
+        expect(priceAt(print, '2026-02-01', { name: 'A4', price: 1000 } as ProductFormat)).toBe(1000);
+    });
+
+    it('spans every format without a target variant and one with it', () => {
+        expect(regularPrice([print], condition())).toEqual({ min: 1000, max: 2000 });
+        expect(regularPrice([print], condition('A3'))).toEqual({ min: 2000, max: 2000 });
+        expect(regularPrice([print], condition('A3'), '2026-02-01')).toEqual({ min: 1500, max: 1500 });
     });
 });

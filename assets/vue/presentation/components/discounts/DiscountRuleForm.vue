@@ -16,10 +16,10 @@ import FormField from '../ui/FormField.vue';
 import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import ConditionEditor from './ConditionEditor.vue';
-import { conditionError, emptyCondition, toPayload, useDiscountRuleForm } from '../../../composables/useDiscountRuleForm.ts';
+import { useDiscountRuleForm } from '../../../application/useDiscountRuleForm.ts';
+import { emptyCondition, toPayload } from '../../../domain/discountRuleForm.ts';
 import { rowKey } from '../../composables/useRowKey.ts';
-import { describeRule } from '../../../composables/discountTargets.ts';
-import { describePeriod, describeRange } from '../../../composables/useRulePrice.ts';
+import { describePeriod, describeRange, describeRule } from '../../composables/discountWording.ts';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
@@ -46,6 +46,8 @@ const isEditing = computed(() => props.rule !== null);
 const valueLabel = computed(() => t(form.manual && form.actionKind === 'fixedPrice' ? 'discounts.form.orderPrice' : ACTIONS.find((option) => option.value === form.actionKind).valueLabel));
 
 const summary = computed(() => describeRule({ manual: form.manual, conditions: form.conditions, action: action.value }, props.categories, props.products));
+
+const conditionError = (index) => errors.value[`conditions[${index}].quantity`] ?? errors.value[`conditions[${index}].targets`];
 
 const conditionsEl = ref(null);
 async function addCondition() {
@@ -99,7 +101,7 @@ useFormDirty(dirty, () => form);
                             :categories="categories"
                             :index="index"
                             :errors="errors"
-                            :error="conditionError(errors, index)"
+                            :error="conditionError(index)"
                             :removable="form.conditions.length > 1"
                             @remove="form.conditions.splice(index, 1)"
                         />
