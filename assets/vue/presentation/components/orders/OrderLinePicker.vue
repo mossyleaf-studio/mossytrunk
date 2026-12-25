@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import ProductPicker from '../products/ProductPicker.vue';
-import { MAX_QUANTITY } from '../../../composables/useOrderDraft.ts';
+import { MAX_QUANTITY } from '../../../domain/orderDraft.ts';
 
 defineProps({
     products: { type: Array, required: true },

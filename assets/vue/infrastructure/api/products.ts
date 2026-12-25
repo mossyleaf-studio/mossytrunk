@@ -1,6 +1,6 @@
 import type { Ref } from 'vue';
 import type { Product, ProductDetail } from '../../domain/product.ts';
-import type { DesignChoice, MoveVariantPayload, ProductBatchPayload, ProductPayload, SellingPricePayload } from '../../domain/productPayload.ts';
+import type { ChannelPricePayload, DesignChoice, MoveVariantPayload, ProductBatchPayload, ProductPayload, SellingPricePayload } from '../../domain/productPayload.ts';
 import { isProductDetail, isProducts } from '../payloadGuards.ts';
 import { useApi } from '../useApi.ts';
 
@@ -21,6 +21,7 @@ export const saveProductPrice = (id: string, changeId: string | null | undefined
     ? api.put(`${url}/${id}/prices/${changeId}`, payload)
     : api.post(`${url}/${id}/prices`, payload));
 export const forgetProductPrice = (id: string, changeId: string) => api.del(`${url}/${id}/prices/${changeId}`);
+export const saveChannelPrice = (id: string, channelId: string, payload: ChannelPricePayload) => api.put(`${url}/${id}/channel-prices/${channelId}`, payload);
 export const designProduct = (id: string, { designId }: DesignChoice) => (designId != null
     ? api.post(`${url}/${id}/attach-design`, { designId })
     : api.post(`${url}/${id}/design`, {}));

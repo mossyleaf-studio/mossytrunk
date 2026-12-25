@@ -1,0 +1,32 @@
+import type { Ref } from 'vue';
+import type { Order, OrderCheckItem, OrderPreview, OrderSummary, PlacedOrder } from '../../domain/order.ts';
+import type { GrantDiscountPayload, IdentifyLinePayload, NotePayload, OrderPayload, PostagePayload, SplitLinePayload, SuppliesPayload } from '../../domain/orderPayload.ts';
+import { isOrder, isOrderSummaries } from '../payloadGuards.ts';
+import { useApi } from '../useApi.ts';
+
+const api = useApi();
+const url = '/api/orders';
+
+export const loadOrders = (eventId: string, target: Ref<OrderSummary[]>, failure: Ref<Error | null>) => api.load(`${url}${eventId ? `?eventId=${encodeURIComponent(eventId)}` : ''}`, target, failure, isOrderSummaries);
+export const loadOrder = (id: string, target: Ref<Order | null>, failure: Ref<Error | null>) => api.load(`${url}/${id}`, target, failure, isOrder);
+export const previewOrder = (payload: OrderPayload) => api.query<OrderPreview>(`${url}/preview`, payload);
+export const placeOrder = (payload: OrderPayload) => api.post<PlacedOrder>(url, payload);
+export const deleteOrder = (id: string) => api.del(`${url}/${id}`);
+export const deleteOrders = (orderIds: string[]) => api.post<{ deleted: number }>(`${url}/deletion`, { orderIds });
+export const addOrdersSupplies = (orderIds: string[], payload: SuppliesPayload) => api.post<{ updated: number }>(`${url}/supplies`, { orderIds, ...payload });
+export const removeOrderSupply = (id: string, supplyLineId: string) => api.del(`${url}/${id}/supplies/${supplyLineId}`);
+export const recomputeOrderCharges = (orderIds: string[]) => api.post<{ updated: number }>(`${url}/charges`, { orderIds });
+export const fillMissingCosts = () => api.post<{ filled: number }>(`${url}/missing-costs`);
+export const refundOrder = (id: string) => api.post(`${url}/${id}/refund`);
+export const identifyOrderLine = (id: string, lineId: string, payload: IdentifyLinePayload) => api.put(`${url}/${id}/lines/${lineId}/product`, payload);
+export const markLineOutsideCatalogue = (id: string, lineId: string) => api.put(`${url}/${id}/lines/${lineId}/outside-catalogue`);
+export const splitOrderLine = (id: string, lineId: string, payload: SplitLinePayload) => api.post(`${url}/${id}/lines/${lineId}/split`, payload);
+export const mergeOrders = (id: string, otherOrderId: string) => api.post(`${url}/${id}/merge`, { orderId: otherOrderId });
+export const listMergeCandidates = (id: string) => api.get<OrderSummary[]>(`${url}/${id}/merge-candidates`);
+export const stampOrder = (id: string, payload: PostagePayload) => api.put(`${url}/${id}/postage`, payload);
+export const annotateOrder = (id: string, payload: NotePayload) => api.put(`${url}/${id}/note`, payload);
+export const grantOrderDiscount = (id: string, payload: GrantDiscountPayload) => api.post(`${url}/${id}/discounts`, payload);
+export const withdrawOrderDiscount = (id: string, ruleId: string) => api.del(`${url}/${id}/discounts/${ruleId}`);
+export const loadOrdersToCheck = (eventId: string, target: Ref<OrderCheckItem[]>, failure: Ref<Error | null>) => api.load(`/api/events/${eventId}/orders-to-check`, target, failure);
+export const checkOrder = (id: string) => api.put(`${url}/${id}/check`);
+export const uncheckOrder = (id: string) => api.del(`${url}/${id}/check`);

@@ -9,10 +9,10 @@ import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import OrderDraftLines from './OrderDraftLines.vue';
 import OrderLinePicker from './OrderLinePicker.vue';
-import { useDraftLines } from '../../../composables/useOrderDraft.ts';
+import { useDraftLines } from '../../../application/useDraftLines.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { formatCents } from '../../../i18n/useMoney.ts';
-import { priceOn } from '../../../domain/useChannelPrices.ts';
+import { amountPaid, worthOf } from '../../../domain/splitLine.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
@@ -26,13 +26,9 @@ const { t } = useI18n();
 const draft = useDraftLines();
 const { saving, errors, run } = useFormSubmit();
 
-const priceOf = (line) => {
-    const product = props.products.find((candidate) => candidate.id === line.productId);
-    return product ? priceOn(product, null, line.variant) : 0;
-};
-const worth = computed(() => draft.lines.reduce((sum, line) => sum + priceOf(line) * line.quantity, 0));
+const worth = computed(() => worthOf(draft.lines, props.products));
 const alongWith = ref([]);
-const paid = computed(() => props.others.filter((other) => alongWith.value.includes(other.id)).reduce((sum, other) => sum + other.total, props.line.total));
+const paid = computed(() => amountPaid(props.line, props.others, alongWith.value));
 const gap = computed(() => worth.value - paid.value);
 
 function include(other, checked) {

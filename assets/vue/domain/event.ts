@@ -66,6 +66,9 @@ export interface SalesTarget {
     remainingPerDay: Cents | null;
 }
 
+export const takesEvent = (channelKind: string | undefined): boolean => (channelKind ?? 'market') === 'market';
+
+export const eventOn = (events: Pick<EventSummary, 'id' | 'startDate' | 'endDate'>[], day: string): string => events.find((event) => event.startDate <= day && day <= event.endDate)?.id ?? '';
 export interface EventPayload {
     name: string;
     location: string;

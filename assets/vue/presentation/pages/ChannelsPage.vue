@@ -10,10 +10,11 @@ import BaseModal from '../components/ui/BaseModal.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
 import SalesChannels from '../components/channels/SalesChannels.vue';
-import { useSalesChannels } from '../../composables/useSalesChannels.ts';
+import { useSalesChannels } from '../../application/useSalesChannels.ts';
 import { useServices } from '../../application/useServices.ts';
 import { useSaved } from '../../application/useSaved.ts';
 import type { SalesChannel } from '../../domain/channel.ts';
+import type { ChannelPayload } from '../../domain/channelPayload.ts';
 import { useMutation } from '../../application/useMutation.ts';
 
 const { t } = useI18n();
@@ -32,7 +33,7 @@ function open(channel?: SalesChannel) {
     modalOpen.value = true;
 }
 
-const save = (payload: Record<string, unknown>) => (editing.value ? salesChannels.update(editing.value.id, payload) : salesChannels.create(payload));
+const save = (payload: ChannelPayload) => (editing.value ? salesChannels.update(editing.value.id, payload) : salesChannels.create(payload));
 
 async function onSaved(name: string) {
     modalOpen.value = false;
