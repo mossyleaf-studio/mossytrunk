@@ -1,6 +1,7 @@
 <script setup>
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 import Callout from '../ui/Callout.vue';
 defineProps({
     problem: { type: Object, required: true },
@@ -23,7 +24,7 @@ const { t } = useI18n();
                 — <a href="/events">{{ t('import.problem.createEvent') }}</a>
             </p>
         </div>
-        <button type="button" class="import-problem__close" :aria-label="t('import.problem.close')" @click="emit('dismiss')"><X size="1rem" aria-hidden="true" /></button>
+        <button v-keep-focus type="button" class="import-problem__close" :aria-label="t('import.problem.close')" @click="emit('dismiss')"><X size="1rem" aria-hidden="true" /></button>
     </Callout>
 </template>
 

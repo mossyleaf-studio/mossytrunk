@@ -282,6 +282,14 @@ test.describe('decisions', () => {
         await expect(row(rare)).toHaveCount(0);
         await expect(decisions.getByRole('columnheader', { name: 'Vendus' })).toHaveAttribute('aria-sort', 'descending');
 
+        const search = decisions.getByRole('searchbox', { name: 'Rechercher un produit' });
+        await search.fill('aucun produit de ce nom');
+        await decisions.getByRole('button', { name: 'Effacer les filtres' }).press('Enter');
+        await expect(search).toBeFocused();
+        await expect(row(rare)).toBeVisible();
+        await tile('À arrêter').click();
+        await search.fill(unsold.name);
+
         await openHow(decisions);
         const analysis = await readAnalysis(request);
         await expect(decisions).toContainText(percent(analysis.rules.popularPercent));
