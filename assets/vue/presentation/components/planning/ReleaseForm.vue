@@ -42,9 +42,11 @@ const { settle } = useFormDirty(dirty, () => [moment.value, day.value, eventId.v
 let filled = JSON.stringify(steps.value);
 watch(() => props.settings, (settings) => {
     if (props.release || !settings || JSON.stringify(steps.value) !== filled) return;
+    const next = settings.steps.map((step) => ({ ...step }));
+    if (JSON.stringify(next) === filled) return;
     const untouched = !dirty.value;
-    steps.value = settings.steps.map((step) => ({ ...step }));
-    filled = JSON.stringify(steps.value);
+    steps.value = next;
+    filled = JSON.stringify(next);
     if (untouched) settle();
 }, { immediate: true });
 </script>

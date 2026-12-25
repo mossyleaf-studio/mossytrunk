@@ -31,7 +31,7 @@ function open() {
         await nextTick();
     };
 
-    return { props, dirty, labels, type };
+    return { host, props, dirty, labels, type };
 }
 
 describe('ReleaseForm default steps', () => {
@@ -72,5 +72,24 @@ describe('ReleaseForm default steps', () => {
         expect(form.labels()).toEqual(['Aplats']);
         expect(form.dirty.value).toBe(true);
         expect(settings).toEqual(settingsWith('Encrage'));
+    });
+
+    it('keeps the fields being typed in when the same settings arrive again', async () => {
+        const form = open();
+        form.props.settings = settingsWith('Encrage');
+        await nextTick();
+        const label = form.host.querySelector('.step-list-editor__label');
+        const days = form.host.querySelector('.step-list-editor__days input');
+        days.focus();
+        days.value = '7';
+
+        form.props.settings = settingsWith('Encrage');
+        await nextTick();
+        await nextTick();
+
+        expect(form.host.querySelector('.step-list-editor__label')).toBe(label);
+        expect(form.host.querySelector('.step-list-editor__days input')).toBe(days);
+        expect(days.value).toBe('7');
+        expect(document.activeElement).toBe(days);
     });
 });
