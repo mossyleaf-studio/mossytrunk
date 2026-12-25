@@ -528,6 +528,37 @@ for (const width of [390, 1280]) {
     });
 }
 
+test('a long event name leaves a phone room for a whole event column beside the products', async ({ page, request }) => {
+    const { star } = await arrangeSeason(request);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const names = [unique('Grande convention des créateurs indépendants de Lille'), unique('Kunsthandwerkermarktwochenende').replace(' ', '')];
+    for (const [index, name] of names.entries()) {
+        const event = await createEvent(request, { name, startDate: `${YEAR}-09-0${index + 1}` });
+        await placeOrder(request, `${event.startDate}T10:00`, [{ product: star }]);
+    }
+    await page.goto(`/reports/products?period=${YEAR}&view=events`);
+    const scroller = page.locator('.product-reports__wide .data-table__scroll--wide');
+
+    for (const name of names) {
+        const link = scroller.getByRole('link', { name });
+        const figures = await link.evaluate((anchor) => {
+            const column = anchor.closest('th');
+            const row = column.parentElement;
+            const range = document.createRange();
+            range.selectNodeContents(anchor);
+            const box = column.getBoundingClientRect();
+            return {
+                room: column.closest('.data-table__scroll').clientWidth - row.firstElementChild.offsetWidth,
+                column: column.offsetWidth,
+                outside: [...range.getClientRects()].filter((line) => line.left < box.left - 1 || line.right > box.right + 1).length,
+                cut: anchor.scrollWidth - anchor.clientWidth,
+            };
+        });
+        expect(figures.column, JSON.stringify(figures)).toBeLessThanOrEqual(figures.room);
+        expect(figures).toMatchObject({ outside: 0, cut: 0 });
+    }
+});
+
 test('a phone table that barely overflows settles on one layout', async ({ page, request }) => {
     const product = await createProduct(request, { name: 'Mentali Keychain', sellingPrice: 500 });
     await restock(request, product, { quantity: 20, totalPaid: 2_000 });

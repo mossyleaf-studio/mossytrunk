@@ -155,4 +155,8 @@ const tip = (column, units) => (units === null
 .event-heat__level--2 { background: var(--color-heat-2); }
 .event-heat__level--3 { background: var(--color-accent); color: var(--color-on-accent); }
 
+@media (width < 40rem) {
+    .event-heat__link { width: max-content; max-width: 10rem; margin-left: auto; white-space: normal; overflow-wrap: break-word; }
+}
+
 </style>

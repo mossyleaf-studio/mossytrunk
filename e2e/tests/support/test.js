@@ -1,6 +1,7 @@
 import { test as base, expect } from '@playwright/test';
 import { sessionOfLane, urlOfLane } from './account.js';
 import { watchFocus } from './focus.js';
+import { watchToasts } from './toast.js';
 
 export const test = base.extend({
     laneURL: [
@@ -17,6 +18,7 @@ export const test = base.extend({
     ],
     context: async ({ context }, use) => {
         const focus = await watchFocus(context);
+        await watchToasts(context);
         await use(context);
         await focus.expectKept();
     },
