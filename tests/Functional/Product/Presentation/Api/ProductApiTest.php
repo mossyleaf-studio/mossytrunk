@@ -112,19 +112,6 @@ final class ProductApiTest extends WebTestCase
         self::assertSame([['Mug', ['Lichen']]], array_map(static fn (mixed $product): array => [Json::at($product, 'name'), Json::at($product, 'variants')], $products));
     }
 
-    public function testAMoveWithoutDestinationNamesTheFieldToFill(): void
-    {
-        $client = self::signedInClient();
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Mug Lichen', 'sellingPrice' => 1_200, 'categoryId' => CategoriesApi::create($client)]);
-        $id = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
-
-        foreach (['newProductName' => ['newProductName' => '  '], 'targetProductId' => ['targetProductId' => null]] as $field => $payload) {
-            $client->jsonRequest('POST', "/api/products/{$id}/move-variant", $payload);
-            self::assertResponseStatusCodeSame(422);
-            self::assertSame([$field], array_column(Json::array(Json::decode((string) $client->getResponse()->getContent()), 'violations'), 'propertyPath'));
-        }
-    }
-
     public function testANewVariantLongerThanOneHundredCharactersIsRefused(): void
     {
         $client = self::signedInClient();

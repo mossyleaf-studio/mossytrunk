@@ -6,7 +6,6 @@ namespace App\Product\Presentation\Api;
 
 use App\Product\Application\MoveVariant\MoveVariant;
 use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 final readonly class MoveVariantPayload
 {
@@ -21,12 +20,10 @@ final readonly class MoveVariantPayload
     ) {
     }
 
-    #[Assert\Callback]
-    public function validateTarget(ExecutionContextInterface $context): void
+    #[Assert\IsTrue(message: 'variant.move.target.required')]
+    public function isTargetChosen(): bool
     {
-        if ((null !== $this->targetProductId) === (null !== $this->newProductName && '' !== trim($this->newProductName))) {
-            $context->buildViolation('variant.move.target.required')->atPath(null === $this->newProductName ? 'targetProductId' : 'newProductName')->addViolation();
-        }
+        return (null !== $this->targetProductId) !== (null !== $this->newProductName && '' !== trim($this->newProductName));
     }
 
     public function toCommand(string $productId): MoveVariant

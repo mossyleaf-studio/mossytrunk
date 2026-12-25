@@ -95,7 +95,7 @@ useFormDirty(dirty, () => form);
                         </RadioCard>
                     </RadioGroupRoot>
                 </FormField>
-                <FormField v-if="form.mode === 'new'" :label="t('products.move.newProductName')" :error="errors.newProductName">
+                <FormField v-if="form.mode === 'new'" :label="t('products.move.newProductName')" :error="errors.newProductName ?? errors.targetChosen">
                     <input v-model="form.newProductName" type="text">
                 </FormField>
                 <FormField v-if="form.mode === 'new'" as="group" :label="t('products.move.targetVariant')" :error="errors.targetVariant" :hint="targetVariants.length === 0 ? t('products.move.noCategoryVariants') : null">
@@ -105,7 +105,7 @@ useFormDirty(dirty, () => form);
                     v-else
                     as="group"
                     :label="t('products.picker.product')"
-                    :error="errors.targetProductId ?? errors.targetVariant"
+                    :error="errors.targetProductId ?? errors.targetChosen ?? errors.targetVariant"
                     :hint="targetChosen && targetVariants.length === 0 ? t('products.move.noCategoryVariants') : null"
                 >
                     <ProductPicker

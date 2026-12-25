@@ -66,7 +66,7 @@ useFormDirty(dirty, () => [supplierId.value, note.value, leadDays.value, eventId
                         <SupplierSelect v-model="supplierId" :suppliers="suppliers" :save="saveSupplier" />
                     </FormField>
                     <FormField v-if="!event" as="group" :label="t('planning.restock.form.event')" :error="errors.eventId">
-                        <BaseSelect v-model="eventId" :options="eventOptions" :placeholder="eventsLoaded && !eventOptions.length ? t('planning.restock.form.noUpcomingEvent') : undefined" :aria-label="t('planning.restock.form.event')" />
+                        <BaseSelect v-model="eventId" :options="eventOptions" :placeholder="eventOptions.length || !eventsLoaded ? undefined : t('planning.restock.form.noUpcomingEvent')" :aria-label="t('planning.restock.form.event')" />
                     </FormField>
                 </FormRow>
                 <FormRow>
