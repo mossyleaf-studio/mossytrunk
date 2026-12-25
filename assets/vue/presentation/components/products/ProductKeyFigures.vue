@@ -40,7 +40,7 @@ const designed = (designId: string) => emit('designed', designId);
 
 <template>
     <div class="product-page">
-        <ProductFacts :product="product" :channels="channels" :price-rows="priceRows" :units-sold-ever="detail.unitsSoldEver" @edit-price="openPrice" />
+        <ProductFacts :product="product" :channels="channels" :price-rows="priceRows" :price-label="mainPriceLabel" :units-sold-ever="detail.unitsSoldEver" @edit-price="openPrice" />
 
         <div class="product-page__grid">
             <div class="product-page__main">

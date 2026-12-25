@@ -40,6 +40,7 @@ function formatPriceOf(context: PriceContext, format: string): Cents | null {
 }
 
 export function formPriceRows(context: PriceContext) {
+    if (context.form.kind === 'supply') return [];
     const formats = pricedFormatsOf(context);
     const others = otherChannelsOf(context.channels).length;
     return (formats.length ? formats : [null]).map((format, row) => ({
@@ -69,6 +70,6 @@ export function pricePayload(context: PriceContext): Pick<ProductPayload, 'selli
     return {
         sellingPrice: supply || formats.length ? null : sellingPriceOf(context),
         formatPrices: Object.fromEntries(formats.map((format) => [format, formatPriceOf(context, format)])),
-        channelPrices: supply ? [] : formPriceRows(context).flatMap(({ format, key }) => otherChannelsOf(context.channels).map((channel) => ({ channelId: channel.id, format, price: channelPriceOf(context, key, channel.id) }))),
+        channelPrices: formPriceRows(context).flatMap(({ format, key }) => otherChannelsOf(context.channels).map((channel) => ({ channelId: channel.id, format, price: channelPriceOf(context, key, channel.id) }))),
     };
 }

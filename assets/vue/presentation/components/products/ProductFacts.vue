@@ -7,20 +7,18 @@ import ProductMarginFacts from './ProductMarginFacts.vue';
 import ProductPriceFacts from './ProductPriceFacts.vue';
 import type { SalesChannel } from '../../../domain/channel.ts';
 import type { Product, ProductPriceRow } from '../../../domain/product.ts';
-import { mainChannelOf } from '../../../domain/useChannelPrices.ts';
 
 const props = defineProps<{
     product: Product;
     channels: SalesChannel[];
     priceRows: ProductPriceRow[];
+    priceLabel: string;
     unitsSoldEver: number;
 }>();
 const emit = defineEmits<{ editPrice: [channel: SalesChannel, format: string | null] }>();
 const { t } = useI18n();
 
 const supply = computed(() => props.product.kind === 'supply');
-const mainChannel = computed(() => mainChannelOf(props.channels));
-const mainPriceLabel = computed(() => (mainChannel.value ? t('products.detail.mainPrice', { channel: mainChannel.value.name }) : t('products.detail.sellingPrice')));
 
 const openPrice = (channel: SalesChannel, format: string | null) => emit('editPrice', channel, format);
 </script>
@@ -31,7 +29,7 @@ const openPrice = (channel: SalesChannel, format: string | null) => emit('editPr
         <div><dt>{{ t('products.detail.category') }}</dt><dd>{{ product.categoryName }}</dd></div>
         <div><dt>{{ t('products.detail.variants') }}</dt><dd>{{ product.variants.join(', ') || t('products.single') }}</dd></div>
         <div v-if="supply"><dt>{{ t('products.form.kind') }}</dt><dd><span :title="t('products.detail.supplyHint')">{{ t('products.detail.supply') }}</span></dd></div>
-        <ProductPriceFacts :product="product" :channels="channels" :rows="priceRows" :label="mainPriceLabel" @edit="openPrice" />
+        <ProductPriceFacts :product="product" :channels="channels" :rows="priceRows" :label="priceLabel" @edit="openPrice" />
         <div>
             <dt>{{ t('products.detail.stockCost') }}</dt>
             <dd>

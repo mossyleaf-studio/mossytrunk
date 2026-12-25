@@ -70,6 +70,7 @@ describe('supply', () => {
     it('has no price of any sort', () => {
         const supply = context({ category, formats: ['A5'], form: { kind: 'supply', variants: ['A5'] } });
         expect(pricePayload(supply)).toEqual({ sellingPrice: null, formatPrices: {}, channelPrices: [] });
+        expect(formPriceRows(supply)).toEqual([]);
     });
 });
 
