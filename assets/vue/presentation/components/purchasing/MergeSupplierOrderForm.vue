@@ -9,9 +9,9 @@ import FormError from '../ui/FormError.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import RadioCard from '../ui/RadioCard.vue';
-import { formatDate } from '../../../composables/useDate.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { formatDate } from '../../../i18n/useDate.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     order: { type: Object, required: true },

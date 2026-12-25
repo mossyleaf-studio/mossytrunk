@@ -4,7 +4,7 @@ import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import CreatableSelect from '../ui/CreatableSelect.vue';
-import type { Customer, CustomerKind, CustomerPayload } from '../../../types/customer.ts';
+import type { Customer, CustomerKind, CustomerPayload } from '../../../domain/customer.ts';
 
 const { t } = useI18n();
 

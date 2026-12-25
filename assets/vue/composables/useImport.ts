@@ -1,9 +1,9 @@
 import { computed, ref, type Ref } from 'vue';
-import type { ExternalItem, ImportReport } from '../types/serviceImport.ts';
-import type { ErrorLink } from './http.ts';
-import { useApi } from './useApi.ts';
-import { useToast } from './useToast.ts';
-import { formatDate } from './useDate.ts';
+import type { ExternalItem, ImportReport } from '../domain/serviceImport.ts';
+import type { ErrorLink } from '../infrastructure/http.ts';
+import { useApi } from '../infrastructure/useApi.ts';
+import { useToast } from '../application/useToast.ts';
+import { formatDate } from '../i18n/useDate.ts';
 import { t } from '../i18n/index.js';
 
 interface ImportService {

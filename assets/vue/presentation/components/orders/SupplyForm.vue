@@ -9,9 +9,9 @@ import FormActions from '../ui/FormActions.vue';
 import FormError from '../ui/FormError.vue';
 import FormSection from '../ui/FormSection.vue';
 import IconButton from '../ui/IconButton.vue';
-import { rowKey } from '../../../composables/useRowKey.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { rowKey } from '../../composables/useRowKey.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { MAX_QUANTITY } from '../../../composables/useOrderDraft.ts';
 
 const props = defineProps({

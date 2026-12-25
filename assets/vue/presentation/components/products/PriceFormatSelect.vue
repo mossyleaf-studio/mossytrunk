@@ -3,8 +3,8 @@ import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
-import type { Product } from '../../../types/product.ts';
-import { NO_FORMAT, priceFormatsOf } from '../../../composables/useChannelPrices.ts';
+import type { Product } from '../../../domain/product.ts';
+import { NO_FORMAT, priceFormatsOf } from '../../../domain/useChannelPrices.ts';
 
 const props = defineProps<{ products: Product[]; error?: string }>();
 const format = defineModel<string>({ required: true });

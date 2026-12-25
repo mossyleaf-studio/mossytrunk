@@ -1,5 +1,5 @@
 <script setup>
-import { vKeepFocus } from '../../../composables/holdFocus.ts';
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import IconButton from './IconButton.vue';

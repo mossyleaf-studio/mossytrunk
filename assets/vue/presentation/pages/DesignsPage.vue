@@ -13,13 +13,13 @@ import BaseSwitch from '../components/ui/BaseSwitch.vue';
 import ListToolbar from '../components/ui/ListToolbar.vue';
 import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
-import type { DesignCollection } from '../../types/design.ts';
-import { DESIGN_STATUSES, useDesignFilters } from '../../composables/useDesignFilters.ts';
+import type { DesignCollection } from '../../domain/design.ts';
+import { DESIGN_STATUSES, useDesignFilters } from '../composables/useDesignFilters.ts';
 import { useDesignBoard } from '../../composables/useDesigns.ts';
-import { firstError } from '../../composables/loadErrors.ts';
+import { firstError } from '../../application/loadErrors.ts';
 import { releaseOf, usePlanning, useReleaseActions } from '../../composables/usePlanning.ts';
 import { useCategories } from '../../composables/useCategories.ts';
-import { useMutation } from '../../composables/useMutation.ts';
+import { useMutation } from '../../application/useMutation.ts';
 
 const { board, loadError: boardError, load, createDesign, saveCollection, removeCollection, workOnCollection, validateCollection } = useDesignBoard();
 const { activeCategories, load: loadCategories } = useCategories();

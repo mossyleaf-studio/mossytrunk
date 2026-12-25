@@ -7,9 +7,9 @@ import DataTable from '../ui/DataTable.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import PriceHistory from './PriceHistory.vue';
 import ProductPriceButton from './ProductPriceButton.vue';
-import type { SalesChannel } from '../../../types/channel.ts';
-import type { Product, ProductPriceRow } from '../../../types/product.ts';
-import { mainChannelOf, otherChannelsOf } from '../../../composables/useChannelPrices.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
+import type { Product, ProductPriceRow } from '../../../domain/product.ts';
+import { mainChannelOf, otherChannelsOf } from '../../../domain/useChannelPrices.ts';
 
 const props = defineProps<{
     product: Product;

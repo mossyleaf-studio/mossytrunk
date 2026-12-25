@@ -9,8 +9,8 @@ import FormSection from '../ui/FormSection.vue';
 import OrderDraftLines from '../orders/OrderDraftLines.vue';
 import OrderLinePicker from '../orders/OrderLinePicker.vue';
 import { useDraftLines } from '../../../composables/useOrderDraft.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const props = defineProps({
     item: { type: Object, required: true },

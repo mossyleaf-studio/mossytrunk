@@ -9,11 +9,11 @@ import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import Notice from '../ui/Notice.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { formatDate, formatDateTime } from '../../../composables/useDate.ts';
-import { formatContributionRate } from '../../../composables/useMoney.ts';
+import { formatDate, formatDateTime } from '../../../i18n/useDate.ts';
+import { formatContributionRate } from '../../../i18n/useMoney.ts';
 import { PERIOD_STATUSES, periodStatusLabel } from '../../../composables/useAccounting.ts';
 import { defaultArtistYear } from '../../../composables/useArtistAuthor.ts';
-import type { ArtistAuthorYear } from '../../../types/accounting.ts';
+import type { ArtistAuthorYear } from '../../../domain/accounting.ts';
 
 const URSSAF_URL = 'https://www.artistes-auteurs.urssaf.fr/aa/accueil';
 

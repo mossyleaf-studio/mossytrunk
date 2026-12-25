@@ -6,7 +6,7 @@ import BaseCard from '../ui/BaseCard.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import ReleaseTimeline from './ReleaseTimeline.vue';
 import RestockRow from './RestockRow.vue';
-import { formatDate } from '../../../composables/useDate.ts';
+import { formatDate } from '../../../i18n/useDate.ts';
 import { ownerUrl } from '../../../composables/usePlanning.ts';
 
 const props = defineProps({

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetToastsForTests, useToast } from './useToast.ts';
+import { resetToastsForTests, useToast } from '../application/useToast.ts';
 
 const api = { put: vi.fn(), del: vi.fn(), load: vi.fn() };
-vi.mock('./useApi.ts', () => ({ useApi: () => api }));
+vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => api }));
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
 const { useReleaseActions } = await import('./usePlanning.ts');

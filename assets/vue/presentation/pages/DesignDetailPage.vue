@@ -15,17 +15,17 @@ import DesignForm from '../components/designs/DesignForm.vue';
 import CategoryVariantsEditor from '../components/products/CategoryVariantsEditor.vue';
 import ReleaseForm from '../components/planning/ReleaseForm.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
-import type { Rendition } from '../../types/design.ts';
-import type { Category } from '../../types/product.ts';
+import type { Rendition } from '../../domain/design.ts';
+import type { Category } from '../../domain/product.ts';
 import { useDesign, useDesignBoard, useDesignProgress } from '../../composables/useDesigns.ts';
-import { formatDateTime } from '../../composables/useDate.ts';
+import { formatDateTime } from '../../i18n/useDate.ts';
 import { ownerUrl, useDesignRelease, useReleaseActions } from '../../composables/usePlanning.ts';
 import { useCategories } from '../../composables/useCategories.ts';
-import { leaveAfterSave } from '../../composables/useNavigation.ts';
-import { firstError } from '../../composables/loadErrors.ts';
-import { listUrl } from '../../composables/useQueryState.ts';
-import { useMutation } from '../../composables/useMutation.ts';
-import { useSaved } from '../../composables/useSaved.ts';
+import { leaveAfterSave } from '../../application/useNavigation.ts';
+import { firstError } from '../../application/loadErrors.ts';
+import { listUrl } from '../../application/useQueryState.ts';
+import { useMutation } from '../../application/useMutation.ts';
+import { useSaved } from '../../application/useSaved.ts';
 
 const props = defineProps<{ designId: string }>();
 

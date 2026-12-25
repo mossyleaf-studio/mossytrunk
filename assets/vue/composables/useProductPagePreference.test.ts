@@ -5,9 +5,9 @@ const forget = vi.fn();
 const update = vi.fn();
 let session: { newProductPage: boolean } | null = null;
 
-vi.mock('./useApi.ts', () => ({ useApi: () => ({ put }) }));
-vi.mock('./useNavigation.ts', () => ({ forgetVisitedPages: forget }));
-vi.mock('./useSession.ts', () => ({ useSession: () => session, updateSession: update }));
+vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({ put }) }));
+vi.mock('../application/useNavigation.ts', () => ({ forgetVisitedPages: forget }));
+vi.mock('../infrastructure/useSession.ts', () => ({ useSession: () => session, updateSession: update }));
 
 const { useProductPagePreference } = await import('./useProductPagePreference.ts');
 

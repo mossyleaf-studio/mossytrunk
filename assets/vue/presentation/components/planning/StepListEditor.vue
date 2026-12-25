@@ -7,8 +7,8 @@ import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
-import { holdActive } from '../../../composables/holdFocus.ts';
-import { rowKey } from '../../../composables/useRowKey.ts';
+import { holdActive } from '../../composables/holdFocus.ts';
+import { rowKey } from '../../composables/useRowKey.ts';
 
 const steps = defineModel({ type: Array, required: true });
 const { t } = useI18n();

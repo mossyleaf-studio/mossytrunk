@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
-import type { Category } from '../types/product.ts';
-import { useApi } from './useApi.ts';
+import type { Category } from '../domain/product.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 const categories = ref<Category[]>([]);
 

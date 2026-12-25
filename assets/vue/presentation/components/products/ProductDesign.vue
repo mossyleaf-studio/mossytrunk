@@ -8,8 +8,8 @@ import FieldError from '../ui/FieldError.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const props = defineProps({
     product: { type: Object, required: true },

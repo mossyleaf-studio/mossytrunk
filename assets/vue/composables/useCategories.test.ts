@@ -3,7 +3,7 @@ import { useCategories } from './useCategories.ts';
 
 const put = vi.fn(async () => {});
 
-vi.mock('./useApi.ts', () => ({ useApi: () => ({ put, load: async () => {} }) }));
+vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({ put, load: async () => {} }) }));
 
 describe('category update', () => {
     it('sends the usual prices', async () => {

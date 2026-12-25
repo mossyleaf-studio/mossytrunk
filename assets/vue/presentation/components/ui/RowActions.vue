@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { ChevronDown, MoreHorizontal } from '@lucide/vue';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { useMutationBusy } from '../../../composables/useMutation.ts';
+import { useMutationBusy } from '../../../application/useMutation.ts';
 import BaseButton from './BaseButton.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
 import IconButton from './IconButton.vue';

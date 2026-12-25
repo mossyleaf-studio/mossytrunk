@@ -14,12 +14,13 @@ import SupplierOrderList from '../components/purchasing/SupplierOrderList.vue';
 import { useProducts } from '../../composables/useProducts.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { useSupplierOrders } from '../../composables/useSupplierOrders.ts';
-import type { SupplierOrderPayload } from '../../types/supplierOrder.ts';
+import type { SupplierOrderPayload } from '../../domain/supplierOrder.ts';
 import { useSuppliers } from '../../composables/useSuppliers.ts';
-import { queryText, takeQuery } from '../../composables/useQueryState.ts';
-import { useSaved } from '../../composables/useSaved.ts';
-import { firstError } from '../../composables/loadErrors.ts';
-import { listedTotal } from '../../composables/supplierOrdersTotal.ts';
+import { queryText, takeQuery } from '../../application/useQueryState.ts';
+import { useSaved } from '../../application/useSaved.ts';
+import { firstError } from '../../application/loadErrors.ts';
+import { formatCents } from '../../i18n/useMoney.ts';
+import { listedTotal } from '../../domain/supplierOrdersTotal.ts';
 
 const { t } = useI18n();
 
@@ -40,6 +41,10 @@ const status = queryText('status', 'ordered');
 
 const awaiting = computed(() => orders.value.filter((order) => order.status === 'ordered'));
 const visible = computed(() => (status.value === 'all' ? orders.value : orders.value.filter((order) => order.status === status.value)));
+const total = computed(() => {
+    const listed = listedTotal(visible.value);
+    return listed && formatCents(listed.total, listed.currency);
+});
 const filters = computed(() => [
     { value: 'ordered', label: t('purchasing.page.filters.ordered', { count: awaiting.value.length }) },
     { value: 'received', label: t('purchasing.page.filters.received') },
@@ -88,7 +93,7 @@ onMounted(async () => {
         </template>
 
         <BaseCard>
-            <ListToolbar :count="t('purchasing.list.count', visible.length)" :total="listedTotal(visible)">
+            <ListToolbar :count="t('purchasing.list.count', visible.length)" :total="total">
                 <ChoiceGroup v-model="status" class="supplier-orders-page__filters" :aria-label="t('purchasing.page.filterLabel')">
                     <ToggleGroupItem v-for="filter in filters" :key="filter.value" :value="filter.value" class="chip">{{ filter.label }}</ToggleGroupItem>
                 </ChoiceGroup>

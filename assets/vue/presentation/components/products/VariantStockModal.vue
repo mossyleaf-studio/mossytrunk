@@ -5,7 +5,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import StockBadge from './StockBadge.vue';
 import StockHistory from './StockHistory.vue';
-import type { Product } from '../../../types/product.ts';
+import type { Product } from '../../../domain/product.ts';
 
 const props = defineProps<{ product: Product | null; variant: string | null; version: number }>();
 const open = defineModel<boolean>('open', { required: true });

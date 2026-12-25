@@ -8,9 +8,9 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import FormField from '../ui/FormField.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { commissionTotal, lineTotal, typedNumber, type PricedLine } from '../../../composables/commissionTotals.ts';
-import { toCents } from '../../../composables/cents.ts';
-import { rowKey } from '../../../composables/useRowKey.ts';
+import { commissionTotal, lineTotal, typedNumber, type PricedLine } from '../../../domain/commissionTotals.ts';
+import { toCents } from '../../../domain/cents.ts';
+import { rowKey } from '../../composables/useRowKey.ts';
 import { intlLocale } from '../../../i18n/locale.js';
 
 export interface DraftLine extends PricedLine {

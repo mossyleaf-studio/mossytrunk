@@ -10,9 +10,9 @@ import BaseModal from '../components/ui/BaseModal.vue';
 import CustomerForm from '../components/commission/CustomerForm.vue';
 import CustomerList from '../components/commission/CustomerList.vue';
 import { useCustomers } from '../../composables/useCustomers.ts';
-import { useMutation } from '../../composables/useMutation.ts';
-import { useSaved } from '../../composables/useSaved.ts';
-import type { Customer, CustomerPayload } from '../../types/customer.ts';
+import { useMutation } from '../../application/useMutation.ts';
+import { useSaved } from '../../application/useSaved.ts';
+import type { Customer, CustomerPayload } from '../../domain/customer.ts';
 
 const { t } = useI18n();
 const { customers, loadError, load, save, remove } = useCustomers();

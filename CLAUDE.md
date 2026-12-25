@@ -20,7 +20,7 @@ Generic Symfony conventions: see `AGENTS.md` (this file wins when they disagree 
 ## Stack
 
 - Symfony, PHP (FrankenPHP), Doctrine ORM, PostgreSQL, ULIDs (`symfony/uid`, Doctrine `ulid` type).
-- Vue 3 mounted by Symfony UX Vue (`vue_component()`), compiled by Webpack Encore.
+- Vue 3 mounted by Symfony UX Vue (`vue_component()`), compiled by Webpack Encore. Front-end layers in `assets/vue/`: `presentation/`, `application/`, `infrastructure/`, `domain/` (`composables/` waits to be split), import directions enforced by ESLint: [frontend.md](docs/guides/frontend.md#layers).
 - Tests: PHPUnit (unit + functional, DAMA rollback per test), Playwright (e2e). PHPUnit reads the stub asset manifest of `tests/Fixtures/assets` (`ASSETS_DIR` in `.env.test`), so `make test-functional` needs no asset build; php-e2e sets its own `ASSETS_DIR`.
 
 ## Running things (always in Docker)

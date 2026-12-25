@@ -1,6 +1,6 @@
 <script setup>
 import { CalendarDays, MapPin } from '@lucide/vue';
-import { formatDateSpan } from '../../../composables/useDate.ts';
+import { formatDateSpan } from '../../../i18n/useDate.ts';
 
 defineProps({
     event: { type: Object, required: true },

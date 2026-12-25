@@ -1,16 +1,8 @@
 import { t } from '../i18n/index.js';
-import type { Product } from '../types/product';
+import type { Product } from '../domain/product.ts';
+import type { DiscountTarget, RuleAction } from '../domain/discountRule.ts';
 import { describeAction } from './useRulePrice.ts';
-import { isCombination, partsOf } from './variantLabel.ts';
-
-export interface DiscountTarget {
-    kind: 'category' | 'product';
-    id: string;
-    variant: string;
-    collectionId: string;
-    name?: string;
-    collectionName?: string | null;
-}
+import { isCombination, partsOf } from '../domain/variantLabel.ts';
 
 export interface DiscountCondition {
     quantity: number | string | null;
@@ -24,11 +16,6 @@ export interface TargetCategory {
     archived: boolean;
     variants: string[];
     archivedVariants: string[];
-}
-
-export interface RuleAction {
-    kind: string;
-    value: number;
 }
 
 export interface RuleDraft {

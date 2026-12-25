@@ -4,9 +4,9 @@ import { Pencil } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import type { SalesChannel } from '../../../types/channel.ts';
-import type { Product } from '../../../types/product.ts';
-import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../../../composables/useChannelPrices.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
+import type { Product } from '../../../domain/product.ts';
+import { mainChannelOf, otherChannelsOf, ownPriceOn, priceOn } from '../../../domain/useChannelPrices.ts';
 
 const props = defineProps<{ product: Product; channels: SalesChannel[]; rows: { format: string | null; suffix: string; price: number }[]; label: string }>();
 const emit = defineEmits<{ edit: [channel: SalesChannel, format: string | null] }>();

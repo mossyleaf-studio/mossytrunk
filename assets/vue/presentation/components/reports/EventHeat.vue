@@ -6,8 +6,8 @@ import ChartTip from '../ui/ChartTip.vue';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import FormDisclosure from '../ui/FormDisclosure.vue';
-import { formatRate } from '../../../composables/useProductAnalysis.ts';
-import { formatDateSpan } from '../../../composables/useDate.ts';
+import { formatRate } from '../../composables/useProductAnalysis.ts';
+import { formatDateSpan } from '../../../i18n/useDate.ts';
 
 const props = defineProps({
     analysis: { type: Object, required: true },

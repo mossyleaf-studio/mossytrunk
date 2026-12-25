@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { costSummary } from '../../../composables/useChannelCosts.ts';
+import { costSummary } from '../../composables/useChannelCosts.ts';
 
 const { t } = useI18n();
 

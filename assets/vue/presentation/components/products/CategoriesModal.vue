@@ -9,8 +9,8 @@ import EmptyState from '../ui/EmptyState.vue';
 import CategoryForm from './CategoryForm.vue';
 import CategoryList from './CategoryList.vue';
 import { useCategories } from '../../../composables/useCategories.ts';
-import { nextCategoryColor } from '../../../composables/useCategoryColor.ts';
-import { useMutation } from '../../../composables/useMutation.ts';
+import { nextCategoryColor } from '../../composables/useCategoryColor.ts';
+import { useMutation } from '../../../application/useMutation.ts';
 
 const emit = defineEmits(['saved', 'renamed', 'changed']);
 const open = defineModel('open', { type: Boolean, required: true });

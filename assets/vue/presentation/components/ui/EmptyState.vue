@@ -1,5 +1,5 @@
 <script setup>
-import { vKeepFocus } from '../../../composables/holdFocus.ts';
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 defineProps({
     action: { type: String, default: null },
 });

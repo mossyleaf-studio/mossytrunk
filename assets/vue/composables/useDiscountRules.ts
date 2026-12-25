@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
-import type { DiscountRule } from '../types/discountRule.ts';
-import { useApi } from './useApi.ts';
+import type { DiscountRule } from '../domain/discountRule.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 type Payload = Record<string, unknown>;
 

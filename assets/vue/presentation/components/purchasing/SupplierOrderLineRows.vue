@@ -5,8 +5,8 @@ import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import IconButton from '../ui/IconButton.vue';
-import { lineKey } from '../../../composables/supplierOrderGroups.ts';
-import { formatCents } from '../../../composables/useMoney.ts';
+import { lineKey } from '../../../domain/supplierOrderGroups.ts';
+import { formatCents } from '../../../i18n/useMoney.ts';
 
 const { t } = useI18n();
 

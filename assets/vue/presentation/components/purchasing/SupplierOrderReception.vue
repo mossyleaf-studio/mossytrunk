@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { Check } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
-import type { SupplierOrder, SupplierOrderLine } from '../../../types/supplierOrder.ts';
+import type { SupplierOrder, SupplierOrderLine } from '../../../domain/supplierOrder.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import FieldError from '../ui/FieldError.vue';
 import DataTable from '../ui/DataTable.vue';
@@ -10,8 +10,8 @@ import FormError from '../ui/FormError.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import QuantityGap from '../ui/QuantityGap.vue';
 import ReceptionCount from './ReceptionCount.vue';
-import { inEuros, prorate } from '../../../composables/cents.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { inEuros, prorate } from '../../../domain/cents.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const { t } = useI18n();
 

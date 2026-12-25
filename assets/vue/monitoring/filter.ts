@@ -1,5 +1,5 @@
 import type { Breadcrumb, ErrorEvent, EventHint } from '@sentry/vue';
-import { ApiError } from '../composables/http.ts';
+import { ApiError } from '../infrastructure/http.ts';
 
 const EXTENSION_FRAME = /^(chrome|moz|safari-web)-extension:\/\//;
 const KEPT_CATEGORIES = ['navigation', 'ui.click'];

@@ -1,8 +1,9 @@
 import { computed, reactive } from 'vue';
-import type { DiscountRule } from '../types/discountRule.ts';
-import type { Product } from '../types/product.ts';
-import { toBasisPoints } from './cents.ts';
-import type { DiscountCondition, RuleAction } from './discountTargets.ts';
+import type { DiscountRule } from '../domain/discountRule.ts';
+import type { Product } from '../domain/product.ts';
+import { toBasisPoints } from '../domain/cents.ts';
+import type { DiscountCondition } from './discountTargets.ts';
+import type { RuleAction } from '../domain/discountRule.ts';
 import { pricingDay, regularPrice, savingOn } from './useRulePrice.ts';
 
 export interface RuleForm {

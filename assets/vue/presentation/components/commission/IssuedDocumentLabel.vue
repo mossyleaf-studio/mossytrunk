@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { invoiceNumber } from '../../../composables/useCommissionDocuments.ts';
-import { formatDate } from '../../../composables/useDate.ts';
-import type { DocumentKind, IssuedDocument } from '../../../types/commission.ts';
+import { formatDate } from '../../../i18n/useDate.ts';
+import type { DocumentKind, IssuedDocument } from '../../../domain/commission.ts';
 
 defineProps<{ kind: DocumentKind; document: IssuedDocument }>();
 

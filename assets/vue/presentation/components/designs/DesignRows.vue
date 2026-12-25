@@ -1,5 +1,5 @@
 <script setup>
-import { vKeepFocus } from '../../../composables/holdFocus.ts';
+import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { computed } from 'vue';
 import { Pause } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -7,8 +7,8 @@ import BaseButton from '../ui/BaseButton.vue';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { formatDate } from '../../../composables/useDate.ts';
-import { isValidated } from '../../../composables/useDesignFilters.ts';
+import { formatDate } from '../../../i18n/useDate.ts';
+import { isValidated } from '../../composables/useDesignFilters.ts';
 
 const props = defineProps({
     designs: { type: Array, default: () => [] },

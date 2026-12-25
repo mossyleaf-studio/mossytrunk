@@ -10,11 +10,11 @@ import ImportProblem from '../import/ImportProblem.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import ConnectedServices from './ConnectedServices.vue';
 import ServiceModal from './ServiceModal.vue';
-import { useCatalogueSync } from '../../../composables/useCatalogueSync.ts';
-import { useConnectedServices } from '../../../composables/useConnectedServices.ts';
-import { useServiceActions } from '../../../composables/useServiceActions.ts';
-import { useServiceImport } from '../../../composables/useServiceImport.ts';
-import { useServiceModal } from '../../../composables/useServiceModal.ts';
+import { useCatalogueSync } from '../../../application/useCatalogueSync.ts';
+import { useConnectedServices } from '../../../application/useConnectedServices.ts';
+import { useServiceActions } from '../../../application/useServiceActions.ts';
+import { useServiceImport } from '../../../application/useServiceImport.ts';
+import { useServiceModal } from '../../../application/useServiceModal.ts';
 import { isReady } from '../../../composables/useServices.ts';
 
 const { t } = useI18n();

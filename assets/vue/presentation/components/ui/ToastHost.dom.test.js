@@ -1,7 +1,7 @@
 import { createApp, h } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resetToastsForTests, useToast } from '../../../composables/useToast.ts';
+import { resetToastsForTests, useToast } from '../../../application/useToast.ts';
 import ui from '../../../i18n/fr/ui.json';
 import ToastHost from './ToastHost.vue';
 import { focus, popIn, pressEscape, question, unmountModal } from './modalHarness.js';

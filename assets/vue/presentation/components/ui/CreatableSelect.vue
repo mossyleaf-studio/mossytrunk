@@ -6,7 +6,7 @@ import BaseButton from './BaseButton.vue';
 import BaseSelect from './BaseSelect.vue';
 import FieldError from './FieldError.vue';
 import IconButton from './IconButton.vue';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const props = defineProps({
     options: { type: Array, required: true },

@@ -1,7 +1,7 @@
 <script setup>
 import { Trash2 } from '@lucide/vue';
-import { vKeepFocus } from '../../../composables/holdFocus.ts';
-import { ignoreWhenUnavailable } from '../../../composables/unavailableClick.ts';
+import { vKeepFocus } from '../../composables/holdFocus.ts';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 defineProps({
     variant: { type: String, default: 'primary' },

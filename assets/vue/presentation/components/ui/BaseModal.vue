@@ -3,9 +3,9 @@ import { nextTick, ref, watch } from 'vue';
 import { X } from '@lucide/vue';
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { commitTypedNumber } from '../../../composables/commitBeforeClick.ts';
-import { holdActive } from '../../../composables/holdFocus.ts';
-import { provideModalDirty } from '../../../composables/dirtyForms.ts';
+import { commitTypedNumber } from '../../composables/commitBeforeClick.ts';
+import { holdActive } from '../../composables/holdFocus.ts';
+import { provideModalDirty } from '../../../application/dirtyForms.ts';
 import ConfirmDialog from './ConfirmDialog.vue';
 
 const { t } = useI18n();

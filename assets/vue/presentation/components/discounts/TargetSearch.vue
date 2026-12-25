@@ -19,7 +19,7 @@ import {
 import TargetChip from './TargetChip.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
 import { pickTargets, targetKey } from '../../../composables/discountTargets.ts';
-import { rowKey } from '../../../composables/useRowKey.ts';
+import { rowKey } from '../../composables/useRowKey.ts';
 
 const props = defineProps({
     products: { type: Array, required: true },

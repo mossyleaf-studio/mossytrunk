@@ -10,8 +10,9 @@ import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { CURRENCY, currencySymbol } from '../../../composables/useMoney.ts';
-import { ADJUSTMENT_UNITS, CHANNEL_PRICE_MODES, UNCHANGED, NO_FORMAT, concernedBy, mainChannelOf, previewChannelPrice, priceOn } from '../../../composables/useChannelPrices.ts';
+import { currencySymbol } from '../../../i18n/useMoney.ts';
+import { CURRENCY } from '../../../domain/cents.ts';
+import { ADJUSTMENT_UNITS, CHANNEL_PRICE_MODES, UNCHANGED, NO_FORMAT, concernedBy, mainChannelOf, previewChannelPrice, priceOn } from '../../../domain/useChannelPrices.ts';
 
 const props = defineProps({
     channels: { type: Array, required: true },

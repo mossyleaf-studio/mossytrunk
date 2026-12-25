@@ -1,8 +1,8 @@
 <script setup>
 import { ref } from 'vue';
-import { vKeepFocus } from '../../../composables/holdFocus.ts';
-import { ignoreWhenUnavailable } from '../../../composables/unavailableClick.ts';
-import { useMutationBusy } from '../../../composables/useMutation.ts';
+import { vKeepFocus } from '../../composables/holdFocus.ts';
+import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
+import { useMutationBusy } from '../../../application/useMutation.ts';
 import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 
 defineOptions({ inheritAttrs: false });

@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { useApi } from './useApi.ts';
+import { useApi } from '../infrastructure/useApi.ts';
 
 export type Supplier = { id: string; name: string };
 

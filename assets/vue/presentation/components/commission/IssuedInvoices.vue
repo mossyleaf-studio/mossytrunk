@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import IssuedDocumentLabel from './IssuedDocumentLabel.vue';
 import IssuedInvoiceDownload from './IssuedInvoiceDownload.vue';
-import type { IssuedInvoice } from '../../../types/commission.ts';
+import type { IssuedInvoice } from '../../../domain/commission.ts';
 
 defineProps<{ commissionId: string; invoices: IssuedInvoice[] }>();
 </script>

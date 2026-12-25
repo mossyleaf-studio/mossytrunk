@@ -6,7 +6,7 @@ import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { unbroken } from '../../../composables/unbroken.ts';
+import { unbroken } from '../../composables/unbroken.ts';
 
 defineProps({
     expenses: { type: Array, required: true },

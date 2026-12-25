@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { SalesChannel } from '../../../types/channel.ts';
-import type { DiscountRule } from '../../../types/discountRule.ts';
-import type { EventSummary } from '../../../types/event.ts';
-import type { PlacedOrder } from '../../../types/order.ts';
-import type { Product } from '../../../types/product.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
+import type { DiscountRule } from '../../../domain/discountRule.ts';
+import type { EventSummary } from '../../../domain/event.ts';
+import type { PlacedOrder } from '../../../domain/order.ts';
+import type { Product } from '../../../domain/product.ts';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
@@ -21,9 +21,9 @@ import OrderDraftLines from './OrderDraftLines.vue';
 import OrderLinePicker from './OrderLinePicker.vue';
 import OrderTotals from './OrderTotals.vue';
 import { useOrderDraft } from '../../../composables/useOrderDraft.ts';
-import { useFormSubmit } from '../../../composables/useFormSubmit.ts';
+import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { manualRulesOn } from '../../../composables/useDiscountRules.ts';
-import { useFormDirty } from '../../../composables/useFormDirty.ts';
+import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = withDefaults(defineProps<{
     products: Product[];

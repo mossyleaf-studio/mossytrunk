@@ -11,11 +11,11 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import ProgressBar from '../components/ui/ProgressBar.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import OrderToCheck from '../components/orders/OrderToCheck.vue';
-import type { OrderCheckItem } from '../../types/order.ts';
-import { firstError } from '../../composables/loadErrors.ts';
+import type { OrderCheckItem } from '../../domain/order.ts';
+import { firstError } from '../../application/loadErrors.ts';
 import { useEvent } from '../../composables/useEvents.ts';
 import { useOrderCheck } from '../../composables/useOrderCheck.ts';
-import { useToast } from '../../composables/useToast.ts';
+import { useToast } from '../../application/useToast.ts';
 
 const props = defineProps<{ eventId: string }>();
 

@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { ColorSwatchPickerItem, ColorSwatchPickerItemIndicator, ColorSwatchPickerRoot } from 'reka-ui';
 import CategoryCustomColor from './CategoryCustomColor.vue';
 import { useCategories } from '../../../composables/useCategories.ts';
-import { availableCategoryColors } from '../../../composables/useCategoryColor.ts';
+import { availableCategoryColors } from '../../composables/useCategoryColor.ts';
 
 const color = defineModel({ type: String, required: true });
 const { categories } = useCategories();

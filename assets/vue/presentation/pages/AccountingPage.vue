@@ -12,11 +12,11 @@ import DeclarationSlip from '../components/accounting/DeclarationSlip.vue';
 import OrdersExport from '../components/accounting/OrdersExport.vue';
 import PeriodLedger from '../components/accounting/PeriodLedger.vue';
 import StockPotential from '../components/stock/StockPotential.vue';
-import type { DeclarationPeriod } from '../../types/accounting.ts';
+import type { DeclarationPeriod } from '../../domain/accounting.ts';
 import { periodLabel, periodOf, useAccounting } from '../../composables/useAccounting.ts';
 import { useArtistAuthor } from '../../composables/useArtistAuthor.ts';
-import { firstError } from '../../composables/loadErrors.ts';
-import { useMutation } from '../../composables/useMutation.ts';
+import { firstError } from '../../application/loadErrors.ts';
+import { useMutation } from '../../application/useMutation.ts';
 
 const { t } = useI18n();
 const { overview, potential, loadError, load, loadPotential, setPeriodicity, declare, withdraw, exportUrl } = useAccounting();

@@ -11,13 +11,13 @@ import BaseModal from '../components/ui/BaseModal.vue';
 import ListToolbar from '../components/ui/ListToolbar.vue';
 import CommissionForm from '../components/commission/CommissionForm.vue';
 import CommissionList from '../components/commission/CommissionList.vue';
-import { commissionsTotal } from '../../composables/commissionTotals.ts';
+import { commissionsTotal } from '../../domain/commissionTotals.ts';
 import { useCommissions } from '../../composables/useCommissions.ts';
 import { useCustomers } from '../../composables/useCustomers.ts';
-import { useSaved } from '../../composables/useSaved.ts';
-import { formatCents } from '../../composables/useMoney.ts';
-import { queryText } from '../../composables/useQueryState.ts';
-import type { CustomerPayload } from '../../types/customer.ts';
+import { useSaved } from '../../application/useSaved.ts';
+import { formatCents } from '../../i18n/useMoney.ts';
+import { queryText } from '../../application/useQueryState.ts';
+import type { CustomerPayload } from '../../domain/customer.ts';
 
 const { t } = useI18n();
 const { customers, loadError, load, save } = useCustomers();

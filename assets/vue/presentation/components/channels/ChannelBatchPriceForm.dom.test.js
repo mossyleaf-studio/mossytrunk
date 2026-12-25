@@ -6,7 +6,7 @@ import ChannelBatchPriceForm from './ChannelBatchPriceForm.vue';
 
 vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
 
-vi.mock('../../../composables/useChannelPrices.ts', async (original) => ({
+vi.mock('../../../domain/useChannelPrices.ts', async (original) => ({
     ...(await original()),
     emptyChannelPriceChange: () => ({ target: 'shop', mode: 'derived', price: null, source: 'stand', adjustment: 20_000, unit: 'percent' }),
 }));

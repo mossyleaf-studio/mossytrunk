@@ -1,5 +1,5 @@
-import { useApi } from './useApi.ts';
-import { updateSession, useSession, type Theme } from './useSession.ts';
+import { useApi } from '../infrastructure/useApi.ts';
+import { updateSession, useSession, type Theme } from '../infrastructure/useSession.ts';
 
 export const THEMES = [
     { name: 'moss', background: '#f5f5f3', accent: '#5b7f3a' },

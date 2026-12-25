@@ -1,7 +1,7 @@
 import { ref } from 'vue';
-import type { MossyDewLink, MossyDewProject } from '../types/mossyDew.ts';
-import { useApi } from './useApi.ts';
-import { useDebouncedQuery } from './useDebouncedQuery.ts';
+import type { MossyDewLink, MossyDewProject } from '../domain/mossyDew.ts';
+import { useApi } from '../infrastructure/useApi.ts';
+import { useDebouncedQuery } from '../application/useDebouncedQuery.ts';
 
 const LINK_URL = '/api/mossydew';
 
