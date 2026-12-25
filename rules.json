@@ -522,7 +522,8 @@
         "src/Discount/Domain/DiscountCalculator.php": {
             "Foreach_": "with no unit taken out of the basket, the same discount is found again for ever",
             "IfNegation": "a discount that still fits is computed again instead of returned, so the same one is found for ever",
-            "ReturnRemoval": "a discount that still fits is never returned, so the same one is found for ever"
+            "ReturnRemoval": "a discount that still fits is never returned, so the same one is found for ever",
+            "UnwrapArrayFilter": "a discount that takes no unit stays in the running, fits for ever and is found again and again"
         },
         "src/Discount/Domain/RuleCandidate.php": {
             "LessThan": "a discount that just fits is told it does not, computed again the same and asked again for ever",
