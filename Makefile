@@ -33,7 +33,7 @@ QA_AFTER = $(QA_ENV) bin/qa-source down
 
 include common.mk
 
-.PHONY: check gate gate-alone invariants journeys qa-source lint-js rules-test db-test-copies test-timing mutation mutation-changed soak smoke-prod
+.PHONY: check gate gate-alone invariants journeys qa-source lint-js rules-test db-test-copies test-timing mutation-changed soak smoke-prod
 
 crap: PHPUNIT = php -d pcov.enabled=1 vendor/bin/paratest --processes=$(PHPUNIT_PROCESSES) --passthru-php='-d pcov.enabled=1'
 test: db-test-copies
@@ -71,10 +71,6 @@ qa-source: ## Copy the checkout into the volume the gate runs on (its own compos
 
 test-timing: db-test ## Wall-clock budgets of the heavy pages (#[Group('timing')]), without coverage
 	$(PHP) php bin/phpunit --group timing
-
-mutation: ## Infection on the money and stock domain (unit suite), fails when a folder's MSI falls below its ratchet in rules.json
-	$(PHP) vendor/bin/infection --threads=max --no-progress --logger-github=false --debug
-	$(PHP) php bin/mutation var/infection/infection.json
 
 mutation-changed: $(if $(CI)$(COVERED),,crap) db-test-copies ## Infection on the lines of src changed since MUTATION_BASE, in FILES only when given (files or folders), against all PHPUnit tests (CI and make gate reuse the coverage of the PHPUnit run before it)
 	$(CONSOLE) cache:warmup --env=test
