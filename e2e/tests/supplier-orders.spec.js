@@ -76,6 +76,37 @@ test('order from a new supplier, receive more than ordered, and stock the real u
     await expect(productRow).toContainText('2,67');
 });
 
+test('a parcel is typed with digits and Enter only, and a held Enter validates nothing', async ({ page, request }) => {
+    const product = await createProduct(request, { name: unique('Affiche'), variants: ['A4', 'A5'] });
+    const created = await request.post('/api/suppliers', { data: { name: unique('Atelier') } });
+    const supplierId = (await created.json()).id;
+    const lines = ['A4', 'A5'].map((variant) => ({ productId: product.id, variant, quantity: 3, totalPrice: 900 }));
+    const order = await (await request.post('/api/supplier-orders', { data: { supplierId, orderedOn: '2026-09-01', lines } })).json();
+
+    await page.goto(`/supplier-orders/${order.id}`);
+    await page.getByRole('button', { name: 'Déballer le colis' }).click();
+    const received = page.getByRole('spinbutton', { name: 'Quantité reçue' });
+    await received.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Ligne 1 sur 2')).toBeVisible();
+    await expect(received).toBeFocused();
+    await page.keyboard.type('3');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Ligne 2 sur 2')).toBeVisible();
+    await expect(received).toBeFocused();
+    await expect(received).toHaveValue('');
+    await page.keyboard.type('4');
+    await page.keyboard.down('Enter');
+    const review = page.getByRole('region', { name: 'Vérifier et valider' });
+    const title = review.getByRole('heading', { level: 3 });
+    await expect(title).toBeFocused();
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await page.keyboard.press('Enter');
+    await expect(title).toBeFocused();
+    await expect(review).toContainText('+1');
+});
+
 test('the supplier order form groups its fields into Commande, Produits commandés and Frais et total', async ({ page, request }) => {
     await page.goto('/supplier-orders');
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();

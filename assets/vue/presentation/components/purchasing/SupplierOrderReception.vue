@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref, useTemplateRef } from 'vue';
 import { Check } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import type { ReceivedLinePayload, SupplierOrder, SupplierOrderLine } from '../../../domain/supplierOrder.ts';
@@ -23,6 +23,7 @@ const emit = defineEmits<{ received: []; cancel: [] }>();
 
 const counts = reactive<Record<string, number | null>>(Object.fromEntries(props.order.lines.map((line) => [line.id, null])));
 const step = ref(0);
+const reception = useTemplateRef<HTMLElement>('reception');
 const { saving, errors, run } = useFormSubmit();
 
 const lines = computed(() => props.order.lines);
@@ -53,6 +54,14 @@ function next() {
     }
 }
 
+async function enter() {
+    const from = step.value;
+    next();
+    if (step.value === from) return;
+    await nextTick();
+    reception.value?.querySelector<HTMLElement>(reviewing.value ? '.reception__title' : '.reception__panel input')?.focus();
+}
+
 async function validate() {
     await run(async () => {
         await props.submit(lines.value.map((line) => ({ lineId: line.id, received: counts[line.id] })));
@@ -62,7 +71,7 @@ async function validate() {
 </script>
 
 <template>
-    <div class="reception">
+    <div ref="reception" class="reception">
         <ol class="reception__steps" :aria-label="t('purchasing.reception.steps')">
             <li v-for="(line, index) in lines" :key="line.id">
                 <button
@@ -122,7 +131,7 @@ async function validate() {
                 </div>
             </dl>
 
-            <ReceptionCount :key="current.id" v-model="counts[current.id]" :ordered="current.orderedQuantity" @conform="conform" @next="next" />
+            <ReceptionCount :key="current.id" v-model="counts[current.id]" :ordered="current.orderedQuantity" @conform="conform" @next="enter" />
             <p v-if="counted(current) && counts[current.id] === 0" class="reception__hint">{{ t('purchasing.reception.nothingHint') }}</p>
 
             <div class="actions-row">
@@ -132,8 +141,8 @@ async function validate() {
         </section>
 
         <section v-else class="reception__panel" :aria-label="t('purchasing.reception.review')">
-            <h3 class="reception__label">{{ t('purchasing.reception.reviewTitle') }}</h3>
-            <DataTable fit :items="review">
+            <h3 class="reception__label reception__title" tabindex="-1">{{ t('purchasing.reception.reviewTitle') }}</h3>
+            <DataTable class="reception__review" fit :items="review">
                 <template #head>
                     <tr>
                         <th>{{ t('purchasing.reception.product') }}</th>
@@ -148,12 +157,17 @@ async function validate() {
                             {{ line.label }}
                             <FieldError v-if="error">{{ error }}</FieldError>
                         </td>
-                        <td class="data-table__cell--number">{{ line.orderedQuantity }}</td>
                         <td class="data-table__cell--number">
+                            <span class="reception__caption">{{ t('purchasing.reception.ordered') }}</span>
+                            {{ line.orderedQuantity }}
+                        </td>
+                        <td class="data-table__cell--number">
+                            <span class="reception__caption">{{ t('purchasing.reception.received') }}</span>
                             <QuantityGap :gap="lineGap" surplus="success" />
                             {{ counts[line.id] }}
                         </td>
                         <td class="data-table__cell--number">
+                            <span class="reception__caption">{{ t('purchasing.reception.realUnitCost') }}</span>
                             <MoneyAmount v-if="unitCost !== null" :cents="unitCost" />
                             <span v-else class="reception__muted">{{ t('purchasing.reception.nothingReceived') }}</span>
                         </td>
@@ -225,12 +239,24 @@ async function validate() {
 .reception__figures { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); margin: 0; }
 .reception__figures dt { color: var(--color-muted); font-size: var(--font-size-sm); }
 .reception__figures dd { margin: 0; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.reception__panel td:first-child { min-width: 11rem; overflow-wrap: anywhere; }
+.reception__panel td:first-child { min-width: 9rem; overflow-wrap: anywhere; }
 .reception__planned { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
 
 .reception__hint { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
 .reception__muted { color: var(--color-subtle); }
 
+.reception__review { container-type: inline-size; }
+.reception__caption { display: none; }
+
+@container (max-width: 34rem) {
+    .reception__review :deep(table),
+    .reception__review :deep(tbody) { display: block; }
+    .reception__review :deep(thead) { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); }
+    .reception__review tr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-3) 0; border-bottom: 0.0625rem solid var(--color-border); }
+    .reception__review tr td { height: auto; padding: 0; border: none; }
+    .reception__review tr td:first-child { flex-basis: 100%; }
+    .reception__caption { display: inline; margin-right: var(--space-1); color: var(--color-muted); }
+}
 
 @media (max-width: 48rem) {
     .reception { grid-template-columns: minmax(0, 1fr); }
