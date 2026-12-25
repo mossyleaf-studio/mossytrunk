@@ -69,11 +69,11 @@ describe('ProductForm given its categories a second time', () => {
             })),
         }).use(i18n).mount(host);
         await nextTick();
-        categories.value = [{ ...print }];
-        await nextTick();
         const name = host.querySelector('input[type="text"][required]');
         name.value = 'Soleil';
         name.dispatchEvent(new Event('input'));
+        await nextTick();
+        categories.value = [{ ...print }];
         await nextTick();
 
         categories.value = [{ ...print, variants: ['15x15', '8x8'] }];
@@ -83,5 +83,37 @@ describe('ProductForm given its categories a second time', () => {
 
         expect(submit.mock.calls[0][0]).toMatchObject({ name: 'Soleil', variants: ['15x15'] });
         expect(dirty.value).toBe(true);
+    });
+
+    it('keeps a variant typed before the categories arrive, next to those of the product', async () => {
+        const categories = ref([]);
+        const submit = vi.fn(() => Promise.resolve());
+        host = document.createElement('div');
+        document.body.append(host);
+        const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
+        createApp({
+            render: () => h(TooltipProvider, null, () => h(ProductForm, {
+                product: { ...product, categoryId: 't2', variants: ['rouge'], formats: [] },
+                categories: categories.value,
+                reloadCategories: vi.fn(),
+                createCategory: vi.fn(),
+                submit,
+                channels: [],
+            })),
+        }).use(i18n).mount(host);
+        await nextTick();
+        const field = host.querySelector('.variants-input__field');
+        field.focus();
+        field.value = 'bleu';
+        field.dispatchEvent(new Event('input'));
+        field.blur();
+        await new Promise((resolve) => setTimeout(resolve));
+
+        categories.value = [card];
+        await nextTick();
+        host.querySelector('form').dispatchEvent(new Event('submit'));
+        await nextTick();
+
+        expect(submit.mock.calls[0][0].variants).toEqual(['rouge', 'bleu']);
     });
 });

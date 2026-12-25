@@ -23,8 +23,12 @@ export function useStockCount(eventId: string) {
     };
 
     async function load() {
-        await Promise.all([loadStockSheet(eventId, sheet, loadError), history.load()]);
-        draft.restore(lastCheckedAt(history.checks.value));
+        try {
+            await history.load();
+        } finally {
+            draft.restore(lastCheckedAt(history.checks.value));
+            await loadStockSheet(eventId, sheet, loadError);
+        }
     }
 
     function refusal(sent: StockSheetLine[], error: ApiError): ApiError {

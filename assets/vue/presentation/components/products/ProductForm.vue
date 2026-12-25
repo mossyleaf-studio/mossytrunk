@@ -18,6 +18,7 @@ import VariantsInput from './VariantsInput.vue';
 import { useCombinations } from '../../../application/useCombinations.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { allVariantsOf, variantsOf } from '../../../domain/category.ts';
+import { sameVariant } from '../../../domain/variantLabel.ts';
 import { useReferenceSuggestion } from '../../../application/useReferenceSuggestion.ts';
 import { formatCents } from '../../../i18n/useMoney.ts';
 import { mainChannelOf, otherChannelsOf } from '../../../domain/useChannelPrices.ts';
@@ -128,8 +129,11 @@ let seeded = props.product === null;
 watch(category, (loaded) => {
     if (seeded || !loaded) return;
     seeded = true;
+    const edited = dirty.value;
+    const typed = options.value;
     combinations.reset(props.product.variants, loaded.variants, declared.value ?? []);
-    settle();
+    options.value = [...options.value, ...typed.filter((option) => !options.value.some((other) => sameVariant(other, option)))];
+    if (!edited) settle();
 }, { immediate: true });
 </script>
 

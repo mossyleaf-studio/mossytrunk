@@ -48,8 +48,9 @@ export function useStockCountDraft(eventId: string, counts: Counts) {
         pending = null;
         if (draft === null) return;
         const checkedAt = lastCheckedAt === null ? 0 : Date.parse(lastCheckedAt);
-        if (draft.version !== DRAFT_VERSION || !(Date.now() - draft.savedAt < DRAFT_LIFETIME) || draft.savedAt <= checkedAt) forget();
-        else Object.assign(counts, { ...draft.counts, ...counts });
+        const stale = draft.version !== DRAFT_VERSION || !(Date.now() - draft.savedAt < DRAFT_LIFETIME) || draft.savedAt <= checkedAt;
+        if (!stale) Object.assign(counts, { ...draft.counts, ...counts });
+        else if (Object.keys(counts).length === 0) forget();
     }
 
     return { restore, forget };

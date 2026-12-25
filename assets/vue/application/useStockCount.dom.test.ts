@@ -8,7 +8,7 @@ const api = vi.hoisted(() => ({
     loadStockSheet: async (_: string, sheet: { value: unknown }) => {
         sheet.value = ['a', 'b'].map((productId) => ({ productId, variant: null, label: productId, categoryName: null, onHand: 1, soldAtEvent: 0, supply: false }));
     },
-    loadStockChecks: async () => {},
+    loadStockChecks: vi.fn(),
     takeStockCheck: vi.fn(),
     dismissDiscrepancy: vi.fn(),
 }));
@@ -18,9 +18,10 @@ vi.mock('../infrastructure/api/stock.ts', () => api);
 vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 vi.mock('./useNavigation.ts', () => ({ leaveAfterSave }));
 vi.mock('../infrastructure/useSession.ts', () => ({ useSession: () => ({ workspace: 'Atelier' }) }));
-vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+const stored = new Map<string, string>();
+vi.stubGlobal('localStorage', { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value), removeItem: (key: string) => stored.delete(key) });
 
-async function counting() {
+function opened() {
     let count!: ReturnType<typeof useStockCount>;
     createApp({
         setup() {
@@ -28,6 +29,11 @@ async function counting() {
             return () => null;
         },
     }).mount(document.createElement('div'));
+    return count;
+}
+
+async function counting() {
+    const count = opened();
     await count.load();
     count.updateCount('b|', 0);
     return count;
@@ -36,6 +42,8 @@ async function counting() {
 const messages = () => useToast().toasts.map((toast) => toast.message);
 
 beforeEach(() => {
+    stored.clear();
+    api.loadStockChecks.mockReset().mockResolvedValue(undefined);
     useToast().toasts.splice(0);
     api.takeStockCheck.mockReset().mockResolvedValue(undefined);
 });
@@ -73,5 +81,34 @@ describe('saving an inventory', () => {
         expect(api.takeStockCheck).toHaveBeenCalledWith('e1', [{ productId: 'b', variant: null, counted: 0 }]);
         expect(count.saved.value).toBe(true);
         expect(leaveAfterSave).toHaveBeenCalledWith('/events/e1');
+    });
+});
+
+describe('opening an inventory', () => {
+    it('shows no line to type in until the draft is back', async () => {
+        stored.set('Atelier:mossytrunk.stock-count-draft.e1', JSON.stringify({ version: 1, savedAt: Date.now(), counts: { 'a|': 3 } }));
+        let answer = () => {};
+        api.loadStockChecks.mockReturnValueOnce(new Promise<void>((resolve) => {
+            answer = resolve;
+        }));
+        const count = opened();
+
+        const loading = count.load();
+        await Promise.resolve();
+        expect(count.sheet.value).toEqual([]);
+        answer();
+        await loading;
+
+        expect(count.sheet.value).toHaveLength(2);
+        expect(count.counts).toEqual({ 'a|': 3 });
+    });
+
+    it('still loads the lines when the past inventories cannot be refreshed', async () => {
+        api.loadStockChecks.mockRejectedValueOnce(new Error('offline'));
+        const count = opened();
+
+        await expect(count.load()).rejects.toThrow('offline');
+
+        expect(count.sheet.value).toHaveLength(2);
     });
 });
