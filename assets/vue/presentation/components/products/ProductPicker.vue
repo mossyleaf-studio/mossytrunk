@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseCombobox from '../ui/BaseCombobox.vue';
@@ -7,34 +7,36 @@ import VariantChoice from './VariantChoice.vue';
 import { formatCents } from '../../../i18n/useMoney.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
 import { severalPrices } from '../../../domain/useChannelPrices.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    products: { type: Array, required: true },
-    label: { type: String, default: null },
-    placeholder: { type: String, default: null },
-    variantLabel: { type: String, default: null },
-    withPrice: { type: Boolean, default: false },
-    preferredVariant: { type: String, default: null },
-    extraVariants: { type: Array, default: () => [] },
-    none: { type: String, default: null },
-});
-const productId = defineModel({ type: String, default: '' });
-const variant = defineModel('variant', { type: String, default: '' });
+const props = withDefaults(defineProps<{
+    products: Product[];
+    label?: string | null | undefined;
+    placeholder?: string | null | undefined;
+    variantLabel?: string | null | undefined;
+    withPrice?: boolean;
+    preferredVariant?: string | null | undefined;
+    extraVariants?: string[];
+    none?: string | null | undefined;
+}>(), { label: null, placeholder: null, variantLabel: null, withPrice: false, preferredVariant: null, extraVariants: () => [], none: null });
+const productId = defineModel<string>({ default: '' });
+const variant = defineModel<string>('variant', { default: '' });
 const { t } = useI18n();
-const error = ref(null);
+const error = ref<string | null>(null);
 
 const offered = computed(() => props.products.filter((product) => !product.archived || product.id === productId.value));
 const product = computed(() => offered.value.find((candidate) => candidate.id === productId.value) ?? null);
-const priceLabel = (candidate) => (severalPrices(candidate) ? t('products.list.from', { price: formatCents(candidate.sellingPrice) }) : formatCents(candidate.sellingPrice));
-const nameOf = (candidate) => (props.withPrice ? `${candidate.displayName} — ${priceLabel(candidate)}` : candidate.displayName);
+const priceLabel = (candidate: Product) => (severalPrices(candidate) ? t('products.list.from', { price: formatCents(candidate.sellingPrice) }) : formatCents(candidate.sellingPrice));
+const nameOf = (candidate: Product) => (props.withPrice ? `${candidate.displayName} — ${priceLabel(candidate)}` : candidate.displayName);
 const productOptions = computed(() => offered.value.map((candidate) => ({ value: candidate.id, label: nameOf(candidate) })));
 const variants = computed(() => (product.value ? [...product.value.activeVariants, ...props.extraVariants]
     .filter((option, index, all) => all.findIndex((other) => sameVariant(other, option)) === index) : []));
 
 function suggestion() {
-    const preferred = props.preferredVariant ? variants.value.find((option) => sameVariant(option, props.preferredVariant)) : null;
+    const wanted = props.preferredVariant;
+    const preferred = wanted ? variants.value.find((option) => sameVariant(option, wanted)) : null;
     if (preferred) return preferred;
-    return !props.none && variants.value.length === 1 ? variants.value[0] : '';
+    return !props.none && variants.value.length === 1 ? variants.value[0] ?? '' : '';
 }
 
 watch([productId, () => props.preferredVariant], () => {

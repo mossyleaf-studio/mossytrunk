@@ -1,6 +1,6 @@
 import type { SalesChannel } from './channel.ts';
 import type { ProductFormat } from './product.ts';
-import { prorate, toCents } from './cents.ts';
+import { prorate, toCents, type Cents } from './cents.ts';
 import { hasFormat } from './variantLabel.ts';
 import { sameVariant } from './variantLabel.ts';
 
@@ -9,13 +9,13 @@ export const UNCHANGED = '__unchanged__';
 export const CHANNEL_PRICE_MODES = { fixed: 'fixed', derived: 'derived', sellingPrice: 'selling_price' };
 export const ADJUSTMENT_UNITS = { cents: 'cents', percent: 'percent' };
 
-type PricedProduct = { sellingPrice: number; channelPrices?: Record<string, number>; formats?: ProductFormat[] };
+type PricedProduct<V extends number = number> = { sellingPrice: V; channelPrices?: Record<string, V>; formats?: ProductFormat[] };
 type Channel = Pick<SalesChannel, 'id' | 'main'>;
 
 export interface ChannelPriceChange {
     target: string;
     mode: string;
-    price: number | null;
+    price: Cents | null;
     source: string | null;
     adjustment: number;
     unit: string;
@@ -23,11 +23,11 @@ export interface ChannelPriceChange {
 
 export const formatOf = (product: PricedProduct, variant?: string | null): ProductFormat | null => (variant ? product.formats?.find((format) => hasFormat(variant, format.name)) ?? null : null);
 
-const pricedPart = (product: PricedProduct, variant?: string | null) => formatOf(product, variant) ?? { price: product.sellingPrice, channelPrices: product.channelPrices };
+const pricedPart = <V extends number>(product: PricedProduct<V>, variant?: string | null): { price: V | Cents; channelPrices?: Record<string, V | Cents> | undefined } => formatOf(product, variant) ?? { price: product.sellingPrice, channelPrices: product.channelPrices };
 
-export const ownPriceOn = (product: PricedProduct, channel: Channel, variant?: string | null): number | null => (channel.main ? null : pricedPart(product, variant).channelPrices?.[channel.id] ?? null);
+export const ownPriceOn = <V extends number>(product: PricedProduct<V>, channel: Channel, variant?: string | null): V | Cents | null => (channel.main ? null : pricedPart(product, variant).channelPrices?.[channel.id] ?? null);
 
-export const priceOn = (product: PricedProduct, channel?: Channel | null, variant?: string | null): number => (channel ? ownPriceOn(product, channel, variant) : null) ?? pricedPart(product, variant).price;
+export const priceOn = <V extends number>(product: PricedProduct<V>, channel?: Channel | null, variant?: string | null): V | Cents => (channel ? ownPriceOn(product, channel, variant) : null) ?? pricedPart(product, variant).price;
 
 export const severalPrices = (product: PricedProduct): boolean => new Set(product.formats?.map((format) => format.price)).size > 1;
 

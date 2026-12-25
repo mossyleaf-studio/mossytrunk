@@ -1,6 +1,6 @@
 import { present } from '../domain/present.ts';
 import { computed, ref } from 'vue';
-import { inEuros as convert, prorate } from '../domain/cents.ts';
+import { inEuros as convert, prorate, type Cents } from '../domain/cents.ts';
 import { landedCosts } from '../domain/supplierOrderLines.ts';
 import { effectivePrices, type GroupedLine, type PriceGroup } from '../domain/supplierOrderGroups.ts';
 
@@ -18,7 +18,7 @@ interface PricingForm {
 
 export function useSupplierOrderPricing(form: PricingForm) {
     const adjustBy = ref(BY_DISCOUNT);
-    const paid = ref<number | null>(null);
+    const paid = ref<Cents | null>(null);
 
     const prices = computed(() => effectivePrices(form.lines, form.groups ?? []));
     const subtotal = computed(() => prices.value.reduce<number>((sum, price) => sum + (price ?? 0), 0));

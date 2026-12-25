@@ -1,16 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import CreatableSelect from '../ui/CreatableSelect.vue';
 import CategoryColorPicker from './CategoryColorPicker.vue';
 import { newCategory } from '../../../domain/category.ts';
 import { nextCategoryColor } from '../../composables/useCategoryColor.ts';
+import type { CategoryPayload } from '../../../domain/category.ts';
+import type { Category } from '../../../domain/product.ts';
 
-const categoryId = defineModel({ type: String, default: '' });
-const props = defineProps({
-    categories: { type: Array, required: true },
-    create: { type: Function, required: true },
-});
+const categoryId = defineModel<string>({ default: '' });
+const props = defineProps<{ categories: Category[]; create: (payload: CategoryPayload) => Promise<{ id: string }> }>();
 const { t } = useI18n();
 
 const newColor = ref('');

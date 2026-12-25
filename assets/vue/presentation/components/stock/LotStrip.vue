@@ -1,18 +1,17 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { formatCents } from '../../../i18n/useMoney.ts';
 import { lotOriginLabel } from '../../composables/stockWording.ts';
+import type { StockLot } from '../../../domain/product.ts';
 
-const props = defineProps({
-    lots: { type: Array, required: true },
-});
+const props = defineProps<{ lots: StockLot[] }>();
 const { t } = useI18n();
 
 const oldestFirst = computed(() => [...props.lots].reverse().filter((lot) => lot.remaining > 0));
 const total = computed(() => oldestFirst.value.reduce((sum, lot) => sum + lot.remaining, 0));
-const describe = (lot) => t('stock.lots.describe', { remaining: lot.remaining, cost: formatCents(lot.unitCost), origin: lotOriginLabel(lot.origin), date: formatDate(lot.receivedAt) });
+const describe = (lot: StockLot) => t('stock.lots.describe', { remaining: lot.remaining, cost: formatCents(lot.unitCost), origin: lotOriginLabel(lot.origin), date: formatDate(lot.receivedAt) });
 </script>
 
 <template>

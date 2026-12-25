@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { Plus } from '@lucide/vue';
 import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
@@ -6,16 +6,14 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ColorPanel from '../ui/ColorPanel.vue';
 
-const props = defineProps({
-    initial: { type: String, required: true },
-});
-const emit = defineEmits(['pick']);
+const props = defineProps<{ initial: string }>();
+const emit = defineEmits<{ pick: [color: string] }>();
 const { t } = useI18n();
 
 const open = ref(false);
 const draft = ref(props.initial);
 
-function onOpen(isOpen) {
+function onOpen(isOpen: boolean) {
     if (isOpen) draft.value = props.initial;
 }
 

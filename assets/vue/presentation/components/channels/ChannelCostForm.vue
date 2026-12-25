@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -10,28 +10,27 @@ import FormActions from '../ui/FormActions.vue';
 import FormErrors from '../ui/FormErrors.vue';
 import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
-import { toBasisPoints } from '../../../domain/cents.ts';
 import { COST_KINDS } from '../../composables/useChannelCosts.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { ChannelCost } from '../../../domain/channel.ts';
+import type { ChannelCostPayload } from '../../../domain/channelPayload.ts';
+import { fromCents, toBasisPoints, toCents, type Cents } from '../../../domain/cents.ts';
 
-const props = defineProps({
-    cost: { type: Object, default: null },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = withDefaults(defineProps<{ cost?: ChannelCost | null | undefined; submit: (payload: ChannelCostPayload) => Promise<unknown> }>(), { cost: null });
+const emit = defineEmits<{ saved: [name: string]; cancel: [] }>();
 const { t } = useI18n();
 
-const form = reactive({
+const form = reactive<{ label: string; kind: ChannelCost['kind']; cents: Cents | null; percent: number | null }>({
     label: props.cost?.label ?? '',
     kind: props.cost?.kind ?? COST_KINDS.percent,
-    cents: props.cost?.kind === COST_KINDS.fixed ? props.cost.amount : null,
+    cents: props.cost?.kind === COST_KINDS.fixed ? toCents(fromCents(props.cost.amount)) : null,
     percent: props.cost?.kind === COST_KINDS.percent ? props.cost.amount / 100 : null,
 });
 const { saving, errors, run } = useFormSubmit();
 const percentFormat = { style: 'unit', unit: 'percent', maximumFractionDigits: 2 };
 const amount = computed(() => (form.kind === COST_KINDS.percent
-    ? (Number.isFinite(form.percent) ? toBasisPoints(form.percent) : null)
+    ? (typeof form.percent === 'number' && Number.isFinite(form.percent) ? toBasisPoints(form.percent) : null)
     : form.cents));
 
 async function onSubmit() {
@@ -41,7 +40,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => form);
 </script>
 
@@ -50,10 +49,10 @@ useFormDirty(dirty, () => form);
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <FormSection>
-                <FormField :label="t('channels.costs.label')" :error="errors.label">
+                <FormField :label="t('channels.costs.label')" :error="errors['label']">
                     <input v-model="form.label" type="text" required maxlength="100" :placeholder="t('channels.costs.labelPlaceholder')">
                 </FormField>
-                <FormField as="group" :label="t('channels.costs.kind')" :error="errors.amount">
+                <FormField as="group" :label="t('channels.costs.kind')" :error="errors['amount']">
                     <div class="channel-cost-form__amount">
                         <BaseNumberField
                             v-if="form.kind === COST_KINDS.percent"

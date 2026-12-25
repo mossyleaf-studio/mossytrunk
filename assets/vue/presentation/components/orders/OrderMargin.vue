@@ -1,20 +1,22 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { Pencil } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
+import { toCents, type Cents } from '../../../domain/cents.ts';
+import type { OrderCharge } from '../../../domain/order.ts';
 
-const emit = defineEmits(['edit-postage']);
+const emit = defineEmits<{ 'edit-postage': [] }>();
 
-const props = defineProps({
-    costOfGoods: { type: Number, required: true },
-    suppliesCost: { type: Number, default: 0 },
-    charges: { type: Array, default: () => [] },
-    postage: { type: Number, default: 0 },
-    postageEditable: { type: Boolean, default: false },
-    margin: { type: Number, required: true },
-});
+const props = withDefaults(defineProps<{
+    costOfGoods: Cents;
+    suppliesCost?: Cents;
+    charges?: OrderCharge[];
+    postage?: Cents;
+    postageEditable?: boolean;
+    margin: Cents;
+}>(), { suppliesCost: toCents(0), charges: () => [], postage: toCents(0), postageEditable: false });
 
 const { t } = useI18n();
 const chargesCost = computed(() => props.suppliesCost + props.charges.reduce((sum, charge) => sum + charge.amount, 0));

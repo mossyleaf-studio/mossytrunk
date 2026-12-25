@@ -8,6 +8,7 @@ import ProductDesign from './ProductDesign.vue';
 import ProductMovements from './ProductMovements.vue';
 import ProductPriceTable from './ProductPriceTable.vue';
 import ProductSoldTable from './ProductSoldTable.vue';
+import type { Design } from '../../../domain/design.ts';
 import type { SalesChannel } from '../../../domain/channel.ts';
 import type { ProductDetail, ProductPriceRow } from '../../../domain/product.ts';
 import type { DatedPrice, DesignChoice } from '../../../domain/productPayload.ts';
@@ -17,10 +18,10 @@ const props = defineProps<{
     detail: ProductDetail;
     channels: SalesChannel[];
     priceRows: ProductPriceRow[];
-    designs: unknown[];
+    designs: Design[];
     savePrice: (format: string | null) => (changeId: string | null | undefined, payload: DatedPrice) => Promise<unknown>;
     forgetPrice: (changeId: string) => Promise<void>;
-    submitDesign: (choice: DesignChoice) => Promise<unknown>;
+    submitDesign: (choice: DesignChoice) => Promise<{ designId: string }>;
 }>();
 const emit = defineEmits<{
     editPrice: [channel: SalesChannel, format: string | null];
@@ -65,7 +66,7 @@ const designed = (designId: string) => emit('designed', designId);
                 />
                 <ProductCostCard class="product-concepts__cost" :product="product" :price-rows="priceRows" :channel="mainChannelOf(channels)?.name ?? ''" />
                 <BaseCard v-if="!supply" class="product-concepts__design" :title="t('products.detail.design')">
-                    <ProductDesign :product="product" v-bind="detail.design ? { design: detail.design } : {}" :designs="designs" :submit="submitDesign" @designed="designed" />
+                    <ProductDesign :product="product" :design="detail.design" :designs="designs" :submit="submitDesign" @designed="designed" />
                 </BaseCard>
             </div>
         </div>

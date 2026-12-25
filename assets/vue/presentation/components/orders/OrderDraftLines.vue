@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -8,19 +8,18 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatCents } from '../../../i18n/useMoney.ts';
 import { linePrice } from '../../../domain/splitLine.ts';
 import { MAX_QUANTITY } from '../../../domain/orderDraft.ts';
+import type { DraftLine } from '../../../domain/orderDraft.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    lines: { type: Array, required: true },
-    products: { type: Array, required: true },
-});
-const emit = defineEmits(['quantity', 'remove']);
+const props = defineProps<{ lines: DraftLine[]; products: Product[] }>();
+const emit = defineEmits<{ quantity: [key: string, quantity: number]; remove: [key: string] }>();
 const { t } = useI18n();
 
 const productsById = computed(() => new Map(props.products.map((product) => [product.id, product])));
-const productOf = (line) => productsById.value.get(line.productId);
-const nameOf = (line) => productOf(line)?.displayName ?? '?';
-const priceOf = (line) => linePrice(productOf(line), line.variant);
-const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : nameOf(line));
+const productOf = (line: DraftLine) => productsById.value.get(line.productId);
+const nameOf = (line: DraftLine) => productOf(line)?.displayName ?? '?';
+const priceOf = (line: DraftLine) => linePrice(productOf(line), line.variant);
+const label = (line: DraftLine) => (line.variant ? `${nameOf(line)} — ${line.variant}` : nameOf(line));
 </script>
 
 <template>

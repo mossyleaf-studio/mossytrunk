@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
@@ -10,11 +10,9 @@ import LotStrip from '../stock/LotStrip.vue';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { useProductStock } from '../../../application/useProductStock.ts';
 import { lotOriginLabel } from '../../composables/stockWording.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    product: { type: Object, required: true },
-    variant: { type: String, default: undefined },
-});
+const props = withDefaults(defineProps<{ product: Product; variant?: string | undefined }>(), { variant: undefined });
 
 const { items, loadError: failure, load } = useProductStock(props.product.id);
 const { t } = useI18n();

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -9,25 +9,24 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import { toCents, type Cents } from '../../../domain/cents.ts';
+import type { PostagePayload } from '../../../domain/orderPayload.ts';
 
-const props = defineProps({
-    postage: { type: Number, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = defineProps<{ postage: Cents; submit: (payload: PostagePayload) => Promise<unknown> }>();
+const emit = defineEmits<{ saved: []; cancel: [] }>();
 const { t } = useI18n();
 
-const amount = ref(props.postage);
+const amount = ref<Cents | null>(props.postage);
 const { saving, errors, run } = useFormSubmit();
 
 async function onSubmit() {
     await run(async () => {
-        await props.submit({ postage: amount.value ?? 0 });
+        await props.submit({ postage: amount.value ?? toCents(0) });
         emit('saved');
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => amount.value);
 </script>
 
@@ -36,7 +35,7 @@ useFormDirty(dirty, () => amount.value);
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <FormSection>
-                <FormField :label="t('orders.postage.amount')" :error="errors.postage" :hint="t('orders.postage.hint')">
+                <FormField :label="t('orders.postage.amount')" :error="errors['postage']" :hint="t('orders.postage.hint')">
                     <BaseMoneyField v-model="amount" class="control--short" />
                 </FormField>
             </FormSection>

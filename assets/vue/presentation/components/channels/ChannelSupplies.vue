@@ -1,17 +1,19 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '../ui/EmptyState.vue';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    supplies: { type: Array, required: true },
-    offered: { type: Array, required: true },
-});
-const emit = defineEmits(['change']);
+const props = defineProps<{ supplies: Pick<Product, 'id' | 'displayName'>[]; offered: { id: string }[] }>();
+const emit = defineEmits<{ change: [ids: string[]] }>();
 const { t } = useI18n();
 
 const offeredIds = computed(() => props.offered.map((supply) => supply.id));
+
+function change(ids: unknown) {
+    if (Array.isArray(ids)) emit('change', ids.filter((id): id is string => typeof id === 'string'));
+}
 </script>
 
 <template>
@@ -24,7 +26,7 @@ const offeredIds = computed(() => props.offered.map((supply) => supply.id));
         type="multiple"
         class="channel-supplies"
         :aria-label="t('channels.supplies.title')"
-        @update:model-value="(ids) => emit('change', ids)"
+        @update:model-value="change"
     >
         <ToggleGroupItem v-for="supply in supplies" :key="supply.id" :value="supply.id" class="chip chip--name">{{ supply.displayName }}</ToggleGroupItem>
     </ToggleGroupRoot>

@@ -1,11 +1,11 @@
 import type { Product, ProductFormat } from './product.ts';
-import type { DiscountTarget, RuleAction } from './discountRule.ts';
+import type { RuleAction } from './discountRule.ts';
 import { prorate } from './cents.ts';
 import { localDay } from './days.ts';
 import { hasFormat, sameVariant } from './variantLabel.ts';
 
 type PricedProduct = Pick<Product, 'id' | 'categoryId' | 'collectionId' | 'variants'> & { sellingPrice: number; priceHistory?: { price: number; sinceDay: string; format?: string | null }[]; formats?: ProductFormat[] };
-type PricedTarget = { kind: string; id: string } & Partial<Pick<DiscountTarget, 'variant' | 'collectionId'>>;
+type PricedTarget = { kind: string; id: string; variant?: string | null; collectionId?: string | null };
 type PricedCondition = { quantity: number | string | null; targets: PricedTarget[] };
 
 const offers = (product: PricedProduct, variant?: string | null) => !variant || product.variants.some((candidate) => hasFormat(candidate, variant));

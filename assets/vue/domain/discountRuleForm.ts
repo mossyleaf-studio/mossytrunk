@@ -1,12 +1,12 @@
 import type { DiscountCondition, DiscountRule, DiscountRulePayload, RuleAction } from './discountRule.ts';
-import { toBasisPoints } from './cents.ts';
+import { fromCents, toBasisPoints, toCents, type Cents } from './cents.ts';
 
 export interface RuleForm {
     name: string;
     manual: boolean;
     conditions: DiscountCondition[];
     actionKind: string;
-    amount: number | null;
+    amount: Cents | null;
     percent: number | null;
     startsOn: string;
     endsOn: string;
@@ -20,7 +20,7 @@ export const fromRule = (rule: DiscountRule): RuleForm => ({
     manual: rule.manual,
     conditions: rule.manual ? [emptyCondition()] : rule.conditions.map(({ quantity, targets }) => ({ quantity, targets: targets.map(({ kind, id, variant, collectionId, name, collectionName }) => ({ kind, id, variant: variant ?? '', collectionId: collectionId ?? '', name, collectionName })) })),
     actionKind: rule.action.kind,
-    amount: rule.action.kind === 'percentOff' ? null : rule.action.value,
+    amount: rule.action.kind === 'percentOff' ? null : toCents(fromCents(rule.action.value)),
     percent: rule.action.kind === 'percentOff' ? rule.action.value / 100 : null,
     startsOn: rule.startsOn ?? '',
     endsOn: rule.endsOn ?? '',

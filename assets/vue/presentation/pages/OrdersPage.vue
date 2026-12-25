@@ -141,7 +141,7 @@ onMounted(async () => {
                 :result-label="resultLabel"
             />
             <FilterTags :tags="channelTags" @remove="removeChannel" @clear="channel = []" />
-            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" v-bind="{ ...(lastPlacedId ? { highlightId: lastPlacedId } : {}), ...(listError ? { error: listError } : {}) }" @retry="reloadList" @reset="reset" />
+            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="listError" @retry="reloadList" @reset="reset" />
             <SelectionBar v-if="checkedIds.length > 0" :summary="selectionSummary" @clear="clearChecked">
                 <BaseButton variant="secondary" @click="recomputeChecked">{{ t('orders.selection.recompute') }}</BaseButton>
                 <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlockerText" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>

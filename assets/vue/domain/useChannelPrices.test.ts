@@ -20,7 +20,7 @@ describe('other channel price modes', () => {
     });
 
     it('keeps the fixed price', () => {
-        expect(previewChannelPrice({ sellingPrice: 900 }, { ...derived('cents', 0), mode: 'fixed', price: 750 }, null)).toBe(750);
+        expect(previewChannelPrice({ sellingPrice: 900 }, { ...derived('cents', 0), mode: 'fixed', price: toCents(7.5) }, null)).toBe(750);
     });
 
     it('follows the selling price', () => {

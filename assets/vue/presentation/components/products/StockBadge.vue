@@ -1,18 +1,14 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { Ban, TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import StatusBadge from '../ui/StatusBadge.vue';
 
-const props = defineProps({
-    units: { type: Number, required: true },
-    low: { type: Boolean, default: false },
-    negative: { type: Boolean, default: false },
-});
+const props = withDefaults(defineProps<{ units: number; low?: boolean; negative?: boolean }>(), { low: false, negative: false });
 
 const { t } = useI18n();
 
-const flag = computed(() => {
+const flag = computed((): { tone: 'danger' | 'warning'; icon: typeof Ban; label: string } | null => {
     if (props.negative) {
         return { tone: 'danger', icon: TriangleAlert, label: t('products.negative') };
     }

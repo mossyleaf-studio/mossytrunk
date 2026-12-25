@@ -1,24 +1,28 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Trash2 } from '@lucide/vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import IconButton from '../ui/IconButton.vue';
 import TargetSearch from './TargetSearch.vue';
+import type { DiscountCondition } from '../../../domain/discountRule.ts';
+import type { TargetCategory } from '../../../domain/discountTargets.ts';
+import type { Product } from '../../../domain/product.ts';
+import type { FieldErrors } from '../../composables/useFormSubmit.ts';
 
-const props = defineProps({
-    products: { type: Array, required: true },
-    categories: { type: Array, required: true },
-    index: { type: Number, required: true },
-    errors: { type: Object, required: true },
-    error: { type: String, default: undefined },
-    removable: { type: Boolean, default: false },
-});
-const condition = defineModel({ type: Object, required: true });
-const emit = defineEmits(['remove']);
+const props = withDefaults(defineProps<{
+    products: Product[];
+    categories: TargetCategory[];
+    index: number;
+    errors: FieldErrors;
+    error?: string | undefined;
+    removable?: boolean;
+}>(), { error: undefined, removable: false });
+const condition = defineModel<DiscountCondition>({ required: true });
+const emit = defineEmits<{ remove: [] }>();
 const { t } = useI18n();
 
-const targetError = (position) => ['id', 'variant', 'collectionId'].map((field) => props.errors[`conditions[${props.index}].targets[${position}].${field}`]).find(Boolean);
+const targetError = (position: number) => ['id', 'variant', 'collectionId'].map((field) => props.errors[`conditions[${props.index}].targets[${position}].${field}`]).find(Boolean);
 const targetErrors = computed(() => condition.value.targets.map((_, position) => targetError(position)));
 const targetMessage = computed(() => targetErrors.value.find(Boolean));
 </script>

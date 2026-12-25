@@ -1,17 +1,16 @@
-<script setup>
+<script setup lang="ts">
 import { Pencil, Star, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { costSummary } from '../../composables/useChannelCosts.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
 
 const { t } = useI18n();
 
-defineProps({
-    channels: { type: Array, required: true },
-});
-const emit = defineEmits(['edit', 'remove']);
+defineProps<{ channels: SalesChannel[] }>();
+const emit = defineEmits<{ edit: [channel: SalesChannel]; remove: [channel: SalesChannel] }>();
 </script>
 
 <template>

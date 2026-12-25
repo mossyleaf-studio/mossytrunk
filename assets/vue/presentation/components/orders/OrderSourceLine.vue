@@ -1,9 +1,8 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import type { Order } from '../../../domain/order.ts';
 
-defineProps({
-    order: { type: Object, required: true },
-});
+defineProps<{ order: Pick<Order, 'event' | 'source' | 'sourceLabel' | 'channelName'> }>();
 
 const { t } = useI18n();
 </script>

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -9,17 +9,21 @@ import PriceFormatSelect from '../products/PriceFormatSelect.vue';
 import { NO_FORMAT, channelPriceChangePayload, concernedBy, emptyChannelPriceChange } from '../../../domain/useChannelPrices.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
+import type { Product } from '../../../domain/product.ts';
+import type { ProductBatchPayload } from '../../../domain/productPayload.ts';
+import type { ChannelPriceChange } from '../../../domain/useChannelPrices.ts';
 
-const props = defineProps({
-    channel: { type: Object, required: true },
-    channels: { type: Array, required: true },
-    products: { type: Array, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = defineProps<{
+    channel: SalesChannel;
+    channels: SalesChannel[];
+    products: Product[];
+    submit: (changes: ProductBatchPayload) => Promise<{ updated: number }>;
+}>();
+const emit = defineEmits<{ saved: [updated: number]; cancel: [] }>();
 const { t } = useI18n();
 
-const change = reactive({ ...emptyChannelPriceChange(), target: props.channel.id });
+const change = reactive<ChannelPriceChange>({ ...emptyChannelPriceChange(), target: props.channel.id });
 const priceFormat = ref(NO_FORMAT);
 const concerned = computed(() => concernedBy(props.products, priceFormat.value));
 const { saving, errors, run } = useFormSubmit();
@@ -35,7 +39,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => [change, priceFormat.value]);
 </script>
 
@@ -44,7 +48,7 @@ useFormDirty(dirty, () => [change, priceFormat.value]);
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <p class="channel-batch-price-form__intro">{{ t('channels.prices.batchIntro', concerned.length) }}</p>
-            <PriceFormatSelect v-model="priceFormat" :products="products" :error="errors.priceFormat" />
+            <PriceFormatSelect v-model="priceFormat" :products="products" :error="errors['priceFormat']" />
             <BatchChannelPrice :model-value="change" :channels="channels" :products="products" :format="priceFormat" :errors="errors" />
             <FormActions sticky>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>

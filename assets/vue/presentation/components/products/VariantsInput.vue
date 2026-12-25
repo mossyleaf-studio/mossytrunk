@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, watch } from 'vue';
 import { X } from '@lucide/vue';
 import { TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText, TagsInputRoot } from 'reka-ui';
@@ -6,31 +6,28 @@ import { useI18n } from 'vue-i18n';
 import { useDirtyReport } from '../../../application/dirtyForms.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
 
-defineProps({
-    inputLabel: { type: String, default: null },
-    placeholder: { type: String, default: null },
-    itemLabel: { type: String, default: null },
-});
-const variants = defineModel({ type: Array, required: true });
+withDefaults(defineProps<{ inputLabel?: string | null | undefined; placeholder?: string | null | undefined; itemLabel?: string | null | undefined }>(), { inputLabel: null, placeholder: null, itemLabel: null });
+const variants = defineModel<string[]>({ required: true });
 const unique = computed({
     get: () => variants.value,
-    set: (labels) => {
+    set: (labels: string[]) => {
         variants.value = labels.filter((label, index) => label.trim() !== '' && labels.findIndex((other) => sameVariant(other, label)) === index);
     },
 });
 const { t } = useI18n();
 const markPending = useDirtyReport();
-let field = null;
+let field: HTMLInputElement | null = null;
 
-async function readPending(input = field) {
-    field = input;
+async function readPending(input: EventTarget | null = field) {
+    field = input instanceof HTMLInputElement ? input : field;
     await nextTick();
     if (field?.isConnected) markPending(field.value.trim() !== '');
 }
 
 watch(variants, () => readPending());
 
-function addTyped({ target }) {
+function addTyped({ target }: Event) {
+    if (!(target instanceof HTMLElement)) return;
     target.blur();
     target.focus({ preventScroll: true });
 }

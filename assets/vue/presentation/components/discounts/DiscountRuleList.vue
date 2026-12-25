@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { CalendarRange, Pencil, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -12,28 +12,31 @@ import CategoryMark from '../ui/CategoryMark.vue';
 import { describeAction, describePeriod, describeRange, targetColor, targetLabel } from '../../composables/discountWording.ts';
 import { pricingDay, regularPrice, savingOn } from '../../../domain/rulePrice.ts';
 import { formatDate } from '../../../i18n/useDate.ts';
+import type { DiscountRule, DiscountRuleTarget } from '../../../domain/discountRule.ts';
+import type { TargetCategory } from '../../../domain/discountTargets.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    rules: { type: Array, required: true },
-    products: { type: Array, required: true },
-    categories: { type: Array, default: () => [] },
-    title: { type: String, required: true },
-    selectedId: { type: String, default: null },
-});
-const emit = defineEmits(['edit', 'toggle', 'remove']);
+const props = withDefaults(defineProps<{
+    rules: DiscountRule[];
+    products: Product[];
+    categories?: TargetCategory[];
+    title: string;
+    selectedId?: string | null | undefined;
+}>(), { categories: () => [], selectedId: null });
+const emit = defineEmits<{ edit: [rule: DiscountRule]; toggle: [rule: DiscountRule, active: boolean]; remove: [rule: DiscountRule] }>();
 const { t } = useI18n();
 
-const targetKey = (target) => `${target.kind}-${target.id}-${target.collectionId}-${target.variant}`;
-const conditionKey = (condition) => condition.targets.map(targetKey).join('|');
+const targetKey = (target: DiscountRuleTarget) => `${target.kind}-${target.id}-${target.collectionId}-${target.variant}`;
+const conditionKey = (condition: DiscountRule['conditions'][number]) => condition.targets.map(targetKey).join('|');
 
-function savingOf(rule) {
+function savingOf(rule: DiscountRule) {
     const day = pricingDay(rule.startsOn, rule.endsOn);
     const regular = regularPrice(props.products, rule.conditions, day);
     if (!regular) {
         return null;
     }
     return {
-        day,
+        pricedOn: day ? t('discounts.list.pricedOn', { date: formatDate(day) }) : null,
         regular: describeRange(regular),
         saved: describeRange({ min: savingOn(regular.min, rule.action), max: savingOn(regular.max, rule.action) }),
     };
@@ -94,12 +97,12 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
                 <td class="data-table__cell--number discount-rule-list__col-figure">
                     <template v-if="savings.get(rule.id)">
                         <span class="discount-rule-list__caption" aria-hidden="true">{{ t('discounts.list.regularPrice') }}</span>
-                        {{ savings.get(rule.id).regular }}
-                        <span v-if="savings.get(rule.id).day" class="discount-rule-list__priced-on">{{ t('discounts.list.pricedOn', { date: formatDate(savings.get(rule.id).day) }) }}</span>
+                        {{ savings.get(rule.id)?.regular }}
+                        <span v-if="savings.get(rule.id)?.pricedOn" class="discount-rule-list__priced-on">{{ savings.get(rule.id)?.pricedOn }}</span>
                     </template>
                 </td>
                 <td class="data-table__cell--number discount-rule-list__col-figure discount-rule-list__saved">
-                    <template v-if="savings.get(rule.id)"><span class="discount-rule-list__caption" aria-hidden="true">{{ t('discounts.list.customerSaving') }}</span>{{ savings.get(rule.id).saved }}</template>
+                    <template v-if="savings.get(rule.id)"><span class="discount-rule-list__caption" aria-hidden="true">{{ t('discounts.list.customerSaving') }}</span>{{ savings.get(rule.id)?.saved }}</template>
                 </td>
                 <td class="data-table__cell--actions">
                     <BaseSwitch

@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
+import type { Cents } from '../domain/cents.ts';
 import { readStored, writeStored } from '../infrastructure/storage.ts';
 import type { SupplierOrderForm } from '../domain/supplierOrderPayload.ts';
 import type { SupplierOrderFormLine } from '../domain/supplierOrder.ts';
@@ -10,7 +11,7 @@ const DRAFT_DELAY = 300;
 interface DraftState {
     form: SupplierOrderForm;
     adjustBy: Ref<string>;
-    paid: Ref<number | null>;
+    paid: Ref<Cents | null>;
     blank: () => SupplierOrderForm;
     supplierId: string;
     enabled: boolean;
@@ -21,7 +22,7 @@ type StoredLine = Omit<SupplierOrderFormLine, 'group'> & { group?: string | null
 interface StoredDraft {
     form?: Partial<Omit<SupplierOrderForm, 'lines'>> & { lines?: StoredLine[] };
     adjustBy?: string;
-    paid?: number | null;
+    paid?: Cents | null;
 }
 
 export function useSupplierOrderDraft({ form, adjustBy, paid, blank, supplierId, enabled }: DraftState) {

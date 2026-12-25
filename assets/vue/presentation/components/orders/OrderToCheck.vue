@@ -1,19 +1,17 @@
-<script setup>
+<script setup lang="ts">
 import { TriangleAlert, Undo2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatTime } from '../../../i18n/useDate.ts';
+import type { OrderCheckItem } from '../../../domain/order.ts';
 
-const props = defineProps({
-    order: { type: Object, required: true },
-    saving: { type: Boolean, default: false },
-});
-const emit = defineEmits(['toggle']);
+const props = withDefaults(defineProps<{ order: OrderCheckItem; saving?: boolean }>(), { saving: false });
+const emit = defineEmits<{ toggle: [order: OrderCheckItem] }>();
 const { t, te } = useI18n();
 
-const payment = (method) => (method && te(`orders.payment.${method}`) ? t(`orders.payment.${method}`) : null);
+const payment = (method: string | null) => (method && te(`orders.payment.${method}`) ? t(`orders.payment.${method}`) : null);
 </script>
 
 <template>
@@ -21,7 +19,7 @@ const payment = (method) => (method && te(`orders.payment.${method}`) ? t(`order
         <BaseCheckbox
             class="order-to-check__tick"
             :model-value="order.checked"
-            :unavailable="saving || undefined"
+            :unavailable="saving"
             :aria-label="t('check.tick', { reference: order.reference })"
             @update:model-value="emit('toggle', props.order)"
         />

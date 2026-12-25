@@ -1,33 +1,32 @@
-<script setup>
+<script setup lang="ts">
 import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import ProductPicker from '../products/ProductPicker.vue';
 import { MAX_QUANTITY } from '../../../domain/orderDraft.ts';
+import type { AddedLine } from '../../../domain/orderDraft.ts';
+import type { Product } from '../../../domain/product.ts';
 
-defineProps({
-    products: { type: Array, required: true },
-    preferredVariant: { type: String, default: null },
-});
-const emit = defineEmits(['add']);
+withDefaults(defineProps<{ products: Product[]; preferredVariant?: string | null | undefined }>(), { preferredVariant: null });
+const emit = defineEmits<{ add: [line: AddedLine] }>();
 const { t } = useI18n();
 
-const root = ref(null);
-const picker = ref(null);
+const root = ref<HTMLElement | null>(null);
+const picker = ref<InstanceType<typeof ProductPicker> | null>(null);
 const productId = ref('');
 const variant = ref('');
 const quantity = ref(1);
 
 async function add() {
-    if (!picker.value.validate()) {
+    if (!picker.value?.validate()) {
         return;
     }
     emit('add', { productId: productId.value, variant: variant.value || null, quantity: Math.max(1, quantity.value ?? 1) });
     productId.value = '';
     quantity.value = 1;
     await nextTick();
-    root.value?.querySelector('[role="combobox"]')?.focus();
+    root.value?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
 }
 </script>
 

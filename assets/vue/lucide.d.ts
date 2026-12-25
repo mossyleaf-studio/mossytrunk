@@ -48,4 +48,19 @@ declare module '@lucide/vue' {
     export const Store: LucideIcon;
     export const Truck: LucideIcon;
     export const Users: LucideIcon;
+    export const Archive: LucideIcon;
+    export const ArchiveRestore: LucideIcon;
+    export const ArrowRight: LucideIcon;
+    export const Banknote: LucideIcon;
+    export const CalendarRange: LucideIcon;
+    export const ChevronUp: LucideIcon;
+    export const CircleHelp: LucideIcon;
+    export const CreditCard: LucideIcon;
+    export const FolderInput: LucideIcon;
+    export const PackageMinus: LucideIcon;
+    export const PackageSearch: LucideIcon;
+    export const PackageX: LucideIcon;
+    export const Split: LucideIcon;
+    export const Unlink: LucideIcon;
+    export const Wallet: LucideIcon;
 }

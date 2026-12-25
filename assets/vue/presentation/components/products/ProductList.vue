@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, toRef } from 'vue';
 import { Archive, ArchiveRestore, FolderInput, PackagePlus, Pencil, Trash2 } from '@lucide/vue';
 import { VisuallyHidden } from 'reka-ui';
@@ -19,43 +19,46 @@ import { localDay } from '../../../domain/days.ts';
 import { variantStock } from '../../../domain/useVariantStock.ts';
 import { mainChannelOf, severalPrices } from '../../../domain/useChannelPrices.ts';
 import { formatCents } from '../../../i18n/useMoney.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
+import type { Product } from '../../../domain/product.ts';
+import { present } from '../../../domain/present.ts';
 
-const props = defineProps({
-    products: { type: Array, required: true },
-    selectedId: { type: String, default: null },
-    allSelected: { type: Boolean, default: false },
-    categoryColors: { type: Map, required: true },
-    stockVariants: { type: Array, default: () => [] },
-    channels: { type: Array, default: () => [] },
-    priced: { type: Boolean, default: true },
-    filtered: { type: Boolean, default: false },
-    error: { type: Error, default: null },
-});
-const emit = defineEmits(['edit', 'move', 'remove', 'archive', 'restore', 'toggle-all', 'restock', 'history', 'retry', 'reset']);
-const checkedIds = defineModel('checkedIds', { type: Array, required: true });
+const props = withDefaults(defineProps<{
+    products: Product[];
+    selectedId?: string | null | undefined;
+    allSelected?: boolean;
+    categoryColors: Map<string, string>;
+    stockVariants?: (string | null)[];
+    channels?: SalesChannel[];
+    priced?: boolean;
+    filtered?: boolean;
+    error?: Error | null | undefined;
+}>(), { selectedId: null, allSelected: false, stockVariants: () => [], channels: () => [], priced: true, filtered: false, error: null });
+const emit = defineEmits<{ edit: [product: Product]; move: [product: Product]; remove: [product: Product]; archive: [product: Product]; restore: [product: Product]; 'toggle-all': []; restock: [product: Product]; history: [product: Product]; retry: []; reset: [] }>();
+const checkedIds = defineModel<string[]>('checkedIds', { required: true });
 const { t } = useI18n();
 
-const knownCost = (product) => product.stockUnitCost > 0;
+const knownCost = (product: Product) => product.stockUnitCost > 0;
 const stocks = computed(() => new Map(props.products.map((product) => [product.id, variantStock(product, props.stockVariants)])));
-const stockOf = (product) => stocks.value.get(product.id);
-const stockDetail = (product) => stockOf(product).entries.map((item) => t('products.list.stockDetail', { variant: item.variant ?? t('products.list.stock'), count: item.onHand })).join(', ');
+const stockOf = (product: Product) => present(stocks.value.get(product.id));
+const stockDetail = (product: Product) => stockOf(product).entries.map((item) => t('products.list.stockDetail', { variant: item.variant ?? t('products.list.stock'), count: item.onHand })).join(', ');
 
 const sellingPriceHeader = computed(() => mainChannelOf(props.channels)?.name ?? t('products.list.sellingPrice'));
 const salesYear = computed(() => props.products[0]?.salesYear ?? Number(localDay().slice(0, 4)));
 
 const columns = computed(() => ({
-    category: (product) => `${product.categoryName} ${product.displayName}`,
-    name: (product) => product.displayName,
-    collection: (product) => product.collectionName ?? '',
-    stock: (product) => stockOf(product).onHand,
-    stockUnitCost: (product) => product.stockUnitCost,
-    sellingPrice: (product) => product.sellingPrice,
-    sales: (product) => product.sales,
+    category: (product: Product) => `${product.categoryName} ${product.displayName}`,
+    name: (product: Product) => product.displayName,
+    collection: (product: Product) => product.collectionName ?? '',
+    stock: (product: Product) => stockOf(product).onHand,
+    stockUnitCost: (product: Product) => product.stockUnitCost,
+    sellingPrice: (product: Product) => product.sellingPrice,
+    sales: (product: Product) => product.sales,
 }));
 
 const { sorted, sortBy, ariaSort } = useSort(toRef(props, 'products'), columns, 'category', 'ascending');
 
-const actionsOf = (product) => [
+const actionsOf = (product: Product) => [
     { label: t('products.list.menu.restock'), icon: PackagePlus, run: () => emit('restock', product) },
     { label: t(product.variants.length ? 'products.list.menu.moveVariant' : 'products.list.menu.makeVariant'), icon: FolderInput, run: () => emit('move', product) },
     { label: t('products.list.menu.edit'), icon: Pencil, run: () => emit('edit', product) },
@@ -128,11 +131,11 @@ const { noteShift, setChecked } = useCheckedRange(checkedIds, () => sorted.value
                         <StatusBadge v-if="product.archived && !product.archivedItself" :icon="Archive">{{ t('products.list.categoryArchived') }}</StatusBadge>
                     </span>
                 </td>
-                <td :title="product.collectionName"><span class="product-list__collection">{{ product.collectionName }}</span></td>
+                <td :title="product.collectionName ?? undefined"><span class="product-list__collection">{{ product.collectionName }}</span></td>
                 <td class="data-table__cell--truncate product-list__variants" :title="product.variants.join(', ')">
                     {{ product.variants.join(', ') }}
                 </td>
-                <td class="data-table__cell--number product-list__stock" :title="product.variants.length ? stockDetail(product) : null">
+                <td class="data-table__cell--number product-list__stock" :title="product.variants.length ? stockDetail(product) : undefined">
                     <StockBadge :units="stockOf(product).onHand" :low="stockOf(product).low" :negative="stockOf(product).negative" class="product-list__flag" />
                     <button type="button" class="product-list__on-hand" :aria-label="t('products.list.stockHistory', { name: product.displayName, count: stockOf(product).onHand })" @click="emit('history', product)">{{ stockOf(product).onHand }}</button>
                 </td>

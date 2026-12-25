@@ -6,7 +6,7 @@ import FormField from '../ui/FormField.vue';
 import type { Product } from '../../../domain/product.ts';
 import { NO_FORMAT, priceFormatsOf } from '../../../domain/useChannelPrices.ts';
 
-const props = defineProps<{ products: Product[]; error?: string }>();
+const props = defineProps<{ products: Product[]; error?: string | undefined }>();
 const format = defineModel<string>({ required: true });
 const { t } = useI18n();
 

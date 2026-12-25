@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Plus, X } from '@lucide/vue';
@@ -13,26 +13,34 @@ import { rowKey } from '../../composables/useRowKey.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { MAX_QUANTITY } from '../../../domain/orderDraft.ts';
+import type { SuppliesPayload } from '../../../domain/orderPayload.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    supplies: { type: Array, required: true },
-    intro: { type: String, default: null },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = withDefaults(defineProps<{
+    supplies: Pick<Product, 'id' | 'name' | 'variants'>[];
+    intro?: string | null | undefined;
+    submit: (payload: SuppliesPayload) => Promise<{ updated: number }>;
+}>(), { intro: null });
+const emit = defineEmits<{ saved: [updated: number]; cancel: [] }>();
 const { t } = useI18n();
 
-const variantsOf = (supplyId) => props.supplies.find((supply) => supply.id === supplyId)?.variants ?? [];
-const lineFor = (supplyId) => ({ supplyId, variant: variantsOf(supplyId)[0] ?? null, quantity: 1 });
+const variantsOf = (supplyId: string) => props.supplies.find((supply) => supply.id === supplyId)?.variants ?? [];
+interface SupplyLineState {
+    supplyId: string;
+    variant: string | null;
+    quantity: number | null;
+}
+
+const lineFor = (supplyId: string): SupplyLineState => ({ supplyId, variant: variantsOf(supplyId)[0] ?? null, quantity: 1 });
 const lines = reactive([lineFor(props.supplies[0]?.id ?? '')]);
 const { saving, errors, run } = useFormSubmit();
 
 const supplyOptions = props.supplies.map((supply) => ({ value: supply.id, label: supply.name }));
-const variantOptions = (line) => variantsOf(line.supplyId).map((variant) => ({ value: variant, label: variant }));
-const numbered = (key, index) => (index === 0 ? t(key) : `${t(key)} ${index + 1}`);
-const lineError = (index) => ['supplyId', 'variant', 'quantity'].map((field) => errors.value[`supplies[${index}].${field}`]).find(Boolean);
+const variantOptions = (line: SupplyLineState) => variantsOf(line.supplyId).map((variant) => ({ value: variant, label: variant }));
+const numbered = (key: string, index: number) => (index === 0 ? t(key) : `${t(key)} ${index + 1}`);
+const lineError = (index: number) => ['supplyId', 'variant', 'quantity'].map((field) => errors.value[`supplies[${index}].${field}`]).find(Boolean);
 
-function choose(line, supplyId) {
+function choose(line: SupplyLineState, supplyId: string) {
     Object.assign(line, lineFor(supplyId), { quantity: line.quantity });
 }
 
@@ -48,7 +56,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => lines);
 </script>
 
@@ -56,7 +64,7 @@ useFormDirty(dirty, () => lines);
     <form class="supply-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
-            <FormSection :description="intro">
+            <FormSection :description="intro ?? undefined">
                 <ol class="supply-form__lines">
                     <li v-for="(line, index) in lines" :key="rowKey(line)" class="supply-form__line">
                         <BaseSelect
@@ -68,9 +76,10 @@ useFormDirty(dirty, () => lines);
                         />
                         <BaseSelect
                             v-if="variantsOf(line.supplyId).length"
-                            v-model="line.variant"
+                            :model-value="line.variant ?? ''"
                             :options="variantOptions(line)"
                             :aria-label="numbered('orders.supplies.variant', index)"
+                            @update:model-value="(variant) => (line.variant = variant)"
                         />
                         <BaseNumberField v-model="line.quantity" :min="1" :max="MAX_QUANTITY" :label="numbered('orders.supplies.quantity', index)" class="supply-form__quantity" />
                         <IconButton

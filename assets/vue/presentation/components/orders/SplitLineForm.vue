@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -14,24 +14,27 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { formatCents } from '../../../i18n/useMoney.ts';
 import { amountPaid, worthOf } from '../../../domain/splitLine.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { OrderLine } from '../../../domain/order.ts';
+import type { SplitLinePayload } from '../../../domain/orderPayload.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    line: { type: Object, required: true },
-    others: { type: Array, default: () => [] },
-    products: { type: Array, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = withDefaults(defineProps<{
+    line: OrderLine;
+    others?: OrderLine[];
+    products: Product[];
+    submit: (payload: SplitLinePayload) => Promise<unknown>;
+}>(), { others: () => [] });
+const emit = defineEmits<{ saved: []; cancel: [] }>();
 const { t } = useI18n();
 const draft = useDraftLines();
 const { saving, errors, run } = useFormSubmit();
 
 const worth = computed(() => worthOf(draft.lines, props.products));
-const alongWith = ref([]);
+const alongWith = ref<string[]>([]);
 const paid = computed(() => amountPaid(props.line, props.others, alongWith.value));
 const gap = computed(() => worth.value - paid.value);
 
-function include(other, checked) {
+function include(other: OrderLine, checked: boolean) {
     alongWith.value = checked ? [...alongWith.value, other.id] : alongWith.value.filter((id) => id !== other.id);
 }
 
@@ -42,7 +45,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => [draft.lines, alongWith.value]);
 </script>
 

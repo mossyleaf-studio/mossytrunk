@@ -31,7 +31,9 @@ export function describeAction(action: RuleAction): string {
     return formatPercent(-action.value / 10_000, 2);
 }
 
-export function targetLabel(target: DiscountTarget, categories: TargetCategory[], products: Product[]): string {
+type ShownTarget = Pick<DiscountTarget, 'kind' | 'id' | 'name' | 'collectionName'> & { variant: string | null; collectionId: string | null };
+
+export function targetLabel(target: ShownTarget, categories: TargetCategory[], products: Product[]): string {
     const name = (target.kind === 'category' ? categoryOf(target, categories)?.name : productOf(target, products)?.displayName) ?? target.name ?? '';
     const collection = target.collectionId
         ? products.find((product) => product.collectionId === target.collectionId)?.collectionName ?? target.collectionName
@@ -39,7 +41,7 @@ export function targetLabel(target: DiscountTarget, categories: TargetCategory[]
     return [name, collection, target.variant].filter(Boolean).join(' · ');
 }
 
-export function targetColor(target: DiscountTarget, categories: TargetCategory[], products: Product[]): string | null {
+export function targetColor(target: Pick<DiscountTarget, 'kind' | 'id'>, categories: TargetCategory[], products: Product[]): string | null {
     const categoryId = target.kind === 'category' ? target.id : productOf(target, products)?.categoryId;
     return categories.find((category) => category.id === categoryId)?.color ?? null;
 }

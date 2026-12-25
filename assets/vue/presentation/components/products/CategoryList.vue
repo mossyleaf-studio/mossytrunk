@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Archive, ArchiveRestore, Pencil, Trash2 } from '@lucide/vue';
 import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -6,14 +6,13 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import DataTable from '../ui/DataTable.vue';
 import IconButton from '../ui/IconButton.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
+import type { Category } from '../../../domain/product.ts';
 
-defineProps({
-    categories: { type: Array, required: true },
-});
-const emit = defineEmits(['edit', 'archive', 'restore', 'remove']);
+defineProps<{ categories: Category[] }>();
+const emit = defineEmits<{ edit: [category: Category]; archive: [category: Category]; restore: [category: Category]; remove: [category: Category] }>();
 const { t } = useI18n();
 
-const activeVariants = (category) => category.variants.filter((variant) => !category.archivedVariants.includes(variant));
+const activeVariants = (category: Category) => category.variants.filter((variant) => !category.archivedVariants.includes(variant));
 </script>
 
 <template>

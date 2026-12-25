@@ -1,23 +1,25 @@
-<script setup>
+<script setup lang="ts">
 import { Toggle } from 'reka-ui';
 import { Unlink } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import ListToolbar from '../ui/ListToolbar.vue';
 import MultiSelectFilter from '../ui/MultiSelectFilter.vue';
 import EventFilter from './EventFilter.vue';
+import type { EventSummary } from '../../../domain/event.ts';
+import type { FilterOption } from '../../composables/useProductFilters.ts';
 
-defineProps({
-    unassignedCount: { type: Number, default: 0 },
-    channelOptions: { type: Array, default: () => [] },
-    events: { type: Array, required: true },
-    count: { type: String, default: null },
-    total: { type: String, default: null },
-    resultLabel: { type: String, default: '' },
-});
-const search = defineModel('search', { type: String, required: true });
-const unassigned = defineModel('unassigned', { type: Boolean, default: false });
-const channel = defineModel('channel', { type: Array, default: () => [] });
-const event = defineModel('event', { type: String, required: true });
+withDefaults(defineProps<{
+    unassignedCount?: number;
+    channelOptions?: FilterOption[];
+    events: Pick<EventSummary, 'id' | 'name'>[];
+    count?: string | null | undefined;
+    total?: string | null | undefined;
+    resultLabel?: string;
+}>(), { unassignedCount: 0, channelOptions: () => [], count: null, total: null, resultLabel: '' });
+const search = defineModel<string>('search', { required: true });
+const unassigned = defineModel<boolean>('unassigned', { default: false });
+const channel = defineModel<string[]>('channel', { default: () => [] });
+const event = defineModel<string>('event', { required: true });
 const { t } = useI18n();
 </script>
 

@@ -45,6 +45,7 @@ export interface Commission {
 }
 
 export interface DraftLine extends PricedLine {
+    unitPrice: Cents | null;
     name: string;
     details: string;
 }

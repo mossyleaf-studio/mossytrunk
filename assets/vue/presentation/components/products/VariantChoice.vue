@@ -1,18 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 
-const props = defineProps({
-    options: { type: Array, required: true },
-    none: { type: String, default: null },
-});
-const model = defineModel({ type: String, default: '' });
+const props = withDefaults(defineProps<{ options: string[]; none?: string | null | undefined }>(), { none: null });
+const model = defineModel<string>({ default: '' });
 
 const NONE = '__none__';
 const chosen = computed({
     get: () => model.value || (props.none ? NONE : ''),
-    set: (value) => { model.value = value === NONE ? '' : value; },
+    set: (value: string) => { model.value = value === NONE ? '' : value; },
 });
 </script>
 

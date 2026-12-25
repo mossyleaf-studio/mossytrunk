@@ -1,10 +1,9 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
+import type { ProductPotential } from '../../../domain/product.ts';
 
-defineProps({
-    potential: { type: Object, required: true },
-});
+defineProps<{ potential: ProductPotential }>();
 const { t } = useI18n();
 </script>
 
