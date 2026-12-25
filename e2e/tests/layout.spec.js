@@ -426,6 +426,7 @@ const chartFaults = (figure) => {
         const slot = slots[one.month].getBoundingClientRect();
         if (Math.abs((one.box.left + one.box.right) / 2 - (slot.left + slot.right) / 2) > 2) faults.push(`${one.text} is off its month`);
         if (one.box.left < chart.left - 1 || one.box.right > chart.right + 1) faults.push(`${one.text} leaves the chart`);
+        if (!one.name && (one.box.top < slot.top - 1 || one.box.bottom > slot.bottom + 1)) faults.push(`${one.text} leaves its month slot`);
         for (const other of texts.slice(index + 1)) {
             const space = one.name && other.name ? 2 : 0;
             if (one.box.left < other.box.right + space && other.box.left < one.box.right + space && one.box.top < other.box.bottom && other.box.top < one.box.bottom) faults.push(`${one.text} prints over ${other.text}`);

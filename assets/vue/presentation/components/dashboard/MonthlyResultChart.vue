@@ -85,13 +85,12 @@ const barStyle = (result) => {
 </template>
 
 <style scoped>
-.monthly-chart { margin: 0; padding-top: var(--space-5); }
+.monthly-chart { margin: 0; }
 
 .monthly-chart__plot {
     position: relative;
     display: grid;
     gap: var(--space-2);
-    margin-bottom: var(--space-5);
 }
 
 .monthly-chart__slot { position: relative; container-type: inline-size; border-radius: var(--radius); }
@@ -100,7 +99,7 @@ const barStyle = (result) => {
 .monthly-chart__slot:hover,
 .monthly-chart__slot:focus { z-index: 2; }
 
-.monthly-chart__track { position: relative; height: 10rem; }
+.monthly-chart__track { position: relative; height: 10rem; margin-block: var(--space-5); }
 .monthly-chart__track::before { content: ''; position: absolute; top: var(--zero); right: calc(-1 * var(--space-1)); left: calc(-1 * var(--space-1)); border-top: 0.0625rem solid var(--color-border-strong); }
 
 .monthly-chart__bar { position: absolute; left: 50%; width: min(56%, 3.5rem); transform: translateX(-50%); }
@@ -148,8 +147,8 @@ const barStyle = (result) => {
 .monthly-chart__column { container-type: inline-size; }
 
 @container (width < 4rem) {
-    .monthly-chart--gains .monthly-chart__track { margin-top: var(--space-7); }
-    .monthly-chart--losses .monthly-chart__track { margin-bottom: var(--space-7); }
+    .monthly-chart--gains .monthly-chart__track { margin-top: calc(var(--space-7) + var(--space-5)); }
+    .monthly-chart--losses .monthly-chart__track { margin-bottom: calc(var(--space-7) + var(--space-5)); }
     .monthly-chart__value { writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg); }
     .monthly-chart__month { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); }
 }
