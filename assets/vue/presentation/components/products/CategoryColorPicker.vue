@@ -4,14 +4,15 @@ import { Check } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { ColorSwatchPickerItem, ColorSwatchPickerItemIndicator, ColorSwatchPickerRoot } from 'reka-ui';
 import CategoryCustomColor from './CategoryCustomColor.vue';
-import { useCategories } from '../../../composables/useCategories.ts';
 import { availableCategoryColors } from '../../composables/useCategoryColor.ts';
 
 const color = defineModel({ type: String, required: true });
-const { categories } = useCategories();
+const props = defineProps({
+    categories: { type: Array, required: true },
+});
 const { t } = useI18n();
 
-const colors = computed(() => availableCategoryColors(categories.value, color.value));
+const colors = computed(() => availableCategoryColors(props.categories, color.value));
 </script>
 
 <template>

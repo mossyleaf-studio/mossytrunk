@@ -38,11 +38,13 @@ use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DomainExceptions;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Uid\Ulid;
 
 final class DesignUseCasesTest extends KernelTestCase
 {
     use ActsAsUser;
+    use ClockSensitiveTrait;
     use CreatesCategories;
     use CreatesProducts;
 
@@ -84,6 +86,15 @@ final class DesignUseCasesTest extends KernelTestCase
         self::assertSame([['8x8'], 350], [$print->variants, $print->sellingPrice]);
         $sticker = $this->product('Sticker Forêt');
         self::assertSame([[], 400, 'STI-FOR'], [$sticker->variants, $sticker->sellingPrice, $sticker->reference]);
+    }
+
+    public function testDesignsCreatedInTheSameSecondComeLastCreatedFirst(): void
+    {
+        self::mockTime('2026-07-01 10:00');
+        $first = $this->design('Forêt', [$this->print]);
+        $second = $this->design('Lichen', [$this->print]);
+
+        self::assertSame([$second, $first], array_column(self::getContainer()->get(ListDesignsHandler::class)()->standalone, 'id'));
     }
 
     public function testACollectionValidatesItsDesignsTogether(): void

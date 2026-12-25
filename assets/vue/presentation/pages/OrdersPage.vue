@@ -20,14 +20,16 @@ import { formatCents } from '../../i18n/useMoney.ts';
 import { useServices } from '../../application/useServices.ts';
 import { useEvents } from '../../application/useEvents.ts';
 import { useOrderSearch } from '../composables/useOrderSearch.ts';
-import { useOrders } from '../../composables/useOrders.ts';
+import { useOrders } from '../../application/useOrders.ts';
 import { sumOrders } from '../../domain/orderTotals.ts';
 import { useOrderSelection } from '../../application/useOrderSelection.ts';
 import { useOrdersSync } from '../../application/useOrdersSync.ts';
 import { useDiscountRules } from '../../application/useDiscountRules.ts';
 import { useProducts } from '../../application/useProducts.ts';
-import { useSalesChannels } from '../../composables/useSalesChannels.ts';
+import { useSalesChannels } from '../../application/useSalesChannels.ts';
 import type { PlacedOrder } from '../../domain/order.ts';
+import type { SuppliesPayload } from '../../domain/orderPayload.ts';
+import { supplyBlockerLabel } from '../composables/orderWording.ts';
 import { useSaved } from '../../application/useSaved.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { firstError } from '../../application/loadErrors.ts';
@@ -60,6 +62,7 @@ const { checkedIds, checkedChannel, checkedTotals, hiddenCount, supplyBlocker, c
     removeSelected,
     recomputeCharges,
 });
+const supplyBlockerText = computed(() => supplyBlockerLabel(supplyBlocker.value, checkedChannel.value?.name));
 const shownTotal = computed(() => sumOrders(visible.value).total);
 const countLabel = computed(() => t('orders.list.count', visible.value.length));
 const totalLabel = computed(() => formatCents(shownTotal.value));
@@ -88,7 +91,7 @@ async function fillCosts() {
 
 const onFillCosts = () => run(fillCosts, (filled) => t('orders.page.costsFilled', filled));
 
-const submitSupplies = (payload: Record<string, unknown>) => addSupplies(checkedIds.value, payload);
+const submitSupplies = (payload: SuppliesPayload) => addSupplies(checkedIds.value, payload);
 
 async function onSuppliesAdded(count: number) {
     supplyOpen.value = false;
@@ -141,7 +144,7 @@ onMounted(async () => {
             <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="listError ?? undefined" @retry="reloadList" @reset="reset" />
             <SelectionBar v-if="checkedIds.length > 0" :summary="selectionSummary" @clear="clearChecked">
                 <BaseButton variant="secondary" @click="recomputeChecked">{{ t('orders.selection.recompute') }}</BaseButton>
-                <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlocker" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>
+                <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlockerText" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>
                 <ConfirmButton
                     variant="danger"
                     destructive

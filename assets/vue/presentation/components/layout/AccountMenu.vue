@@ -15,11 +15,11 @@ import {
 import { useI18n } from 'vue-i18n';
 import { LANGUAGES, currentLanguage } from '../../../i18n/locale.js';
 import { initials } from '../../composables/initials.ts';
-import { useLanguage } from '../../../composables/useLanguage.ts';
-import { useSession } from '../../../infrastructure/useSession.ts';
+import { useLanguage } from '../../../application/useLanguage.ts';
+import { useSignedInUser } from '../../../application/useSignedInUser.ts';
 
 const { t } = useI18n();
-const session = useSession();
+const session = useSignedInUser();
 const { choose } = useLanguage();
 const avatar = computed(() => initials(session?.workspace ?? ''));
 

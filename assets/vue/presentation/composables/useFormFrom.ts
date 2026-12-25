@@ -1,7 +1,7 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useDirtyReport } from '../../application/dirtyForms.ts';
 
-export function useFormFrom<Source, Form extends object>(source: () => Source, read: (source: Source) => Form) {
+export function useFormFrom<Source, Form extends object>(source: () => Source, read: (source: Source) => Form, typing: () => boolean = () => false) {
     const initial = read(source());
     const form = reactive(initial) as Form;
     const baseline = ref(JSON.stringify(initial));
@@ -11,7 +11,7 @@ export function useFormFrom<Source, Form extends object>(source: () => Source, r
 
     watch(source, (next) => {
         const fresh = read(next);
-        if (!dirty.value) Object.assign(form, fresh);
+        if (!dirty.value && !typing()) Object.assign(form, fresh);
         baseline.value = JSON.stringify(fresh);
     });
 

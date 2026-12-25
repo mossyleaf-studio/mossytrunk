@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Cents } from './cents.ts';
-import { pastEvents, releaseEventOptions, restockEventOptions, upcomingEvents, type EventSummary } from './event.ts';
+import { eventOn, pastEvents, releaseEventOptions, restockEventOptions, takesEvent, upcomingEvents, type EventSummary } from './event.ts';
 
 const zero = 0 as Cents;
 const event = (id: string, timing: string, startDate: string): EventSummary => ({
@@ -8,6 +8,31 @@ const event = (id: string, timing: string, startDate: string): EventSummary => (
 });
 const events = [event('later', 'upcoming', '2026-07-01'), event('old', 'past', '2026-01-01'), event('now', 'ongoing', '2026-05-01'), event('recent', 'past', '2026-03-01'), event('soon', 'upcoming', '2026-06-01')];
 const ids = (list: { id: string }[]) => list.map(({ id }) => id);
+const windows = [
+    { id: 'fair', startDate: '2026-03-07', endDate: '2026-03-09' },
+    { id: 'same-day', startDate: '2026-03-09', endDate: '2026-03-09' },
+];
+
+describe('eventOn', () => {
+    it('finds the event from its first to its last day, the first listed when two share a day', () => {
+        expect(eventOn(windows, '2026-03-07')).toBe('fair');
+        expect(eventOn(windows, '2026-03-09')).toBe('fair');
+        expect(eventOn([...windows].reverse(), '2026-03-09')).toBe('same-day');
+    });
+
+    it('finds none outside every event', () => {
+        expect(eventOn(windows, '2026-03-06')).toBe('');
+        expect(eventOn(windows, '2026-03-10')).toBe('');
+    });
+});
+
+describe('takesEvent', () => {
+    it('is for a market, and for a channel not known yet', () => {
+        expect(takesEvent('market')).toBe(true);
+        expect(takesEvent(undefined)).toBe(true);
+        expect(takesEvent('online')).toBe(false);
+    });
+});
 
 describe('upcoming and past events', () => {
     it('orders what is not past by start date, and what is past from the latest', () => {

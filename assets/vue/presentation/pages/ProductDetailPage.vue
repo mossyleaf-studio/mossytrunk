@@ -16,25 +16,29 @@ import type { SalesChannel } from '../../domain/channel.ts';
 import { designsOf } from '../../domain/design.ts';
 import type { DatedPrice, DesignChoice, ProductPayload } from '../../domain/productPayload.ts';
 import { useProduct } from '../../application/useProduct.ts';
+import { useProductWrites } from '../../application/useProductWrites.ts';
 import { useProductPagePreference } from '../../application/useProductPagePreference.ts';
-import { useDesignBoard } from '../../composables/useDesigns.ts';
+import { useDesignBoard } from '../../application/useDesignBoard.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
-import { useCategories } from '../../composables/useCategories.ts';
-import { useSalesChannels } from '../../composables/useSalesChannels.ts';
+import { useCategories } from '../../application/useCategories.ts';
+import { useCategoryWrites } from '../../application/useCategoryWrites.ts';
+import { useSalesChannels } from '../../application/useSalesChannels.ts';
 import { mainChannelOf } from '../../domain/useChannelPrices.ts';
-import { useStock } from '../../composables/useStock.ts';
+import { useStockWrites } from '../../application/useStockWrites.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { useSaved } from '../../application/useSaved.ts';
 
 const props = defineProps<{ productId: string }>();
 
 const { detail, priceRows, loadError: detailError, load: loadDetail, update, design, savePrice, forgetPrice } = useProduct();
-const { restock } = useStock();
+const { restock } = useStockWrites();
 const { board, loadError: boardError, load: loadBoard } = useDesignBoard();
-const { load: loadCategories } = useCategories();
-const { channels, loadError: channelsError, load: loadChannels, setPrice } = useSalesChannels();
+const { categories, load: loadCategories } = useCategories();
+const { create: createCategory } = useCategoryWrites();
+const { channels, loadError: channelsError, load: loadChannels } = useSalesChannels();
+const { setChannelPrice } = useProductWrites();
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const announced = useSaved();
@@ -85,7 +89,7 @@ async function onSaved(name: string) {
     await done(t('products.toast.updated', { name }));
 }
 
-const submitChannelPrice = (price: number | null, custom: boolean) => (pricingChannel.value ? setPrice(props.productId, pricingChannel.value.id, price, custom, pricingFormat.value) : Promise.resolve());
+const submitChannelPrice = (price: number | null, custom: boolean) => (pricingChannel.value ? setChannelPrice(props.productId, pricingChannel.value.id, { price, custom, format: pricingFormat.value }) : Promise.resolve());
 
 const saveHistoryPrice = (format: string | null) => (changeId: string | null | undefined, payload: DatedPrice) => savePrice(props.productId, changeId, { ...payload, format });
 const submitDesign = (choice: DesignChoice) => design(props.productId, choice);
@@ -167,7 +171,7 @@ onMounted(reload);
 
         <VariantStockModal v-if="redesigned" v-model:open="stockOpen" :product="product" :variant="stockVariant" :version="version" @restock="openRestock" />
         <BaseModal v-model:open="editOpen" size="lg" :context="productSummary" :title="t('products.page.editTitle')">
-            <ProductForm v-if="product" v-model:summary="productSummary" :product="product" :channels="channels" :submit="submitProduct" @saved="onSaved" @cancel="editOpen = false" />
+            <ProductForm v-if="product" v-model:summary="productSummary" :product="product" :categories="categories" :reload-categories="loadCategories" :create-category="createCategory" :channels="channels" :submit="submitProduct" @saved="onSaved" @cancel="editOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="channelPriceOpen" size="sm" :context="[product?.displayName, pricingFormat].filter(Boolean).join(' — ')" :title="t('channels.prices.editTitle', { channel: pricingChannel?.name ?? '' })">
             <ChannelPriceForm

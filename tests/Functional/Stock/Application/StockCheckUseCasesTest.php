@@ -14,9 +14,11 @@ use App\Stock\Application\TakeStockCheck\TakeStockCheck;
 use App\Stock\Application\TakeStockCheck\TakeStockCheckHandler;
 use App\Tests\Support\SellsFromStock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class StockCheckUseCasesTest extends KernelTestCase
 {
+    use ClockSensitiveTrait;
     use SellsFromStock;
 
     public function testAStockCheckFlagsMissingUnitsUntilTheMissingOrderIsAdded(): void
@@ -45,6 +47,32 @@ final class StockCheckUseCasesTest extends KernelTestCase
 
         self::assertSame(0, $this->event()->unexplainedUnits);
         self::assertTrue($this->checks()[0]->lines[0]['dismissed']);
+    }
+
+    public function testInventoriesComeNewestFirstAlsoWithinTheSameSecond(): void
+    {
+        $clock = self::mockTime('2026-07-12 19:00');
+        $take = self::getContainer()->get(TakeStockCheckHandler::class);
+        $first = (string) $take(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 0)]));
+        $second = (string) $take(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 0)]));
+        $clock->sleep(1);
+        $third = (string) $take(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 0)]));
+        $this->clear();
+
+        self::assertSame([$third, $second, $first], array_column($this->checks(), 'id'));
+    }
+
+    public function testAnOrderExplainsTheNewestGapFirstAlsoWithinTheSameSecond(): void
+    {
+        self::mockTime('2026-07-12 19:00');
+        $this->restock($this->sticker, null, 10, 1_000);
+        $take = self::getContainer()->get(TakeStockCheckHandler::class);
+        $take(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 7)]));
+        $take(new TakeStockCheck($this->eventId, [new CountedItem($this->sticker, null, 5)]));
+        $this->place('2026-07-11 18:00', [new RequestedLine($this->sticker, null, 1)]);
+        $this->clear();
+
+        self::assertSame([1, 3], array_column($this->checks(), 'unexplainedUnits'));
     }
 
     public function testSuppliesMissingAtTheInventoryAreConsumedByTheEvent(): void

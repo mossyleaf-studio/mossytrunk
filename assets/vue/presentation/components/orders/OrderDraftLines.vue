@@ -6,8 +6,8 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatCents } from '../../../i18n/useMoney.ts';
-import { priceOn } from '../../../domain/useChannelPrices.ts';
-import { MAX_QUANTITY } from '../../../composables/useOrderDraft.ts';
+import { linePrice } from '../../../domain/splitLine.ts';
+import { MAX_QUANTITY } from '../../../domain/orderDraft.ts';
 
 const props = defineProps({
     lines: { type: Array, required: true },
@@ -19,7 +19,7 @@ const { t } = useI18n();
 const productsById = computed(() => new Map(props.products.map((product) => [product.id, product])));
 const productOf = (line) => productsById.value.get(line.productId);
 const nameOf = (line) => productOf(line)?.displayName ?? '?';
-const priceOf = (line) => (productOf(line) ? priceOn(productOf(line), null, line.variant) : 0);
+const priceOf = (line) => linePrice(productOf(line), line.variant);
 const label = (line) => (line.variant ? `${nameOf(line)} — ${line.variant}` : nameOf(line));
 </script>
 

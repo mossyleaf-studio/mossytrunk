@@ -15,14 +15,16 @@ import DesignForm from '../components/designs/DesignForm.vue';
 import CategoryVariantsEditor from '../components/products/CategoryVariantsEditor.vue';
 import ReleaseEditor from '../components/planning/ReleaseEditor.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
-import type { Rendition } from '../../domain/design.ts';
+import { categoriesToDecline, hasProducts, isValidated, offeredVariants, pendingRenditions, type DesignPayload, type Rendition, type RenditionPayload } from '../../domain/design.ts';
 import type { Category } from '../../domain/product.ts';
-import { useDesign, useDesignBoard, useDesignProgress } from '../../composables/useDesigns.ts';
+import { useDesign } from '../../application/useDesign.ts';
+import { useDesignBoard } from '../../application/useDesignBoard.ts';
+import { useDesignVariantWrites, useRenditionWrites } from '../../application/useDesignWrites.ts';
 import { formatDateTime } from '../../i18n/useDate.ts';
 import { useDesignRelease } from '../../application/useDesignRelease.ts';
 import { useReleaseActions } from '../../application/useReleaseActions.ts';
 import { ownerUrl } from '../composables/planningLinks.ts';
-import { useCategories } from '../../composables/useCategories.ts';
+import { useCategories } from '../../application/useCategories.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
@@ -31,15 +33,12 @@ import { useSaved } from '../../application/useSaved.ts';
 
 const props = defineProps<{ designId: string }>();
 
-const { design, loadError: designError, load, update, remove, workOn, decline, adjust, withdraw, validate, addVariant, renameVariant, archiveVariant, removeVariant } = useDesign(props.designId);
-const { board, loadError: boardError, load: loadBoard, saveCollection } = useDesignBoard();
-const { activeCategories, load: loadCategories } = useCategories();
+const { design, loadError: designError, load, update, remove, workOn, validate } = useDesign(props.designId);
+const { decline, adjust, withdraw } = useRenditionWrites();
+const { addVariant, renameVariant, archiveVariant, removeVariant } = useDesignVariantWrites();
+const { board, loadError: boardError, load: loadBoard, startCollection } = useDesignBoard();
+const { categories, activeCategories, load: loadCategories } = useCategories();
 const { designRelease, loadError: releaseError, load: loadRelease } = useDesignRelease(props.designId);
-async function createCollection(name: string) {
-    const created = await saveCollection(null, { name });
-    await loadBoard();
-    return created;
-}
 const failure = firstError(designError, boardError, releaseError);
 const { run, busy } = useMutation({ reload: () => load() });
 const releases = useReleaseActions({ reload: loadRelease, busy });
@@ -49,36 +48,37 @@ const editOpen = ref(false);
 const releaseOpen = ref(false);
 const ownRelease = computed(() => (designRelease.value?.inherited ? undefined : designRelease.value?.release ?? undefined));
 
-const validated = computed(() => design.value?.status === 'validated');
-const available = computed(() => activeCategories.value.filter((category) => !design.value?.renditions.some((d) => d.category.id === category.id)));
-const { pending, hasProducts, ready } = useDesignProgress(design);
+const validated = computed(() => isValidated(design.value));
+const available = computed(() => categoriesToDecline(design.value, activeCategories.value));
+const pending = computed(() => pendingRenditions(design.value));
+const produced = computed(() => hasProducts(design.value));
+const offered = computed(() => offeredVariants(design.value));
 const productNames = computed(() => pending.value.map((d) => d.displayName).join(', '));
 
-const onDecline = (category: Category) => run(() => decline(category.id), t('designs.detail.declined', { name: category.name }));
-const onWithdraw = (rendition: Rendition) => run(() => withdraw(rendition.id), t('designs.detail.withdrawn', { name: rendition.category.name }));
-const onBench = (current: boolean) => run(() => workOn(current), t(current ? 'designs.detail.backOnBench' : 'designs.detail.setAside'));
+const onDecline = (category: Category) => run(() => decline(props.designId, category.id), t('designs.detail.declined', { name: category.name }));
+const onWithdraw = (rendition: Rendition) => run(() => withdraw(props.designId, rendition.id), t('designs.detail.withdrawn', { name: rendition.category.name }));
+const onBench = (current: boolean) => run(() => workOn(props.designId, current), t(current ? 'designs.detail.backOnBench' : 'designs.detail.setAside'));
 
-const submitAdjust = (rendition: Rendition) => (payload: Record<string, unknown>) => adjust(rendition.id, payload);
+const submitAdjust = (rendition: Rendition) => (payload: RenditionPayload) => adjust(props.designId, rendition.id, payload);
+const onUpdate = (payload: DesignPayload) => update(props.designId, payload);
 
 const onAdjusted = (rendition: Rendition) => done(t('designs.detail.adjusted', { name: rendition.category.name }));
-
-const offeredVariants = computed(() => design.value?.variants.filter((variant) => !design.value?.archivedVariants.includes(variant)) ?? []);
 
 async function saveVariant(write: () => Promise<unknown>, message: string) {
     await write();
     await done(message);
 }
-const onAddVariant = (variant: string) => saveVariant(() => addVariant(variant), t('designs.variants.added', { variant }));
-const onRenameVariant = (from: string, to: string) => saveVariant(() => renameVariant(from, to), t('designs.variants.renamed', { variant: to }));
-const onArchiveVariant = (variant: string, archived: boolean) => saveVariant(() => archiveVariant(variant, archived), t(archived ? 'designs.variants.archived' : 'designs.variants.restored', { variant }));
-const onRemoveVariant = (variant: string) => saveVariant(() => removeVariant(variant), t('designs.variants.removed', { variant }));
+const onAddVariant = (variant: string) => saveVariant(() => addVariant(props.designId, variant), t('designs.variants.added', { variant }));
+const onRenameVariant = (from: string, to: string) => saveVariant(() => renameVariant(props.designId, from, to), t('designs.variants.renamed', { variant: to }));
+const onArchiveVariant = (variant: string, archived: boolean) => saveVariant(() => archiveVariant(props.designId, variant, archived), t(archived ? 'designs.variants.archived' : 'designs.variants.restored', { variant }));
+const onRemoveVariant = (variant: string) => saveVariant(() => removeVariant(props.designId, variant), t('designs.variants.removed', { variant }));
 
-const onValidate = () => run(validate, ({ productsCreated }) => t('designs.detail.validated', productsCreated));
+const onValidate = () => run(() => validate(props.designId), ({ productsCreated }) => t('designs.detail.validated', productsCreated));
 
 async function onRemove() {
     if (!design.value) return;
     const { name } = design.value;
-    if (await useMutation().run(remove, t('designs.detail.removed', { name }))) leaveAfterSave(listUrl('/designs'));
+    if (await useMutation().run(() => remove(props.designId), t('designs.detail.removed', { name }))) leaveAfterSave(listUrl('/designs'));
 }
 
 async function onSaved({ name }: { name: string }) {
@@ -106,7 +106,7 @@ onMounted(reload);
         <template #actions>
             <template v-if="design">
                 <ConfirmButton
-                    v-if="!hasProducts"
+                    v-if="!produced"
                     destructive
                     variant="delete"
                     :label="t('common.delete')"
@@ -118,10 +118,10 @@ onMounted(reload);
                 <BaseButton v-if="designRelease && !ownRelease" variant="secondary" @click="releaseOpen = true">{{ designRelease.inherited ? t('planning.design.planApart') : t('planning.form.planTitle') }}</BaseButton>
                 <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
                 <ConfirmButton
-                    v-if="ready"
+                    v-if="design.readyToValidate"
                     variant="primary"
-                    :label="hasProducts ? t('designs.detail.createNewProducts') : t('designs.detail.validate')"
-                    :title="t(hasProducts ? 'designs.detail.createTitle' : 'designs.detail.validateTitle', { name: design.name })"
+                    :label="produced ? t('designs.detail.createNewProducts') : t('designs.detail.validate')"
+                    :title="t(produced ? 'designs.detail.createTitle' : 'designs.detail.validateTitle', { name: design.name })"
                     :consequence="t('designs.detail.validateConsequence', { count: pending.length }, pending.length)"
                     :confirm-label="t('designs.detail.createConfirm', { count: pending.length }, pending.length)"
                     :message="t('designs.detail.validateMessage', { products: productNames })"
@@ -161,8 +161,9 @@ onMounted(reload);
                         v-for="rendition in design.renditions"
                         :key="rendition.id"
                         :rendition="rendition"
+                        :categories="categories"
                         :locked="Boolean(rendition.productId)"
-                        :variants="offeredVariants"
+                        :variants="offered"
                         :submit="submitAdjust(rendition)"
                         @saved="onAdjusted(rendition)"
                         @withdraw="onWithdraw(rendition)"
@@ -201,7 +202,7 @@ onMounted(reload);
             <ReleaseEditor :owner="{ kind: 'design', id: designId }" :release="ownRelease" @saved="onReleaseSaved" @cancel="releaseOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="editOpen" :context="design?.name" :title="t('designs.detail.editTitle')">
-            <DesignForm v-if="design" :design="design" :collections="board?.collections ?? []" :submit="update" :create-collection="createCollection" @saved="onSaved" @cancel="editOpen = false" />
+            <DesignForm v-if="design" :design="design" :collections="board?.collections ?? []" :submit="onUpdate" :create-collection="startCollection" @saved="onSaved" @cancel="editOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>

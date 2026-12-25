@@ -26,11 +26,12 @@ import { useProductWrites } from '../../application/useProductWrites.ts';
 import { useProductSelection } from '../composables/useProductSelection.ts';
 import { useCatalogueExports } from '../composables/useCatalogueExports.ts';
 import type { MoveVariantPayload, ProductBatchChanges, ProductPayload } from '../../domain/productPayload.ts';
-import { useCategories } from '../../composables/useCategories.ts';
-import { useSalesChannels } from '../../composables/useSalesChannels.ts';
+import { useCategories } from '../../application/useCategories.ts';
+import { useCategoryWrites } from '../../application/useCategoryWrites.ts';
+import { useSalesChannels } from '../../application/useSalesChannels.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import type { Product } from '../../domain/product.ts';
-import { useStock } from '../../composables/useStock.ts';
+import { useStockWrites } from '../../application/useStockWrites.ts';
 import { useModalTarget } from '../composables/useModalTarget.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { useSaved } from '../../application/useSaved.ts';
@@ -39,13 +40,14 @@ import { categoryColors } from '../composables/useCategoryColor.ts';
 const { products, activeProducts, loadError, load } = useProducts();
 const { create, update, remove, archive, restore, batchUpdate, removeSelected, moveVariant } = useProductWrites();
 const { categories, activeCategories, load: loadCategories } = useCategories();
+const { create: createCategory } = useCategoryWrites();
 const colors = computed(() => categoryColors(categories.value));
 const filters = useProductFilters(products, categories, activeCategories, colors);
 const productTags = computed(() => filters.tags.value.map((tag) => ({ ...tag, filter: t(`products.filters.${tag.kind}`) })));
 const { run } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
-const { restock } = useStock();
+const { restock } = useStockWrites();
 const { channels, loadError: channelsError, load: loadChannels } = useSalesChannels();
 const listError = firstError(loadError, channelsError);
 const reloadList = () => Promise.all([load(), loadChannels()]);
@@ -199,10 +201,10 @@ onMounted(() => Promise.all([load(), loadCategories(), catalogueExports.load(), 
         </BaseCard>
 
         <BaseModal v-model:open="modalOpen" size="lg" :context="productSummary" :title="modalTitle">
-            <ProductForm v-model:summary="productSummary" :product="editing" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
+            <ProductForm v-model:summary="productSummary" :product="editing" :categories="categories" :reload-categories="loadCategories" :create-category="createCategory" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="moveOpen" size="lg" :context="moving?.displayName" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
-            <MoveVariantForm v-if="moving" :product="moving" :products="activeProducts" :submit="submitMove" @moved="onMoved" @cancel="moving = null" />
+            <MoveVariantForm v-if="moving" :product="moving" :categories="categories" :products="activeProducts" :submit="submitMove" @moved="onMoved" @cancel="moving = null" />
         </BaseModal>
         <BaseModal v-model:open="restockOpen" :context="restocking?.displayName" :title="t('products.page.restockTitle')">
             <RestockForm v-if="restocking" :product="restocking" :submit="restock" @saved="onRestocked" @cancel="restocking = null" />
@@ -210,9 +212,9 @@ onMounted(() => Promise.all([load(), loadCategories(), catalogueExports.load(), 
         <BaseModal v-model:open="historyOpen" size="lg" :context="viewingStock?.displayName" :title="t('products.page.stockTitle')">
             <StockHistory v-if="viewingStock" :product="viewingStock" />
         </BaseModal>
-        <CategoriesModal v-model:open="categoriesOpen" @saved="onCategorySaved" @renamed="load" @changed="load" />
+        <CategoriesModal v-model:open="categoriesOpen" :categories="categories" @saved="onCategorySaved" @renamed="load" @changed="load" />
         <BaseModal v-model:open="batchOpen" size="lg" :context="t('products.batch.intro', filters.selectedIds.value.length)" :title="t('products.page.batchTitle')" :focus-field="false">
-            <ProductBatchForm :count="filters.selectedIds.value.length" :products="selectedProducts" :channels="channels" :submit="submitBatch" @saved="onBatchSaved" @cancel="batchOpen = false" />
+            <ProductBatchForm :count="filters.selectedIds.value.length" :products="selectedProducts" :categories="categories" :channels="channels" :submit="submitBatch" @saved="onBatchSaved" @cancel="batchOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>

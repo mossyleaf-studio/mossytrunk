@@ -14,6 +14,7 @@ from tests.test_rules_labels import DialogWordingRuleTest, GoneLabelsRuleTest
 from tests.test_rules_docs import DocsReferencesRuleTest
 from tests.test_rules_selects import SelectValuesRuleTest
 from tests.test_rules_ui import UiComponentRulesTest
+from tests.test_rules_exceptions import RuleExceptionsTest
 
 
 class StaticLintRulesTest(unittest.TestCase):
@@ -129,7 +130,7 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual(1, len(self.scan("sequential-writes", path, two)))
         self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n    await load();\n"))
         self.assertEqual([], self.scan("sequential-writes", path, "    await create(payload);\n}\n\nasync function other() {\n    await load();\n    await orderRestock(id);\n"))
-        self.assertEqual([], self.scan("sequential-writes", "assets/vue/composables/usePlanning.js", two))
+        self.assertEqual([], self.scan("sequential-writes", "assets/vue/application/usePlanning.js", two))
 
     def test_a_page_header_holds_one_primary_and_no_icon_only_button(self):
         path = "assets/vue/presentation/pages/EventDetailPage.vue"
@@ -336,7 +337,7 @@ class LocalRulesTest(unittest.TestCase):
         path = "assets/vue/presentation/components/purchasing/NewRows.vue"
         self.assertEqual(1, len(self.restricted_in_repo(path, "    { value: NEW_GROUP, label: t('x') },\n")))
         self.assertEqual(1, len(self.restricted_in_repo(path, "const options = [{ value: '__create__', label }];\n")))
-        self.assertEqual(1, len(self.restricted_in_repo("assets/vue/composables/useThing.ts", "{ value: ADD_ONE, label: 'x' }\n")))
+        self.assertEqual(1, len(self.restricted_in_repo("assets/vue/application/useThing.ts", "{ value: ADD_ONE, label: 'x' }\n")))
         self.assertEqual([], self.restricted_in_repo(path, "    { value: ANY, label: t('x') },\n"))
         self.assertEqual([], self.restricted_in_repo(path, "    { value: '__all__', label: t('x') },\n"))
         self.assertEqual([], self.restricted_in_repo("assets/vue/presentation/components/products/PriceHistory.vue", "const NEW = '__new__';\n"))
@@ -671,8 +672,8 @@ class LocalRulesTest(unittest.TestCase):
 
 
     def test_a_typescript_file_above_the_default_size_is_rejected(self):
-        self.assertEqual(1, len(self.sizes([("assets/vue/composables/big.ts", "x\n" * 151)])))
-        self.assertEqual([], self.sizes([("assets/vue/composables/small.ts", "x\n" * 150)]))
+        self.assertEqual(1, len(self.sizes([("assets/vue/application/big.ts", "x\n" * 151)])))
+        self.assertEqual([], self.sizes([("assets/vue/application/small.ts", "x\n" * 150)]))
 
     def claude_guides(self, claude, guides, limit=20000):
         with tempfile.TemporaryDirectory() as tmp:
@@ -698,7 +699,7 @@ class LocalRulesTest(unittest.TestCase):
         return [path for path, _, _ in rules_local.PER_REPO["converted-folder"](".", files, {})]
 
     def test_a_new_js_file_in_a_converted_folder_is_rejected(self):
-        for folder in ["assets/vue/%s/" % name for name in ("application", "composables", "presentation/composables", "i18n")]:
+        for folder in ["assets/vue/%s/" % name for name in ("application", "presentation/composables", "i18n")]:
             self.assertEqual([folder + "new.js"], self.converted([folder + "useThing.ts", folder + "new.js"]))
             self.assertEqual([folder + "new.test.js"], self.converted([folder + "useThing.ts", folder + "new.test.js"]))
             self.assertEqual([], self.converted([folder + "useThing.ts", folder + "cents.test.ts"]))
@@ -931,7 +932,6 @@ class LocalRulesTest(unittest.TestCase):
     def test_only_the_listener_catches_a_unique_violation(self):
         catch = "try {\n} catch (UniqueConstraintViolationException $violation) {\n}\n"
         self.assertEqual(1, len(self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", catch)))
-        self.assertEqual([], self.restricted_in_repo("src/Shared/Presentation/Api/UniqueConstraintViolationListener.php", catch))
         self.assertEqual([], self.restricted_in_repo("src/Order/Application/PlaceOrder/PlaceOrderHandler.php", "use Doctrine\\DBAL\\Exception\\UniqueConstraintViolationException;\n"))
 
     def unique_conflicts(self, text, keys, config=None, path="src/Supply/Domain/Supplier.php"):
@@ -1194,7 +1194,6 @@ class LocalRulesTest(unittest.TestCase):
         code = "saving.value = true;\n"
         self.assertEqual(1, len(self.repo("restricted", [("assets/vue/presentation/pages/StockCheckPage.vue", code)], config)))
         self.assertEqual(1, len(self.repo("restricted", [("assets/vue/presentation/components/stock/Form.vue", "busy.value = false;\n")], config)))
-        self.assertEqual([], self.repo("restricted", [("assets/vue/presentation/pages/OrderCheckPage.vue", code)], config))
         self.assertEqual([], self.repo("restricted", [("assets/vue/presentation/composables/useFormSubmit.ts", code)], config))
         self.assertEqual([], self.repo("restricted", [("assets/vue/presentation/pages/StockCheckPage.vue", "const { run, busy } = useMutation();\n")], config))
 

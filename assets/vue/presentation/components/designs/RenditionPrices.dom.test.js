@@ -1,14 +1,11 @@
-import { createApp, h, nextTick, ref } from 'vue';
+import { createApp, h, nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { TooltipProvider } from 'reka-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import RenditionCard from './RenditionCard.vue';
 
 vi.mock('../../../i18n/index.js', () => ({ t: (key) => key }));
-const offered = vi.hoisted(() => ({ formats: [] }));
-vi.mock('../../../composables/useCategories.ts', () => ({
-    useCategories: () => ({ categories: ref([{ id: 't1', usualPrices: { '8x8': 300 } }]), variantsOf: () => offered.formats }),
-}));
+const offered = { formats: [] };
 
 let host;
 
@@ -18,7 +15,7 @@ const saveCard = async (formats, pick = null) => {
     const submit = vi.fn(async () => {});
     const rendition = { id: 'd1', category: { id: 't1', name: 'Poster', prefixesNames: false }, productName: 'Aurore', displayName: 'Aurore', sellingPrice: 500, formats, productId: null };
     const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
-    createApp({ render: () => h(TooltipProvider, null, () => h(RenditionCard, { rendition, submit })) }).use(i18n).mount(host);
+    createApp({ render: () => h(TooltipProvider, null, () => h(RenditionCard, { rendition, submit, categories: [{ id: 't1', usualPrices: { '8x8': 300 }, variants: offered.formats, archivedVariants: [] }] })) }).use(i18n).mount(host);
     await nextTick();
     host.querySelector('button[aria-label="designs.rendition.edit"]').click();
     await nextTick();

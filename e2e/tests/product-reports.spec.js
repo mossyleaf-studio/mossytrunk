@@ -282,6 +282,14 @@ test.describe('decisions', () => {
         await expect(row(rare)).toHaveCount(0);
         await expect(decisions.getByRole('columnheader', { name: 'Vendus' })).toHaveAttribute('aria-sort', 'descending');
 
+        const search = decisions.getByRole('searchbox', { name: 'Rechercher un produit' });
+        await search.fill('aucun produit de ce nom');
+        await decisions.getByRole('button', { name: 'Effacer les filtres' }).press('Enter');
+        await expect(search).toBeFocused();
+        await expect(row(rare)).toBeVisible();
+        await tile('À arrêter').click();
+        await search.fill(unsold.name);
+
         await openHow(decisions);
         const analysis = await readAnalysis(request);
         await expect(decisions).toContainText(percent(analysis.rules.popularPercent));
@@ -527,6 +535,40 @@ for (const width of [390, 1280]) {
         }
     });
 }
+
+test('a long event name leaves a phone room for a whole event column beside the products', async ({ page, request }) => {
+    const { star } = await arrangeSeason(request);
+    const wordy = await createProduct(request, { name: unique('Anticonstitutionnellement'), sellingPrice: 300 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const names = [unique('Grande convention des créateurs indépendants de Lille'), unique('Kunsthandwerkermarktwochenende').replace(' ', ''), 'Japan Expo'];
+    for (const [index, name] of names.entries()) {
+        const event = await createEvent(request, { name, startDate: `${YEAR}-09-0${index + 1}` });
+        await placeOrder(request, `${event.startDate}T10:00`, [{ product: star }, { product: wordy }]);
+    }
+    await page.goto(`/reports/products?period=${YEAR}&view=events`);
+    const scroller = page.locator('.product-reports__wide .data-table__scroll--wide');
+
+    for (const name of names) {
+        const link = scroller.getByRole('link', { name });
+        const figures = await link.evaluate((anchor) => {
+            const column = anchor.closest('th');
+            const row = column.parentElement;
+            const range = document.createRange();
+            range.selectNodeContents(anchor);
+            const box = column.getBoundingClientRect();
+            const padding = parseFloat(getComputedStyle(column).paddingLeft) + parseFloat(getComputedStyle(column).paddingRight);
+            return {
+                room: column.closest('.data-table__scroll').clientWidth - row.firstElementChild.offsetWidth,
+                column: column.offsetWidth,
+                outside: [...range.getClientRects()].filter((line) => line.left < box.left - 1 || line.right > box.right + 1).length,
+                cut: anchor.scrollWidth - anchor.clientWidth,
+                untappable: Math.max(0, Math.floor(column.clientWidth - padding - anchor.offsetWidth)),
+            };
+        });
+        expect(figures.column, JSON.stringify(figures)).toBeLessThanOrEqual(figures.room);
+        expect(figures).toMatchObject({ outside: 0, cut: 0, untappable: 0 });
+    }
+});
 
 test('a phone table that barely overflows settles on one layout', async ({ page, request }) => {
     const product = await createProduct(request, { name: 'Mentali Keychain', sellingPrice: 500 });

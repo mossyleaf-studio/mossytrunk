@@ -17,3 +17,5 @@ export function sumChecked(orders: Totalled[], ids: readonly string[]) {
     const checked = new Set(ids);
     return sumOrders(orders.filter((order) => checked.has(order.id)));
 }
+
+export const hasUnknownCosts = (orders: { unknownCosts: number }[]): boolean => orders.some((order) => order.unknownCosts > 0);

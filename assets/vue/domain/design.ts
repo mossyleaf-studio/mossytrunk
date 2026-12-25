@@ -1,4 +1,5 @@
 import type { Cents } from './cents.ts';
+import type { Category } from './product.ts';
 
 export interface Rendition {
     id: string;
@@ -42,5 +43,30 @@ export interface DesignBoard {
 export interface Validation {
     productsCreated: number;
 }
+
+export interface DesignPayload {
+    name: string;
+    collectionId: string | null;
+    notes: string | null;
+    categoryIds?: string[];
+    variants?: string[];
+}
+
+export interface CollectionPayload {
+    name: string;
+    description?: string | null;
+}
+
+export interface RenditionPayload {
+    productName: string;
+    formatPrices: Record<string, Cents | null>;
+}
+
+export const isValidated = (design: Design | null) => design?.status === 'validated';
+export const pendingRenditions = (design: Design | null): Rendition[] => design?.renditions.filter((rendition) => !rendition.productId) ?? [];
+export const hasProducts = (design: Design | null) => design?.renditions.some((rendition) => rendition.productId) ?? false;
+export const offeredVariants = (design: Design | null) => design?.variants.filter((variant) => !design.archivedVariants.includes(variant)) ?? [];
+export const categoriesToDecline = (design: Design | null, categories: Category[]) =>
+    categories.filter((category) => !design?.renditions.some((rendition) => rendition.category.id === category.id));
 
 export const designsOf = (board: DesignBoard | null | undefined): Design[] => [...(board?.collections.flatMap((collection) => collection.designs) ?? []), ...(board?.standalone ?? [])];

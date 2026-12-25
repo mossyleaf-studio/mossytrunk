@@ -8,18 +8,21 @@ import BaseModal from '../ui/BaseModal.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import CategoryForm from './CategoryForm.vue';
 import CategoryList from './CategoryList.vue';
-import { useCategories } from '../../../composables/useCategories.ts';
+import { useCategoryWrites } from '../../../application/useCategoryWrites.ts';
 import { nextCategoryColor } from '../../composables/useCategoryColor.ts';
 import { useMutation } from '../../../application/useMutation.ts';
 
+const props = defineProps({
+    categories: { type: Array, required: true },
+});
 const emit = defineEmits(['saved', 'renamed', 'changed']);
 const open = defineModel('open', { type: Boolean, required: true });
-const { categories, create, update, archive, restore, remove } = useCategories();
+const { create, update, archive, restore, remove, renameVariant, suggestCode } = useCategoryWrites();
 const { t } = useI18n();
 const { run } = useMutation();
 
-const activeCategories = computed(() => categories.value.filter((category) => !category.archived));
-const archivedCategories = computed(() => categories.value.filter((category) => category.archived));
+const activeCategories = computed(() => props.categories.filter((category) => !category.archived));
+const archivedCategories = computed(() => props.categories.filter((category) => category.archived));
 
 async function change(action, category, message) {
     if (await run(() => action(category.id), t(message, { name: category.name }))) emit('changed');
@@ -41,7 +44,7 @@ const title = computed(() => {
     return t(editing.value === NEW ? 'products.categories.new' : 'products.categories.editTitle');
 });
 
-const submit = (payload) => (editing.value === NEW ? create(payload.name, payload.color, payload.code, payload.variants, payload.prefixesNames, payload.usualPrices) : update(editing.value.id, payload));
+const submit = (payload) => (editing.value === NEW ? create(payload) : update(editing.value.id, payload));
 
 function onSaved(name) {
     emit('saved', name, editing.value === NEW);
@@ -69,6 +72,9 @@ function onSaved(name) {
                 <BackButton @click="editing = null">{{ t('products.categories.all') }}</BackButton>
                 <CategoryForm
                     :category="editing === NEW ? null : editing"
+                    :categories="categories"
+                    :rename-variant="renameVariant"
+                    :suggest-code="suggestCode"
                     :default-color="nextCategoryColor(categories)"
                     :submit="submit"
                     @saved="onSaved"

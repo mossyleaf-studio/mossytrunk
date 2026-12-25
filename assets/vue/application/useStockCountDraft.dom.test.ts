@@ -113,6 +113,23 @@ describe('useStockCountDraft', () => {
         expect(entries.size).toBe(0);
     });
 
+    it('keeps a count typed before an out of date draft is judged', async () => {
+        const counts = reactive<Counts>({});
+        draftOf('e1', counts);
+        await typed(counts, 'p1|', 7);
+        const lastCheck = new Date(Date.now() + 1).toISOString();
+        vi.advanceTimersByTime(10);
+
+        const reopened = reactive<Counts>({});
+        const draft = draftOf('e1', reopened);
+        await typed(reopened, 'p2|', 5);
+        draft.restore(lastCheck);
+
+        const again = reactive<Counts>({});
+        draftOf('e1', again).restore(lastCheck);
+        expect(again).toEqual({ 'p2|': 5 });
+    });
+
     it('restores a draft saved after the last stock check of the event', async () => {
         const counts = reactive<Counts>({});
         draftOf('e1', counts);

@@ -1,5 +1,5 @@
 import { test, expect } from './support/test.js';
-import { createPaidCommission } from './support/api.js';
+import { createEvent, createPaidCommission, createProduct, placeOrder } from './support/api.js';
 import { expectCleanLayout } from './support/layout.js';
 import { closeToast } from './support/toast.js';
 
@@ -48,4 +48,17 @@ test('declare last year’s commissions apart from the sales of goods, then with
     await page.getByRole('alertdialog').getByRole('button', { name: 'Annuler la déclaration' }).click();
     await closeToast(page, `Déclaration artiste-auteur ${year} annulée.`);
     await expect(slip.getByRole('button', { name: "Marquer l'année comme déclarée" })).toBeVisible();
+});
+
+test('choosing a pending period with the keyboard keeps the focus in the URSSAF section', async ({ page, request }) => {
+    const year = new Date().getFullYear() - 1;
+    const product = await createProduct(request);
+    await createEvent(request, { startDate: `${year}-02-10` });
+    await placeOrder(request, `${year}-02-10T10:00`, [{ product }]);
+    await page.goto('/accounting');
+    const urssaf = page.getByRole('region', { name: 'Déclarations URSSAF' });
+
+    await urssaf.getByRole('status').getByRole('button').nth(1).press('Enter');
+
+    await expect(urssaf.getByRole('status').locator(':focus')).toBeVisible();
 });

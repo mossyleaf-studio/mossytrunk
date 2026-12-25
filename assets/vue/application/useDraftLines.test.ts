@@ -1,7 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { useDraftLines } from './useOrderDraft.ts';
-
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
+import { describe, expect, it } from 'vitest';
+import { useDraftLines } from './useDraftLines.ts';
 
 describe('useDraftLines', () => {
     it('keeps the quantity of a line added twice within the accepted maximum', () => {

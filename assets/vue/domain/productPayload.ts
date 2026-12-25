@@ -61,3 +61,9 @@ export interface SellingPricePayload extends DatedPrice {
 export interface DesignChoice {
     designId: string | null;
 }
+
+export interface ChannelPricePayload {
+    price: number | null;
+    custom: boolean;
+    format: string | null;
+}

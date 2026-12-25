@@ -1,80 +1,36 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseCard from '../components/ui/BaseCard.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
 import StockCountTable from '../components/stock/StockCountTable.vue';
-import type { StockCheck, StockSheetLine } from '../../domain/stock.ts';
-import { normalize } from '../composables/useSearch.ts';
+import BackLink from '../components/ui/BackLink.vue';
+import { countKey } from '../../domain/stock.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { useEvent } from '../../application/useEvent.ts';
-import { useStock } from '../../composables/useStock.ts';
-import { useMutation } from '../../application/useMutation.ts';
-import { ApiError } from '../../infrastructure/http.ts';
-import { useStockCountDraft } from '../../application/useStockCountDraft.ts';
-import { leaveAfterSave } from '../../application/useNavigation.ts';
-import BackLink from '../components/ui/BackLink.vue';
+import { useStockCount } from '../../application/useStockCount.ts';
+import { useStockSheetFilters } from '../composables/useStockSheetFilters.ts';
 
 const props = defineProps<{ eventId: string }>();
 
-const { event, loadError: eventError, load } = useEvent(props.eventId);
-const { stockSheet, stockChecks, takeStockCheck } = useStock();
-const { run, busy } = useMutation();
+const { event, loadError: eventError, load: loadEvent } = useEvent(props.eventId);
+const { sheet, counts, counted, lineErrors, saved, busy, loadError: sheetError, load, updateCount, save } = useStockCount(props.eventId);
+const { search, soldOnly, visible } = useStockSheetFilters(sheet, counts);
+const failure = firstError(sheetError, eventError);
 const { t } = useI18n();
 
-const sheet = ref<StockSheetLine[]>([]);
-const checks = ref<StockCheck[]>([]);
-const sheetError = ref<Error | null>(null);
-const failure = firstError(sheetError, eventError);
-const counts = reactive<Record<string, number | null>>({});
-const search = ref('');
-const soldOnly = ref(true);
-const saved = ref(false);
-const lineErrors = ref<Record<string, string | undefined>>({});
+const reload = () => Promise.all([load(), loadEvent()]);
 
-const draft = useStockCountDraft(props.eventId, counts);
-const keyOf = (line: StockSheetLine) => `${line.productId}|${line.variant ?? ''}`;
-const updateCount = (key: string, value: number | null) => { counts[key] = value; };
-const counted = computed(() => sheet.value.filter((line) => counts[keyOf(line)] !== null && counts[keyOf(line)] !== undefined));
-const visible = computed(() => {
-    const needle = normalize(search.value.trim());
-    return sheet.value.filter((line) => (!soldOnly.value || line.supply || line.soldAtEvent > 0 || counts[keyOf(line)] != null)
-        && (needle === '' || normalize(line.label).includes(needle)));
-});
-
-async function onSubmit() {
-    const sent = counted.value;
-    const payload = sent.map((line) => ({ productId: line.productId, variant: line.variant, counted: counts[keyOf(line)] }));
-    lineErrors.value = {};
-    const take = () => takeStockCheck(props.eventId, payload).catch((error: ApiError) => {
-        lineErrors.value = Object.fromEntries(sent.map((line, index) => [keyOf(line), error.fieldErrors[`items[${index}].counted`]]));
-        const refused = sent.find((line) => lineErrors.value[keyOf(line)]);
-        if (!refused) throw error;
-        throw new ApiError(t('stock.check.refusedLine', { label: refused.label, message: lineErrors.value[keyOf(refused)] }), error.status);
-    });
-    if (!(await run(take, t('stock.check.saved', payload.length)))) return;
-    saved.value = true;
-    draft.forget();
-    leaveAfterSave(`/events/${props.eventId}`);
-}
-
-const reload = () => Promise.all([stockSheet(props.eventId, sheet, sheetError), stockChecks(props.eventId, checks, ref<Error | null>(null)), load()]);
-const lastCheckedAt = () => checks.value.map((check) => check.checkedAt).sort().at(-1) ?? null;
-
-onMounted(async () => {
-    await reload();
-    draft.restore(lastCheckedAt());
-    soldOnly.value = sheet.value.some((line) => line.soldAtEvent > 0);
-});
+onMounted(reload);
 </script>
 
 <template>
     <AppLayout :title="t('stock.check.title')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="`/events/${eventId}`">{{ event?.name ?? t('stock.check.eventFallback') }}</BackLink></template>
         <template #actions>
-            <BaseButton :loading="busy" :disabled="saved || counted.length === 0" @click="onSubmit">{{ t('stock.check.save') }}</BaseButton>
+            <BaseButton :loading="busy" :disabled="saved || counted.length === 0" @click="save">{{ t('stock.check.save') }}</BaseButton>
         </template>
 
         <BaseCard v-if="!sheetError">
@@ -86,7 +42,7 @@ onMounted(async () => {
                 <label class="stock-check-page__sold-only"><BaseSwitch v-model="soldOnly" /> {{ t('stock.check.soldOnly') }}</label>
                 <span class="stock-check-page__count">{{ t('stock.check.counted', counted.length) }}</span>
             </div>
-            <StockCountTable :lines="visible" :counts="counts" :key-of="keyOf" :errors="lineErrors" @update-count="updateCount" />
+            <StockCountTable :lines="visible" :counts="counts" :key-of="countKey" :errors="lineErrors" @update-count="updateCount" />
         </BaseCard>
     </AppLayout>
 </template>

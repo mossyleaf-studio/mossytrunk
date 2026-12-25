@@ -2,7 +2,7 @@
 import { computed, nextTick, reactive, ref } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import type { Product } from '../../../domain/product.ts';
+import type { Category, Product } from '../../../domain/product.ts';
 import type { SupplierOrder, SupplierOrderPayload } from '../../../domain/supplierOrder.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
@@ -35,6 +35,7 @@ const { t } = useI18n();
 const props = withDefaults(defineProps<{
     order?: SupplierOrder;
     products: Product[];
+    categories: Category[];
     suppliers: Supplier[];
     supplierId?: string;
     saveSupplier: (id: string | null | undefined, payload: SupplierPayload) => Promise<unknown>;
@@ -146,7 +147,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
                         <BaseNumberField v-model="form.exchangeRate" :min="0" :step="0.01" :step-snapping="false" :format-options="rateFormat" :label="t('purchasing.form.exchangeRate')" />
                     </FormField>
                 </FormRow>
-                <PurchaseLinePicker v-model:mode="pickerMode" v-model:product-id="pickedProductId" :products="products" @add="onAdd" @create="productOpen = true" />
+                <PurchaseLinePicker v-model:mode="pickerMode" v-model:product-id="pickedProductId" :products="products" :categories="categories" @add="onAdd" @create="productOpen = true" />
                 <SupplierOrderLines v-model:lines="form.lines" v-model:groups="form.groups" :currency="form.currency" :received="received" :errors="errors" :prices="prices" :unit-costs="unitCosts" :subtotal="subtotal" />
             </FormSection>
 
@@ -180,7 +181,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
                 <BaseButton type="submit" :loading="saving">{{ order ? t('purchasing.form.save') : t('purchasing.form.place') }}</BaseButton>
             </FormActions>
         </fieldset>
-        <NewProductModal v-model:open="productOpen" :reload="reloadProducts" @created="onProductCreated" />
+        <NewProductModal v-model:open="productOpen" :categories="categories" :reload="reloadProducts" @created="onProductCreated" />
     </form>
 </template>
 

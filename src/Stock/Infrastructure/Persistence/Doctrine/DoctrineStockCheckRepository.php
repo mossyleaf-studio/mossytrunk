@@ -86,6 +86,6 @@ final readonly class DoctrineStockCheckRepository implements StockCheckRepositor
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('c', 'l')->from(StockCheck::class, 'c'), 'c')
             ->leftJoin('c.lines', 'l')
             ->orderBy('c.checkedAt', \SortDirection::Descending)
-            ->addOrderBy('c.id');
+            ->addOrderBy('c.id', \SortDirection::Descending);
     }
 }
