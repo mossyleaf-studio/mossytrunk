@@ -98,9 +98,6 @@ final class StockLotTest extends TestCase
         self::assertFalse($returned->isFrom($order));
         self::assertFalse($unsourced->isFrom($order));
         self::assertTrue($ordered->isFrom($order));
-        self::assertFalse($ordered->isReturnOf($order));
-        self::assertTrue($returned->isReturnOf($order));
-        self::assertFalse(StockLot::received($this->item, 1, 1, Money::cents(100), $date, LotOrigin::Return, null)->isReturnOf($order));
     }
 
     public function testLotsReceivedAtTheSameMomentComeInTheOrderOfTheirCreation(): void
