@@ -30,7 +30,7 @@ const labelOf = (value: unknown) => optionOf(value)?.label ?? '';
 
 function choose(value: unknown) {
     const option = optionOf(value);
-    if (option) emit('update:modelValue', option.value);
+    if (option && option.value !== props.modelValue) emit('update:modelValue', option.value);
 }
 </script>
 

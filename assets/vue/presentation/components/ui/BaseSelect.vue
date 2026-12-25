@@ -38,7 +38,7 @@ const selected = computed({
     },
     set: (itemValue: string) => {
         const item = items.value.find((option) => option.itemValue === itemValue);
-        if (item) emit('update:modelValue', item.value);
+        if (item && item.value !== props.modelValue) emit('update:modelValue', item.value);
     },
 });
 
