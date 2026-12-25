@@ -1,7 +1,4 @@
-export interface Theme {
-    background: string;
-    accent: string;
-}
+import type { Theme } from '../domain/theme.ts';
 
 export interface Session {
     email: string;
