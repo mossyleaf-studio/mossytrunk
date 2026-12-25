@@ -142,6 +142,7 @@ final class RuleCandidate
             unset($this->held[$key]);
         }
         $this->taken[$line] = ($this->taken[$line] ?? 0) + $units;
+        $this->basket->claim($line, $this->taken[$line]);
         $this->lastHolder[$line] = max($condition, $this->lastHolder[$line] ?? 0);
         $this->missing[$condition] = ($this->missing[$condition] ?? 0) - $units;
         if (!$this->missing[$condition]) {

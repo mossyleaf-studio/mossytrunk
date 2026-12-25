@@ -11,6 +11,9 @@ final class BasketIndex
     /** @var array<string, array<string, array<string, array<int, true>>>> */
     private array $matching = [];
 
+    /** @var array<int, int> */
+    private array $claimed = [];
+
     /**
      * @param list<BasketLine> $lines
      */
@@ -47,6 +50,16 @@ final class BasketIndex
     public function price(int $index): int
     {
         return $this->lines[$index]->unitPrice->amount();
+    }
+
+    public function claim(int $index, int $units): void
+    {
+        $this->claimed[$index] = max($units, $this->claimed($index));
+    }
+
+    public function claimed(int $index): int
+    {
+        return $this->claimed[$index] ?? 0;
     }
 
     public function size(): int

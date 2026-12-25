@@ -40,7 +40,9 @@ final class DiscountCalculator
             foreach ($holdings as [$line, $units]) {
                 $applied[$id]['units'][] = new CoveredUnits($basket[$line]->productId, $basket[$line]->variant, $units * $times);
                 $left[$line] -= $units * $times;
-                $drawn[] = $line;
+                if ($left[$line] < $index->claimed($line)) {
+                    $drawn[] = $line;
+                }
             }
 
             $applied[$id]['times'] += $times;
