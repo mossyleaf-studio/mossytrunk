@@ -1,6 +1,4 @@
-import { begin, end } from '../../progress-bar.js';
-import { visit } from '../application/useNavigation.ts';
-import { t } from '../i18n/index.js';
+import { ref } from 'vue';
 
 export interface Violation {
     propertyPath: string;
@@ -21,21 +19,21 @@ interface ErrorPayload {
     violations?: Violation[];
 }
 
-export interface ErrorLink {
-    href: string;
-    label: string;
-}
+export type ErrorCode = 'timeout' | 'timeoutWrite' | 'offline' | 'sessionExpired' | 'unknown';
+
+export const pendingRequests = ref(0);
+export const sessionExpired = ref(0);
 
 export class ApiError extends Error {
     readonly status: number | undefined;
     readonly violations: Violation[];
-    readonly link: ErrorLink | undefined;
+    readonly code: ErrorCode | undefined;
 
-    constructor(message: string, status?: number, violations: Violation[] = [], link?: ErrorLink) {
+    constructor(message: string, status?: number, violations: Violation[] = [], code?: ErrorCode) {
         super(message);
         this.status = status;
         this.violations = violations;
-        this.link = link;
+        this.code = code;
     }
 
     get fieldErrors(): Record<string, string | undefined> {
@@ -58,8 +56,8 @@ async function fetchOrFail(url: string, options: RequestInit, readOnly: boolean)
         return await fetch(url, { ...options, signal: AbortSignal.timeout(SLOW_URL.test(url) ? SLOW_TIMEOUT_MS : TIMEOUT_MS) });
     } catch (error) {
         const timedOut = error instanceof Error && error.name === 'TimeoutError';
-        const timeoutKey = readOnly ? 'common.timeout' : 'common.timeoutWrite';
-        throw new ApiError(t(timedOut ? timeoutKey : 'common.offline'));
+        const timeoutCode = readOnly ? 'timeout' : 'timeoutWrite';
+        throw new ApiError('', undefined, [], timedOut ? timeoutCode : 'offline');
     }
 }
 
@@ -79,11 +77,11 @@ export async function send(method: 'GET' | WriteMethod, url: string, body?: unkn
     }, readOnly);
 
     if (response.status === 401 && !readOnly) {
-        throw new ApiError(t('common.sessionExpired'), 401, [], { href: '/login', label: t('common.signIn') });
+        throw new ApiError('', 401, [], 'sessionExpired');
     }
 
     if (response.status === 401) {
-        visit('/login');
+        sessionExpired.value++;
         return new Promise(() => {});
     }
 
@@ -92,13 +90,14 @@ export async function send(method: 'GET' | WriteMethod, url: string, body?: unkn
         try {
             payload = await response.json();
         } catch {
-            if (response.ok) throw new ApiError(t('common.error'), response.status);
+            if (response.ok) throw new ApiError('', response.status, [], 'unknown');
         }
     }
 
     if (!response.ok) {
         const failure = (payload ?? {}) as ErrorPayload;
-        throw new ApiError(failure.detail ?? failure.title ?? t('common.error'), response.status, failure.violations ?? []);
+        const text = failure.detail ?? failure.title;
+        throw new ApiError(text ?? '', response.status, failure.violations ?? [], text === undefined ? 'unknown' : undefined);
     }
 
     if (method === 'GET') {
@@ -111,10 +110,10 @@ export async function send(method: 'GET' | WriteMethod, url: string, body?: unkn
 export function request<T>(method: 'GET', url: string): Promise<T>;
 export function request<T>(method: WriteMethod, url: string, body?: unknown, refresh?: string[], readOnly?: boolean): Promise<Written<T>>;
 export async function request(method: 'GET' | WriteMethod, url: string, body?: unknown, refresh: string[] = [], readOnly = false): Promise<unknown> {
-    begin();
+    pendingRequests.value++;
     try {
         return method === 'GET' ? await send('GET', url) : await send(method, url, body, refresh, readOnly);
     } finally {
-        end();
+        pendingRequests.value--;
     }
 }

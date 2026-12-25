@@ -1,9 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { env, preloadWith, reply, setup } from './useApiHarness.ts';
-
-vi.mock('../../progress-bar.js', () => ({ begin: vi.fn(), end: vi.fn() }));
-vi.mock('../application/useNavigation.ts', () => ({ visit: vi.fn() }));
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
 
 beforeEach(setup);
 
@@ -26,11 +22,11 @@ describe('load with a guard', () => {
         await env.api.load('/a', target, failure, isList);
 
         expect(target.value).toEqual([]);
-        expect(failure.value?.message).toBe('common.error');
+        expect(failure.value).toMatchObject({ code: 'unknown' });
     });
 
     it('throws when the payload is refused and there is no failure ref', async () => {
-        await expect(env.api.load('/a', { value: [] as number[] }, undefined, isList)).rejects.toThrow('common.error');
+        await expect(env.api.load('/a', { value: [] as number[] }, undefined, isList)).rejects.toMatchObject({ code: 'unknown' });
     });
 
     it('does not keep a refused payload in memory', async () => {

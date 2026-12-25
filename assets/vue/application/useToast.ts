@@ -1,7 +1,5 @@
 import { reactive } from 'vue';
-import type { ErrorLink } from '../infrastructure/http.ts';
-
-export type { ErrorLink };
+import { describeError, type ErrorLink } from './describeError.ts';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -38,8 +36,8 @@ async function attempt(action: () => Promise<unknown> | unknown, successMessage 
         if (successMessage) push('success', successMessage);
         return true;
     } catch (caught) {
-        const error = caught as { message: string; link?: ErrorLink };
-        push('error', error.message, error.link);
+        const { message, link } = describeError(caught);
+        push('error', message, link);
         return false;
     }
 }

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
 import Notice from './Notice.vue';
+import { describeError } from '../../../application/describeError.ts';
 
 const props = defineProps({
     error: { type: Error, required: true },
@@ -24,7 +25,7 @@ function retry() {
 
 <template>
     <Notice tone="danger" role="alert" class="load-failure">
-        <span>{{ notFound ? t('common.notFound') : `${t('common.loadFailed')} ${error.message}` }}</span>
+        <span>{{ notFound ? t('common.notFound') : `${t('common.loadFailed')} ${describeError(error).message}` }}</span>
         <BaseButton v-if="showRetry" variant="secondary" :loading="retrying" @click="retry">{{ t('common.retry') }}</BaseButton>
     </Notice>
 </template>
