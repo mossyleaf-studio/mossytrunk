@@ -17,7 +17,9 @@ import type { DesignCollection } from '../../domain/design.ts';
 import { DESIGN_STATUSES, useDesignFilters } from '../composables/useDesignFilters.ts';
 import { useDesignBoard } from '../../composables/useDesigns.ts';
 import { firstError } from '../../application/loadErrors.ts';
-import { releaseOf, usePlanning, useReleaseActions } from '../../composables/usePlanning.ts';
+import { usePlanning } from '../../application/usePlanning.ts';
+import { useReleaseActions } from '../../application/useReleaseActions.ts';
+import { releaseOf } from '../../domain/planning.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { useMutation } from '../../application/useMutation.ts';
 

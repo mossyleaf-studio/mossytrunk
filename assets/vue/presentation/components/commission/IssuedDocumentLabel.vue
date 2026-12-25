@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { invoiceNumber } from '../../../composables/useCommissionDocuments.ts';
+import { invoiceNumber } from '../../composables/documentWording.ts';
 import { formatDate } from '../../../i18n/useDate.ts';
 import type { DocumentKind, IssuedDocument } from '../../../domain/commission.ts';
 

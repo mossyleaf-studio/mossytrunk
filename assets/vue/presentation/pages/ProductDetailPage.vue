@@ -13,28 +13,24 @@ import ProductKeyFigures from '../components/products/ProductKeyFigures.vue';
 import VariantStockModal from '../components/products/VariantStockModal.vue';
 import RestockForm from '../components/products/RestockForm.vue';
 import type { SalesChannel } from '../../domain/channel.ts';
-import type { ProductDetail } from '../../domain/product.ts';
+import { designsOf } from '../../domain/design.ts';
+import type { DatedPrice, DesignChoice, ProductPayload } from '../../domain/productPayload.ts';
+import { useProduct } from '../../application/useProduct.ts';
+import { useProductPagePreference } from '../../application/useProductPagePreference.ts';
 import { useDesignBoard } from '../../composables/useDesigns.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
-import { useProductCrud } from '../../infrastructure/useProductCrud.ts';
-import { useProductDesign } from '../../infrastructure/useProductDesign.ts';
-import { useProductPrices } from '../../infrastructure/useProductPrices.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { useSalesChannels } from '../../composables/useSalesChannels.ts';
-import { mainChannelOf, priceOn } from '../../domain/useChannelPrices.ts';
-import { sameVariant } from '../../domain/variantLabel.ts';
+import { mainChannelOf } from '../../domain/useChannelPrices.ts';
 import { useStock } from '../../composables/useStock.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { useSaved } from '../../application/useSaved.ts';
-import { useSession } from '../../infrastructure/useSession.ts';
 
 const props = defineProps<{ productId: string }>();
 
-const { loadOne, update } = useProductCrud();
-const { designProduct } = useProductDesign();
-const { savePrice, forgetPrice } = useProductPrices();
+const { detail, priceRows, loadError: detailError, load: loadDetail, update, design, savePrice, forgetPrice } = useProduct();
 const { restock } = useStock();
 const { board, loadError: boardError, load: loadBoard } = useDesignBoard();
 const { load: loadCategories } = useCategories();
@@ -44,11 +40,9 @@ const done = useSaved({ reload: () => load() });
 const announced = useSaved();
 const { t } = useI18n();
 
-const detail = ref<ProductDetail | null>(null);
-const detailError = ref<Error | null>(null);
 const failure = firstError(detailError, boardError, channelsError);
 const version = ref(0);
-const redesigned = useSession()?.newProductPage ?? false;
+const redesigned = useProductPagePreference().saved;
 const stockOpen = ref(false);
 const stockVariant = ref<string | null>(null);
 const restockVariant = ref<string>();
@@ -79,24 +73,10 @@ const mainChannel = computed(() => mainChannelOf(channels.value));
 
 const product = computed(() => detail.value?.product ?? null);
 const supply = computed(() => product.value?.kind === 'supply');
-const priceRows = computed(() => {
-    const shown = product.value;
-    if (!shown || supply.value) return [];
-    return (shown.formats.length ? shown.formats.map((format) => format.name) : [null]).map((format) => {
-        const price = priceOn(shown, null, format);
-        return {
-            format,
-            suffix: format ? ` — ${format}` : '',
-            price,
-            margin: shown.stockUnitCost > 0 ? price - shown.stockUnitCost : null,
-            history: (detail.value?.priceHistory ?? []).filter((change) => sameVariant(change.format ?? '', format ?? '')),
-        };
-    });
-});
-const designs = computed(() => [...(board.value?.collections.flatMap((c) => c.designs) ?? []), ...(board.value?.standalone ?? [])]);
+const designs = computed(() => designsOf(board.value));
 
 async function load() {
-    await loadOne(props.productId, detail, detailError);
+    await loadDetail(props.productId);
     version.value += 1;
 }
 
@@ -107,9 +87,9 @@ async function onSaved(name: string) {
 
 const submitChannelPrice = (price: number | null, custom: boolean) => (pricingChannel.value ? setPrice(props.productId, pricingChannel.value.id, price, custom, pricingFormat.value) : Promise.resolve());
 
-const saveHistoryPrice = (format: string | null) => (changeId: string | null | undefined, payload: Record<string, unknown>) => savePrice(props.productId, changeId, { ...payload, format });
-const submitDesign = (payload: Record<string, unknown>) => designProduct(props.productId, payload);
-const submitProduct = (payload: Record<string, unknown>) => update(props.productId, payload);
+const saveHistoryPrice = (format: string | null) => (changeId: string | null | undefined, payload: DatedPrice) => savePrice(props.productId, changeId, { ...payload, format });
+const submitDesign = (choice: DesignChoice) => design(props.productId, choice);
+const submitProduct = (payload: ProductPayload) => update(props.productId, payload);
 
 async function onChannelPriceSaved(name: string) {
     channelPriceOpen.value = false;

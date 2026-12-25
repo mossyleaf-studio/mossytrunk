@@ -26,10 +26,8 @@ const membersGuard = {
 const wideComposables = {
     'assets/vue/presentation/composables/useDesignFilters.ts': 'filters, sort and URL state of the designs list, split with the page that reads them',
     'assets/vue/composables/useDesigns.ts': 'one design: reads, edits and the renditions it carries, split with its page',
-    'assets/vue/composables/useEvents.ts': 'one event: reads, expenses and stock checks, split with its page',
     'assets/vue/composables/useOrderDraft.ts': 'the order being typed: lines, charges, customer and totals, split with the order form',
     'assets/vue/composables/useOrders.ts': 'one order: reads and every write on it, split with the order page',
-    'assets/vue/composables/usePlanning.ts': 'planning reads and its releases and restocks writes, split with the planning page',
     'assets/vue/presentation/composables/useProductFilters.ts': 'every filter, sort and URL state of the products list, split with the list',
     'assets/vue/composables/useCategories.ts': 'categories, formats and collections together, split with the settings pages',
     'assets/vue/composables/useSalesChannels.ts': 'channels, their costs and their writes, split with the channel pages',
@@ -88,17 +86,8 @@ const queryStateInComponents = {
 export const importExceptions = {
     'assets/vue/presentation/components/layout/AccountMenu.vue': { modules: ['../../../infrastructure/useSession.ts'], reason: 'shows the signed-in user, until a later ticket' },
     'assets/vue/presentation/pages/SettingsPage.vue': { modules: ['../../infrastructure/useSession.ts'], reason: 'reads the signed-in user, until a later ticket' },
-    'assets/vue/presentation/pages/ProductDetailPage.vue': {
-        modules: ['../../infrastructure/useSession.ts', '../../infrastructure/useProductCrud.ts', '../../infrastructure/useProductDesign.ts', '../../infrastructure/useProductPrices.ts'],
-        reason: 'calls the product endpoints and reads the signed-in user, until #634',
-    },
-    'assets/vue/presentation/pages/ProductsPage.vue': { modules: ['../../infrastructure/useProductBatch.ts', '../../infrastructure/useProductCrud.ts'], reason: 'calls the product endpoints, until #634' },
-    'assets/vue/presentation/pages/ChannelDetailPage.vue': { modules: ['../../infrastructure/useProductBatch.ts'], reason: 'prices products in batch, until #633 or #634' },
-    'assets/vue/presentation/components/products/ProductForm.vue': { modules: ['../../../infrastructure/useReferenceSuggestion.ts'], reason: 'asks for a reference suggestion, until #634' },
-    'assets/vue/presentation/components/purchasing/NewProductModal.vue': { modules: ['../../../infrastructure/useProductCrud.ts'], reason: 'creates a product, until #634' },
     'assets/vue/presentation/pages/StockCheckPage.vue': { modules: ['../../infrastructure/http.ts'], reason: 'tells an ApiError apart, until #635' },
     'assets/vue/presentation/pages/StockCheckPage.dom.test.js': { modules: ['../../infrastructure/http.ts'], reason: 'throws the ApiError the page tells apart, until #635' },
-    'assets/vue/domain/todoRows.ts': { modules: ['../composables/usePlanning.ts'], reason: 'reads the agenda of the planning, until #637' },
 };
 
 const directions = {

@@ -10,6 +10,7 @@ import ProductPriceTable from './ProductPriceTable.vue';
 import ProductSoldTable from './ProductSoldTable.vue';
 import type { SalesChannel } from '../../../domain/channel.ts';
 import type { ProductDetail, ProductPriceRow } from '../../../domain/product.ts';
+import type { DatedPrice, DesignChoice } from '../../../domain/productPayload.ts';
 import { mainChannelOf } from '../../../domain/useChannelPrices.ts';
 
 const props = defineProps<{
@@ -17,9 +18,9 @@ const props = defineProps<{
     channels: SalesChannel[];
     priceRows: ProductPriceRow[];
     designs: unknown[];
-    savePrice: (format: string | null) => (changeId: string | null | undefined, payload: Record<string, unknown>) => Promise<unknown>;
+    savePrice: (format: string | null) => (changeId: string | null | undefined, payload: DatedPrice) => Promise<unknown>;
     forgetPrice: (changeId: string) => Promise<void>;
-    submitDesign: (payload: Record<string, unknown>) => Promise<unknown>;
+    submitDesign: (choice: DesignChoice) => Promise<unknown>;
 }>();
 const emit = defineEmits<{
     editPrice: [channel: SalesChannel, format: string | null];

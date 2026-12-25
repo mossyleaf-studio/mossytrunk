@@ -10,7 +10,7 @@ import { formatDate } from '../../../i18n/useDate.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useLateWork } from '../../../application/useLateWork.ts';
-import { ownerUrl } from '../../../composables/usePlanning.ts';
+import { ownerUrl } from '../../composables/planningLinks.ts';
 import type { ReplanItem, ReplanOption, ReplanPreview } from '../../../domain/lateWork.ts';
 
 const props = defineProps<{ releaseIds: string[] }>();

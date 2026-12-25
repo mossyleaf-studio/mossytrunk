@@ -9,8 +9,8 @@ import LoadFailure from '../components/ui/LoadFailure.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import EventComparison from '../components/events/EventComparison.vue';
 import EventList from '../components/events/EventList.vue';
-import EventForm from '../components/events/EventForm.vue';
-import { useEvents } from '../../composables/useEvents.ts';
+import EventEditor from '../components/events/EventEditor.vue';
+import { useEvents } from '../../application/useEvents.ts';
 import { takeQuery } from '../../application/useQueryState.ts';
 import { useSaved } from '../../application/useSaved.ts';
 
@@ -46,7 +46,7 @@ onMounted(load);
         </div>
 
         <BaseModal v-model:open="modalOpen" :title="t('events.page.new')">
-            <EventForm :submit="create" @saved="onSaved" @cancel="modalOpen = false" />
+            <EventEditor :submit="create" @saved="onSaved" @cancel="modalOpen = false" />
         </BaseModal>
     </AppLayout>
 </template>

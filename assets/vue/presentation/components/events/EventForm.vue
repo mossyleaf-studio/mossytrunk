@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDateRangePicker from '../ui/BaseDateRangePicker.vue';
@@ -11,14 +11,15 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import ReadyMarginField from '../planning/ReadyMarginField.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { usePlanningSettings } from '../../../composables/usePlanningSettings.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     event: { type: Object, default: null },
     submit: { type: Function, required: true },
+    workspaceMargin: { type: Number, default: null },
+    settingsError: { type: Error, default: null },
 });
-const emit = defineEmits(['saved', 'cancel']);
+const emit = defineEmits(['saved', 'cancel', 'retry-settings']);
 const { t } = useI18n();
 
 const emptyForm = () => ({ name: '', location: '', startDate: '', endDate: '', readyDaysBefore: null });
@@ -26,11 +27,6 @@ const fromEvent = (event) => ({ name: event.name, location: event.location, star
 const form = reactive(props.event ? fromEvent(props.event) : emptyForm());
 const { saving, errors, run } = useFormSubmit();
 const isEditing = computed(() => props.event !== null);
-const { settings, loadError: settingsError, load: loadSettings } = usePlanningSettings();
-const workspaceMargin = computed(() => settings.value?.readyDaysBefore ?? null);
-
-onMounted(loadSettings);
-
 async function onSubmit() {
     await run(async () => {
         await props.submit({ ...form, readyDaysBefore: form.readyDaysBefore ?? null });
@@ -49,7 +45,7 @@ useFormDirty(dirty, () => form);
     <form class="event-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
-            <LoadFailure v-if="settingsError" :error="settingsError" @retry="loadSettings" />
+            <LoadFailure v-if="settingsError" :error="settingsError" @retry="emit('retry-settings')" />
 
             <FormSection>
                 <FormRow>

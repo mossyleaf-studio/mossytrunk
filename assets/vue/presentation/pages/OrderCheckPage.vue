@@ -13,7 +13,7 @@ import BackLink from '../components/ui/BackLink.vue';
 import OrderToCheck from '../components/orders/OrderToCheck.vue';
 import type { OrderCheckItem } from '../../domain/order.ts';
 import { firstError } from '../../application/loadErrors.ts';
-import { useEvent } from '../../composables/useEvents.ts';
+import { useEvent } from '../../application/useEvent.ts';
 import { useOrderCheck } from '../../composables/useOrderCheck.ts';
 import { useToast } from '../../application/useToast.ts';
 

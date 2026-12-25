@@ -31,3 +31,9 @@ export interface CommissionWorkPreview {
     moved: (ReleaseOwner & { from: string; to: string })[];
     tight: (ReleaseOwner & { event: string })[];
 }
+
+export function plannedDays(days: number, margin: number): number {
+    const halves = days * 2;
+    const scaled = halves * (100 + margin);
+    return Math.max(halves, ((scaled - (scaled % 200)) / 200) * 2) / 2;
+}

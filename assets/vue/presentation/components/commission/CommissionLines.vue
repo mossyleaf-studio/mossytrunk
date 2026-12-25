@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
 import { Plus, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -8,27 +7,17 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import FormField from '../ui/FormField.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { commissionTotal, lineTotal, typedNumber, type PricedLine } from '../../../domain/commissionTotals.ts';
-import { toCents } from '../../../domain/cents.ts';
+import { commissionTotal, lineTotal } from '../../../domain/commissionTotals.ts';
+import type { DraftLine } from '../../../domain/commission.ts';
 import { rowKey } from '../../composables/useRowKey.ts';
-import { intlLocale } from '../../../i18n/locale.js';
-
-export interface DraftLine extends PricedLine {
-    name: string;
-    details: string;
-}
+import { useTypedLines } from '../../composables/useTypedLines.ts';
 
 const { t } = useI18n();
 
 defineProps<{ errors: Record<string, string | undefined> }>();
 const lines = defineModel<DraftLine[]>({ required: true });
 
-const typed = ref<{ line: DraftLine; value: Partial<PricedLine> }>();
-watch(lines, () => { typed.value = undefined; }, { deep: true });
-const shown = computed(() => lines.value.map((line) => (typed.value?.line === line ? { ...line, ...typed.value.value } : line)));
-const read = (event: Event) => typedNumber((event.target as HTMLInputElement).value, intlLocale() ?? undefined);
-const typeQuantity = (line: DraftLine, event: Event) => { typed.value = { line, value: { quantity: read(event) } }; };
-const typePrice = (line: DraftLine, event: Event) => { typed.value = { line, value: { unitPrice: toCents(read(event)) } }; };
+const { shown, typeQuantity, typePrice, stopTyping } = useTypedLines(lines);
 
 const add = () => { lines.value = [...lines.value, { name: '', details: '', quantity: 1, unitPrice: null }]; };
 const remove = (index: number) => { lines.value = lines.value.filter((_, position) => position !== index); };
@@ -40,10 +29,10 @@ const remove = (index: number) => { lines.value = lines.value.filter((_, positio
             <FormField class="commission-lines__name" :label="t('commissions.lines.name')" :error="errors[`lines[${index}].name`]">
                 <input v-model="line.name" type="text" maxlength="255">
             </FormField>
-            <FormField as="group" :label="t('commissions.lines.quantity')" :error="errors[`lines[${index}].quantity`]" @input="typeQuantity(line, $event)" @focusout="typed = undefined">
+            <FormField as="group" :label="t('commissions.lines.quantity')" :error="errors[`lines[${index}].quantity`]" @input="typeQuantity(line, $event)" @focusout="stopTyping">
                 <BaseNumberField v-model="line.quantity" :min="1" :label="t('commissions.lines.quantity')" :format-options="{ maximumFractionDigits: 0 }" />
             </FormField>
-            <FormField :label="t('commissions.lines.unitPrice')" :error="errors[`lines[${index}].unitPrice`]" @input="typePrice(line, $event)" @focusout="typed = undefined">
+            <FormField :label="t('commissions.lines.unitPrice')" :error="errors[`lines[${index}].unitPrice`]" @input="typePrice(line, $event)" @focusout="stopTyping">
                 <BaseMoneyField v-model="line.unitPrice" />
             </FormField>
             <FormField class="commission-lines__details" :label="t('commissions.lines.details')" :hint="t('commissions.lines.detailsHint')" :error="errors[`lines[${index}].details`]" optional>

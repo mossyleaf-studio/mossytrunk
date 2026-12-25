@@ -11,7 +11,7 @@ import ChoiceGroup from '../components/ui/ChoiceGroup.vue';
 import SupplierManager from '../components/purchasing/SupplierManager.vue';
 import SupplierOrderForm from '../components/purchasing/SupplierOrderForm.vue';
 import SupplierOrderList from '../components/purchasing/SupplierOrderList.vue';
-import { useProducts } from '../../composables/useProducts.ts';
+import { useProducts } from '../../application/useProducts.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { useSupplierOrders } from '../../application/useSupplierOrders.ts';
 import type { SupplierOrderPayload } from '../../domain/supplierOrder.ts';

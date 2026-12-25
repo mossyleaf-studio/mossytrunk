@@ -1,4 +1,5 @@
 import type { Cents } from './cents.ts';
+import type { PricedLine } from './commissionTotals.ts';
 
 export interface CommissionPayload {
     customerId: string;
@@ -41,4 +42,9 @@ export interface Commission {
     documents: DocumentKind[];
     invoices: IssuedInvoice[];
     quote: IssuedDocument | null;
+}
+
+export interface DraftLine extends PricedLine {
+    name: string;
+    details: string;
 }
