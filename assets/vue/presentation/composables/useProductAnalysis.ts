@@ -24,16 +24,16 @@ export const VERDICT_ICONS = {
 
 export const QUADRANTS = ['star', 'workhorse', 'puzzle', 'dog'];
 
-export const POPULAR_QUADRANTS = ['star', 'workhorse'];
+export const POPULAR_QUADRANTS: (string | null)[] = ['star', 'workhorse'];
 
 export const CLASSES = ['A', 'B', 'C'];
 
 interface AnalysedProduct {
     categoryId: string;
     reason: string | null;
-    quadrant: string;
+    quadrant: string | null;
     ordersSinceArrival: number;
-    coverOrders: number;
+    coverOrders: number | null;
     per100Orders: number | null;
     unitMargin: number | null;
 }
