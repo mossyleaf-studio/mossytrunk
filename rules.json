@@ -537,6 +537,10 @@
         }
     },
     "mutationEscapes": {
+        "src/Discount/Domain/BasketIndex.php": {
+            "IncrementInteger: return $this->claimed[$index] ?? 1;": "a line no rule holds has nothing to take back, whatever small count it is given",
+            "DecrementInteger: return $this->claimed[$index] ?? -1;": "a line no rule holds has nothing to take back, whatever small count it is given"
+        },
         "src/Discount/Domain/DiscountCalculator.php": {
             "LessThan: if ($left[$line] <= $index->claimed($line)) {": "a line with as many units left as the most any rule holds of it takes nothing back from any"
         },
