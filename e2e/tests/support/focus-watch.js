@@ -51,6 +51,13 @@ export function watchFocusInPage() {
         if (what) pending = { description, what, url: location.href, age: 0 };
     }
 
+    function landedOutOfSight({ target }) {
+        if (!(target instanceof Element) || target.getAttribute('tabindex') !== '-1') return;
+        const { width, height } = target.getBoundingClientRect();
+        if (width > 1 && height > 1 && target.checkVisibility({ checkVisibilityCSS: true })) return;
+        sent.push(window.__focusLost(`${describe(target)} got focus while out of the Tab order and invisible on ${location.href}`));
+    }
+
     function settled() {
         return running === 0 && quiet >= QUIET_FRAMES;
     }
@@ -106,6 +113,7 @@ export function watchFocusInPage() {
         sample();
     }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
     document.addEventListener('focusin', sample, true);
+    document.addEventListener('focusin', landedOutOfSight, true);
     window.addEventListener('keydown', userActs, true);
     window.addEventListener('pointerdown', userActs, true);
     window.addEventListener('pagehide', leave);

@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
@@ -25,6 +25,13 @@ const dir = defineModel('dir', { type: String, default: 'desc' });
 
 const current = computed(() => props.analysis.period.current);
 const { verdict, sorted, sortBy, ariaSort, resetFilters } = useProductDecisions(() => props.analysis, { verdict: chosenVerdict, search, sort, dir });
+
+const searchField = useTemplateRef('searchField');
+
+function reset() {
+    resetFilters();
+    searchField.value.focus();
+}
 </script>
 
 <template>
@@ -35,13 +42,13 @@ const { verdict, sorted, sortBy, ariaSort, resetFilters } = useProductDecisions(
             <Notice v-else tone="success">{{ t('reports-decisions.past') }}</Notice>
             <ProductDecisionsExplanation :analysis="analysis" />
             <ListToolbar :count="t('reports-decisions.count', sorted.length)">
-                <input v-model="search" class="control control--compact" type="search" :placeholder="t('reports-decisions.search')" :aria-label="t('reports-decisions.search')">
+                <input ref="searchField" v-model="search" class="control control--compact" type="search" :placeholder="t('reports-decisions.search')" :aria-label="t('reports-decisions.search')">
             </ListToolbar>
 
             <ProductDecisionsTable :analysis="analysis" :products="sorted" :selected-id="selectedId" :aria-sort="ariaSort" @sort="sortBy" @select="emit('select', $event)" />
             <EmptyState v-if="sorted.length === 0" inline>
                 {{ t('reports-decisions.noMatch') }}
-                <BaseButton variant="ghost" @click="resetFilters">{{ t('ui.filter.reset') }}</BaseButton>
+                <BaseButton variant="ghost" @click="reset">{{ t('ui.filter.reset') }}</BaseButton>
             </EmptyState>
         </div>
     </BaseCard>

@@ -24,6 +24,9 @@ test('import SumUp orders: one error for uncovered dates, no duplicates on re-im
     await expect(problem).toHaveCount(1);
     await expect(problem).toContainText('2 commandes non importées');
     await expect(problem).toContainText('21 mars 2030, 23 mars 2030');
+    await problem.getByRole('button', { name: 'Fermer le message' }).press('Enter');
+    await expect(problem).toHaveCount(0);
+    await expect(page.locator(':focus')).toBeVisible();
     await choose(page, page.getByRole('combobox', { name: 'Événement' }), 'Salon de printemps 2030');
     await expect(page.getByRole('row').filter({ hasText: 'TFAKE0001' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Salon de printemps 2030' }).first()).toBeVisible();

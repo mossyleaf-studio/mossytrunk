@@ -18,6 +18,7 @@ import { useArtistAuthor } from '../../application/useArtistAuthor.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { periodLabel, periodOf } from '../composables/accountingWording.ts';
+import { vKeepFocus } from '../composables/holdFocus.ts';
 import { usePeriodSelection } from '../composables/usePeriodSelection.ts';
 
 const { t } = useI18n();
@@ -82,7 +83,7 @@ onMounted(loadAll);
                 <h2 id="urssaf-title" class="accounting-page__heading">{{ t('accounting.urssaf') }}</h2>
                 <p v-if="otherPending.length" class="accounting-page__pending" role="status">
                     {{ t('accounting.pending', otherPending.length) }}
-                    <button v-for="period in otherPending" :key="period.key" type="button" class="accounting-page__pending-link" @click="select(period.key)">{{ periodLabel(period) }}</button>
+                    <button v-for="period in otherPending" :key="period.key" v-keep-focus type="button" class="accounting-page__pending-link" @click="select(period.key)">{{ periodLabel(period) }}</button>
                 </p>
                 <DeclarationSlip v-if="selected" :period="selected" :saving="saving" @declare="onDeclare" @withdraw="onWithdraw" />
 
