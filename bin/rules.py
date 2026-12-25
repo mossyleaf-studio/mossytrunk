@@ -28,7 +28,8 @@ SUITE = re.compile(
 HEX = re.compile(r"(^\s*[\w-]+\(|:\s)[^;{}]*(?<!url\()#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?=[\s;,)]|$)")
 BUILD_FILES = ("Makefile", "common.mk", "android.mk")
 SYNCED = BUILD_FILES + (
-    "cliff.toml", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "e2e/tests/support/layout.js", "deptrac.yaml", "phpunit.dist.xml",
+    "cliff.toml", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "e2e/tests/support/layout.js", "e2e/tests/support/measure.js",
+    "e2e/tests/support/focus.js", "e2e/tests/support/focus-watch.js", "deptrac.yaml", "phpunit.dist.xml",
     ".github/workflows/pr.yml", ".github/workflows/main.yml", ".github/workflows/release.yml", ".github/workflows/audit.yml",
     ".github/actions/dev-stack/action.yml", ".github/actions/docker-hub/action.yml", ".github/actions/prod-image/action.yml",
 )
@@ -264,6 +265,112 @@ def rule_crates(root, files):
                         yield manifest, 1, "%s is never used: delete the dependency" % name
 
 
+def read_text(root, path):
+    with open(os.path.join(root, path), encoding="utf-8") as handle:
+        return handle.read()
+
+
+PHP_TYPE = re.compile(r"^[ \t]*(?:(?:final|abstract|readonly)\s+)*(class|interface|trait|enum)\s+(\w+)([^{;]*)\{", re.M)
+PHP_IMPORT = re.compile(r"^use\s+([\w\\]+)(?:\s+as\s+(\w+))?\s*;", re.M)
+PHP_TRAIT_USE = re.compile(r"^[ \t]+use\s+([\w\\]+(?:\s*,\s*[\w\\]+)*)\s*[;{]", re.M)
+PHP_PARENTS = re.compile(r"\b(?:extends|implements)\s+([\w\\]+(?:\s*,\s*[\w\\]+)*)")
+PHP_METHODS = re.compile(r"\bfunction\s+&?\s*(\w+)\s*\(")
+PHP_CONSTANTS = re.compile(r"\bconst\s+(?:[?\w\\|&()]+\s+)?(\w+)\s*=")
+PHP_CASES = re.compile(r"^[ \t]*case\s+(\w+)\s*(?:=[^;:]*)?;", re.M)
+PHP_PROPERTIES = re.compile(
+    r"\b(?:(?:public|protected|private|readonly|static|final|abstract)(?:\(set\))?\s+)+(?:[?\w\\|&()]+\s+)?(\$\w+)"
+)
+DOC_MEMBER = re.compile(r"(?<![\w$])([A-Za-z_]\w*)::(\$?[A-Za-z_]\w*)(?![\w*])")
+DOC_TEST_FILE = re.compile(r"(?<![\w.*…/-])(?:[\w.*…-]+/)*(?:[\w*][\w.*-]*\.(?:spec|test)\.[jt]s|[A-Z*][\w*]*Test(?:\.php)?)(?![\w-])")
+
+
+def php_classes(sources):
+    classes = {}
+    for _, text in sources:
+        imports = {alias or name.rsplit("\\", 1)[-1]: name for name, alias in PHP_IMPORT.findall(text)}
+        found = list(PHP_TYPE.finditer(text))
+        for match, following in zip(found, found[1:] + [None]):
+            kind, name, header = match.groups()
+            body = text[match.end():following.start() if following else len(text)]
+            members = {member for pattern in (PHP_METHODS, PHP_CONSTANTS, PHP_CASES, PHP_PROPERTIES) for member in pattern.findall(body)}
+            if kind == "enum":
+                members |= {"cases", "from", "tryFrom"}
+            written = PHP_PARENTS.findall(header) + PHP_TRAIT_USE.findall(body)
+            parents = [imports.get(parent.strip(), parent.strip()) for group in written for parent in group.split(",")]
+            classes.setdefault(name, []).append((members, parents))
+    return classes
+
+
+def has_member(classes, name, member, seen):
+    seen.add(name)
+    inherited = False
+    for members, parents in classes[name]:
+        if member in members:
+            return True
+        for parent in parents:
+            namespace, separator, short = parent.rpartition("\\")
+            if short not in classes or (separator and not namespace.lstrip("\\").startswith("App")):
+                inherited = None
+            elif short not in seen:
+                found = has_member(classes, short, member, seen)
+                if found:
+                    return True
+                if found is None:
+                    inherited = None
+    return inherited
+
+
+def files_under(root, folder, suffixes):
+    for parent, folders, names in os.walk(os.path.join(root, folder)):
+        folders[:] = sorted(name for name in folders if name != "node_modules")
+        for name in sorted(names):
+            if name.endswith(suffixes):
+                yield os.path.relpath(os.path.join(parent, name), root).replace(os.sep, "/")
+
+
+def test_file_exists(written, paths, classes):
+    pattern = written.replace("…", "*")
+    if pattern.endswith("Test"):
+        if "/" not in pattern and pattern in classes:
+            return True
+        pattern += ".php"
+    if "/" not in pattern:
+        paths = [path.rsplit("/", 1)[-1] for path in paths]
+    return any(fnmatch.fnmatchcase(path, pattern) for path in paths)
+
+
+def rule_docs_references(root, files, config):
+    sources = [(path, text) for path, text in files if path.startswith(("src/", "tests/")) and path.endswith(".php")]
+    sources += [(path, read_text(root, path)) for path in files_under(root, "fixtures", (".php",))]
+    classes = php_classes(sources)
+    in_src = php_classes([source for source in sources if source[0].startswith("src/")])
+    tests = [path for path, _ in sources if path.startswith("tests/")]
+    specs = [path for folder in ("e2e", "assets") for path in files_under(root, folder, (".js", ".ts"))]
+    for page in files_under(root, "docs", (".md",)):
+        for number, line in enumerate(read_text(root, page).split("\n"), 1):
+            for match in DOC_MEMBER.finditer(line):
+                name, member = match.groups()
+                if name not in classes or member == "class" or has_member(classes, name, member, set()) is not False:
+                    continue
+                owners = sorted(owner for owner, found in in_src.items() if any(member in members for members, _ in found))
+                elsewhere = ": %s is declared by %s" % (member, ", ".join(owners)) if owners else ""
+                yield page, number, "`%s`: %s has no such member%s" % (match.group(0), name, elsewhere)
+            for match in DOC_TEST_FILE.finditer(line):
+                written = match.group(0)
+                if not test_file_exists(written, tests if written.endswith(("Test", ".php")) else specs, classes):
+                    yield page, number, "`%s`: no such test file" % written
+
+
+def rule_stale_allow(files, config, rules):
+    for name, globs in config.get("allow", {}).items():
+        if name not in rules:
+            continue
+        for glob in globs:
+            covered = ((path, text) for path, text in files if fnmatch.fnmatch(path, glob))
+            if not any(True for path, text in covered for _ in rules[name](path, text, config)):
+                yield "rules.json", 1, "%s no longer needs its exception to %s: remove it" % (glob, name)
+
+
 def changed_files(root):
     base = subprocess.run(
         ["git", "merge-base", os.environ.get("RULES_BASE", "origin/main"), "HEAD"],
@@ -309,7 +416,8 @@ def check(root):
                 files.append((path, open(os.path.join(root, path), encoding="utf-8").read()))
     found = []
     local_per_file, local_per_repo = local_rules(root)
-    for rule, scan in {**PER_FILE, **local_per_file}.items():
+    per_file = {**PER_FILE, **local_per_file}
+    for rule, scan in per_file.items():
         allowed = config.get("allow", {}).get(rule, [])
         for path, text in files:
             if not matches(path, allowed):
@@ -322,6 +430,8 @@ def check(root):
     found += [(path, number, "translations", why) for path, number, why in rule_translations(root)]
     found += [(path, number, "file-limit", why) for path, number, why in rule_file_limits(root, config)]
     found += [(path, number, "build", why) for path, number, why in rule_build(root)]
+    found += [(path, number, "docs-references", why) for path, number, why in rule_docs_references(root, files, config)]
+    found += [(path, number, "stale-exception", why) for path, number, why in rule_stale_allow(files, config, per_file)]
     for rule, scan in local_per_repo.items():
         found += [(path, number, rule, why) for path, number, why in scan(root, files, config)]
     return found
