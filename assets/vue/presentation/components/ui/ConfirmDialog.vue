@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import {
     AlertDialogAction,
     AlertDialogCancel,
@@ -16,25 +16,25 @@ import BaseButton from './BaseButton.vue';
 
 const { t } = useI18n();
 
-defineProps({
-    title: { type: String, required: true },
-    consequence: { type: String, default: undefined },
-    message: { type: String, default: '' },
-    confirmLabel: { type: String, default: undefined },
-    cancelLabel: { type: String, default: undefined },
-    destructive: { type: Boolean, default: false },
-});
-const open = defineModel('open', { type: Boolean, required: true });
-const emit = defineEmits(['confirm']);
+withDefaults(defineProps<{
+    title: string;
+    consequence?: string | undefined;
+    message?: string | undefined;
+    confirmLabel?: string | undefined;
+    cancelLabel?: string | undefined;
+    destructive?: boolean | undefined;
+}>(), { consequence: undefined, message: '', confirmLabel: undefined, cancelLabel: undefined, destructive: false });
+const open = defineModel<boolean>('open', { required: true });
+const emit = defineEmits<{ confirm: [] }>();
 
-let giveBack = null;
+let giveBack: ReturnType<typeof holdActive> = null;
 
 watch(open, (value) => {
     if (!value) return;
     giveBack = holdActive();
 }, { immediate: true, flush: 'sync' });
 
-function restoreOpener(event) {
+function restoreOpener(event: Event) {
     if (!giveBack) return;
     event.preventDefault();
     giveBack(event.target);

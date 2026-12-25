@@ -1,7 +1,7 @@
 import { computed, toRef, toValue, type MaybeRefOrGetter, type Ref } from 'vue';
 import { perLocale } from '../../i18n/locale.js';
 
-type Direction = 'ascending' | 'descending';
+export type Direction = 'ascending' | 'descending';
 type Value = string | number | null | undefined;
 type Columns<T> = Record<string, (item: T) => Value>;
 

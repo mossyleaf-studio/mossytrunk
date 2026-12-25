@@ -32,7 +32,7 @@ async function connect() {
     await run(() => Promise.resolve(), t('settings.mossydew.linked'));
 }
 
-const choose = (projectId: string | number) => run(() => mossyDew.choose(String(projectId)), t('settings.mossydew.projectChosen'));
+const choose = (projectId: string) => run(() => mossyDew.choose(projectId), t('settings.mossydew.projectChosen'));
 const disconnect = () => run(() => mossyDew.disconnect(), t('settings.mossydew.disconnected'));
 
 onMounted(() => mossyDew.load());

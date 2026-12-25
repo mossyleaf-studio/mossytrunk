@@ -1,6 +1,6 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
-import { parseDate, parseDateTime } from '@internationalized/date';
+import { parseDate, parseDateTime, type DateValue } from '@internationalized/date';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from '@lucide/vue';
 import {
     DatePickerCalendar,
@@ -27,14 +27,11 @@ import { useDateSegmentAria } from '../../composables/useDateSegmentAria.ts';
 const { t } = useI18n();
 const segmentAria = useDateSegmentAria();
 
-const props = defineProps({
-    withTime: { type: Boolean, default: false },
-    required: { type: Boolean, default: false },
-});
-const model = defineModel({ type: String, default: '' });
+const props = withDefaults(defineProps<{ withTime?: boolean; required?: boolean }>(), { withTime: false, required: false });
+const model = defineModel<string>({ default: '' });
 const open = ref(false);
 
-const date = computed({
+const date = computed<DateValue | undefined>({
     get: () => {
         if (!model.value) {
             return undefined;
@@ -46,16 +43,17 @@ const date = computed({
     },
 });
 
-function clear(event) {
-    const field = event.currentTarget.closest('.date-picker__field');
+function clear({ currentTarget }: MouseEvent) {
+    const field = currentTarget instanceof Element ? currentTarget.closest('.date-picker__field') : null;
     model.value = '';
-    field.querySelector('.date-picker__segment').focus();
+    field?.querySelector<HTMLElement>('.date-picker__segment')?.focus();
 }
 </script>
 
 <template>
     <DatePickerRoot
-        v-model="date"
+        v-bind="date === undefined ? {} : { modelValue: date }"
+        @update:model-value="date = $event"
         v-model:open="open"
         prevent-deselect
         :granularity="withTime ? 'minute' : 'day'"

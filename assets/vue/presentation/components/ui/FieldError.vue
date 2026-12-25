@@ -1,3 +1,7 @@
+<script setup lang="ts">
+defineSlots<{ default?(): unknown }>();
+</script>
+
 <template>
     <span class="field-error" role="alert"><slot /></span>
 </template>

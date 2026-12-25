@@ -1,11 +1,8 @@
-<script setup>
-import { computed } from 'vue';
+<script setup lang="ts">
+import { computed, type Component } from 'vue';
 import { Check, Circle, Clock, TriangleAlert } from '@lucide/vue';
 
-const props = defineProps({
-    tone: { type: String, default: 'neutral' },
-    icon: { type: [Object, Function], default: null },
-});
+const props = withDefaults(defineProps<{ tone?: 'neutral' | 'warning' | 'danger' | 'success'; icon?: Component | null | undefined }>(), { tone: 'neutral', icon: null });
 
 const DEFAULT_ICONS = { neutral: Circle, warning: Clock, danger: TriangleAlert, success: Check };
 const drawn = computed(() => props.icon ?? DEFAULT_ICONS[props.tone] ?? Circle);

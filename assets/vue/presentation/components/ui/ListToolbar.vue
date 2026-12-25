@@ -1,8 +1,5 @@
-<script setup>
-defineProps({
-    count: { type: String, default: null },
-    total: { type: String, default: null },
-});
+<script setup lang="ts">
+withDefaults(defineProps<{ count?: string | null | undefined; total?: string | null | undefined }>(), { count: null, total: null });
 </script>
 
 <template>

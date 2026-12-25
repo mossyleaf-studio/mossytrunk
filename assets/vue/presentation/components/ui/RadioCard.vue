@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { RadioGroupIndicator, RadioGroupItem } from 'reka-ui';
 </script>
 

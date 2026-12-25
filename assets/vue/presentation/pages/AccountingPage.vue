@@ -29,15 +29,15 @@ const { run, busy: saving } = useMutation({ reload: () => reload() });
 
 const { selected, otherPending, select, clear } = usePeriodSelection(overview);
 
-const yearOptions = computed(() => (overview.value?.years ?? []).map((year) => ({ value: String(year), label: String(year) })));
+const yearOptions = computed(() => (overview.value?.years ?? []).map((year) => ({ value: year, label: String(year) })));
 
 async function reload(year = overview.value?.year) {
     await Promise.all([load(year), loadArtist()]);
 }
 
-async function onYear(year: string | number) {
+async function onYear(year: number) {
     clear();
-    await load(Number(year));
+    await load(year);
 }
 
 async function onPeriodicity(periodicity: string | number) {
@@ -74,7 +74,7 @@ onMounted(loadAll);
                     <ToggleGroupItem value="monthly" class="accounting-page__periodicity-item">{{ t('accounting.periodicity.monthly') }}</ToggleGroupItem>
                     <ToggleGroupItem value="quarterly" class="accounting-page__periodicity-item">{{ t('accounting.periodicity.quarterly') }}</ToggleGroupItem>
                 </ChoiceGroup>
-                <BaseSelect :model-value="String(overview.year)" :options="yearOptions" :aria-label="t('accounting.year')" size="small" @update:model-value="onYear" />
+                <BaseSelect :model-value="overview.year" :options="yearOptions" :aria-label="t('accounting.year')" size="small" @update:model-value="onYear" />
             </template>
         </template>
 

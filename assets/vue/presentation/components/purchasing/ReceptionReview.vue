@@ -42,7 +42,7 @@ const { t } = useI18n();
                     </td>
                     <td class="data-table__cell--number">
                         <span class="reception-review__caption">{{ t('purchasing.reception.received') }}</span>
-                        <QuantityGap v-bind="gap === undefined ? {} : { gap }" surplus="success" />
+                        <QuantityGap :gap="gap" surplus="success" />
                         {{ count }}
                     </td>
                     <td class="data-table__cell--number">

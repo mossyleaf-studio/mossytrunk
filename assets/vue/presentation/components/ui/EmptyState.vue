@@ -1,9 +1,7 @@
-<script setup>
+<script setup lang="ts">
 import { vKeepFocus } from '../../composables/holdFocus.ts';
-defineProps({
-    action: { type: String, default: null },
-});
-const emit = defineEmits(['action']);
+withDefaults(defineProps<{ action?: string | null | undefined }>(), { action: null });
+const emit = defineEmits<{ action: [] }>();
 </script>
 
 <template>

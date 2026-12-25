@@ -1,10 +1,7 @@
-<script setup>
+<script setup lang="ts">
 import { ProgressIndicator, ProgressRoot } from 'reka-ui';
 
-defineProps({
-    percent: { type: Number, required: true },
-    label: { type: String, required: true },
-});
+defineProps<{ percent: number; label: string }>();
 </script>
 
 <template>

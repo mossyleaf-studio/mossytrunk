@@ -137,7 +137,7 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
                 </FormRow>
             </FormSection>
 
-            <FormSection :title="t('purchasing.form.orderedProducts')" v-bind="received ? { description: t('purchasing.form.receivedHint') } : {}">
+            <FormSection :title="t('purchasing.form.orderedProducts')" :description="received ? t('purchasing.form.receivedHint') : undefined">
                 <FormRow :tracks="dollars ? '1 1' : '1'">
                     <FormField as="group" :label="t('purchasing.form.currency')" :error="errors['currency']">
                         <BaseSelect v-model="form.currency" :options="currencyOptions" :aria-label="t('purchasing.form.currency')" />

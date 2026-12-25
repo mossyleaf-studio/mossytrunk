@@ -1,16 +1,16 @@
-<script setup>
+<script setup lang="ts">
 import { Trash2 } from '@lucide/vue';
 import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
-defineProps({
-    variant: { type: String, default: 'primary' },
-    type: { type: String, default: 'button' },
-    loading: { type: Boolean, default: false },
-    disabled: { type: Boolean, default: false },
-    href: { type: String, default: null },
-    keepFocus: { type: Boolean, default: true },
-});
+withDefaults(defineProps<{
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'delete' | 'link' | 'inverse';
+    type?: 'button' | 'submit' | 'reset';
+    loading?: boolean;
+    disabled?: boolean;
+    href?: string | null | undefined;
+    keepFocus?: boolean;
+}>(), { variant: 'primary', type: 'button', loading: false, disabled: false, href: null, keepFocus: true });
 </script>
 
 <template>

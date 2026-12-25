@@ -21,7 +21,7 @@ const { t } = useI18n();
 const props = defineProps<{
     commission?: Commission;
     customers: Customer[];
-    saveCustomer: (payload: CustomerPayload) => Promise<unknown>;
+    saveCustomer: (payload: CustomerPayload) => Promise<{ id: string }>;
     submit: (payload: CommissionPayload) => Promise<unknown>;
 }>();
 const emit = defineEmits<{ saved: [title: string]; cancel: [] }>();

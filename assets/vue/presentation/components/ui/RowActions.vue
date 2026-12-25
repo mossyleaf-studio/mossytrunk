@@ -1,5 +1,5 @@
-<script setup>
-import { ref } from 'vue';
+<script setup lang="ts">
+import { ref, type Component } from 'vue';
 import { ChevronDown, MoreHorizontal } from '@lucide/vue';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -8,18 +8,25 @@ import BaseButton from './BaseButton.vue';
 import ConfirmDialog from './ConfirmDialog.vue';
 import IconButton from './IconButton.vue';
 
-defineProps({
-    name: { type: String, required: true },
-    items: { type: Array, required: true },
-    label: { type: String, default: null },
-});
+interface RowAction {
+    label: string;
+    icon: Component;
+    run: () => unknown;
+    destructive?: boolean | undefined;
+    disabled?: boolean | undefined;
+    title?: string | undefined;
+    message?: string | undefined;
+    confirmLabel?: string | undefined;
+}
+
+withDefaults(defineProps<{ name: string; items: RowAction[]; label?: string | null | undefined }>(), { label: null });
 const { t } = useI18n();
 const busy = useMutationBusy();
 
-const asking = ref(null);
+const asking = ref<RowAction | null>(null);
 const open = ref(false);
 
-function choose(item) {
+function choose(item: RowAction) {
     if (!item.destructive && !item.message) {
         item.run();
         return;
@@ -41,7 +48,7 @@ function choose(item) {
             <DropdownMenuContent class="popover row-actions__content" align="end" :side-offset="4">
                 <template v-for="item in items" :key="item.label">
                     <DropdownMenuSeparator v-if="item.destructive" class="row-actions__separator" />
-                    <DropdownMenuItem :class="['popover__item', 'row-actions__item', { 'row-actions__item--danger': item.destructive }]" :disabled="item.disabled" @select="choose(item)">
+                    <DropdownMenuItem :class="['popover__item', 'row-actions__item', { 'row-actions__item--danger': item.destructive }]" :disabled="item.disabled === true" @select="choose(item)">
                         <component :is="item.icon" size="1rem" :stroke-width="1.75" aria-hidden="true" />
                         {{ item.label }}
                     </DropdownMenuItem>

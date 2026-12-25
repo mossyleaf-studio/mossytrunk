@@ -8,7 +8,7 @@ import type { Customer, CustomerKind, CustomerPayload } from '../../../domain/cu
 
 const { t } = useI18n();
 
-const props = defineProps<{ customers: Customer[]; save: (payload: CustomerPayload) => Promise<unknown> }>();
+const props = defineProps<{ customers: Customer[]; save: (payload: CustomerPayload) => Promise<{ id: string }> }>();
 const model = defineModel<string>({ default: '' });
 
 const kinds: CustomerKind[] = ['private', 'business'];

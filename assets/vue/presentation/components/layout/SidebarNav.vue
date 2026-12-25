@@ -1,12 +1,18 @@
-<script setup>
+<script setup lang="ts">
 import { CalendarClock, CalendarDays, ChartNoAxesColumn, Landmark, LayoutDashboard, Palette, PenTool, Percent, Receipt, Settings, Store, Tag, Truck, Users } from '@lucide/vue';
 import { NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuRoot } from 'reka-ui';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
 
-const groups = [
+interface Group {
+    label: string | null;
+    bottom?: boolean;
+    links: { href: string; label: string; icon: Component }[];
+}
+
+const groups: Group[] = [
     { label: null, links: [{ href: '/dashboard', label: 'layout.nav.dashboard', icon: LayoutDashboard }] },
     {
         label: 'layout.nav.sales',
@@ -44,13 +50,14 @@ const groups = [
 ];
 
 const currentPath = window.location.pathname;
-const isActive = (href) => currentPath === href || currentPath.startsWith(`${href}/`);
+const isActive = (href: string) => currentPath === href || currentPath.startsWith(`${href}/`);
 
-const menu = ref(null);
+const menu = ref<InstanceType<typeof NavigationMenuRoot> | null>(null);
 
 function revealActiveLink() {
-    const element = menu.value?.$el;
-    const active = element?.querySelector('.sidebar-nav__link--active');
+    const element: unknown = menu.value?.$el;
+    if (!(element instanceof HTMLElement)) return;
+    const active = element.querySelector('.sidebar-nav__link--active');
     if (!active || element.scrollWidth <= element.clientWidth) return;
     const link = active.getBoundingClientRect();
     element.scrollLeft += link.left - element.getBoundingClientRect().left - (element.clientWidth - link.width) / 2;

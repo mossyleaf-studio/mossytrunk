@@ -1,24 +1,24 @@
-<script setup>
-import { nextTick, onBeforeUnmount, onMounted } from 'vue';
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, type Component } from 'vue';
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from '@lucide/vue';
 import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { holdFocus } from '../../composables/holdFocus.ts';
-import { useToast } from '../../../application/useToast.ts';
+import { useToast, type ToastType } from '../../../application/useToast.ts';
 
 const { t } = useI18n();
 
-const ICONS = { success: CircleCheck, error: CircleAlert, warning: TriangleAlert, info: Info };
+const ICONS: Record<ToastType, Component> = { success: CircleCheck, error: CircleAlert, warning: TriangleAlert, info: Info };
 const { toasts, dismiss } = useToast();
 
-let giveBack = null;
+let giveBack: ReturnType<typeof holdFocus> | null = null;
 
-function rememberOrigin(event) {
+function rememberOrigin(event: FocusEvent) {
     const origin = event.relatedTarget;
     if (origin instanceof HTMLElement && !origin.closest('.toast-host')) giveBack = holdFocus(origin);
 }
 
-function onOpenChange(id, open) {
+function onOpenChange(id: number, open: boolean) {
     if (open) return;
     const host = document.querySelector('.toast-host');
     const held = host?.contains(document.activeElement);
@@ -26,7 +26,7 @@ function onOpenChange(id, open) {
     if (held) void nextTick(() => giveBack?.(host));
 }
 
-function takeEscapeOverPopIn(event) {
+function takeEscapeOverPopIn(event: KeyboardEvent) {
     if (event.key !== 'Escape' || !document.querySelector('.modal')) return;
     const error = toasts.findLast((toast) => toast.type === 'error');
     if (!error) return;

@@ -1,16 +1,14 @@
-<script setup>
+<script setup lang="ts">
 import { useId } from 'vue';
 
 const titleId = useId();
 
-defineProps({
-    title: { type: String, default: null },
-});
+withDefaults(defineProps<{ title?: string | null | undefined }>(), { title: null });
 </script>
 
 <template>
-    <section class="card" :aria-labelledby="title ? titleId : null">
-        <header v-if="title || $slots.actions" class="card__header">
+    <section class="card" :aria-labelledby="title ? titleId : undefined">
+        <header v-if="title || $slots['actions']" class="card__header">
             <h2 v-if="title" :id="titleId" class="card__title">{{ title }}</h2>
             <div class="card__actions"><slot name="actions" /></div>
         </header>

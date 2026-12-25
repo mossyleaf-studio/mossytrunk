@@ -1,17 +1,15 @@
-<script setup>
+<script setup lang="ts" generic="Tag extends { filter: string; value: string; label: string; color?: string | undefined }">
 import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import IconButton from './IconButton.vue';
 import CategoryMark from './CategoryMark.vue';
 
-defineProps({
-    tags: { type: Array, required: true },
-});
-const emit = defineEmits(['remove', 'clear']);
+defineProps<{ tags: Tag[] }>();
+const emit = defineEmits<{ remove: [tag: Tag]; clear: [] }>();
 const { t } = useI18n();
 
-const text = (tag) => t('ui.filter.tag', { filter: tag.filter, value: tag.label });
+const text = (tag: Tag) => t('ui.filter.tag', { filter: tag.filter, value: tag.label });
 </script>
 
 <template>

@@ -1,8 +1,6 @@
-<script setup>
-defineProps({
-    items: { type: Array, required: true },
-    editingId: { type: String, default: null },
-});
+<script setup lang="ts" generic="Item extends { id: string }">
+withDefaults(defineProps<{ items: Item[]; editingId?: string | null | undefined }>(), { editingId: null });
+defineSlots<{ default(props: { item: Item }): unknown }>();
 </script>
 
 <template>

@@ -1,5 +1,5 @@
-<script setup>
-import { ref } from 'vue';
+<script setup lang="ts">
+import { ref, type Component } from 'vue';
 import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 import { useMutationBusy } from '../../../application/useMutation.ts';
@@ -8,25 +8,21 @@ import { TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigge
 defineOptions({ inheritAttrs: false });
 
 const busy = useMutationBusy();
-const button = ref(null);
+const button = ref<HTMLButtonElement | null>(null);
 const open = ref(false);
 
-function toggle(value) {
-    const focusedInDialog = document.activeElement === button.value && button.value.closest('[role="dialog"]');
+function toggle(value: boolean) {
+    const focusedInDialog = document.activeElement === button.value && button.value?.closest('[role="dialog"]');
     open.value = value && !focusedInDialog;
 }
 
-defineProps({
-    icon: { type: [Object, Function], required: true },
-    label: { type: String, required: true },
-    variant: { type: String, default: 'default' },
-});
+withDefaults(defineProps<{ icon: Component; label: string; variant?: 'default' | 'danger' }>(), { variant: 'default' });
 </script>
 
 <template>
     <TooltipRoot :open="open" @update:open="toggle">
         <TooltipTrigger as-child>
-            <button ref="button" v-keep-focus type="button" :class="['icon-button', `icon-button--${variant}`]" :aria-label="label" v-bind="$attrs" :disabled="undefined" :aria-disabled="busy || $attrs.disabled || undefined" @click.capture="ignoreWhenUnavailable">
+            <button ref="button" v-keep-focus type="button" :class="['icon-button', `icon-button--${variant}`]" :aria-label="label" v-bind="$attrs" :disabled="undefined" :aria-disabled="busy || Boolean($attrs['disabled']) || undefined" @click.capture="ignoreWhenUnavailable">
                 <component :is="icon" size="1.0625rem" :stroke-width="1.75" aria-hidden="true" />
             </button>
         </TooltipTrigger>

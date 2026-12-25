@@ -1,9 +1,7 @@
-<script setup>
+<script setup lang="ts">
 import Notice from '../ui/Notice.vue';
 
-defineProps({
-    variant: { type: String, default: 'error' },
-});
+withDefaults(defineProps<{ variant?: 'error' | 'success' }>(), { variant: 'error' });
 </script>
 
 <template>

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { parseDate } from '@internationalized/date';
 import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue';
@@ -20,6 +20,7 @@ import {
     DateRangePickerPrev,
     DateRangePickerRoot,
     DateRangePickerTrigger,
+    type DateRange,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useDateSegmentAria } from '../../composables/useDateSegmentAria.ts';
@@ -27,17 +28,15 @@ import { useDateSegmentAria } from '../../composables/useDateSegmentAria.ts';
 const { t } = useI18n();
 const segmentAria = useDateSegmentAria();
 
-defineProps({
-    invalid: { type: Boolean, default: false },
-});
-const start = defineModel('start', { type: String, default: '' });
-const end = defineModel('end', { type: String, default: '' });
+withDefaults(defineProps<{ invalid?: boolean }>(), { invalid: false });
+const start = defineModel<string>('start', { default: '' });
+const end = defineModel<string>('end', { default: '' });
 
-const toDate = (iso) => (iso ? parseDate(iso) : undefined);
+const toDate = (iso: string) => (iso ? parseDate(iso) : undefined);
 
 const range = computed({
     get: () => ({ start: toDate(start.value), end: toDate(end.value) }),
-    set: (value) => {
+    set: (value: DateRange) => {
         start.value = value?.start ? value.start.toString() : '';
         end.value = value?.end ? value.end.toString() : '';
     },

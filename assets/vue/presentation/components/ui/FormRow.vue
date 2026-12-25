@@ -1,9 +1,7 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 
-const props = defineProps({
-    tracks: { type: String, default: '1 1' },
-});
+const props = withDefaults(defineProps<{ tracks?: string }>(), { tracks: '1 1' });
 
 const columns = computed(() => props.tracks.split(' ').map((weight) => `minmax(0, ${weight}fr)`).join(' '));
 </script>

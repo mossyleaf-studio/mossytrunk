@@ -1,24 +1,24 @@
-<script setup>
+<script setup lang="ts">
 import { X } from '@lucide/vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import IconButton from './IconButton.vue';
 
-defineProps({
-    summary: { type: String, required: true },
-});
-const emit = defineEmits(['clear']);
+defineProps<{ summary: string }>();
+const emit = defineEmits<{ clear: [] }>();
 const { t } = useI18n();
 
-const root = ref(null);
-let observer = null;
-let host = null;
+const root = ref<HTMLElement | null>(null);
+let observer: ResizeObserver | null = null;
+let host: HTMLElement | null = null;
 
 onMounted(() => {
-    if (typeof ResizeObserver === 'undefined') return;
-    host = root.value.closest('.modal__body') ?? document.documentElement;
-    observer = new ResizeObserver(() => host.style.setProperty('--selection-bar-size', `${root.value.offsetHeight}px`));
-    observer.observe(root.value);
+    const bar = root.value;
+    if (!bar || typeof ResizeObserver === 'undefined') return;
+    const scroller = bar.closest<HTMLElement>('.modal__body') ?? document.documentElement;
+    host = scroller;
+    observer = new ResizeObserver(() => scroller.style.setProperty('--selection-bar-size', `${bar.offsetHeight}px`));
+    observer.observe(bar);
 });
 
 onBeforeUnmount(() => {

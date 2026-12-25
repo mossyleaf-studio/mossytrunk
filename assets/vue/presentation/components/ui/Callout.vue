@@ -1,8 +1,5 @@
-<script setup>
-defineProps({
-    tone: { type: String, default: 'warning' },
-    as: { type: String, default: 'div' },
-});
+<script setup lang="ts">
+withDefaults(defineProps<{ tone?: 'warning' | 'danger'; as?: string }>(), { tone: 'warning', as: 'div' });
 </script>
 
 <template>
