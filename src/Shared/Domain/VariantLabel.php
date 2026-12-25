@@ -111,6 +111,22 @@ final class VariantLabel
         return $label;
     }
 
+    public static function formatKey(string $format): string
+    {
+        return mb_convert_case(trim($format), \MB_CASE_FOLD_SIMPLE);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function formatKeys(string $label): array
+    {
+        $parts = explode(self::SEPARATOR, $label);
+        $prefixes = array_map(static fn (int $length): string => implode(self::SEPARATOR, \array_slice($parts, 0, $length)), range(1, \count($parts)));
+
+        return array_map(self::formatKey(...), $prefixes);
+    }
+
     public static function hasFormat(?string $label, string $format): bool
     {
         return null !== $label && (self::same($label, $format) || 0 === mb_stripos($label, self::formatPrefix(trim($format))));

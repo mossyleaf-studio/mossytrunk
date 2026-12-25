@@ -1,6 +1,6 @@
 import { createApp, h, nextTick, ref } from 'vue';
 import { createI18n } from 'vue-i18n';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ui from '../../../i18n/fr/ui.json';
 import FormErrors from './FormErrors.vue';
 import FormField from './FormField.vue';
@@ -9,6 +9,9 @@ let host;
 let errors;
 let submits;
 
+beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+});
 afterEach(() => host.remove());
 
 async function mount(counted = false) {
@@ -54,6 +57,13 @@ describe('FormErrors', () => {
         await fail({ form: 'Échec' });
         expect(host.querySelector('.form-errors').textContent).toBe('Échec');
         expect(document.activeElement).toBe(host.querySelector('#location'));
+    });
+
+    it('brings the form message into view, as it can sit above the submit button of a long form', async () => {
+        await mount();
+        await fail({ form: 'Échec' });
+        expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+        expect(Element.prototype.scrollIntoView.mock.contexts[0].textContent).toBe('Échec');
     });
 
     it('shows nothing without errors', async () => {

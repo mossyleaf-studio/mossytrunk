@@ -15,6 +15,8 @@ use App\Shared\Domain\Money;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
 use App\Tests\Support\UnitByUnitDiscountCalculator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -24,9 +26,19 @@ final class DiscountCalculatorEquivalenceTest extends TestCase
 {
     private Randomizer $random;
 
-    public function testLineByLineFindsTheSameDiscountsAsUnitByUnitOnRandomBasketsAndRules(): void
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function seeds(): iterable
     {
-        $this->random = new Randomizer(new Mt19937(671));
+        yield 'first' => [671];
+        yield 'one product under two spellings of a variant' => [12_345];
+    }
+
+    #[DataProvider('seeds')]
+    public function testLineByLineFindsTheSameDiscountsAsUnitByUnitOnRandomBasketsAndRules(int $seed): void
+    {
+        $this->random = new Randomizer(new Mt19937($seed));
         $products = [new Ulid(), new Ulid(), new Ulid(), new Ulid()];
         $categories = [new Ulid(), new Ulid()];
         $collection = new Ulid();
@@ -77,26 +89,56 @@ final class DiscountCalculatorEquivalenceTest extends TestCase
         self::assertSame([66_666_600, 100], array_map(static fn (AppliedDiscount $discount): int => $discount->amount->amount(), $discounts));
     }
 
-    public function testTheMostAndLargestRulesAWorkspaceMayHoldPriceAFullOrderWithoutStalling(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function worstShapes(): iterable
+    {
+        foreach (['equal rules', 'free units at falling prices', 'many conditions', 'small and large quantities', 'overlapping conditions', 'long variants', 'cheap fixed prices', 'large conditions'] as $shape) {
+            yield $shape => [$shape];
+        }
+    }
+
+    #[Group('timing')]
+    #[DataProvider('worstShapes')]
+    public function testTheMostAndLargestRulesAWorkspaceMayHoldPriceAFullOrderWithinASecond(string $shape): void
     {
         $category = new Ulid();
         $products = array_map(static fn (): Ulid => new Ulid(), range(1, 500));
-        $basket = array_map(static fn (int $index): BasketLine => new BasketLine($products[$index], Money::cents(5_000 - $index), 1, $category), range(0, 499));
-        $rules = [];
-        for ($rule = 0; $rule < 200; ++$rule) {
-            $targets = [TargetSpec::category($category, 'C')];
-            for ($target = 1; $target < 50; ++$target) {
-                $targets[] = TargetSpec::product($products[($rule + 7 * $target) % 500], 'P');
-            }
-            $conditions = array_map(static fn (TargetSpec $target): ConditionSpec => new ConditionSpec(1, [$target]), $targets);
-            $rules[] = DiscountRule::create(TestWorkspace::get(), sprintf('Remise %03d', $rule), $conditions, DiscountAction::percentOff(100 + $rule));
-        }
+        $units = ['small and large quantities' => 1, 'cheap fixed prices' => 5, 'many conditions' => 3, 'large conditions' => 1][$shape] ?? 3;
+        $basket = array_map(static fn (int $index): BasketLine => new BasketLine($products[$index], Money::cents(100 * (500 - $index)), 'many conditions' === $shape && $index >= 451 ? 1_000 : $units, $category, 'A3 · red'), range(0, 499));
+        $rules = array_map(fn (int $rule): DiscountRule => $this->worstRule($shape, $rule, $category, $products), range(0, 199));
 
         $startedAt = hrtime(true);
         $discounts = new DiscountCalculator()->calculate($basket, $rules, TestMoment::get());
 
-        self::assertLessThan(3.0, (hrtime(true) - $startedAt) / 1e9);
-        self::assertNotSame([], $discounts);
+        self::assertLessThan(1.0, (hrtime(true) - $startedAt) / 1e9);
+        self::assertSame('long variants' === $shape, [] === $discounts);
+    }
+
+    /**
+     * @param list<Ulid> $products
+     */
+    private function worstRule(string $shape, int $rule, Ulid $category, array $products): DiscountRule
+    {
+        $any = static fn (int $quantity, ?string $variant = null): ConditionSpec => new ConditionSpec($quantity, [TargetSpec::category($category, 'C', $variant)]);
+        $conditions = match ($shape) {
+            'equal rules', 'free units at falling prices' => [$any(2)],
+            'many conditions' => [$any(2), ...array_map(static fn (int $target): ConditionSpec => new ConditionSpec(1, [TargetSpec::product($products[450 + $target], 'P')]), range(1, 49))],
+            'small and large quantities' => [$any(0 === $rule ? 1 : 100 + $rule % 151)],
+            'overlapping conditions' => [$any(1), $any(1, 'A3'), $any(1, 'A3 · red')],
+            'long variants' => [new ConditionSpec(1, array_map(static fn (int $target): TargetSpec => TargetSpec::category($category, 'C', sprintf('A3 · %s%05d', str_repeat('é', 80), 50 * $rule + $target)), range(0, 49)))],
+            'cheap fixed prices' => [$any(3)],
+            default => [$any(400 + $rule % 100)],
+        };
+        $action = match (true) {
+            'free units at falling prices' === $shape, 'many conditions' === $shape => DiscountAction::percentOff(10_000),
+            'cheap fixed prices' === $shape, 'small and large quantities' === $shape && 0 === $rule => DiscountAction::fixedPrice(Money::cents(1 + $rule)),
+            'small and large quantities' === $shape, 'large conditions' === $shape => DiscountAction::percentOff(intdiv(10_000, 100 + $rule % 151)),
+            default => DiscountAction::percentOff(1_000),
+        };
+
+        return DiscountRule::create(TestWorkspace::get(), sprintf('Remise %03d', $rule), $conditions, $action);
     }
 
     /**

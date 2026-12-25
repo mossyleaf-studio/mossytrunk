@@ -24,6 +24,12 @@ watch(() => props.submits ?? Object.keys(props.errors).join('|'), async () => {
     await nextTick();
     if (!focusFirstInvalid()) requestAnimationFrame(focusFirstInvalid);
 }, { flush: 'post' });
+
+watch(() => props.errors.form, async (message) => {
+    if (!message) return;
+    await nextTick();
+    root.value?.firstElementChild?.scrollIntoView({ block: 'nearest' });
+}, { flush: 'post' });
 </script>
 
 <template>

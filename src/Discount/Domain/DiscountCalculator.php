@@ -23,17 +23,24 @@ final class DiscountCalculator
 
         usort($basket, static fn (BasketLine $a, BasketLine $b): int => $b->unitPrice->amount() <=> $a->unitPrice->amount());
         $left = array_map(static fn (BasketLine $line): int => $line->quantity, $basket);
-        $candidates = $this->candidates(new BasketIndex($basket), $left, $rules);
+        $index = new BasketIndex($basket);
+        $drawn = [];
+        $candidates = array_filter(
+            array_map(static fn (DiscountRule $rule): RuleCandidate => new RuleCandidate($rule, $index), $rules),
+            static fn (RuleCandidate $candidate): bool => $candidate->settle($left, $drawn),
+        );
         /** @var array<string, array{rule: DiscountRule, times: int, saving: Money, units: list<CoveredUnits>}> $applied */
         $applied = [];
 
-        while (null !== $best = $this->best($candidates, $left)) {
-            $times = $best->repeats($left);
+        while (null !== $best = $this->best($candidates, $left, $drawn)) {
+            $holdings = $best->holdings();
+            $times = self::repeats($left, $holdings);
             $id = (string) $best->rule->id();
             $applied[$id] ??= ['rule' => $best->rule, 'times' => 0, 'saving' => Money::zero(), 'units' => []];
-            foreach ($best->units() as $index => $units) {
-                $applied[$id]['units'][] = new CoveredUnits($basket[$index]->productId, $basket[$index]->variant, $units * $times);
-                $left[$index] -= $units * $times;
+            foreach ($holdings as [$line, $units]) {
+                $applied[$id]['units'][] = new CoveredUnits($basket[$line]->productId, $basket[$line]->variant, $units * $times);
+                $left[$line] -= $units * $times;
+                $drawn[] = $line;
             }
 
             $applied[$id]['times'] += $times;
@@ -52,39 +59,43 @@ final class DiscountCalculator
     }
 
     /**
-     * @param array<int, int>    $left
-     * @param list<DiscountRule> $rules
-     *
-     * @return array<int, RuleCandidate>
-     */
-    private function candidates(BasketIndex $basket, array $left, array $rules): array
-    {
-        $candidates = array_map(static fn (DiscountRule $rule): RuleCandidate => new RuleCandidate($rule, $basket), $rules);
-
-        return array_filter($candidates, static fn (RuleCandidate $candidate): bool => $candidate->take($left));
-    }
-
-    /**
      * @param array<int, RuleCandidate> $candidates
      * @param array<int, int>           $left
+     * @param list<int>                 $drawn
      */
-    private function best(array &$candidates, array $left): ?RuleCandidate
+    private function best(array &$candidates, array $left, array $drawn): ?RuleCandidate
     {
-        while ([] !== $candidates) {
-            $top = array_key_first($candidates);
-            foreach ($candidates as $key => $candidate) {
-                if ($candidate->saving()->greaterThan($candidates[$top]->saving())) {
-                    $top = $key;
-                }
+        $best = null;
+        foreach ($candidates as $key => $candidate) {
+            if (null !== $best && !$candidate->saving()->greaterThan($best->saving())) {
+                continue;
             }
-            if ($candidates[$top]->stillFits($left)) {
-                return $candidates[$top];
-            }
-            if (!$candidates[$top]->take($left)) {
-                unset($candidates[$top]);
+            if (!$candidate->settle($left, $drawn)) {
+                unset($candidates[$key]);
+            } elseif (null === $best || $candidate->saving()->greaterThan($best->saving())) {
+                $best = $candidate;
             }
         }
 
-        return null;
+        return $best;
+    }
+
+    /**
+     * @param array<int, int>       $left
+     * @param list<array{int, int}> $holdings
+     */
+    private static function repeats(array $left, array $holdings): int
+    {
+        $perLine = [];
+        foreach ($holdings as [$line, $units]) {
+            $perLine[$line] = ($perLine[$line] ?? 0) + $units;
+        }
+
+        $times = \PHP_INT_MAX;
+        foreach ($perLine as $line => $units) {
+            $times = min($times, (int) floor($left[$line] / $units));
+        }
+
+        return $times;
     }
 }

@@ -11,6 +11,7 @@ use App\Shared\Domain\AppliedDiscount;
 use App\Shared\Domain\CoveredUnits;
 use App\Shared\Domain\ItemKey;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\VariantLabel;
 use Symfony\Component\Uid\Ulid;
 
 final class UnitByUnitDiscountCalculator
@@ -107,7 +108,7 @@ final class UnitByUnitDiscountCalculator
     {
         $taken = [];
         foreach ($rule->conditionsMostSpecificFirst() as $condition) {
-            $matching = array_keys(array_filter($units, static fn (array $unit): bool => array_any($condition->targets(), static fn (ConditionTarget $target): bool => $target->matches($unit['productId'], $unit['categoryId'], $unit['variant'], $unit['collectionId']))));
+            $matching = array_keys(array_filter($units, static fn (array $unit): bool => array_any($condition->targets(), static fn (ConditionTarget $target): bool => self::targets($target, $unit))));
             if (\count($matching) < $condition->quantity()) {
                 return null;
             }
@@ -118,6 +119,16 @@ final class UnitByUnitDiscountCalculator
         }
 
         return $taken;
+    }
+
+    /**
+     * @param array{productId: Ulid, categoryId: Ulid, variant: ?string, collectionId: ?Ulid, price: Money} $unit
+     */
+    private static function targets(ConditionTarget $target, array $unit): bool
+    {
+        return ($target->subjectId()->equals($unit['productId']) || $target->subjectId()->equals($unit['categoryId']))
+            && (null === $target->variant() || VariantLabel::hasFormat($unit['variant'], $target->variant()))
+            && (null === $target->collectionId() || true === $unit['collectionId']?->equals($target->collectionId()));
     }
 
     /**
