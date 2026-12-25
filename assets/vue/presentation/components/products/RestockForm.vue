@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -14,20 +14,23 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import { prorate } from '../../../domain/cents.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { Cents } from '../../../domain/cents.ts';
+import type { Product } from '../../../domain/product.ts';
+import type { StockEntryPayload } from '../../../domain/stock.ts';
 
-const props = defineProps({
-    product: { type: Object, required: true },
-    variant: { type: String, default: undefined },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = withDefaults(defineProps<{
+    product: Product;
+    variant?: string | undefined;
+    submit: (entry: StockEntryPayload) => Promise<unknown>;
+}>(), { variant: undefined });
+const emit = defineEmits<{ saved: [entry: { quantity: number; variant: string | null }]; cancel: [] }>();
 const { t } = useI18n();
 
-const form = reactive({ variant: props.variant ?? props.product.variants[0] ?? '', quantity: 1, totalPaid: null });
+const form = reactive<{ variant: string; quantity: number | null; totalPaid: Cents | null }>({ variant: props.variant ?? props.product.variants[0] ?? '', quantity: 1, totalPaid: null });
 const { saving, errors, run } = useFormSubmit();
 
 const variantOptions = computed(() => props.product.variants.map((variant) => ({ value: variant, label: variant })));
-const unitCost = computed(() => (form.quantity > 0 && form.totalPaid !== null ? prorate(form.totalPaid, 1, form.quantity) : null));
+const unitCost = computed(() => (form.quantity !== null && form.quantity > 0 && form.totalPaid !== null ? prorate(form.totalPaid, 1, form.quantity) : null));
 
 function onSubmit() {
     return run(async () => {
@@ -37,11 +40,11 @@ function onSubmit() {
             quantity: form.quantity ?? 0,
             totalPaid: form.totalPaid,
         });
-        emit('saved', { quantity: form.quantity, variant: form.variant || null });
+        emit('saved', { quantity: form.quantity ?? 0, variant: form.variant || null });
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => form);
 </script>
 
@@ -52,15 +55,15 @@ useFormDirty(dirty, () => form);
 
             <FormSection>
                 <FormRow>
-                    <FormField v-if="product.variants.length" as="group" :label="t('products.restock.variant')" :error="errors.variant">
+                    <FormField v-if="product.variants.length" as="group" :label="t('products.restock.variant')" :error="errors['variant']">
                         <BaseSelect v-model="form.variant" :options="variantOptions" :aria-label="t('products.restock.variant')" />
                     </FormField>
-                    <FormField as="group" :label="t('products.restock.quantity')" :error="errors.quantity">
+                    <FormField as="group" :label="t('products.restock.quantity')" :error="errors['quantity']">
                         <BaseNumberField v-model="form.quantity" :min="1" :label="t('products.restock.quantity')" />
                     </FormField>
                 </FormRow>
                 <FormRow>
-                    <FormField :label="t('products.restock.totalPaid')" :error="errors.totalPaid">
+                    <FormField :label="t('products.restock.totalPaid')" :error="errors['totalPaid']">
                         <BaseMoneyField v-model="form.totalPaid" />
                     </FormField>
                     <FormField as="group" :label="t('products.restock.unitCost')">

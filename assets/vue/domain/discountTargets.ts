@@ -23,8 +23,8 @@ export function pickTargets(targets: DiscountTarget[], keys: string[]): Discount
     return [...targets.filter((target) => wanted.has(targetKey(target))), ...added];
 }
 
-export const categoryOf = (target: DiscountTarget, categories: TargetCategory[]) => categories.find((category) => category.id === target.id);
-export const productOf = (target: DiscountTarget, products: Product[]) => products.find((product) => product.id === target.id);
+export const categoryOf = (target: Pick<DiscountTarget, 'id'>, categories: TargetCategory[]) => categories.find((category) => category.id === target.id);
+export const productOf = (target: Pick<DiscountTarget, 'id'>, products: Product[]) => products.find((product) => product.id === target.id);
 
 export function precisionOf(target: DiscountTarget, categories: TargetCategory[], products: Product[]) {
     const chosen = target.variant ? [target.variant] : [];

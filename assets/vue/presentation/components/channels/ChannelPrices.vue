@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Pencil } from '@lucide/vue';
 import { computed } from 'vue';
 import { VisuallyHidden } from 'reka-ui';
@@ -8,19 +8,23 @@ import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { ownPriceOn, priceOn } from '../../../domain/useChannelPrices.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    channel: { type: Object, required: true },
-    main: { type: Object, required: true },
-    products: { type: Array, required: true },
-});
-const emit = defineEmits(['edit']);
+const props = defineProps<{ channel: SalesChannel; main: SalesChannel; products: Product[] }>();
+const emit = defineEmits<{ edit: [product: Product, format: string | null] }>();
 const { t } = useI18n();
 
+interface PriceRow {
+    id: string;
+    product: Product;
+    format: string | null;
+}
+
 const priceRows = computed(() => props.products.flatMap((product) => (product.formats.length ? product.formats.map((format) => format.name) : [null])
-    .map((format) => ({ id: `${product.id}|${format ?? ''}`, product, format }))));
-const follows = ({ product, format }) => !props.channel.main && ownPriceOn(product, props.channel, format) === null;
-const nameOf = ({ product, format }) => (format ? `${product.displayName} — ${format}` : product.displayName);
+    .map((format): PriceRow => ({ id: `${product.id}|${format ?? ''}`, product, format }))));
+const follows = ({ product, format }: PriceRow) => !props.channel.main && ownPriceOn(product, props.channel, format) === null;
+const nameOf = ({ product, format }: PriceRow) => (format ? `${product.displayName} — ${format}` : product.displayName);
 </script>
 
 <template>
@@ -41,7 +45,7 @@ const nameOf = ({ product, format }) => (format ? `${product.displayName} — ${
                     <span class="channel-prices__reference">{{ row.product.reference }}</span>
                 </td>
                 <td v-if="!channel.main" class="data-table__cell--number"><MoneyAmount :cents="priceOn(row.product, null, row.format)" /></td>
-                <td :class="['data-table__cell--number', { 'channel-prices__follows': follows(row) }]" :title="follows(row) ? t('channels.prices.follows', { main: main.name }) : null">
+                <td :class="['data-table__cell--number', { 'channel-prices__follows': follows(row) }]" :title="follows(row) ? t('channels.prices.follows', { main: main.name }) : undefined">
                     <MoneyAmount :cents="priceOn(row.product, channel, row.format)" />
                 </td>
                 <td class="data-table__cell--actions">

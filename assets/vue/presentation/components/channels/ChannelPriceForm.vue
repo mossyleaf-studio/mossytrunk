@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { Cents } from '../../../domain/cents.ts';
 import type { SalesChannel } from '../../../domain/channel.ts';
 import type { Product } from '../../../domain/product.ts';
 import BaseButton from '../ui/BaseButton.vue';
@@ -19,13 +20,13 @@ const props = defineProps<{
     channel: SalesChannel;
     main: SalesChannel;
     format?: string | null;
-    submit: (price: number | null, custom: boolean) => Promise<unknown>;
+    submit: (price: Cents | null, custom: boolean) => Promise<unknown>;
 }>();
 const emit = defineEmits<{ saved: [name: string]; cancel: [] }>();
 const { t } = useI18n();
 
 const follow = ref(!props.channel.main && ownPriceOn(props.product, props.channel, props.format) === null);
-const price = ref<number | null>(priceOn(props.product, props.channel, props.format));
+const price = ref<Cents | null>(priceOn(props.product, props.channel, props.format));
 const { saving, errors, run } = useFormSubmit();
 const shownPrice = computed(() => (follow.value ? priceOn(props.product, null, props.format) : price.value));
 

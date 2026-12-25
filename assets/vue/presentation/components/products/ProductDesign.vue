@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { Palette } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -10,17 +10,20 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import type { Design } from '../../../domain/design.ts';
+import type { Product } from '../../../domain/product.ts';
+import type { DesignChoice } from '../../../domain/productPayload.ts';
 
-const props = defineProps({
-    product: { type: Object, required: true },
-    design: { type: Object, default: null },
-    designs: { type: Array, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['designed']);
+const props = withDefaults(defineProps<{
+    product: Product;
+    design?: { id: string; name: string } | null | undefined;
+    designs: Design[];
+    submit: (choice: DesignChoice) => Promise<{ designId: string }>;
+}>(), { design: null });
+const emit = defineEmits<{ designed: [designId: string] }>();
 const { t } = useI18n();
 
-const mode = ref(null);
+const mode = ref<'create' | 'attach' | null>(null);
 const form = reactive({ designId: '' });
 const { saving, errors, run } = useFormSubmit();
 const { settle } = useFormDirty(ref(false), () => form);
@@ -60,7 +63,7 @@ function onSubmit() {
             <form v-if="mode" class="product-design__form" novalidate @submit.prevent="onSubmit">
                 <FormErrors :errors="errors" />
                 <FormSection v-if="mode === 'attach'">
-                    <FormField as="group" :label="t('products.design.design')" :error="errors.designId">
+                    <FormField as="group" :label="t('products.design.design')" :error="errors['designId']">
                         <BaseSelect v-model="form.designId" :options="designOptions" :aria-label="t('products.design.design')" :placeholder="t('products.design.chooseDesign')" />
                     </FormField>
                 </FormSection>

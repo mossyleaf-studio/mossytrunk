@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
@@ -6,11 +6,9 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatDateTime } from '../../../i18n/useDate.ts';
 import { movementLabel } from '../../composables/stockWording.ts';
 import { unbroken } from '../../composables/unbroken.ts';
+import type { ProductMovement } from '../../../domain/product.ts';
 
-defineProps({
-    movements: { type: Array, required: true },
-    pageSize: { type: Number, default: 20 },
-});
+withDefaults(defineProps<{ movements: ProductMovement[]; pageSize?: number }>(), { pageSize: 20 });
 const { t } = useI18n();
 </script>
 

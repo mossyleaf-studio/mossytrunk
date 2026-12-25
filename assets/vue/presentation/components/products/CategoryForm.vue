@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -16,19 +16,24 @@ import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useSuggestion } from '../../../application/useSuggestion.ts';
 import { useToast } from '../../../application/useToast.ts';
+import type { CategoryChangesPayload, VariantRenamingPayload } from '../../../domain/category.ts';
+import type { Cents } from '../../../domain/cents.ts';
+import type { Category } from '../../../domain/product.ts';
 
-const props = defineProps({
-    category: { type: Object, default: null },
-    categories: { type: Array, required: true },
-    defaultColor: { type: String, required: true },
-    renameVariant: { type: Function, required: true },
-    suggestCode: { type: Function, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel', 'renamed']);
+const props = withDefaults(defineProps<{
+    category?: Category | null | undefined;
+    categories: Category[];
+    defaultColor: string;
+    renameVariant: (id: string, renaming: VariantRenamingPayload) => Promise<unknown>;
+    suggestCode: (name: string) => Promise<string>;
+    submit: (payload: CategoryChangesPayload) => Promise<unknown>;
+}>(), { category: null });
+const emit = defineEmits<{ saved: [name: string]; cancel: []; renamed: [] }>();
 const { t } = useI18n();
 
-const form = reactive({
+type CategoryFormState = Omit<CategoryChangesPayload, 'code' | 'usualPrices'> & { code: string; usualPrices: Record<string, Cents | null> };
+
+const form = reactive<CategoryFormState>({
     name: props.category?.name ?? '',
     color: props.category?.color ?? props.defaultColor,
     code: props.category?.code ?? '',
@@ -38,16 +43,17 @@ const form = reactive({
     usualPrices: { ...props.category?.usualPrices },
 });
 const { saving, errors, run } = useFormSubmit();
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 const { rebase } = useFormDirty(dirty, () => form);
 const savedVariants = ref([...(props.category?.variants ?? [])]);
 const toast = useToast();
 const moreOpen = ref(false);
-const variantsEditor = ref(null);
+const variantsEditor = ref<InstanceType<typeof CategoryVariantsEditor> | null>(null);
 
 const codeSuggestion = useSuggestion(toRef(form, 'code'), () => form.name, props.suggestCode, { follow: !props.category });
 
-function onCodeInput(event) {
+function onCodeInput(event: Event) {
+    if (!(event.target instanceof HTMLInputElement)) return;
     form.code = event.target.value.toUpperCase();
     codeSuggestion.edited(form.code);
 }
@@ -64,22 +70,22 @@ const renamesEverywhere = computed(() => props.category !== null && savedVariant
 
 const pricedFormats = computed(() => (form.variants.length ? form.variants : ['']));
 
-const relabel = (variants, from, to) => variants.map((variant) => (variant === from ? to : variant));
+const relabel = (variants: string[], from: string, to: string) => variants.map((variant) => (variant === from ? to : variant));
 
-function movePrice(state, from, to) {
-    if (state.usualPrices[from] === undefined) return;
+function movePrice(state: Pick<CategoryFormState, 'usualPrices'>, from: string, to: string) {
     const { [from]: price, ...others } = state.usualPrices;
+    if (price === undefined) return;
     state.usualPrices = { ...others, [to]: price };
 }
 
-async function renameSaved(from, to) {
-    if (!savedVariants.value.includes(from)) {
+async function renameSaved(from: string, to: string) {
+    if (!props.category || !savedVariants.value.includes(from)) {
         movePrice(form, from, to);
         return;
     }
     await props.renameVariant(props.category.id, { from, to });
     movePrice(form, from, to);
-    rebase((saved) => {
+    rebase((saved: CategoryFormState) => {
         movePrice(saved, from, to);
         saved.variants = relabel(saved.variants, from, to);
         saved.archivedVariants = relabel(saved.archivedVariants, from, to);
@@ -92,16 +98,20 @@ async function renameSaved(from, to) {
 let committing = false;
 
 async function onSubmit() {
-    if (committing) return;
+    const editor = variantsEditor.value;
+    if (committing || !editor) return;
     committing = true;
-    const committed = await variantsEditor.value.commit().finally(() => (committing = false));
+    const committed = await editor.commit().finally(() => (committing = false));
     if (!committed) return;
     await run(async () => {
-        const usualPrices = Object.fromEntries(pricedFormats.value.map((format) => [format, form.usualPrices[format] ?? null]).filter(([, price]) => price !== null));
+        const usualPrices = Object.fromEntries(pricedFormats.value.flatMap((format): [string, Cents][] => {
+            const price = form.usualPrices[format] ?? null;
+            return price === null ? [] : [[format, price]];
+        }));
         await props.submit({ ...form, usualPrices });
         emit('saved', form.name.trim());
     });
-    if (errors.value.code) {
+    if (errors.value['code']) {
         moreOpen.value = true;
     }
 }
@@ -113,13 +123,13 @@ async function onSubmit() {
             <FormErrors :errors="errors" />
 
             <FormSection>
-                <FormField :label="t('products.categories.name')" :error="errors.name">
+                <FormField :label="t('products.categories.name')" :error="errors['name']">
                     <input v-model="form.name" type="text" maxlength="100" :placeholder="t('products.categories.nameExample')">
                 </FormField>
-                <FormField as="group" :label="t('products.categories.color')" :error="errors.color">
+                <FormField as="group" :label="t('products.categories.color')" :error="errors['color']">
                     <CategoryColorPicker v-model="form.color" :categories="categories" />
                 </FormField>
-                <FormField as="group" :label="t('products.categories.variants.label')" :error="errors.variants" :hint="renamesEverywhere ? t('products.categories.variants.hint') : null">
+                <FormField as="group" :label="t('products.categories.variants.label')" :error="errors['variants']" :hint="renamesEverywhere ? t('products.categories.variants.hint') : undefined">
                     <CategoryVariantsEditor ref="variantsEditor" v-model="form.variants" v-model:archived="form.archivedVariants" :rename="renameSaved" />
                 </FormField>
                 <FormRow tracks="1 1 1">
@@ -136,7 +146,7 @@ async function onSubmit() {
             </FormSection>
 
             <FormDisclosure v-model:open="moreOpen" :title="t('products.categories.more')" :summary="moreSummary">
-                <FormField :label="t('products.categories.code')" :error="errors.code" :hint="t('products.categories.codeHint')">
+                <FormField :label="t('products.categories.code')" :error="errors['code']" :hint="t('products.categories.codeHint')">
                     <input v-model="form.code" type="text" maxlength="8" autocomplete="off" class="category-form__code control--short" @input="onCodeInput">
                 </FormField>
                 <FormField as="group" :label="t('products.categories.display')" :hint="example">

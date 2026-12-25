@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronDown, Tag, X } from '@lucide/vue';
@@ -8,14 +8,13 @@ import CategoryMark from '../ui/CategoryMark.vue';
 import VariantChoice from '../products/VariantChoice.vue';
 import { targetColor, targetLabel } from '../../composables/discountWording.ts';
 import { precisionOf } from '../../../domain/discountTargets.ts';
+import type { DiscountTarget } from '../../../domain/discountRule.ts';
+import type { TargetCategory } from '../../../domain/discountTargets.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    products: { type: Array, required: true },
-    categories: { type: Array, required: true },
-    invalid: { type: Boolean, default: false },
-});
-const target = defineModel({ type: Object, required: true });
-const emit = defineEmits(['remove']);
+const props = withDefaults(defineProps<{ products: Product[]; categories: TargetCategory[]; invalid?: boolean }>(), { invalid: false });
+const target = defineModel<DiscountTarget>({ required: true });
+const emit = defineEmits<{ remove: [] }>();
 const { t } = useI18n();
 
 const label = computed(() => targetLabel(target.value, props.categories, props.products));

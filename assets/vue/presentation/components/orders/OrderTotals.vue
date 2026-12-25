@@ -1,18 +1,20 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { X } from '@lucide/vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
+import { toCents, type Cents } from '../../../domain/cents.ts';
+import type { OrderDiscount } from '../../../domain/order.ts';
 
-defineProps({
-    subtotal: { type: Number, required: true },
-    discounts: { type: Array, required: true },
-    shipping: { type: Number, default: 0 },
-    total: { type: Number, required: true },
-    linkRules: { type: Boolean, default: false },
-    withdrawable: { type: Boolean, default: false },
-});
-const emit = defineEmits(['withdraw']);
+withDefaults(defineProps<{
+    subtotal: Cents;
+    discounts: OrderDiscount[];
+    shipping?: Cents;
+    total: Cents;
+    linkRules?: boolean;
+    withdrawable?: boolean;
+}>(), { shipping: toCents(0), linkRules: false, withdrawable: false });
+const emit = defineEmits<{ withdraw: [discount: OrderDiscount] }>();
 
 const { t } = useI18n();
 </script>
@@ -42,7 +44,7 @@ const { t } = useI18n();
                 <dd><MoneyAmount :cents="shipping" /></dd>
             </div>
         </dl>
-        <div v-if="$slots.add" class="order-totals__add"><slot name="add" /></div>
+        <div v-if="$slots['add']" class="order-totals__add"><slot name="add" /></div>
         <dl class="order-totals__rows">
             <div class="order-totals__row order-totals__row--total">
                 <dt>{{ t('orders.totals.total') }}</dt>

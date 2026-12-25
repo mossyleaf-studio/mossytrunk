@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Check, Tag } from '@lucide/vue';
@@ -20,27 +20,30 @@ import TargetChip from './TargetChip.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
 import { pickTargets, targetKey } from '../../../domain/discountTargets.ts';
 import { rowKey } from '../../composables/useRowKey.ts';
+import type { DiscountTarget } from '../../../domain/discountRule.ts';
+import type { TargetCategory } from '../../../domain/discountTargets.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    products: { type: Array, required: true },
-    categories: { type: Array, required: true },
-    label: { type: String, required: true },
-    invalidAt: { type: Function, default: () => false },
-});
-const targets = defineModel({ type: Array, required: true });
+const props = withDefaults(defineProps<{
+    products: Product[];
+    categories: TargetCategory[];
+    label: string;
+    invalidAt?: (position: number) => boolean;
+}>(), { invalidAt: () => false });
+const targets = defineModel<DiscountTarget[]>({ required: true });
 const { t } = useI18n();
 
 const search = ref('');
 const picked = computed({
     get: () => [...new Set(targets.value.map(targetKey))],
-    set: (keys) => {
+    set: (keys: string[]) => {
         targets.value = pickTargets(targets.value, keys);
         search.value = '';
     },
 });
 const held = computed(() => new Set(picked.value));
 const { contains } = useFilter({ sensitivity: 'base' });
-const matches = (text) => contains(text, search.value);
+const matches = (text: string) => contains(text, search.value);
 const offeredCategories = computed(() => props.categories.filter((category) => (!category.archived || held.value.has(`category:${category.id}`)) && matches(category.name)));
 const offeredProducts = computed(() => props.products.filter((product) => (!product.archived || held.value.has(`product:${product.id}`)) && matches(`${product.displayName} ${product.categoryName}`)));
 </script>
@@ -51,7 +54,8 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
             <TargetChip
                 v-for="(target, position) in targets"
                 :key="rowKey(target)"
-                v-model="targets[position]"
+                :model-value="target"
+                @update:model-value="(updated) => (targets[position] = updated)"
                 :products="products"
                 :categories="categories"
                 :invalid="invalidAt(position)"

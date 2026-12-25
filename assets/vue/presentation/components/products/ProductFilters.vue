@@ -1,25 +1,26 @@
-<script setup>
+<script setup lang="ts">
 import { Toggle, ToggleGroupItem } from 'reka-ui';
 import { Archive } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import ListToolbar from '../ui/ListToolbar.vue';
 import MultiSelectFilter from '../ui/MultiSelectFilter.vue';
+import type { FilterOption } from '../../composables/useProductFilters.ts';
 
-defineProps({
-    categoryOptions: { type: Array, required: true },
-    collectionOptions: { type: Array, default: () => [] },
-    variantOptions: { type: Array, default: () => [] },
-    archivedCount: { type: Number, default: 0 },
-    count: { type: String, default: null },
-    resultLabel: { type: String, default: '' },
-});
-const categoryIds = defineModel('categoryIds', { type: Array, default: () => [] });
-const collectionIds = defineModel('collectionIds', { type: Array, default: () => [] });
-const variants = defineModel('variants', { type: Array, default: () => [] });
-const search = defineModel('search', { type: String, required: true });
-const archived = defineModel('archived', { type: Boolean, default: false });
-const kind = defineModel('kind', { type: String, required: true });
+withDefaults(defineProps<{
+    categoryOptions: FilterOption[];
+    collectionOptions?: FilterOption[];
+    variantOptions?: FilterOption[];
+    archivedCount?: number;
+    count?: string | null | undefined;
+    resultLabel?: string;
+}>(), { collectionOptions: () => [], variantOptions: () => [], archivedCount: 0, count: null, resultLabel: '' });
+const categoryIds = defineModel<string[]>('categoryIds', { default: () => [] });
+const collectionIds = defineModel<string[]>('collectionIds', { default: () => [] });
+const variants = defineModel<string[]>('variants', { default: () => [] });
+const search = defineModel<string>('search', { required: true });
+const archived = defineModel<boolean>('archived', { default: false });
+const kind = defineModel<string>('kind', { required: true });
 const KIND_OPTIONS = ['article', 'supply'];
 const { t } = useI18n();
 </script>

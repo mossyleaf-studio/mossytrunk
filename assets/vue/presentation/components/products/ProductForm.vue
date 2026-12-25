@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, ref, toRef, watch } from 'vue';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -24,22 +24,35 @@ import { formatCents } from '../../../i18n/useMoney.ts';
 import { mainChannelOf, otherChannelsOf } from '../../../domain/useChannelPrices.ts';
 import { channelPriceOf, channelPricesWith, formPriceRows, pricePayload } from '../../../domain/productFormPrices.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
+import type { CategoryPayload } from '../../../domain/category.ts';
+import type { Cents } from '../../../domain/cents.ts';
+import type { Category, Product } from '../../../domain/product.ts';
+import type { PricedForm } from '../../../domain/productFormPrices.ts';
+import type { ProductPayload } from '../../../domain/productPayload.ts';
 
-const props = defineProps({
-    product: { type: Object, default: null },
-    categories: { type: Array, required: true },
-    reloadCategories: { type: Function, required: true },
-    createCategory: { type: Function, required: true },
-    submit: { type: Function, required: true },
-    channels: { type: Array, default: () => [] },
-    kind: { type: String, default: 'article' },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = withDefaults(defineProps<{
+    product?: Product | null | undefined;
+    categories: Category[];
+    reloadCategories: () => Promise<unknown>;
+    createCategory: (payload: CategoryPayload) => Promise<{ id: string }>;
+    submit: (payload: ProductPayload) => Promise<unknown>;
+    channels?: SalesChannel[];
+    kind?: string;
+}>(), { product: null, channels: () => [], kind: 'article' });
+const emit = defineEmits<{ saved: [name: string]; cancel: [] }>();
 const { t } = useI18n();
 
 const KINDS = ['article', 'supply'];
-const emptyForm = () => ({ kind: props.kind, categoryId: '', name: '', reference: '', sellingPrice: undefined, formatPrices: {}, variants: [], lowStockThreshold: 10, channelPrices: {} });
-const fromProduct = (product) => ({
+interface ProductFormState extends PricedForm {
+    categoryId: string;
+    name: string;
+    reference: string;
+    lowStockThreshold: number | null;
+}
+
+const emptyForm = (): ProductFormState => ({ kind: props.kind, categoryId: '', name: '', reference: '', sellingPrice: undefined, formatPrices: {}, variants: [], lowStockThreshold: 10, channelPrices: {} });
+const fromProduct = (product: Product): ProductFormState => ({
     kind: product.kind,
     categoryId: product.categoryId ?? '',
     name: product.name,
@@ -66,18 +79,18 @@ const otherChannels = computed(() => otherChannelsOf(props.channels));
 const mainChannel = computed(() => mainChannelOf(props.channels));
 const priceContext = () => ({ form, product: props.product, category: category.value, formats: formats.value, channels: props.channels });
 const priceRows = computed(() => formPriceRows(priceContext()));
-const channelPrice = (key, channelId) => channelPriceOf(priceContext(), key, channelId);
-const setChannelPrice = (key, channelId, price) => { form.channelPrices[key] = channelPricesWith(priceContext(), key, channelId, price); };
-const setPrice = (format, price) => {
+const channelPrice = (key: string, channelId: string) => channelPriceOf(priceContext(), key, channelId);
+const setChannelPrice = (key: string, channelId: string, price: Cents | null) => { form.channelPrices[key] = channelPricesWith(priceContext(), key, channelId, price); };
+const setPrice = (format: string | null, price: Cents | null) => {
     if (format === null) form.sellingPrice = price;
     else form.formatPrices[format] = price;
 };
-const labelOf = (format, channel) => {
+const labelOf = (format: string | null, channel: SalesChannel | null) => {
     if (format === null) return channel ? t('products.form.channelPrice', { channel: channel.name }) : t('products.form.sellingPrice');
     return channel ? t('products.form.formatChannelPrice', { channel: channel.name, format }) : t('products.form.formatPrice', { format });
 };
 const moreOpen = ref(false);
-const summary = defineModel('summary', { type: String, default: '' });
+const summary = defineModel<string>('summary', { default: '' });
 watch(() => [displayName.value, category.value, form.variants.length], () => {
     const name = displayName.value || category.value?.name || t('products.form.summaryUncategorized');
     const count = form.variants.length;
@@ -86,14 +99,14 @@ watch(() => [displayName.value, category.value, form.variants.length], () => {
 const moreSummary = computed(() => [form.reference, t('products.form.lowStockSummary', { threshold: form.lowStockThreshold ?? 0 })].filter(Boolean).join(', '));
 
 watch(errors, (current) => {
-    if (current.reference || current.lowStockThreshold) moreOpen.value = true;
+    if (current['reference'] || current['lowStockThreshold']) moreOpen.value = true;
 });
 
 watch(() => props.kind, (kind) => {
     if (!isEditing.value) form.kind = kind;
 });
 
-const offeredBy = (categoryId, variant) => allVariantsOf(props.categories, categoryId).some((offered) => offered.toLowerCase() === variant.toLowerCase());
+const offeredBy = (categoryId: string, variant: string) => allVariantsOf(props.categories, categoryId).some((offered) => offered.toLowerCase() === variant.toLowerCase());
 
 watch(() => form.categoryId, (categoryId, previous) => {
     if (previous) {
@@ -122,12 +135,16 @@ function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 const { settle } = useFormDirty(dirty, () => form);
+
+function onReferenceInput({ target }: Event) {
+    if (target instanceof HTMLInputElement) referenceSuggestion.edited(target.value);
+}
 
 let seeded = props.product === null;
 watch(category, (loaded) => {
-    if (seeded || !loaded) return;
+    if (seeded || !loaded || !props.product) return;
     seeded = true;
     const edited = dirty.value;
     const typed = options.value;
@@ -143,20 +160,20 @@ watch(category, (loaded) => {
             <FormErrors :errors="errors" />
 
             <FormSection>
-                <FormField v-if="!isEditing" as="group" :label="t('products.form.kind')" :error="errors.kind" :aside="t(`products.form.kindHints.${form.kind}`)">
+                <FormField v-if="!isEditing" as="group" :label="t('products.form.kind')" :error="errors['kind']" :aside="t(`products.form.kindHints.${form.kind}`)">
                     <RadioGroupRoot v-model="form.kind" class="segmented" :aria-label="t('products.form.kind')">
                         <RadioGroupItem v-for="option in KINDS" :key="option" :value="option" class="segmented__item">{{ t(`products.form.kinds.${option}`) }}</RadioGroupItem>
                     </RadioGroupRoot>
                 </FormField>
                 <FormRow tracks="1 2">
-                    <FormField as="group" :label="t('products.form.category')" :error="errors.categoryId">
+                    <FormField as="group" :label="t('products.form.category')" :error="errors['categoryId']">
                         <CategorySelect v-model="form.categoryId" :categories="categories" :create="createCategory" />
                     </FormField>
-                    <FormField :label="t('products.form.name')" :error="errors.name">
+                    <FormField :label="t('products.form.name')" :error="errors['name']">
                         <input v-model="form.name" type="text" required :placeholder="t('products.form.namePlaceholder')">
                     </FormField>
                 </FormRow>
-                <FormField as="group" :label="t('products.form.formats')" :error="errors.variants">
+                <FormField as="group" :label="t('products.form.formats')" :error="errors['variants']">
                     <VariantPicker v-model="formats" :options="variantsOf(categories, form.categoryId)" required :empty="t(form.categoryId ? 'products.form.noFormats' : 'products.variantPicker.chooseCategoryFirst')" />
                 </FormField>
                 <FormField v-if="declared === null" as="group" :label="t('products.form.variants')">
@@ -165,16 +182,16 @@ watch(category, (loaded) => {
                 <FormField v-else-if="!formats.length" as="group" :label="t('products.form.variants')" :hint="t('products.form.designVariantsHint')">
                     <VariantPicker v-model="options" :options="declared" :empty="t('products.form.noDesignVariants')" />
                 </FormField>
-                <FormField v-if="combined" as="group" :label="t('products.form.combinations')" :hint="declared === null ? null : t('products.form.designVariantsHint')">
+                <FormField v-if="combined" as="group" :label="t('products.form.combinations')" :hint="declared === null ? undefined : t('products.form.designVariantsHint')">
                     <VariantPicker v-model="form.variants" :options="choices" />
                 </FormField>
                 <template v-if="!supply">
                     <FormRow v-for="row in priceRows" :key="row.key" tracks="1 1 1">
                         <FormField
                             :label="labelOf(row.format, mainChannel)"
-                            :aside="mainChannel ? t('products.form.main') : null"
+                            :aside="mainChannel ? t('products.form.main') : undefined"
                             aside-below
-                            :error="row.format === null ? errors.sellingPrice : errors[`formatPrices[${row.format}]`] ?? errors.sellingPrice"
+                            :error="row.format === null ? errors['sellingPrice'] : errors[`formatPrices[${row.format}]`] ?? errors['sellingPrice']"
                         >
                             <BaseMoneyField :model-value="row.price" @update:model-value="(price) => setPrice(row.format, price)" />
                         </FormField>
@@ -182,7 +199,7 @@ watch(category, (loaded) => {
                             v-for="(channel, index) in otherChannels"
                             :key="channel.id"
                             :label="labelOf(row.format, channel)"
-                            :aside="channelPrice(row.key, channel.id) === null ? t('products.form.followsMain', { channel: mainChannel?.name ?? '' }) : null"
+                            :aside="channelPrice(row.key, channel.id) === null ? t('products.form.followsMain', { channel: mainChannel?.name ?? '' }) : undefined"
                             aside-below
                             :error="errors[`channelPrices[${row.first + index}].price`]"
                         >
@@ -198,16 +215,16 @@ watch(category, (loaded) => {
 
             <FormDisclosure v-model:open="moreOpen" :title="t('products.form.more')" :summary="moreSummary">
                 <FormRow>
-                    <FormField :label="t('products.form.reference')" :error="errors.reference" :hint="isEditing ? null : t('products.form.referenceSuggested')">
-                        <input v-model="form.reference" type="text" maxlength="64" autocomplete="off" @input="referenceSuggestion.edited($event.target.value)">
+                    <FormField :label="t('products.form.reference')" :error="errors['reference']" :hint="isEditing ? undefined : t('products.form.referenceSuggested')">
+                        <input v-model="form.reference" type="text" maxlength="64" autocomplete="off" @input="onReferenceInput">
                     </FormField>
-                    <FormField as="group" :label="t('products.form.lowStockThreshold')" :error="errors.lowStockThreshold" :hint="t('products.form.lowStockThresholdHint')">
+                    <FormField as="group" :label="t('products.form.lowStockThreshold')" :error="errors['lowStockThreshold']" :hint="t('products.form.lowStockThresholdHint')">
                         <BaseNumberField v-model="form.lowStockThreshold" :min="0" :label="t('products.form.lowStockThreshold')" />
                     </FormField>
                 </FormRow>
                 <FormField as="group" :label="t('products.form.buyingPrice')" :hint="t('products.form.buyingPriceHint')">
                     <p class="product-form__fact">
-                        <MoneyAmount v-if="isEditing && product.buyingPrice > 0" :cents="product.buyingPrice" />
+                        <MoneyAmount v-if="product && product.buyingPrice > 0" :cents="product.buyingPrice" />
                         <template v-else>{{ t('products.form.notBoughtYet') }}</template>
                     </p>
                 </FormField>

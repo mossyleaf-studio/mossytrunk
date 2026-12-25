@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, watch } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { ArrowRight } from '@lucide/vue';
@@ -13,18 +13,17 @@ import MoneyAmount from '../ui/MoneyAmount.vue';
 import { currencySymbol } from '../../../i18n/useMoney.ts';
 import { CURRENCY } from '../../../domain/cents.ts';
 import { ADJUSTMENT_UNITS, CHANNEL_PRICE_MODES, UNCHANGED, NO_FORMAT, concernedBy, mainChannelOf, previewChannelPrice, priceOn } from '../../../domain/useChannelPrices.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
+import type { Product } from '../../../domain/product.ts';
+import type { ChannelPriceChange } from '../../../domain/useChannelPrices.ts';
+import type { FieldErrors } from '../../composables/useFormSubmit.ts';
 
-const props = defineProps({
-    channels: { type: Array, required: true },
-    products: { type: Array, required: true },
-    format: { type: String, required: true },
-    errors: { type: Object, default: () => ({}) },
-});
-const change = defineModel({ type: Object, required: true });
+const props = withDefaults(defineProps<{ channels: SalesChannel[]; products: Product[]; format: string; errors?: FieldErrors }>(), { errors: () => ({}) });
+const change = defineModel<ChannelPriceChange>({ required: true });
 const { t } = useI18n();
 
 const priceLists = computed(() => props.channels.map((channel) => ({ value: channel.id, label: channel.name })));
-const channelOf = (id) => props.channels.find((channel) => channel.id === id) ?? null;
+const channelOf = (id: string | null) => props.channels.find((channel) => channel.id === id) ?? null;
 const target = computed(() => channelOf(change.value.target));
 const mainChannel = computed(() => mainChannelOf(props.channels));
 const sourceOptions = computed(() => priceLists.value.filter((option) => option.value !== change.value.target));
@@ -36,7 +35,7 @@ const modeOptions = computed(() => [
 
 const active = computed(() => change.value.target !== UNCHANGED);
 const derived = computed(() => change.value.mode === CHANNEL_PRICE_MODES.derived);
-const adjustmentFormat = computed(() => (change.value.unit === ADJUSTMENT_UNITS.percent
+const adjustmentFormat = computed((): Intl.NumberFormatOptions => (change.value.unit === ADJUSTMENT_UNITS.percent
     ? { style: 'unit', unit: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 2 }
     : { style: 'currency', currency: CURRENCY, signDisplay: 'exceptZero' }));
 const variant = computed(() => (props.format === NO_FORMAT ? null : props.format));
@@ -64,7 +63,7 @@ watch(() => change.value.target, (targetId) => {
             </FormField>
             <template v-if="derived">
                 <FormField as="group" :label="t('products.channelPrice.source')" :error="errors['channelPrice.sourceChannelId']">
-                    <BaseSelect v-model="change.source" :options="sourceOptions" :aria-label="t('products.channelPrice.source')" class="control--medium" />
+                    <BaseSelect :model-value="change.source ?? ''" @update:model-value="(source) => (change.source = source)" :options="sourceOptions" :aria-label="t('products.channelPrice.source')" class="control--medium" />
                 </FormField>
                 <FormField as="group" :label="t('products.channelPrice.adjustment')" :hint="t('products.channelPrice.adjustmentHint')" :error="errors['channelPrice.adjustment']">
                     <div class="batch-channel-price__adjustment">

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive, watch } from 'vue';
 import { RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -14,18 +14,20 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { variantsOf } from '../../../domain/category.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { Category, Product } from '../../../domain/product.ts';
+import type { MoveVariantPayload } from '../../../domain/productPayload.ts';
 
-const props = defineProps({
-    product: { type: Object, required: true },
-    products: { type: Array, required: true },
-    categories: { type: Array, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['moved', 'cancel']);
+const props = defineProps<{
+    product: Product;
+    products: Product[];
+    categories: Category[];
+    submit: (payload: MoveVariantPayload) => Promise<unknown>;
+}>();
+const emit = defineEmits<{ moved: [moved: { variant: string; target: string }]; cancel: [] }>();
 const { t } = useI18n();
 
-const lastWord = (name) => name.trim().split(/\s+/).at(-1) ?? '';
-const withoutLastWord = (name) => name.trim().split(/\s+/).slice(0, -1).join(' ');
+const lastWord = (name: string) => name.trim().split(/\s+/).at(-1) ?? '';
+const withoutLastWord = (name: string) => name.trim().split(/\s+/).slice(0, -1).join(' ');
 
 const form = reactive({
     variant: props.product.variants[0] ?? '',
@@ -72,7 +74,7 @@ function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => form);
 </script>
 
@@ -95,18 +97,18 @@ useFormDirty(dirty, () => form);
                         </RadioCard>
                     </RadioGroupRoot>
                 </FormField>
-                <FormField v-if="form.mode === 'new'" :label="t('products.move.newProductName')" :error="errors.newProductName ?? errors.targetChosen">
+                <FormField v-if="form.mode === 'new'" :label="t('products.move.newProductName')" :error="errors['newProductName'] ?? errors['targetChosen']">
                     <input v-model="form.newProductName" type="text">
                 </FormField>
-                <FormField v-if="form.mode === 'new'" as="group" :label="t('products.move.targetVariant')" :error="errors.targetVariant" :hint="targetVariants.length === 0 ? t('products.move.noCategoryVariants') : null">
+                <FormField v-if="form.mode === 'new'" as="group" :label="t('products.move.targetVariant')" :error="errors['targetVariant']" :hint="targetVariants.length === 0 ? t('products.move.noCategoryVariants') : undefined">
                     <VariantChoice v-if="targetVariants.length" v-model="form.targetVariant" :options="targetVariants" :none="t('products.move.noVariant')" />
                 </FormField>
                 <FormField
                     v-else
                     as="group"
                     :label="t('products.picker.product')"
-                    :error="errors.targetProductId ?? errors.targetChosen ?? errors.targetVariant"
-                    :hint="targetChosen && targetVariants.length === 0 ? t('products.move.noCategoryVariants') : null"
+                    :error="errors['targetProductId'] ?? errors['targetChosen'] ?? errors['targetVariant']"
+                    :hint="targetChosen && targetVariants.length === 0 ? t('products.move.noCategoryVariants') : undefined"
                 >
                     <ProductPicker
                         v-model="form.targetProductId"

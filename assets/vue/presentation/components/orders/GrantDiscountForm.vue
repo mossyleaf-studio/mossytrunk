@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -9,12 +9,11 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { DiscountRule } from '../../../domain/discountRule.ts';
+import type { GrantDiscountPayload } from '../../../domain/orderPayload.ts';
 
-const props = defineProps({
-    rules: { type: Array, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = defineProps<{ rules: Pick<DiscountRule, 'id' | 'name'>[]; submit: (payload: GrantDiscountPayload) => Promise<unknown> }>();
+const emit = defineEmits<{ saved: [name: string]; cancel: [] }>();
 const { t } = useI18n();
 
 const ruleId = ref(props.rules[0]?.id ?? '');
@@ -27,7 +26,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => ruleId.value);
 </script>
 
@@ -36,7 +35,7 @@ useFormDirty(dirty, () => ruleId.value);
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <FormSection>
-                <FormField as="group" :label="t('orders.discounts.rule')" :error="errors.ruleId" :hint="t('orders.discounts.hint')">
+                <FormField as="group" :label="t('orders.discounts.rule')" :error="errors['ruleId']" :hint="t('orders.discounts.hint')">
                     <BaseSelect v-model="ruleId" :options="rules.map((rule) => ({ value: rule.id, label: rule.name }))" :aria-label="t('orders.discounts.rule')" />
                 </FormField>
             </FormSection>

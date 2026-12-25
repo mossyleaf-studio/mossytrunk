@@ -1,16 +1,14 @@
-<script setup>
+<script setup lang="ts">
 import { PackageSearch, PackageX, Split, TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
+import type { OrderLine } from '../../../domain/order.ts';
 
-defineProps({
-    lines: { type: Array, required: true },
-    identifiable: { type: Boolean, default: false },
-});
-const emit = defineEmits(['identify', 'split', 'mark-outside-catalogue']);
+withDefaults(defineProps<{ lines: OrderLine[]; identifiable?: boolean }>(), { identifiable: false });
+const emit = defineEmits<{ identify: [line: OrderLine]; split: [line: OrderLine]; 'mark-outside-catalogue': [line: OrderLine] }>();
 
 const { t } = useI18n();
 </script>

@@ -1,3 +1,4 @@
+import type { Cents } from './cents.ts';
 import type { Currency, SupplierOrderPayload } from './supplierOrder.ts';
 import type { PriceGroup } from './supplierOrderGroups.ts';
 import type { SupplierOrderFormLine } from './supplierOrder.ts';
@@ -10,8 +11,8 @@ export interface SupplierOrderForm {
     supplierReference: string;
     lines: SupplierOrderFormLine[];
     groups: PriceGroup[];
-    discount: number | null;
-    deliveryFees: number | null;
+    discount: Cents | null;
+    deliveryFees: Cents | null;
     currency: Currency;
     exchangeRate: number | null;
 }

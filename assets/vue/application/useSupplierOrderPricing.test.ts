@@ -28,7 +28,7 @@ describe('useSupplierOrderPricing', () => {
     it('deduces the discount from the amount paid', () => {
         const pricing = useSupplierOrderPricing(formWith({ deliveryFees: 200 }));
         pricing.adjustBy.value = BY_PAID;
-        pricing.paid.value = 3700;
+        pricing.paid.value = toCents(37);
         expect(pricing.discount.value).toBe(500);
         expect(pricing.total.value).toBe(3700);
         expect(pricing.paidTooHigh.value).toBe(false);
@@ -37,7 +37,7 @@ describe('useSupplierOrderPricing', () => {
     it('flags a paid amount above the order and never goes negative', () => {
         const pricing = useSupplierOrderPricing(formWith());
         pricing.adjustBy.value = BY_PAID;
-        pricing.paid.value = 5000;
+        pricing.paid.value = toCents(50);
         expect(pricing.paidTooHigh.value).toBe(true);
         expect(pricing.discount.value).toBe(0);
     });

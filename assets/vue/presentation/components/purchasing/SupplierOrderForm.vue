@@ -23,6 +23,7 @@ import SupplierSelect from './SupplierSelect.vue';
 import { formatCents } from '../../../i18n/useMoney.ts';
 import { localDay } from '../../../domain/days.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { toCents } from '../../../domain/cents.ts';
 import { addLines, groupLines, validate, type AddedLine } from '../../../domain/supplierOrderGroups.ts';
 import { toPayload, type SupplierOrderForm } from '../../../domain/supplierOrderPayload.ts';
 import { useSupplierOrderDraft } from '../../../application/useSupplierOrderDraft.ts';
@@ -44,7 +45,7 @@ const props = withDefaults(defineProps<{
 }>(), { order: undefined, supplierId: '' });
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 
-const blank = (): SupplierOrderForm => ({ supplierId: props.supplierId, orderedOn: localDay(), receivedOn: null, supplierReference: '', lines: [], groups: [], discount: 0, deliveryFees: 0, currency: 'EUR', exchangeRate: 1 });
+const blank = (): SupplierOrderForm => ({ supplierId: props.supplierId, orderedOn: localDay(), receivedOn: null, supplierReference: '', lines: [], groups: [], discount: toCents(0), deliveryFees: toCents(0), currency: 'EUR', exchangeRate: 1 });
 const fromOrder = (order: SupplierOrder): SupplierOrderForm => ({
     supplierId: order.supplier.id,
     orderedOn: order.orderedOn,

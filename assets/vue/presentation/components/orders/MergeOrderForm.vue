@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -13,21 +13,23 @@ import PaymentMethod from './PaymentMethod.vue';
 import { formatDateTime } from '../../../i18n/useDate.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { Order, OrderSummary } from '../../../domain/order.ts';
+import { present } from '../../../domain/present.ts';
 
-const props = defineProps({
-    order: { type: Object, required: true },
-    candidates: { type: Function, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['merged', 'cancel']);
+const props = defineProps<{
+    order: Pick<Order, 'reference' | 'placedAt'>;
+    candidates: () => Promise<OrderSummary[]>;
+    submit: (otherId: string) => Promise<unknown>;
+}>();
+const emit = defineEmits<{ merged: [other: OrderSummary]; cancel: [] }>();
 const { t } = useI18n();
 
-const orders = ref(null);
-const loadError = ref(null);
+const orders = ref<OrderSummary[] | null>(null);
+const loadError = ref<Error | null>(null);
 const chosen = ref('');
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
 
-const distance = (other) => Math.abs(new Date(other.placedAt) - new Date(props.order.placedAt));
+const distance = (other: OrderSummary) => Math.abs(new Date(other.placedAt).getTime() - new Date(props.order.placedAt).getTime());
 const sorted = computed(() => [...(orders.value ?? [])].sort((a, b) => distance(a) - distance(b)));
 
 async function loadCandidates() {
@@ -36,7 +38,7 @@ async function loadCandidates() {
         orders.value = found;
         loadError.value = null;
     } catch (error) {
-        loadError.value = error;
+        loadError.value = error instanceof Error ? error : new Error(String(error));
         return;
     }
     chosen.value = sorted.value[0]?.id ?? '';
@@ -48,11 +50,11 @@ onMounted(loadCandidates);
 async function onSubmit() {
     await run(async () => {
         await props.submit(chosen.value);
-        emit('merged', orders.value.find((other) => other.id === chosen.value));
+        emit('merged', present(orders.value?.find((other) => other.id === chosen.value)));
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 const { settle } = useFormDirty(dirty, () => chosen.value);
 </script>
 

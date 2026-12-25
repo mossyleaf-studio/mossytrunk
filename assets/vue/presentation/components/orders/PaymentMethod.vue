@@ -1,19 +1,20 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Banknote, CreditCard, Wallet } from '@lucide/vue';
 
-const props = defineProps({
-    method: { type: String, default: null },
-});
+const props = withDefaults(defineProps<{ method?: string | null | undefined }>(), { method: null });
 
 const { t } = useI18n();
 
-const shown = computed(() => ({
-    card: { icon: CreditCard, label: t('orders.payment.card') },
-    cash: { icon: Banknote, label: t('orders.payment.cash') },
-    mixed: { icon: Wallet, label: t('orders.payment.mixed') },
-})[props.method] ?? null);
+const shown = computed(() => {
+    const methods: Record<string, { icon: typeof CreditCard; label: string }> = {
+        card: { icon: CreditCard, label: t('orders.payment.card') },
+        cash: { icon: Banknote, label: t('orders.payment.cash') },
+        mixed: { icon: Wallet, label: t('orders.payment.mixed') },
+    };
+    return methods[props.method ?? ''] ?? null;
+});
 </script>
 
 <template>

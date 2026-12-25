@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Plus } from '@lucide/vue';
@@ -23,14 +23,18 @@ import { describePeriod, describeRange, describeRule } from '../../composables/d
 import { formatDate } from '../../../i18n/useDate.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { DiscountRule, DiscountRulePayload } from '../../../domain/discountRule.ts';
+import type { TargetCategory } from '../../../domain/discountTargets.ts';
+import type { Product } from '../../../domain/product.ts';
+import { present } from '../../../domain/present.ts';
 
-const props = defineProps({
-    rule: { type: Object, default: null },
-    products: { type: Array, required: true },
-    categories: { type: Array, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = withDefaults(defineProps<{
+    rule?: DiscountRule | null | undefined;
+    products: Product[];
+    categories: TargetCategory[];
+    submit: (payload: DiscountRulePayload) => Promise<unknown>;
+}>(), { rule: null });
+const emit = defineEmits<{ saved: [name: string]; cancel: [] }>();
 const { t } = useI18n();
 
 const ACTIONS = [
@@ -43,22 +47,22 @@ const { form, action, pricing, reset } = useDiscountRuleForm(props.rule, () => p
 const { saving, errors, run } = useFormSubmit();
 const isEditing = computed(() => props.rule !== null);
 
-const valueLabel = computed(() => t(form.manual && form.actionKind === 'fixedPrice' ? 'discounts.form.orderPrice' : ACTIONS.find((option) => option.value === form.actionKind).valueLabel));
+const valueLabel = computed(() => t(form.manual && form.actionKind === 'fixedPrice' ? 'discounts.form.orderPrice' : present(ACTIONS.find((option) => option.value === form.actionKind)).valueLabel));
 
 const summary = computed(() => describeRule({ manual: form.manual, conditions: form.conditions, action: action.value }, props.categories, props.products));
 
-const conditionError = (index) => errors.value[`conditions[${index}].quantity`] ?? errors.value[`conditions[${index}].targets`];
+const conditionError = (index: number) => errors.value[`conditions[${index}].quantity`] ?? errors.value[`conditions[${index}].targets`];
 
-const conditionsEl = ref(null);
+const conditionsEl = ref<HTMLElement | null>(null);
 async function addCondition() {
     form.conditions.push(emptyCondition());
     await nextTick();
-    [...conditionsEl.value.querySelectorAll('.condition-editor')].at(-1)?.querySelector('[role="combobox"]')?.focus();
+    [...(conditionsEl.value?.querySelectorAll('.condition-editor') ?? [])].at(-1)?.querySelector<HTMLElement>('[role="combobox"]')?.focus();
 }
 
 const periodOpen = ref(false);
 watch(errors, (current) => {
-    if (current.startsOn || current.endsOn) periodOpen.value = true;
+    if (current['startsOn'] || current['endsOn']) periodOpen.value = true;
 });
 const periodSummary = computed(() => describePeriod(form.startsOn, form.endsOn, 'discounts.form.always'));
 
@@ -72,7 +76,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => form);
 </script>
 
@@ -82,7 +86,7 @@ useFormDirty(dirty, () => form);
             <FormErrors :errors="errors" />
 
             <FormSection>
-                <FormField :label="t('discounts.form.name')" :error="errors.name">
+                <FormField :label="t('discounts.form.name')" :error="errors['name']">
                     <input v-model="form.name" type="text" :placeholder="t('discounts.form.namePlaceholder')">
                 </FormField>
                 <div class="discount-rule-form__application">
@@ -96,7 +100,8 @@ useFormDirty(dirty, () => form);
                     <template v-for="(condition, index) in form.conditions" :key="rowKey(condition)">
                         <div v-if="index > 0" class="discount-rule-form__and" aria-hidden="true">{{ t('discounts.form.and').toUpperCase() }}</div>
                         <ConditionEditor
-                            v-model="form.conditions[index]"
+                            :model-value="condition"
+                            @update:model-value="(updated) => (form.conditions[index] = updated)"
                             :products="products"
                             :categories="categories"
                             :index="index"
@@ -107,7 +112,7 @@ useFormDirty(dirty, () => form);
                         />
                     </template>
                 </div>
-                <p v-if="errors.conditions" class="discount-rule-form__condition-error" role="alert">{{ errors.conditions }}</p>
+                <p v-if="errors['conditions']" class="discount-rule-form__condition-error" role="alert">{{ errors['conditions'] }}</p>
                 <BaseButton variant="ghost" class="discount-rule-form__add" @click="addCondition">
                     <Plus size="1rem" aria-hidden="true" /> {{ t('discounts.form.addCondition') }}
                 </BaseButton>
@@ -135,10 +140,10 @@ useFormDirty(dirty, () => form);
 
             <FormDisclosure v-model:open="periodOpen" :title="t('discounts.form.period')" :summary="periodSummary">
                 <FormRow>
-                    <FormField as="group" optional :label="t('discounts.form.startsOn')" :error="errors.startsOn">
+                    <FormField as="group" optional :label="t('discounts.form.startsOn')" :error="errors['startsOn']">
                         <BaseDatePicker v-model="form.startsOn" :aria-label="t('discounts.form.validFrom')" />
                     </FormField>
-                    <FormField as="group" optional :label="t('discounts.form.endsOn')" :error="errors.endsOn">
+                    <FormField as="group" optional :label="t('discounts.form.endsOn')" :error="errors['endsOn']">
                         <BaseDatePicker v-model="form.endsOn" :aria-label="t('discounts.form.validUntil')" />
                     </FormField>
                 </FormRow>

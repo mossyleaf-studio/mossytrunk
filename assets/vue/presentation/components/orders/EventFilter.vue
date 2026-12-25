@@ -1,12 +1,11 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseSelect from '../ui/BaseSelect.vue';
+import type { EventSummary } from '../../../domain/event.ts';
 
-const props = defineProps({
-    events: { type: Array, required: true },
-});
-const selected = defineModel({ type: String, required: true });
+const props = defineProps<{ events: Pick<EventSummary, 'id' | 'name'>[] }>();
+const selected = defineModel<string>({ required: true });
 const { t } = useI18n();
 
 const options = computed(() => [{ value: '', label: t('orders.eventFilter.all') }, ...props.events.map((event) => ({ value: event.id, label: event.name }))]);

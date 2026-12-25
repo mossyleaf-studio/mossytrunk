@@ -124,7 +124,7 @@ onMounted(reload);
         </div>
 
         <BaseModal v-model:open="noteOpen" size="sm" :context="order?.reference" :title="t('orders.note.title')">
-            <NoteForm v-if="noteOpen && order" v-bind="order.note ? { note: order.note } : {}" :submit="submitNote" @saved="onNoteSaved" @cancel="noteOpen = false" />
+            <NoteForm v-if="noteOpen && order" :note="order.note" :submit="submitNote" @saved="onNoteSaved" @cancel="noteOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="mergeOpen" size="md" :context="order?.reference" :title="t('orders.merge.title')">
             <MergeOrderForm v-if="mergeOpen && order" :order="order" :candidates="loadCandidates" :submit="submitMerge" @merged="onMerged" @cancel="mergeOpen = false" />

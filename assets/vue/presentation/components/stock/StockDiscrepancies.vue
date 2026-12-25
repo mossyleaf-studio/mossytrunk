@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { PackageSearch } from '@lucide/vue';
 import { VisuallyHidden } from 'reka-ui';
@@ -8,11 +8,10 @@ import ConfirmButton from '../ui/ConfirmButton.vue';
 import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatDateTime } from '../../../i18n/useDate.ts';
+import type { StockCheck, StockCheckLine } from '../../../domain/stock.ts';
 
-const props = defineProps({
-    checks: { type: Array, required: true },
-});
-const emit = defineEmits(['dismiss']);
+const props = defineProps<{ checks: StockCheck[] }>();
+const emit = defineEmits<{ dismiss: [line: StockCheckLine & { checkId: string; checkedAt: string }] }>();
 const { t } = useI18n();
 
 const open = computed(() => props.checks.flatMap((check) => check.lines

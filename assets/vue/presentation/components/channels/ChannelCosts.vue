@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Pencil, Trash2 } from '@lucide/vue';
 import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -8,11 +8,10 @@ import EmptyState from '../ui/EmptyState.vue';
 import IconButton from '../ui/IconButton.vue';
 import { formatCostAmount } from '../../composables/useChannelCosts.ts';
 import { unbroken } from '../../composables/unbroken.ts';
+import type { ChannelCost } from '../../../domain/channel.ts';
 
-defineProps({
-    costs: { type: Array, required: true },
-});
-const emit = defineEmits(['edit', 'remove', 'add']);
+defineProps<{ costs: ChannelCost[] }>();
+const emit = defineEmits<{ edit: [cost: ChannelCost]; remove: [cost: ChannelCost]; add: [] }>();
 const { t } = useI18n();
 </script>
 

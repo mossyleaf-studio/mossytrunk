@@ -160,7 +160,7 @@ onMounted(() => Promise.all([load(), loadCategories(), catalogueExports.load(), 
             <ProductCaption
                 v-model:low-stock="filters.lowStock.value"
                 v-model:missing-cost="filters.missingCost.value"
-                v-bind="filters.kind.value === KINDS.article && shownPotential.units > 0 ? { potential: shownPotential } : {}"
+                :potential="filters.kind.value === KINDS.article && shownPotential.units > 0 ? shownPotential : undefined"
                 :low-stock-count="filters.lowStockCount.value"
                 :missing-cost-count="filters.missingCostCount.value"
             />
@@ -173,7 +173,8 @@ onMounted(() => Promise.all([load(), loadCategories(), catalogueExports.load(), 
                 :filtered="filters.filtering.value"
                 :all-selected="filters.allVisibleSelected.value"
                 :category-colors="colors"
-                v-bind="{ ...(listError ? { error: listError } : {}), ...(modalOpen && editing ? { selectedId: editing.id } : {}) }"
+                :error="listError"
+                :selected-id="modalOpen ? editing?.id : undefined"
                 @retry="reloadList"
                 @reset="filters.reset"
                 @toggle-all="filters.toggleAllVisible"
@@ -200,7 +201,7 @@ onMounted(() => Promise.all([load(), loadCategories(), catalogueExports.load(), 
         </BaseCard>
 
         <BaseModal v-model:open="modalOpen" size="lg" :context="productSummary" :title="modalTitle">
-            <ProductForm v-model:summary="productSummary" v-bind="editing ? { product: editing } : {}" :categories="categories" :reload-categories="loadCategories" :create-category="createCategory" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
+            <ProductForm v-model:summary="productSummary" :product="editing" :categories="categories" :reload-categories="loadCategories" :create-category="createCategory" :kind="filters.kind.value" :submit="submit" :channels="channels" @saved="onSaved" @cancel="modalOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="moveOpen" size="lg" :context="moving?.displayName" :title="t(moving?.variants.length ? 'products.page.moveVariantTitle' : 'products.page.makeVariantTitle')">
             <MoveVariantForm v-if="moving" :product="moving" :categories="categories" :products="activeProducts" :submit="submitMove" @moved="onMoved" @cancel="moving = null" />

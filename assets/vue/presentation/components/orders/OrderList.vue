@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { Ban, CircleHelp, Undo2, Unlink } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -11,20 +11,21 @@ import StatusBadge from '../ui/StatusBadge.vue';
 import PaymentMethod from './PaymentMethod.vue';
 import { toggleIds, useCheckedRange } from '../../composables/useCheckedRange.ts';
 import { formatDay, formatTime } from '../../../i18n/useDate.ts';
+import type { OrderSummary } from '../../../domain/order.ts';
 
-const props = defineProps({
-    orders: { type: Array, required: true },
-    highlightId: { type: String, default: null },
-    filtered: { type: Boolean, default: false },
-    error: { type: Error, default: null },
-});
-const emit = defineEmits(['retry', 'reset']);
-const checkedIds = defineModel('checkedIds', { type: Array, required: true });
+const props = withDefaults(defineProps<{
+    orders: OrderSummary[];
+    highlightId?: string | null | undefined;
+    filtered?: boolean;
+    error?: Error | null | undefined;
+}>(), { highlightId: null, filtered: false, error: null });
+const emit = defineEmits<{ retry: []; reset: [] }>();
+const checkedIds = defineModel<string[]>('checkedIds', { required: true });
 
 const { t } = useI18n();
 
-const placeOf = (order) => order.eventName ?? (order.source === 'manual' ? (order.channelName ?? t('orders.outsideEvents')) : t('orders.shop', { source: order.sourceLabel }));
-const dayKey = (order) => `${order.placedAt.slice(0, 10)}|${order.eventId ?? order.channelId ?? order.source}`;
+const placeOf = (order: OrderSummary) => order.eventName ?? (order.source === 'manual' ? (order.channelName ?? t('orders.outsideEvents')) : t('orders.shop', { source: order.sourceLabel }));
+const dayKey = (order: OrderSummary) => `${order.placedAt.slice(0, 10)}|${order.eventId ?? order.channelId ?? order.source}`;
 
 const grouped = computed(() => [...props.orders].sort((a, b) => b.placedAt.slice(0, 10).localeCompare(a.placedAt.slice(0, 10))
     || Number(a.eventId === null) - Number(b.eventId === null)
@@ -32,7 +33,7 @@ const grouped = computed(() => [...props.orders].sort((a, b) => b.placedAt.slice
     || b.placedAt.localeCompare(a.placedAt)));
 
 const days = computed(() => {
-    const totals = new Map();
+    const totals = new Map<string, { count: number; total: number; profit: number }>();
     for (const order of props.orders) {
         const key = dayKey(order);
         const day = totals.get(key) ?? { count: 0, total: 0, profit: 0 };
@@ -41,24 +42,24 @@ const days = computed(() => {
     return totals;
 });
 
-const sourceText = (order) => (order.source === 'manual' ? '' : [order.sourceLabel, order.externalReferences.join(', ')].filter(Boolean).join(' · '));
+const sourceText = (order: OrderSummary) => (order.source === 'manual' ? '' : [order.sourceLabel, order.externalReferences.join(', ')].filter(Boolean).join(' · '));
 
 const checkedSet = computed(() => new Set(checkedIds.value));
 const allChecked = computed(() => props.orders.length > 0 && props.orders.every((order) => checkedSet.value.has(order.id)));
 
 const idsByDay = computed(() => Map.groupBy(props.orders, dayKey));
-const dayIds = (order) => (idsByDay.value.get(dayKey(order)) ?? []).map((dayOrder) => dayOrder.id);
-const dayChecked = (order) => dayIds(order).every((id) => checkedSet.value.has(id));
+const dayIds = (order: OrderSummary) => (idsByDay.value.get(dayKey(order)) ?? []).map((dayOrder) => dayOrder.id);
+const dayChecked = (order: OrderSummary) => dayIds(order).every((id) => checkedSet.value.has(id));
 
-const checkDay = (order, checked) => { checkedIds.value = toggleIds(checkedIds.value, dayIds(order), checked); };
-const checkAll = (checked) => { checkedIds.value = toggleIds(checkedIds.value, props.orders.map((order) => order.id), checked); };
+const checkDay = (order: OrderSummary, checked: boolean) => { checkedIds.value = toggleIds(checkedIds.value, dayIds(order), checked); };
+const checkAll = (checked: boolean) => { checkedIds.value = toggleIds(checkedIds.value, props.orders.map((order) => order.id), checked); };
 
 const { noteShift, setChecked } = useCheckedRange(checkedIds, () => grouped.value.map((order) => order.id));
 
-const withDayHeaders = (rows) => rows.map((order, index) => ({
-    order,
-    day: index === 0 || dayKey(rows[index - 1]) !== dayKey(order) ? days.value.get(dayKey(order)) : null,
-}));
+const withDayHeaders = (rows: OrderSummary[]) => rows.map((order, index) => {
+    const previous = rows[index - 1];
+    return { order, day: !previous || dayKey(previous) !== dayKey(order) ? days.value.get(dayKey(order)) : null };
+});
 </script>
 
 <template>

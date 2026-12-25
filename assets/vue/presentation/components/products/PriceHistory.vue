@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { reactive, ref, watch } from 'vue';
 import { Pencil, Plus, Trash2 } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -16,19 +16,22 @@ import { formatDate } from '../../../i18n/useDate.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { formatSignedCents } from '../../../i18n/useMoney.ts';
+import type { ProductPriceHistoryEntry } from '../../../domain/product.ts';
+import type { DatedPrice } from '../../../domain/productPayload.ts';
+import { present } from '../../../domain/present.ts';
 
-const props = defineProps({
-    history: { type: Array, required: true },
-    save: { type: Function, required: true },
-    forget: { type: Function, required: true },
-});
+const props = defineProps<{
+    history: ProductPriceHistoryEntry[];
+    save: (id: string | null, price: DatedPrice) => Promise<unknown>;
+    forget: (id: string) => unknown;
+}>();
 
-const emit = defineEmits(['saved']);
+const emit = defineEmits<{ saved: [] }>();
 const { t } = useI18n();
 
 const NEW = '__new__';
-const editing = ref(null);
-const form = reactive({ price: null, since: '' });
+const editing = ref<string | null>(null);
+const form = reactive<DatedPrice>({ price: null, since: '' });
 const typed = ref(false);
 const { saving, errors, run } = useFormSubmit();
 const { settle } = useFormDirty(ref(false), () => [editing.value, form, typed.value]);
@@ -37,7 +40,7 @@ watch(editing, () => {
     settle();
 });
 
-function edit(change = null) {
+function edit(change: ProductPriceHistoryEntry | null = null) {
     editing.value = change?.id ?? NEW;
     Object.assign(form, { price: change?.price ?? null, since: change?.sinceDay ?? '' });
     errors.value = {};
@@ -59,10 +62,10 @@ async function onSubmit() {
                 <form v-if="editing === change.id" class="price-history__form" novalidate @input="typed = true" @submit.prevent="onSubmit">
                     <FormErrors :errors="errors" />
                     <FormSection>
-                        <FormField :label="t('products.prices.price')" :error="errors.price">
+                        <FormField :label="t('products.prices.price')" :error="errors['price']">
                             <BaseMoneyField v-model="form.price" class="control--short" />
                         </FormField>
-                        <FormField as="group" :label="t('products.prices.since')" :error="errors.since">
+                        <FormField as="group" :label="t('products.prices.since')" :error="errors['since']">
                             <BaseDatePicker required v-model="form.since" :aria-label="t('products.prices.since')" />
                         </FormField>
                     </FormSection>
@@ -74,8 +77,8 @@ async function onSubmit() {
                 </form>
                 <template v-else>
                     <span class="price-history__price"><MoneyAmount :cents="change.price" /></span>
-                    <span v-if="history[index + 1]" :class="['price-history__delta', change.price > history[index + 1].price ? 'price-history__delta--up' : 'price-history__delta--down']">
-                        {{ formatSignedCents(change.price - history[index + 1].price) }}
+                    <span v-if="history[index + 1]" :class="['price-history__delta', change.price > present(history[index + 1]).price ? 'price-history__delta--up' : 'price-history__delta--down']">
+                        {{ formatSignedCents(change.price - present(history[index + 1]).price) }}
                     </span>
                     <span class="price-history__tools">
                         <IconButton :icon="Pencil" :label="t('products.prices.edit', { date: formatDate(change.since) })" @click="edit(change)" />
@@ -97,10 +100,10 @@ async function onSubmit() {
         <form v-if="editing === NEW" class="price-history__form price-history__form--new" novalidate @input="typed = true" @submit.prevent="onSubmit">
             <FormErrors :errors="errors" />
             <FormSection>
-                <FormField :label="t('products.prices.price')" :error="errors.price">
+                <FormField :label="t('products.prices.price')" :error="errors['price']">
                     <BaseMoneyField v-model="form.price" class="control--short" />
                 </FormField>
-                <FormField as="group" :label="t('products.prices.since')" :error="errors.since">
+                <FormField as="group" :label="t('products.prices.since')" :error="errors['since']">
                     <BaseDatePicker required v-model="form.since" :aria-label="t('products.prices.since')" />
                 </FormField>
             </FormSection>

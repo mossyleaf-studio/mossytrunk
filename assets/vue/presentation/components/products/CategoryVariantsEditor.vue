@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { nextTick, ref, watch } from 'vue';
 import { Archive, ArchiveRestore, Check, ChevronDown, ChevronUp, Pencil, Plus, Trash2, X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -10,38 +10,39 @@ import { useDirtyReport } from '../../../application/dirtyForms.ts';
 import { holdActive } from '../../composables/holdFocus.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
+import { present } from '../../../domain/present.ts';
 
-const props = defineProps({
-    rename: { type: Function, required: true },
-    persistAdd: { type: Function, default: null },
-    persistRemove: { type: Function, default: null },
-    persistArchive: { type: Function, default: null },
-    sortable: { type: Boolean, default: true },
-});
-const variants = defineModel({ type: Array, required: true });
-const archived = defineModel('archived', { type: Array, default: () => [] });
+const props = withDefaults(defineProps<{
+    rename: (from: string, to: string) => Promise<unknown>;
+    persistAdd?: ((label: string) => Promise<unknown>) | null | undefined;
+    persistRemove?: ((variant: string) => Promise<unknown>) | null | undefined;
+    persistArchive?: ((variant: string, archived: boolean) => Promise<unknown>) | null | undefined;
+    sortable?: boolean;
+}>(), { persistAdd: null, persistRemove: null, persistArchive: null, sortable: true });
+const variants = defineModel<string[]>({ required: true });
+const archived = defineModel<string[]>('archived', { default: () => [] });
 const { t } = useI18n();
 
 const draft = ref('');
-const editing = ref(null);
+const editing = ref<string | null>(null);
 const newLabel = ref('');
 const { saving, errors: saveErrors, run } = useFormSubmit('save', { byField: false });
-const error = ref(null);
-const renameError = ref(null);
-const renameInput = ref(null);
-const draftInput = ref(null);
-const list = ref(null);
+const error = ref<string | null | undefined>(null);
+const renameError = ref<string | null | undefined>(null);
+const renameInput = ref<HTMLInputElement[] | null>(null);
+const draftInput = ref<HTMLInputElement | null>(null);
+const list = ref<HTMLOListElement | null>(null);
 
 const markPending = useDirtyReport();
 watch(() => draft.value.trim() !== '', markPending);
 
-const taken = (label, except = null) => variants.value.some((variant) => variant !== except && sameVariant(variant, label));
+const taken = (label: string, except: string | null = null) => variants.value.some((variant) => variant !== except && sameVariant(variant, label));
 
-async function change(persist, apply) {
+async function change(persist: (() => Promise<unknown>) | null | undefined, apply: () => void) {
     error.value = null;
     if (!persist) apply();
     else if (!(await run(persist))) {
-        error.value = saveErrors.value.save;
+        error.value = saveErrors.value['save'];
         return false;
     }
     return true;
@@ -57,7 +58,8 @@ async function add() {
     }
     draft.value = '';
     error.value = null;
-    const added = await change(props.persistAdd && (() => props.persistAdd(label)), () => {
+    const persist = props.persistAdd;
+    const added = await change(persist && (() => persist(label)), () => {
         variants.value = [...variants.value, label];
     });
     if (!added && draft.value === '') draft.value = label;
@@ -67,40 +69,46 @@ async function commit() {
     await confirmRenaming();
     if (editing.value !== null) {
         await nextTick();
-        renameInput.value[0].focus();
-        renameInput.value[0].scrollIntoView({ block: 'center' });
+        renameInput.value?.[0]?.focus();
+        renameInput.value?.[0]?.scrollIntoView({ block: 'center' });
         return false;
     }
     if (saving.value) return draft.value.trim() === '';
     add();
     if (draft.value.trim() === '') return true;
     draft.value = '';
-    draftInput.value.focus();
-    draftInput.value.scrollIntoView({ block: 'center' });
+    draftInput.value?.focus();
+    draftInput.value?.scrollIntoView({ block: 'center' });
     return false;
 }
 
 defineExpose({ commit });
 
-async function move(index, offset) {
+async function move(index: number, offset: number) {
     const giveBack = holdActive();
     const reordered = [...variants.value];
-    [reordered[index], reordered[index + offset]] = [reordered[index + offset], reordered[index]];
+    [reordered[index], reordered[index + offset]] = [present(reordered[index + offset]), present(reordered[index])];
     variants.value = reordered;
     await nextTick();
     giveBack?.();
 }
 
-const isArchived = (variant) => archived.value.includes(variant);
-const remove = (variant) => change(props.persistRemove && (() => props.persistRemove(variant)), () => {
-    variants.value = variants.value.filter((existing) => existing !== variant);
-    archived.value = archived.value.filter((existing) => existing !== variant);
-});
-const toggleArchived = (variant) => change(props.persistArchive && (() => props.persistArchive(variant, !isArchived(variant))), () => {
-    archived.value = isArchived(variant) ? archived.value.filter((existing) => existing !== variant) : [...archived.value, variant];
-});
+const isArchived = (variant: string) => archived.value.includes(variant);
+const remove = (variant: string) => {
+    const persist = props.persistRemove;
+    return change(persist && (() => persist(variant)), () => {
+        variants.value = variants.value.filter((existing) => existing !== variant);
+        archived.value = archived.value.filter((existing) => existing !== variant);
+    });
+};
+const toggleArchived = (variant: string) => {
+    const persist = props.persistArchive;
+    return change(persist && (() => persist(variant, !isArchived(variant))), () => {
+        archived.value = isArchived(variant) ? archived.value.filter((existing) => existing !== variant) : [...archived.value, variant];
+    });
+};
 
-async function startRenaming(variant) {
+async function startRenaming(variant: string) {
     editing.value = variant;
     newLabel.value = variant;
     error.value = null;
@@ -115,13 +123,13 @@ function stopRenaming() {
 }
 
 async function cancelRenaming() {
-    const index = variants.value.indexOf(editing.value);
+    const index = editing.value === null ? -1 : variants.value.indexOf(editing.value);
     stopRenaming();
     await nextTick();
-    list.value.children[index].querySelector('.category-variants__edit').focus();
+    list.value?.children[index]?.querySelector<HTMLElement>('.category-variants__edit')?.focus();
 }
 
-let renaming = null;
+let renaming: Promise<void> | null = null;
 
 function confirmRenaming() {
     renaming ??= applyRename().finally(() => (renaming = null));
@@ -147,7 +155,7 @@ async function applyRename() {
         archived.value = archived.value.map((variant) => (variant === from ? to : variant));
     });
     if (renamed) stopRenaming();
-    else renameError.value = saveErrors.value.save;
+    else renameError.value = saveErrors.value['save'];
 }
 </script>
 

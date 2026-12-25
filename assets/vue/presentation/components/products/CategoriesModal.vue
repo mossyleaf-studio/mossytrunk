@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -11,12 +11,12 @@ import CategoryList from './CategoryList.vue';
 import { useCategoryWrites } from '../../../application/useCategoryWrites.ts';
 import { nextCategoryColor } from '../../composables/useCategoryColor.ts';
 import { useMutation } from '../../../application/useMutation.ts';
+import type { CategoryChangesPayload } from '../../../domain/category.ts';
+import type { Category } from '../../../domain/product.ts';
 
-const props = defineProps({
-    categories: { type: Array, required: true },
-});
-const emit = defineEmits(['saved', 'renamed', 'changed']);
-const open = defineModel('open', { type: Boolean, required: true });
+const props = defineProps<{ categories: Category[] }>();
+const emit = defineEmits<{ saved: [name: string, created: boolean]; renamed: []; changed: [] }>();
+const open = defineModel<boolean>('open', { required: true });
 const { create, update, archive, restore, remove, renameVariant, suggestCode } = useCategoryWrites();
 const { t } = useI18n();
 const { run } = useMutation();
@@ -24,16 +24,17 @@ const { run } = useMutation();
 const activeCategories = computed(() => props.categories.filter((category) => !category.archived));
 const archivedCategories = computed(() => props.categories.filter((category) => category.archived));
 
-async function change(action, category, message) {
+async function change(action: (id: string) => Promise<unknown>, category: Category, message: string) {
     if (await run(() => action(category.id), t(message, { name: category.name }))) emit('changed');
 }
 
-const onArchive = (category) => change(archive, category, 'products.toast.categoryArchived');
-const onRestore = (category) => change(restore, category, 'products.toast.categoryRestored');
-const onRemove = (category) => change(remove, category, 'products.toast.categoryRemoved');
+const onArchive = (category: Category) => change(archive, category, 'products.toast.categoryArchived');
+const onRestore = (category: Category) => change(restore, category, 'products.toast.categoryRestored');
+const onRemove = (category: Category) => change(remove, category, 'products.toast.categoryRemoved');
 
 const NEW = 'new';
-const editing = ref(null);
+const editing = ref<Category | typeof NEW | null>(null);
+const edited = computed(() => (editing.value === NEW ? null : editing.value));
 
 watch(open, (isOpen) => {
     if (isOpen) editing.value = null;
@@ -44,16 +45,16 @@ const title = computed(() => {
     return t(editing.value === NEW ? 'products.categories.new' : 'products.categories.editTitle');
 });
 
-const submit = (payload) => (editing.value === NEW ? create(payload) : update(editing.value.id, payload));
+const submit = (payload: CategoryChangesPayload) => (edited.value ? update(edited.value.id, payload) : create(payload));
 
-function onSaved(name) {
+function onSaved(name: string) {
     emit('saved', name, editing.value === NEW);
     editing.value = null;
 }
 </script>
 
 <template>
-    <BaseModal v-model:open="open" size="lg" :context="editing?.name" :title="title">
+    <BaseModal v-model:open="open" size="lg" :context="edited?.name" :title="title">
         <Transition name="step" mode="out-in">
             <div v-if="!editing" key="list" class="categories-modal__step">
                 <p class="categories-modal__intro">{{ t('products.categories.intro') }}</p>
@@ -68,10 +69,10 @@ function onSaved(name) {
                     <CategoryList :categories="archivedCategories" @restore="onRestore" @remove="onRemove" />
                 </section>
             </div>
-            <div v-else :key="editing === NEW ? NEW : editing.id" class="categories-modal__step">
+            <div v-else :key="edited?.id ?? NEW" class="categories-modal__step">
                 <BackButton @click="editing = null">{{ t('products.categories.all') }}</BackButton>
                 <CategoryForm
-                    :category="editing === NEW ? null : editing"
+                    :category="edited"
                     :categories="categories"
                     :rename-variant="renameVariant"
                     :suggest-code="suggestCode"

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import BaseNumberField from '../ui/BaseNumberField.vue';
 import DataTable from '../ui/DataTable.vue';
@@ -6,19 +6,21 @@ import EmptyState from '../ui/EmptyState.vue';
 import FieldError from '../ui/FieldError.vue';
 import QuantityGap from '../ui/QuantityGap.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
+import type { StockCounts, StockSheetLine } from '../../../domain/stock.ts';
+import type { FieldErrors } from '../../composables/useFormSubmit.ts';
 
-const props = defineProps({
-    lines: { type: Array, required: true },
-    counts: { type: Object, required: true },
-    keyOf: { type: Function, required: true },
-    errors: { type: Object, default: () => ({}) },
-});
-const emit = defineEmits(['update-count']);
+const props = withDefaults(defineProps<{
+    lines: StockSheetLine[];
+    counts: StockCounts;
+    keyOf: (line: StockSheetLine) => string;
+    errors?: FieldErrors;
+}>(), { errors: () => ({}) });
+const emit = defineEmits<{ 'update-count': [key: string, count: number | null] }>();
 const { t } = useI18n();
 
-const difference = (line, count) => (count === null || count === undefined ? null : count - line.onHand);
-const countOf = (line) => props.counts[props.keyOf(line)];
-const updateCount = (line, value) => emit('update-count', props.keyOf(line), value);
+const difference = (line: StockSheetLine, count: number | null | undefined) => (count === null || count === undefined ? null : count - line.onHand);
+const countOf = (line: StockSheetLine) => props.counts[props.keyOf(line)];
+const updateCount = (line: StockSheetLine, value: number | null) => emit('update-count', props.keyOf(line), value);
 </script>
 
 <template>

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Trash2 } from '@lucide/vue';
 import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -7,12 +7,10 @@ import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { unbroken } from '../../composables/unbroken.ts';
+import type { OrderSupply } from '../../../domain/order.ts';
 
-defineProps({
-    supplies: { type: Array, required: true },
-    removable: { type: Boolean, default: true },
-});
-const emit = defineEmits(['remove']);
+withDefaults(defineProps<{ supplies: OrderSupply[]; removable?: boolean }>(), { removable: true });
+const emit = defineEmits<{ remove: [supply: OrderSupply] }>();
 const { t } = useI18n();
 </script>
 

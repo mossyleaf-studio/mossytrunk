@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, reactive } from 'vue';
 import { Info } from '@lucide/vue';
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
@@ -24,15 +24,20 @@ import { allVariantsOf, variantsOf } from '../../../domain/category.ts';
 import { activeOf } from '../../../domain/product.ts';
 import { holds, partsOf } from '../../../domain/variantLabel.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { SalesChannel } from '../../../domain/channel.ts';
+import type { Cents } from '../../../domain/cents.ts';
+import type { Category, Product } from '../../../domain/product.ts';
+import type { ProductBatchChanges } from '../../../domain/productPayload.ts';
+import type { ChannelPriceChange } from '../../../domain/useChannelPrices.ts';
 
-const props = defineProps({
-    count: { type: Number, required: true },
-    products: { type: Array, required: true },
-    categories: { type: Array, required: true },
-    channels: { type: Array, default: () => [] },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = withDefaults(defineProps<{
+    count: number;
+    products: Product[];
+    categories: Category[];
+    channels?: SalesChannel[];
+    submit: (changes: ProductBatchChanges) => Promise<{ updated: number }>;
+}>(), { channels: () => [] });
+const emit = defineEmits<{ saved: [updated: number]; cancel: [] }>();
 const { t } = useI18n();
 
 const categoryOptions = computed(() => [
@@ -40,7 +45,19 @@ const categoryOptions = computed(() => [
     ...activeOf(props.categories).map((category) => ({ value: category.id, label: category.name })),
 ]);
 
-const form = reactive({ sellingPrice: null, categoryId: UNCHANGED, addFormats: [], addVariants: [], removeVariants: [], lowStockThreshold: null, channelPrice: emptyChannelPriceChange(), priceSince: null, priceFormat: NO_FORMAT });
+interface BatchFormState {
+    sellingPrice: Cents | null;
+    categoryId: string;
+    addFormats: string[];
+    addVariants: string[];
+    removeVariants: string[];
+    lowStockThreshold: number | null;
+    channelPrice: ChannelPriceChange;
+    priceSince: string | null;
+    priceFormat: string;
+}
+
+const form = reactive<BatchFormState>({ sellingPrice: null, categoryId: UNCHANGED, addFormats: [], addVariants: [], removeVariants: [], lowStockThreshold: null, channelPrice: emptyChannelPriceChange(), priceSince: null, priceFormat: NO_FORMAT });
 const { saving, errors, run } = useFormSubmit();
 
 const mainChannel = computed(() => mainChannelOf(props.channels));
@@ -48,8 +65,8 @@ const priced = computed(() => props.products.some((product) => product.kind !== 
 const channelPriceable = computed(() => priced.value && props.channels.length > 0);
 const channelOptions = computed(() => [{ value: UNCHANGED, label: t('products.batch.unchanged') }, ...props.channels.map((channel) => ({ value: channel.id, label: channel.name }))]);
 const changeCategory = computed(() => form.categoryId !== UNCHANGED);
-const union = (lists) => [...new Set(lists.flat())];
-const everyProductHas = (part) => props.products.every((product) => product.variants.some((existing) => holds(existing, part)));
+const union = (lists: string[][]) => [...new Set(lists.flat())];
+const everyProductHas = (part: string) => props.products.every((product) => product.variants.some((existing) => holds(existing, part)));
 const addable = computed(() => (changeCategory.value
     ? variantsOf(props.categories, form.categoryId)
     : union(props.products.map((product) => variantsOf(props.categories, product.categoryId)))).filter((variant) => !everyProductHas(variant)));
@@ -75,7 +92,7 @@ function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => form);
 </script>
 
@@ -85,17 +102,17 @@ useFormDirty(dirty, () => form);
             <FormErrors :errors="errors" />
 
             <FormSection>
-                <PriceFormatSelect v-if="priced" v-model="form.priceFormat" :products="products" :error="errors.priceFormat" />
+                <PriceFormatSelect v-if="priced" v-model="form.priceFormat" :products="products" :error="errors['priceFormat']" />
                 <FormRow v-if="priced">
                     <FormField
                         :label="mainChannel ? t('products.form.channelPrice', { channel: mainChannel.name }) : t('products.form.sellingPrice')"
-                        :aside="mainChannel ? t('products.form.main') : null"
+                        :aside="mainChannel ? t('products.form.main') : undefined"
                         aside-below
-                        :error="errors.sellingPrice"
+                        :error="errors['sellingPrice']"
                     >
                         <BaseMoneyField v-model="form.sellingPrice" :placeholder="t('products.batch.unchanged')" />
                     </FormField>
-                    <FormField as="group" :label="t('products.batch.priceSince')" :error="errors.priceSince">
+                    <FormField as="group" :label="t('products.batch.priceSince')" :error="errors['priceSince']">
                         <template #aside>
                             {{ t('products.batch.priceSinceAside') }}
                             <PopoverRoot>
@@ -105,14 +122,14 @@ useFormDirty(dirty, () => form);
                                 </PopoverPortal>
                             </PopoverRoot>
                         </template>
-                        <BaseDatePicker v-model="form.priceSince" :aria-label="t('products.batch.priceSince')" />
+                        <BaseDatePicker :model-value="form.priceSince ?? ''" @update:model-value="form.priceSince = $event" :aria-label="t('products.batch.priceSince')" />
                     </FormField>
                 </FormRow>
                 <FormRow :tracks="channelPriceable ? '1 1 1' : '1 1'">
-                    <FormField as="group" :label="t('products.form.lowStockThreshold')" :error="errors.lowStockThreshold">
+                    <FormField as="group" :label="t('products.form.lowStockThreshold')" :error="errors['lowStockThreshold']">
                         <BaseNumberField v-model="form.lowStockThreshold" :min="0" :label="t('products.form.lowStockThreshold')" :placeholder="t('products.batch.unchanged')" />
                     </FormField>
-                    <FormField as="group" :label="t('products.form.category')" :error="errors.categoryId">
+                    <FormField as="group" :label="t('products.form.category')" :error="errors['categoryId']">
                         <BaseSelect v-model="form.categoryId" :options="categoryOptions" :aria-label="t('products.batch.newCategory')" :class="{ 'product-batch-form__category--unchanged': !changeCategory }" />
                     </FormField>
                     <FormField v-if="channelPriceable" as="group" :label="t('products.channelPrice.title')" :error="errors['channelPrice.channelId']">
@@ -122,10 +139,10 @@ useFormDirty(dirty, () => form);
                 <FormField v-if="addable.length > 0 || form.addFormats.length > 0" as="group" :label="t('products.batch.addFormats')">
                     <VariantPicker v-model="form.addFormats" :options="addable" />
                 </FormField>
-                <FormField as="group" :label="t('products.batch.addVariants')" :error="errors.addVariants">
+                <FormField as="group" :label="t('products.batch.addVariants')" :error="errors['addVariants']">
                     <VariantsInput v-model="form.addVariants" :input-label="t('products.batch.addVariants')" />
                 </FormField>
-                <FormField v-if="removable.length > 0" as="group" :label="t('products.batch.removeVariants')" :error="errors.removeVariants">
+                <FormField v-if="removable.length > 0" as="group" :label="t('products.batch.removeVariants')" :error="errors['removeVariants']">
                     <VariantPicker v-model="form.removeVariants" :options="removable" />
                 </FormField>
             </FormSection>

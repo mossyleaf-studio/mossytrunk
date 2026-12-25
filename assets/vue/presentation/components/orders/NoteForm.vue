@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -8,12 +8,10 @@ import FormField from '../ui/FormField.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { NotePayload } from '../../../domain/orderPayload.ts';
 
-const props = defineProps({
-    note: { type: String, default: null },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = withDefaults(defineProps<{ note?: string | null | undefined; submit: (payload: NotePayload) => Promise<unknown> }>(), { note: null });
+const emit = defineEmits<{ saved: []; cancel: [] }>();
 const { t } = useI18n();
 
 const text = ref(props.note ?? '');
@@ -26,7 +24,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => text.value);
 </script>
 
@@ -35,7 +33,7 @@ useFormDirty(dirty, () => text.value);
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <FormSection>
-                <FormField :label="t('orders.form.note')" :error="errors.note" optional>
+                <FormField :label="t('orders.form.note')" :error="errors['note']" optional>
                     <textarea v-model="text" rows="3" :placeholder="t('orders.form.notePlaceholder')" />
                 </FormField>
             </FormSection>
