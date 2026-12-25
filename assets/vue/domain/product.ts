@@ -120,3 +120,9 @@ export interface Category {
     archived: boolean;
     usualPrices: Record<string, Cents>;
 }
+
+export const activeOf = <P extends Pick<Product, 'archived'>>(products: P[]): P[] => products.filter((product) => !product.archived);
+
+export const articlesOf = <P extends Pick<Product, 'kind'>>(products: P[]): P[] => products.filter((product) => product.kind !== 'supply');
+
+export const suppliesOf = <P extends Pick<Product, 'kind'>>(products: P[]): P[] => products.filter((product) => product.kind === 'supply');

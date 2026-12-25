@@ -20,7 +20,7 @@ import { formatCents, formatRate } from '../../i18n/useMoney.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
-import { useProducts } from '../../composables/useProducts.ts';
+import { useProducts } from '../../application/useProducts.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { SUPPLIER_ORDER_STATUSES, useSupplierOrders } from '../../composables/useSupplierOrders.ts';
 import { useSuppliers } from '../../composables/useSuppliers.ts';

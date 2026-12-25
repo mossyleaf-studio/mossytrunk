@@ -25,7 +25,7 @@ import { sumOrders } from '../../domain/orderTotals.ts';
 import { useOrderSelection } from '../../application/useOrderSelection.ts';
 import { useOrdersSync } from '../../application/useOrdersSync.ts';
 import { useDiscountRules } from '../../application/useDiscountRules.ts';
-import { useProducts } from '../../composables/useProducts.ts';
+import { useProducts } from '../../application/useProducts.ts';
 import { useSalesChannels } from '../../composables/useSalesChannels.ts';
 import type { PlacedOrder } from '../../domain/order.ts';
 import { useSaved } from '../../application/useSaved.ts';

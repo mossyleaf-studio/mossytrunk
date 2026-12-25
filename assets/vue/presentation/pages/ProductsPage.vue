@@ -21,14 +21,15 @@ import ConfirmButton from '../components/ui/ConfirmButton.vue';
 import FilterTags from '../components/ui/FilterTags.vue';
 import SelectionBar from '../components/ui/SelectionBar.vue';
 import { KINDS, useProductFilters } from '../composables/useProductFilters.ts';
-import { useProductBatch } from '../../infrastructure/useProductBatch.ts';
-import { useProductCrud } from '../../infrastructure/useProductCrud.ts';
-import { useProducts } from '../../composables/useProducts.ts';
+import { useProducts } from '../../application/useProducts.ts';
+import { useProductWrites } from '../../application/useProductWrites.ts';
+import { useProductSelection } from '../composables/useProductSelection.ts';
+import { useCatalogueExports } from '../composables/useCatalogueExports.ts';
+import type { MoveVariantPayload, ProductBatchChanges, ProductPayload } from '../../domain/productPayload.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { useSalesChannels } from '../../composables/useSalesChannels.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import type { Product } from '../../domain/product.ts';
-import { useServices } from '../../composables/useServices.ts';
 import { useStock } from '../../composables/useStock.ts';
 import { useModalTarget } from '../composables/useModalTarget.ts';
 import { useMutation } from '../../application/useMutation.ts';
@@ -36,8 +37,7 @@ import { useSaved } from '../../application/useSaved.ts';
 import { categoryColors } from '../composables/useCategoryColor.ts';
 
 const { products, activeProducts, loadError, load } = useProducts();
-const { create, update, remove, archive, restore } = useProductCrud();
-const { batchUpdate, removeSelected, moveVariant } = useProductBatch();
+const { create, update, remove, archive, restore, batchUpdate, removeSelected, moveVariant } = useProductWrites();
 const { categories, activeCategories, load: loadCategories } = useCategories();
 const colors = computed(() => categoryColors(categories.value));
 const filters = useProductFilters(products, categories, activeCategories, colors);
@@ -62,21 +62,10 @@ const { target: viewingStock, open: historyOpen } = useModalTarget<Product>();
 const shownPotential = computed(() => sumPotential(filters.filtered.value));
 const creatingSupply = computed(() => filters.kind.value === KINDS.supply);
 const modalTitle = computed(() => t(editing.value ? 'products.page.editTitle' : creatingSupply.value ? 'products.page.newSupply' : 'products.page.new'));
-const submit = (payload: Record<string, unknown>) => (editing.value ? update(editing.value.id, payload) : create(payload));
-const selectedProducts = computed(() => {
-    const selected = new Set(filters.selectedIds.value);
-    return products.value.filter((product) => selected.has(product.id));
-});
-const selectionSummary = computed(() => {
-    const summary = t('products.selection.count', filters.selectedIds.value.length);
-    return filters.hiddenSelectedCount.value > 0 ? `${summary}, ${t('products.selection.hidden', filters.hiddenSelectedCount.value)}` : summary;
-});
-const deleteMessage = computed(() => [
-    filters.hiddenSelectedCount.value > 0 ? t('products.selection.hiddenWarning', filters.hiddenSelectedCount.value) : '',
-    t('products.selection.deleteMessage'),
-].filter(Boolean).join(' '));
-const submitMove = (payload: Record<string, unknown>) => (moving.value ? moveVariant(moving.value.id, payload) : Promise.resolve());
-const submitBatch = (changes: Record<string, unknown>) => batchUpdate({ productIds: filters.selectedIds.value, ...changes });
+const submit = (payload: ProductPayload) => (editing.value ? update(editing.value.id, payload) : create(payload));
+const { selected: selectedProducts, summary: selectionSummary, deleteMessage, untick } = useProductSelection(products, filters.selectedIds, filters.hiddenSelectedCount);
+const submitMove = (payload: MoveVariantPayload) => (moving.value ? moveVariant(moving.value.id, payload) : Promise.resolve());
+const submitBatch = (changes: ProductBatchChanges) => batchUpdate({ productIds: filters.selectedIds.value, ...changes });
 
 function openCreate() {
     editing.value = undefined;
@@ -106,7 +95,7 @@ async function onRestocked({ quantity, variant }: { quantity: number; variant: s
 
 async function onRemove(product: Product) {
     if (await run(() => remove(product.id), t('products.toast.removed', { name: product.displayName }))) {
-        filters.selectedIds.value = filters.selectedIds.value.filter((id) => id !== product.id);
+        untick(product.id);
     }
 }
 
@@ -118,7 +107,7 @@ async function onRemoveSelected() {
 
 async function onArchive(product: Product) {
     if (await run(() => archive(product.id), t('products.toast.archived', { name: product.displayName }), { undo: () => onRestore(product) })) {
-        filters.selectedIds.value = filters.selectedIds.value.filter((id) => id !== product.id);
+        untick(product.id);
     }
 }
 
@@ -136,12 +125,10 @@ async function onBatchSaved(count: number) {
     await done(t('products.toast.batchUpdated', count));
 }
 
-const services = useServices();
-const exportItems = computed(() => services.services.value
-    .filter((service) => service.exportsCatalogue)
-    .map((service) => ({ label: t('products.page.exportFor', { service: service.label }), href: `/api/services/${service.key}/catalogue.csv`, download: true })));
+const catalogueExports = useCatalogueExports();
+const exportItems = catalogueExports.items;
 
-onMounted(() => Promise.all([load(), loadCategories(), services.load(), loadChannels()]));
+onMounted(() => Promise.all([load(), loadCategories(), catalogueExports.load(), loadChannels()]));
 </script>
 
 <template>
