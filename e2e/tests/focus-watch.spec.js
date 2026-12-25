@@ -45,6 +45,7 @@ const SILENT = [
     ['a redirect after a save', BUTTON, saving("location.assign('/next')")],
     ['a reload', BUTTON, onClick('act.disabled = true; location.reload()')],
     ['a Turbo visit', BUTTON, onClick("document.dispatchEvent(new Event('turbo:visit')); act.remove()")],
+    ['a Turbo visit that waits before it draws the page', BUTTON, onClick("document.dispatchEvent(new Event('turbo:before-render')); setTimeout(() => { act.remove(); document.dispatchEvent(new Event('turbo:render')); }, 300)")],
     ['a goto', BUTTON, '', async (page) => { await page.locator('#act').focus(); await page.goto(`${URL}?next`); }],
     ['a click on text', BUTTON, '', async (page) => { await page.locator('#act').focus(); await page.locator('#text').click(); }],
     ['focus put on a heading out of the Tab order', `${BUTTON}<h2 id="title" tabindex="-1">Titre</h2>`, onClick("document.getElementById('title').focus()")],

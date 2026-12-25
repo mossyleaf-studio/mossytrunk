@@ -120,6 +120,7 @@ export function watchFocusInPage() {
     window.addEventListener('beforeunload', leave);
     document.addEventListener('turbo:visit', leave);
     document.addEventListener('turbo:before-render', leave);
+    document.addEventListener('turbo:render', leave);
     window.navigation?.addEventListener('navigate', (event) => { if (!event.destination.sameDocument) leave(); });
     frame(tick);
 
