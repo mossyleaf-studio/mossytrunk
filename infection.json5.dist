@@ -10,7 +10,7 @@
         ],
         "excludes": ["Exception"]
     },
-    "testFrameworkOptions": "--testsuite=unit",
+    "testFrameworkOptions": "--testsuite=unit --exclude-group=timing",
     "initialTestsPhpOptions": "-d pcov.enabled=1",
     "timeout": 60,
     "mutators": {
