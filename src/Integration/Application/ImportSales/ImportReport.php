@@ -7,9 +7,10 @@ namespace App\Integration\Application\ImportSales;
 final readonly class ImportReport
 {
     /**
-     * @param list<string> $datesWithoutEvent
-     * @param list<string> $unreadableReferences
-     * @param list<string> $leftOut
+     * @param list<string>      $datesWithoutEvent
+     * @param list<string>      $unreadableReferences
+     * @param list<string>      $leftOut
+     * @param list<RefusedSale> $refused
      */
     public function __construct(
         public string $service,
@@ -29,6 +30,7 @@ final readonly class ImportReport
         public int $salesUnreadable = 0,
         public array $unreadableReferences = [],
         public array $leftOut = [],
+        public array $refused = [],
     ) {
     }
 

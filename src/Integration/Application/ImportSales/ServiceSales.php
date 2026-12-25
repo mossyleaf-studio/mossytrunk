@@ -22,21 +22,23 @@ final readonly class ServiceSales
         return $this->sales->recent($opened);
     }
 
-    public function settle(OpenedConnection $opened, ReadSales $read): FetchedSales
+    public function settle(OpenedConnection $opened, ReadSales $read, SaleAttempts $attempts): FetchedSales
     {
         $sales = $read->sales;
         $service = $opened->connection->service();
         $alreadyImported = array_flip($this->orders->importedExternalIds($service, array_map(strval(...), array_keys($sales))));
         $unreadable = $read->unreadableReferences();
 
+        $feesUpdated = $this->saleFees->settleImported($service, $sales, $attempts);
+        $cancelled = $this->cancellations->cancelImported($service, $sales, $attempts);
+
         return new FetchedSales(
             $opened->connector->describe(),
-            $opened->connection,
             $sales,
             array_diff_key($sales, $alreadyImported),
             \count($alreadyImported),
-            $this->saleFees->settleImported($service, $sales),
-            $this->cancellations->cancelImported($service, $sales),
+            $feesUpdated,
+            $cancelled,
             \count($read->unreadable),
             $unreadable,
             array_values(array_diff($unreadable, $this->orders->importedExternalIds($service, $unreadable))),

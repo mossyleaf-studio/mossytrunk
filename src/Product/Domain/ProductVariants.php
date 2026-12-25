@@ -53,6 +53,8 @@ final readonly class ProductVariants
             throw new DuplicateVariant($label);
         }
 
+        VariantLengths::assertStorable([$label]);
+
         return new self([...$this->labels, $label], $this->archived);
     }
 
@@ -71,6 +73,8 @@ final readonly class ProductVariants
         if (\count(array_unique(array_map(mb_strtolower(...), $renamed))) < \count($renamed)) {
             throw new DuplicateVariant($to);
         }
+
+        VariantLengths::assertStorable($renamed);
 
         return new self($renamed, VariantSide::Option === $side ? VariantRenaming::renamed($this->archived, $from, $to, $side) : $this->archived);
     }

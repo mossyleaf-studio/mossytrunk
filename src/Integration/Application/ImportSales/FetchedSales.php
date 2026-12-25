@@ -6,7 +6,6 @@ namespace App\Integration\Application\ImportSales;
 
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\ServiceDescription;
-use App\Integration\Domain\ServiceConnection;
 
 final readonly class FetchedSales
 {
@@ -18,7 +17,6 @@ final readonly class FetchedSales
      */
     public function __construct(
         public ServiceDescription $description,
-        public ServiceConnection $connection,
         public array $sales,
         public array $toImport,
         public int $alreadyImported,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Product\Infrastructure\Persistence\Doctrine;
 
 use App\Product\Application\Variants\VariantRelabelling;
+use App\Product\Domain\Exception\VariantLabelTooLong;
 use App\Shared\Domain\VariantLabel;
 use App\Shared\Domain\VariantSide;
 use Doctrine\DBAL\ArrayParameterType;
@@ -67,6 +68,13 @@ final readonly class DoctrineVariantRelabelling implements VariantRelabelling
         $coveredParameters = [...$labels, 'coveredProducts' => array_map(static fn (Ulid $id): string => (string) $id, $productIds)];
         $connection = $this->entityManager->getConnection();
         foreach (self::TABLES as $table) {
+            if (false !== $connection->fetchOne(
+                \sprintf('SELECT 1 FROM %s WHERE product_id IN (:products) AND %s AND char_length(%s) > %d LIMIT 1', $table, \sprintf($matches, 'variant'), \sprintf($renamed, 'variant'), VariantLabel::MAX_LABEL_LENGTH),
+                $parameters,
+                ['products' => ArrayParameterType::STRING],
+            )) {
+                throw new VariantLabelTooLong();
+            }
             $connection->executeStatement(
                 \sprintf('UPDATE %s SET variant = %s WHERE product_id IN (:products) AND %s', $table, \sprintf($renamed, 'variant'), \sprintf($matches, 'variant')),
                 $parameters,

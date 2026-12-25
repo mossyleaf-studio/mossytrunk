@@ -15,13 +15,13 @@ use App\Shared\Domain\Money;
 
 final class CatalogueGrowth
 {
-    /** @var array<string, Product> */
-    private array $created = [];
+    /** @var array<string, true> */
+    private array $created;
 
     /** @var array<string, Category> */
     private array $categories = [];
 
-    private int $categoriesCreated = 0;
+    private int $categoriesCreated;
 
     private ?Category $miscellaneousCategory = null;
 
@@ -31,7 +31,18 @@ final class CatalogueGrowth
         private readonly CategoryRepository $categoryRepository,
         private readonly CategoryCreator $categoryCreator,
         private readonly MiscellaneousCategory $miscellaneous,
+        ImportTally $kept = new ImportTally(),
     ) {
+        $this->created = $kept->createdProducts;
+        $this->categoriesCreated = $kept->categoriesCreated;
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    public function createdProducts(): array
+    {
+        return $this->created;
     }
 
     public function wasCreated(Product $product): bool
@@ -63,7 +74,7 @@ final class CatalogueGrowth
     {
         $product = $this->newProducts->create($name, $sellingPrice, $category);
         $this->index->register($product);
-        $this->created[(string) $product->id()] = $product;
+        $this->created[(string) $product->id()] = true;
 
         return $product;
     }

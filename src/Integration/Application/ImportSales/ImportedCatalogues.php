@@ -22,10 +22,10 @@ final readonly class ImportedCatalogues
     ) {
     }
 
-    public function create(): ImportedCatalogue
+    public function create(ImportTally $kept = new ImportTally()): ImportedCatalogue
     {
         $index = new CatalogueIndex($this->products);
 
-        return new ImportedCatalogue($index, new CatalogueGrowth($index, $this->newProducts, $this->categories, $this->categoryCreator, $this->miscellaneous));
+        return new ImportedCatalogue($index, new CatalogueGrowth($index, $this->newProducts, $this->categories, $this->categoryCreator, $this->miscellaneous, $kept));
     }
 }

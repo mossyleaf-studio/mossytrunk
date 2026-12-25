@@ -6,7 +6,14 @@ namespace App\Tests\Unit\Product\Domain;
 
 use App\Product\Domain\Exception\VariantLabelTooLong;
 use App\Product\Domain\Exception\VariantTooLong;
+use App\Product\Domain\Product;
 use App\Product\Domain\VariantLengths;
+use App\Shared\Domain\Money;
+use App\Shared\Domain\VariantSide;
+use App\Tests\Support\DomainExceptions;
+use App\Tests\Support\TestCategory;
+use App\Tests\Support\TestMoment;
+use App\Tests\Support\TestWorkspace;
 use PHPUnit\Framework\TestCase;
 
 final class VariantLengthsTest extends TestCase
@@ -28,5 +35,13 @@ final class VariantLengthsTest extends TestCase
 
         $this->expectException(VariantLabelTooLong::class);
         VariantLengths::assertFit([$long], [$long]);
+    }
+
+    public function testAProductNeitherAddsNorWritesByARenameALabelLongerThan255Characters(): void
+    {
+        $product = Product::create(TestWorkspace::get(), 'TS-01', 'T-shirt', Money::cents(2_000), TestCategory::get(), TestMoment::get(), ['A4 · '.str_repeat('x', 250)]);
+
+        DomainExceptions::assertThrown(new VariantLabelTooLong(), static fn () => $product->addVariant(str_repeat('y', 256)));
+        DomainExceptions::assertThrown(new VariantLabelTooLong(), static fn () => $product->renameVariant('A4', 'A4x', VariantSide::Format));
     }
 }
