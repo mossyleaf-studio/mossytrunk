@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -8,12 +8,13 @@ import ReleaseTimeline from './ReleaseTimeline.vue';
 import RestockRow from './RestockRow.vue';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { ownerUrl } from '../../composables/planningLinks.ts';
+import type { EventPreparation, Release, Restock } from '../../../domain/planning.ts';
 
-const props = defineProps({
-    preparation: { type: Object, required: true },
-    canPrepare: { type: Boolean, default: false },
-});
-const emit = defineEmits(['prepare', 'tick-step', 'tick-restock', 'edit-restock', 'cancel-restock']);
+const props = withDefaults(defineProps<{
+    preparation: EventPreparation;
+    canPrepare?: boolean | undefined;
+}>(), { canPrepare: false });
+const emit = defineEmits<{ prepare: []; 'tick-step': [release: Release, step: string, done: boolean]; 'tick-restock': [item: Restock, done: boolean]; 'edit-restock': [restock: Restock]; 'cancel-restock': [restock: Restock] }>();
 const { t } = useI18n();
 
 const empty = computed(() => props.preparation.releases.length === 0 && props.preparation.restocks.length === 0);

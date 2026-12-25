@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -9,35 +9,39 @@ import SupplierOrderLineRows from './SupplierOrderLineRows.vue';
 import { balanceOf, membersOf } from '../../../domain/supplierOrderGroups.ts';
 import { itemsOf, looseIndices } from '../../../domain/supplierOrderSelection.ts';
 import { useLineSelection } from '../../composables/useLineSelection.ts';
+import type { Cents } from '../../../domain/cents.ts';
+import type { Currency, SupplierOrderFormLine } from '../../../domain/supplierOrder.ts';
+import type { PriceGroup } from '../../../domain/supplierOrderGroups.ts';
+import type { FieldErrors } from '../../composables/useFormSubmit.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    currency: { type: String, required: true },
-    received: { type: Boolean, default: false },
-    errors: { type: Object, required: true },
-    prices: { type: Array, required: true },
-    unitCosts: { type: Array, required: true },
-    subtotal: { type: Number, required: true },
-});
-const lines = defineModel('lines', { type: Array, required: true });
-const groups = defineModel('groups', { type: Array, required: true });
+const props = withDefaults(defineProps<{
+    currency: Currency;
+    received?: boolean | undefined;
+    errors: FieldErrors;
+    prices: (Cents | null)[];
+    unitCosts: Cents[];
+    subtotal: Cents;
+}>(), { received: false });
+const lines = defineModel<SupplierOrderFormLine[]>('lines', { required: true });
+const groups = defineModel<PriceGroup[]>('groups', { required: true });
 
-const root = ref(null);
+const root = ref<HTMLElement | null>(null);
 const { selected, picked, joinable, releasable, toggle, remove, newGroup, addTo, release, dissolve } = useLineSelection(lines, groups);
 const rowProps = computed(() => ({ selected: selected.value, prices: props.prices, unitCosts: props.unitCosts, currency: props.currency, received: props.received, errors: props.errors }));
 
 const loose = computed(() => looseIndices(lines.value));
-const titleOf = (group) => t('purchasing.form.group.defaultName', { n: groups.value.indexOf(group) + 1 });
-const balanceFor = (group) => balanceOf(group, lines.value, props.prices);
+const titleOf = (group: PriceGroup) => t('purchasing.form.group.defaultName', { n: groups.value.indexOf(group) + 1 });
+const balanceFor = (group: PriceGroup) => balanceOf(group, lines.value, props.prices);
 
-async function focusOn(selector) {
+async function focusOn(selector: string) {
     await nextTick();
-    root.value.querySelector(selector)?.focus();
+    root.value?.querySelector<HTMLElement>(selector)?.focus();
 }
 
-const focusGroupPrice = (id) => focusOn(`[data-group-price="${id}"] input`);
-const focusLinePrice = (index) => focusOn(`[data-line-price="${index}"] input`);
+const focusGroupPrice = (id: string) => focusOn(`[data-group-price="${id}"] input`);
+const focusLinePrice = (index: number) => focusOn(`[data-line-price="${index}"] input`);
 </script>
 
 <template>
@@ -69,7 +73,7 @@ const focusLinePrice = (index) => focusOn(`[data-line-price="${index}"] input`);
                 <BaseButton v-if="releasable" variant="secondary" @click="focusLinePrice(release())">{{ t('purchasing.form.group.release') }}</BaseButton>
             </SelectionBar>
         </template>
-        <p v-if="errors.lines" class="supplier-order-lines__error" role="alert">{{ errors.lines }}</p>
+        <p v-if="errors['lines']" class="supplier-order-lines__error" role="alert">{{ errors['lines'] }}</p>
     </div>
 </template>
 

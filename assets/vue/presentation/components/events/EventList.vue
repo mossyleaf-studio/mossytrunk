@@ -1,14 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatDateSpan, fromToday } from '../../../i18n/useDate.ts';
+import type { EventSummary } from '../../../domain/event.ts';
 
-defineProps({
-    events: { type: Array, required: true },
-    emptyMessage: { type: String, default: null },
-});
+withDefaults(defineProps<{
+    events: EventSummary[];
+    emptyMessage?: string | null | undefined;
+}>(), { emptyMessage: null });
 
 const { t } = useI18n();
 </script>

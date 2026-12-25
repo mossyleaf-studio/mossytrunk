@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ToggleGroupItem } from 'reka-ui';
 import { Plus } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -6,16 +6,18 @@ import BaseButton from '../ui/BaseButton.vue';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import ProductLineAdd from './ProductLineAdd.vue';
 import CategoryLinesAdd from './CategoryLinesAdd.vue';
+import type { Category, Product } from '../../../domain/product.ts';
+import type { AddedLine } from '../../../domain/supplierOrderGroups.ts';
 
 const { t } = useI18n();
 
-defineProps({
-    products: { type: Array, required: true },
-    categories: { type: Array, required: true },
-});
-const mode = defineModel('mode', { type: String, default: 'product' });
-const productId = defineModel('productId', { type: String, default: '' });
-const emit = defineEmits(['add', 'create']);
+defineProps<{
+    products: Product[];
+    categories: Category[];
+}>();
+const mode = defineModel<string>('mode', { default: 'product' });
+const productId = defineModel<string>('productId', { default: '' });
+const emit = defineEmits<{ add: [added: { lines: AddedLine[]; grouped: boolean }]; create: [] }>();
 </script>
 
 <template>

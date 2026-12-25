@@ -1,4 +1,5 @@
-<script setup>
+<script setup lang="ts">
+import { toCents } from '../../../domain/cents.ts';
 import { reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -13,16 +14,20 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { Cents } from '../../../domain/cents.ts';
+import type { EventExpense, ExpensePayload } from '../../../domain/event.ts';
 
-const props = defineProps({
-    expense: { type: Object, default: null },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = withDefaults(defineProps<{
+    expense?: EventExpense | null | undefined;
+    submit: (payload: ExpensePayload) => Promise<unknown>;
+}>(), { expense: null });
+const emit = defineEmits<{ saved: [label: string]; cancel: [] }>();
 const { t } = useI18n();
 
-const blank = () => ({ label: '', amount: null, shared: false, sharedOverEvents: null, sharedUntil: '' });
-const fromExpense = (expense) => ({
+interface ExpenseDraft { label: string; amount: Cents | null; shared: boolean; sharedOverEvents: number | null; sharedUntil: string }
+
+const blank = (): ExpenseDraft => ({ label: '', amount: null, shared: false, sharedOverEvents: null, sharedUntil: '' });
+const fromExpense = (expense: EventExpense): ExpenseDraft => ({
     label: expense.label,
     amount: expense.fullAmount,
     shared: expense.sharedOverEvents !== null || expense.sharedUntil !== null,
@@ -35,7 +40,7 @@ const { saving, errors, run } = useFormSubmit('label');
 function payload() {
     return {
         label: form.label,
-        amount: form.amount ?? 0,
+        amount: form.amount ?? toCents(0),
         sharedOverEvents: form.shared ? form.sharedOverEvents ?? null : null,
         sharedUntil: form.shared && form.sharedUntil ? form.sharedUntil : null,
     };
@@ -49,7 +54,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => form);
 </script>
 
@@ -59,10 +64,10 @@ useFormDirty(dirty, () => form);
             <FormErrors :errors="errors" />
             <FormSection>
                 <FormRow tracks="2 1">
-                    <FormField :label="t('events.expenseForm.label')" :error="errors.label">
+                    <FormField :label="t('events.expenseForm.label')" :error="errors['label']">
                         <input v-model="form.label" type="text" :placeholder="t('events.expenseForm.labelPlaceholder')">
                     </FormField>
-                    <FormField :label="t('events.expenseForm.amount')" :error="errors.amount">
+                    <FormField :label="t('events.expenseForm.amount')" :error="errors['amount']">
                         <BaseMoneyField v-model="form.amount" />
                     </FormField>
                 </FormRow>
@@ -70,10 +75,10 @@ useFormDirty(dirty, () => form);
                 <template v-if="form.shared">
                     <p class="expense-form__hint">{{ t('events.expenseForm.sharedHint') }}</p>
                     <FormRow>
-                        <FormField as="group" :label="t('events.expenseForm.sharedOverEvents')" :error="errors.sharedOverEvents">
+                        <FormField as="group" :label="t('events.expenseForm.sharedOverEvents')" :error="errors['sharedOverEvents']">
                             <BaseNumberField v-model="form.sharedOverEvents" :min="2" :label="t('events.expenseForm.sharedOverEvents')" />
                         </FormField>
-                        <FormField as="group" :label="t('events.expenseForm.sharedUntil')" :error="errors.sharedUntil">
+                        <FormField as="group" :label="t('events.expenseForm.sharedUntil')" :error="errors['sharedUntil']">
                             <BaseDatePicker v-model="form.sharedUntil" :aria-label="t('events.expenseForm.sharedUntil')" />
                         </FormField>
                     </FormRow>

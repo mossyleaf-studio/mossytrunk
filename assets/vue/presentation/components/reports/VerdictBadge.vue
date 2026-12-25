@@ -1,14 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import ChartTip from '../ui/ChartTip.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { VERDICT_ICONS, VERDICT_TONES } from '../../composables/useProductAnalysis.ts';
+import type { Verdict } from '../../../domain/productReport.ts';
 
-defineProps({
-    verdict: { type: String, required: true },
-    tip: { type: Boolean, default: true },
-    reason: { type: String, default: null },
-});
+withDefaults(defineProps<{
+    verdict: Verdict;
+    tip?: boolean | undefined;
+    reason?: string | null | undefined;
+}>(), { tip: true, reason: null });
 
 const { t } = useI18n();
 </script>

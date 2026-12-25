@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { PackageSearch } from '@lucide/vue';
@@ -11,24 +11,25 @@ import { prorate } from '../../../domain/cents.ts';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { formatRatio } from '../../../i18n/useMoney.ts';
 import { useSort } from '../../composables/useSort.ts';
+import type { EventSummary } from '../../../domain/event.ts';
 
-const props = defineProps({
-    events: { type: Array, required: true },
-});
+const props = defineProps<{
+    events: EventSummary[];
+}>();
 
 const { t } = useI18n();
 
-const margin = (event) => (event.turnover ? event.result / event.turnover : null);
-const perDay = (event) => prorate(event.result, 1, event.days);
+const margin = (event: EventSummary) => (event.turnover ? event.result / event.turnover : null);
+const perDay = (event: EventSummary) => prorate(event.result, 1, event.days);
 
 const columns = {
-    name: (event) => event.name,
-    startDate: (event) => event.startDate,
-    days: (event) => event.days,
-    orderCount: (event) => event.orderCount,
-    turnover: (event) => event.turnover,
-    expensesTotal: (event) => event.expensesTotal,
-    result: (event) => event.result,
+    name: (event: EventSummary) => event.name,
+    startDate: (event: EventSummary) => event.startDate,
+    days: (event: EventSummary) => event.days,
+    orderCount: (event: EventSummary) => event.orderCount,
+    turnover: (event: EventSummary) => event.turnover,
+    expensesTotal: (event: EventSummary) => event.expensesTotal,
+    result: (event: EventSummary) => event.result,
     margin,
     perDay,
 };

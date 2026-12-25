@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -8,19 +8,21 @@ import FormField from '../ui/FormField.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import RadioCard from '../ui/RadioCard.vue';
 import { releaseEventOptions } from '../../../domain/event.ts';
+import type { TargetMoment } from '../../../domain/planning.ts';
+import type { EventSummary } from '../../../domain/event.ts';
 
-const props = defineProps({
-    label: { type: String, required: true },
-    dayLabel: { type: String, required: true },
-    event: { type: Object, default: null },
-    events: { type: Array, required: true },
-    eventsLoaded: { type: Boolean, default: false },
-    loadError: { type: Error, default: null },
-});
-const emit = defineEmits(['retry']);
-const moment = defineModel('moment', { type: String, required: true });
-const day = defineModel('day', { type: String, default: '' });
-const eventId = defineModel('eventId', { type: String, default: '' });
+const props = withDefaults(defineProps<{
+    label: string;
+    dayLabel: string;
+    event?: { id: string; name: string } | null | undefined;
+    events: EventSummary[];
+    eventsLoaded?: boolean | undefined;
+    loadError?: Error | null | undefined;
+}>(), { event: null, eventsLoaded: false, loadError: null });
+const emit = defineEmits<{ retry: [] }>();
+const moment = defineModel<TargetMoment>('moment', { required: true });
+const day = defineModel<string>('day', { default: '' });
+const eventId = defineModel<string>('eventId', { default: '' });
 const { t } = useI18n();
 
 const eventOptions = computed(() => releaseEventOptions(props.events, props.event).map((event) => ({ value: event.id, label: event.name })));
@@ -35,7 +37,7 @@ const eventOptions = computed(() => releaseEventOptions(props.events, props.even
     <FormField v-if="moment === 'day'" as="group" :label="dayLabel">
         <BaseDatePicker required v-model="day" />
     </FormField>
-    <FormField v-else as="group" :label="t('planning.form.event')" :hint="eventsLoaded && !eventOptions.length ? t('planning.form.noEvent') : null">
+    <FormField v-else as="group" :label="t('planning.form.event')" :hint="eventsLoaded && !eventOptions.length ? t('planning.form.noEvent') : undefined">
         <BaseSelect v-model="eventId" :options="eventOptions" :aria-label="t('planning.form.event')" />
     </FormField>
 </template>

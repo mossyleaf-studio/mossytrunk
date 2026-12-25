@@ -6,7 +6,7 @@ import { usePlanningSettings } from '../../../application/usePlanningSettings.ts
 import { useReleaseWrites } from '../../../application/useReleaseWrites.ts';
 import type { Release, ReleaseOwner, ReleasePayload } from '../../../domain/planning.ts';
 
-const props = defineProps<{ owner: Pick<ReleaseOwner, 'kind' | 'id'>; release?: Release }>();
+const props = defineProps<{ owner: Pick<ReleaseOwner, 'kind' | 'id'>; release?: Release | null | undefined }>();
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 
 const { settings, loadError: settingsError, load: loadSettings } = usePlanningSettings();
@@ -19,7 +19,10 @@ onMounted(() => Promise.all([loadEvents(), props.release ? null : loadSettings()
 
 <template>
     <ReleaseForm
-        v-bind="{ ...(release ? { release } : {}), ...(settings ? { settings } : {}), ...(settingsError ? { settingsError } : {}), ...(eventsError ? { eventsError } : {}) }"
+        :release="release"
+        :settings="settings"
+        :settings-error="settingsError"
+        :events-error="eventsError"
         :events="events"
         :events-loaded="eventsLoaded && !eventsError"
         :submit="submit"

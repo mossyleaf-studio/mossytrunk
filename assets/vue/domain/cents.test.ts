@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import allocation from '../../../tests/Fixtures/cost-allocation.json';
 import rounding from '../../../tests/Fixtures/money-rounding.json';
-import { equally, fromCents, inEuros, proportionally, prorate, roundHalfAwayFromZero, toBasisPoints, toCents } from './cents.ts';
+import { equally, fromCents, inEuros, proportionally, prorate, roundHalfAwayFromZero, toBasisPoints, toCents, sumCents } from './cents.ts';
 
 describe('roundHalfAwayFromZero', () => {
     it.each([[0.5, 1], [-0.5, -1], [2.5, 3], [-2.5, -3], [1.4, 1], [-1.4, -1], [-0.2, 0]])('rounds %f to %i', (value, expected) => {
@@ -46,5 +46,12 @@ describe('equally', () => {
 describe('proportionally', () => {
     it.each(allocation.proportionally)('shares $amount over weights $weights', ({ amount, weights, expected }) => {
         expect(proportionally(amount, weights)).toEqual(expected);
+    });
+});
+
+describe('sumCents', () => {
+    it('adds amounts and takes others away without converting them', () => {
+        expect(sumCents([toCents(12.5), toCents(0.75)], [toCents(1)])).toBe(1225);
+        expect(sumCents([])).toBe(0);
     });
 });

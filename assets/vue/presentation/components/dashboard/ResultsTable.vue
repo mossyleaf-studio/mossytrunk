@@ -1,21 +1,22 @@
-<script setup>
+<script setup lang="ts" generic="Row extends PeriodResult">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
+import type { PeriodResult } from '../../../domain/dashboard.ts';
 
-const props = defineProps({
-    rows: { type: Array, required: true },
-    labelHeader: { type: String, required: true },
-    label: { type: Function, required: true },
-    total: { type: Object, default: null },
-    collapsible: { type: Boolean, default: false },
-});
+const props = withDefaults(defineProps<{
+    rows: Row[];
+    labelHeader: string;
+    label: (row: Row) => string | number;
+    total?: PeriodResult | null | undefined;
+    collapsible?: boolean | undefined;
+}>(), { total: null, collapsible: false });
 
 const { t } = useI18n();
 
-const isEmpty = (row) => row.orderCount === 0 && row.expenses === 0 && row.commissions === 0;
+const isEmpty = (row: Row) => row.orderCount === 0 && row.expenses === 0 && row.commissions === 0;
 const showAll = ref(false);
 const emptyCount = computed(() => props.rows.filter(isEmpty).length);
 const visibleRows = computed(() => (props.collapsible && !showAll.value ? props.rows.filter((row) => !isEmpty(row)) : props.rows));

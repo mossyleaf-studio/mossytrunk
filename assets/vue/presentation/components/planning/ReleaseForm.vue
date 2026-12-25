@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -11,17 +11,19 @@ import TargetPicker from './TargetPicker.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { targetOf, targetPayload } from '../../../domain/planning.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { PlanningSettings, Release, ReleasePayload } from '../../../domain/planning.ts';
+import type { EventSummary } from '../../../domain/event.ts';
 
-const props = defineProps({
-    release: { type: Object, default: null },
-    settings: { type: Object, default: null },
-    settingsError: { type: Error, default: null },
-    events: { type: Array, required: true },
-    eventsLoaded: { type: Boolean, default: false },
-    eventsError: { type: Error, default: null },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel', 'retry-settings', 'retry-events']);
+const props = withDefaults(defineProps<{
+    release?: Release | null | undefined;
+    settings?: PlanningSettings | null | undefined;
+    settingsError?: Error | null | undefined;
+    events: EventSummary[];
+    eventsLoaded?: boolean | undefined;
+    eventsError?: Error | null | undefined;
+    submit: (payload: ReleasePayload) => Promise<unknown>;
+}>(), { release: null, settings: null, settingsError: null, eventsLoaded: false, eventsError: null });
+const emit = defineEmits<{ saved: []; cancel: []; 'retry-settings': []; 'retry-events': [] }>();
 const { t } = useI18n();
 
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
@@ -30,14 +32,14 @@ const initial = targetOf(props.release);
 const moment = ref(initial.moment);
 const day = ref(initial.day);
 const eventId = ref(initial.eventId);
-const steps = ref(props.release?.steps.map(({ label, days, perDesign, waiting, done }) => ({ label, days, perDesign, waiting, done })) ?? []);
+const steps = ref<ReleasePayload['steps']>(props.release?.steps.map(({ label, days, perDesign, waiting, done }) => ({ label, days, perDesign, waiting, done })) ?? []);
 
 const onSubmit = () => run(async () => {
     await props.submit({ ...targetPayload(moment.value, day.value, eventId.value), steps: steps.value });
     emit('saved');
 });
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 const { settle } = useFormDirty(dirty, () => [moment.value, day.value, eventId.value, steps.value]);
 
 let filled = JSON.stringify(steps.value);

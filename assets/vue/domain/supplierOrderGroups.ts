@@ -1,15 +1,15 @@
-import { proportionally } from './cents.ts';
+import { proportionally, sumCents, toCents, type Cents } from './cents.ts';
 import { present } from './present.ts';
 import type { SupplierOrderFormLine } from './supplierOrder.ts';
 
 export interface PriceGroup {
     id: string;
-    price: number | null;
+    price: Cents | null;
 }
 
 export interface GroupedLine {
     quantity: number | null;
-    totalPrice: number | null;
+    totalPrice: Cents | null;
     group: string | null;
 }
 
@@ -28,8 +28,8 @@ export interface AddedLine {
 export type BalanceState = 'empty' | 'balanced' | 'missing' | 'over';
 export interface Balance {
     state: BalanceState;
-    sum: number;
-    gap: number;
+    sum: Cents;
+    gap: Cents;
 }
 
 export interface ValidationMessages {
@@ -42,12 +42,12 @@ let sequence = 0;
 export const lineKey = (line: { productId: string; variant: string | null }): string => `${line.productId}|${line.variant ?? ''}`;
 export const membersOf = (lines: GroupedLine[], id: string): number[] => lines.flatMap((line, index) => (line.group === id ? [index] : []));
 
-export function effectivePrices(lines: GroupedLine[], groups: PriceGroup[]): (number | null)[] {
+export function effectivePrices(lines: GroupedLine[], groups: PriceGroup[]): (Cents | null)[] {
     const prices = lines.map((line) => line.totalPrice);
     for (const { id, price } of groups) {
         const members = lines.flatMap((line, index) => (line.group === id ? [{ line, index }] : []));
         const open = members.filter(({ line }) => line.totalPrice === null);
-        const fixed = members.reduce((sum, { line }) => sum + (line.totalPrice ?? 0), 0);
+        const fixed = sumCents(members.map(({ line }) => line.totalPrice ?? toCents(0)));
         if (price === null || price < fixed || open.length === 0) continue;
         const shares = proportionally(price - fixed, open.map(({ line }) => line.quantity ?? 0));
         open.forEach(({ index }, rank) => { prices[index] = present(shares[rank]); });
@@ -55,10 +55,10 @@ export function effectivePrices(lines: GroupedLine[], groups: PriceGroup[]): (nu
     return prices;
 }
 
-export function balanceOf(group: PriceGroup, lines: GroupedLine[], prices: (number | null)[]): Balance {
-    const sum = membersOf(lines, group.id).reduce((total, index) => total + (prices[index] ?? 0), 0);
-    if (group.price === null) return { state: 'empty', sum, gap: 0 };
-    const gap = group.price - sum;
+export function balanceOf(group: PriceGroup, lines: GroupedLine[], prices: (Cents | null)[]): Balance {
+    const sum = sumCents(membersOf(lines, group.id).map((index) => prices[index] ?? toCents(0)));
+    if (group.price === null) return { state: 'empty', sum, gap: toCents(0) };
+    const gap = sumCents([group.price], [sum]);
     if (gap === 0) return { state: 'balanced', sum, gap };
     return { state: gap > 0 ? 'missing' : 'over', sum, gap };
 }
@@ -134,7 +134,7 @@ export function groupLines(saved: SupplierOrderFormLine[]): Grouped {
         if (!ids.has(line.group)) ids.set(line.group, createGroup(groups).id);
         line.group = ids.get(line.group) ?? null;
     });
-    groups.forEach((group) => { group.price = lines.filter((line) => line.group === group.id).reduce((sum, line) => sum + (line.totalPrice ?? 0), 0); });
+    groups.forEach((group) => { group.price = sumCents(lines.filter((line) => line.group === group.id).map((line) => line.totalPrice ?? toCents(0))); });
     return { lines, groups };
 }
 

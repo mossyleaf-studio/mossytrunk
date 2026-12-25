@@ -3,7 +3,7 @@ import type { Cents } from './cents.ts';
 import { eventOn, pastEvents, releaseEventOptions, restockEventOptions, takesEvent, upcomingEvents, type EventSummary } from './event.ts';
 
 const zero = 0 as Cents;
-const event = (id: string, timing: string, startDate: string): EventSummary => ({
+const event = (id: string, timing: EventSummary['timing'], startDate: string): EventSummary => ({
     id, name: id, timing, startDate, endDate: startDate, location: '', days: 1, expensesTotal: zero, orderCount: 0, turnover: zero, costOfGoods: zero, urssaf: zero, result: zero, unexplainedUnits: 0,
 });
 const events = [event('later', 'upcoming', '2026-07-01'), event('old', 'past', '2026-01-01'), event('now', 'ongoing', '2026-05-01'), event('recent', 'past', '2026-03-01'), event('soon', 'upcoming', '2026-06-01')];

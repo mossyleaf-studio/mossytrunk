@@ -1,14 +1,14 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 
 const { t } = useI18n();
 
-defineProps({
-    tokens: { type: Array, required: true },
-});
-const emit = defineEmits(['insert']);
+defineProps<{
+    tokens: string[];
+}>();
+const emit = defineEmits<{ insert: [placeholder: string] }>();
 
-const placeholder = (token) => `{${token}}`;
+const placeholder = (token: string) => `{${token}}`;
 </script>
 
 <template>

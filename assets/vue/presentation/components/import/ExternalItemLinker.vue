@@ -1,20 +1,22 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { I18nT, useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import ExternalItemRow from './ExternalItemRow.vue';
 import { isToLink } from '../../../domain/serviceImport.ts';
+import type { ExternalItem, LinkedLine } from '../../../domain/serviceImport.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    label: { type: String, required: true },
-    items: { type: Array, required: true },
-    products: { type: Array, required: true },
-    submit: { type: Function, required: true },
-    importing: { type: Boolean, default: false },
-    canImport: { type: Boolean, default: true },
-});
-const emit = defineEmits(['linked', 'reimport']);
+const props = withDefaults(defineProps<{
+    label: string;
+    items: ExternalItem[];
+    products: Product[];
+    submit: (id: string, lines: LinkedLine[], outsideCatalogue: boolean) => Promise<unknown>;
+    importing?: boolean | undefined;
+    canImport?: boolean | undefined;
+}>(), { importing: false, canImport: true });
+const emit = defineEmits<{ linked: [item: ExternalItem]; reimport: [] }>();
 const { t } = useI18n();
 
 const unlinked = computed(() => props.items.filter(isToLink));

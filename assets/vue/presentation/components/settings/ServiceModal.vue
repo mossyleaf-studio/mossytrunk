@@ -1,23 +1,25 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BackButton from '../ui/BackButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import ServiceForm from './ServiceForm.vue';
 import ServicePicker from './ServicePicker.vue';
+import type { Service, ServiceAccess } from '../../../domain/service.ts';
+import { present } from '../../../domain/present.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    services: { type: Array, required: true },
-    editing: { type: Object, default: null },
-    add: { type: Function, required: true },
-    update: { type: Function, required: true },
-});
-const emit = defineEmits(['saved']);
-const open = defineModel('open', { type: Boolean, required: true });
+const props = withDefaults(defineProps<{
+    services: Service[];
+    editing?: Service | null | undefined;
+    add: (key: string, access: ServiceAccess) => Promise<unknown>;
+    update: (key: string, access: ServiceAccess) => Promise<unknown>;
+}>(), { editing: null });
+const emit = defineEmits<{ saved: [service: Service, added: boolean] }>();
+const open = defineModel<boolean>('open', { required: true });
 
-const service = ref(null);
+const service = ref<Service | null>(null);
 
 watch(open, (isOpen) => {
     if (isOpen) {
@@ -29,12 +31,13 @@ const title = computed(() => {
     return t(props.editing ? 'settings.modal.edit' : 'settings.modal.addService');
 });
 
-function submit(payload) {
-    return props.editing ? props.update(service.value.key, payload) : props.add(service.value.key, payload);
+function submit(payload: ServiceAccess) {
+    const { key } = present(service.value ?? undefined);
+    return props.editing ? props.update(key, payload) : props.add(key, payload);
 }
 
 function onSaved() {
-    emit('saved', service.value, !props.editing);
+    emit('saved', present(service.value ?? undefined), !props.editing);
     open.value = false;
 }
 </script>

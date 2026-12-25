@@ -1,38 +1,40 @@
-<script setup>
+<script setup lang="ts">
 import { computed, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RovingFocusGroup, RovingFocusItem } from 'reka-ui';
 import ChartTip from '../ui/ChartTip.vue';
 import { QUADRANTS, formatRate } from '../../composables/useProductAnalysis.ts';
 import { formatCents } from '../../../i18n/useMoney.ts';
+import type { AnalysisProduct, ProductsAnalysis } from '../../../domain/productReport.ts';
+import type { AnalysisCategory } from '../../../domain/productReport.ts';
 
-const props = defineProps({
-    category: { type: Object, required: true },
-    rules: { type: Object, required: true },
-    products: { type: Array, required: true },
-    selectedId: { type: String, default: '' },
-});
-const emit = defineEmits(['select']);
+const props = withDefaults(defineProps<{
+    category: AnalysisCategory;
+    rules: ProductsAnalysis['rules'];
+    products: AnalysisProduct[];
+    selectedId?: string | undefined;
+}>(), { selectedId: '' });
+const emit = defineEmits<{ select: [product: AnalysisProduct] }>();
 const { t } = useI18n();
 const titleId = useId();
 
 const HEADROOM = 1.25;
-const pace = (product) => product.per100Orders ?? 0;
+const pace = (product: AnalysisProduct) => product.per100Orders ?? 0;
 
 const xMax = computed(() => Math.max(...props.products.map(pace), props.category.popularFrom ?? 0, 1) * HEADROOM);
-const yMax = computed(() => Math.max(...props.products.map((product) => product.unitMargin), props.category.unitMarginFrom ?? 0, 1) * HEADROOM);
-const yMin = computed(() => Math.min(...props.products.map((product) => product.unitMargin), 0));
-const left = (value) => `${(value / xMax.value) * 100}%`;
-const bottom = (value) => `${((value - yMin.value) / (yMax.value - yMin.value)) * 100}%`;
+const yMax = computed(() => Math.max(...props.products.map((product) => product.unitMargin ?? 0), props.category.unitMarginFrom ?? 0, 1) * HEADROOM);
+const yMin = computed(() => Math.min(...props.products.map((product) => product.unitMargin ?? 0), 0));
+const left = (value: number) => `${(value / xMax.value) * 100}%`;
+const bottom = (value: number) => `${((value - yMin.value) / (yMax.value - yMin.value)) * 100}%`;
 
 const counts = computed(() => QUADRANTS.map((quadrant) => ({
     quadrant,
     count: props.products.filter((product) => product.quadrant === quadrant).length,
 })));
-const describe = (product) => t('reports-matrix.dot', {
+const describe = (product: AnalysisProduct) => t('reports-matrix.dot', {
     name: product.name,
     rate: formatRate(pace(product)),
-    amount: formatCents(product.unitMargin),
+    amount: formatCents(product.unitMargin ?? 0),
     quadrant: t(`reports.analysis.quadrants.${product.quadrant}`),
 });
 </script>
@@ -55,7 +57,7 @@ const describe = (product) => t('reports-matrix.dot', {
                                 <button
                                     type="button"
                                     class="quadrant-panel__dot"
-                                    :style="{ left: left(pace(product)), bottom: bottom(product.unitMargin) }"
+                                    :style="{ left: left(pace(product)), bottom: bottom(product.unitMargin ?? 0) }"
                                     :aria-pressed="product.id === selectedId"
                                     :aria-label="t('reports.palmares.select', { name: product.name })"
                                     @click="emit('select', product)"
@@ -71,7 +73,7 @@ const describe = (product) => t('reports-matrix.dot', {
         <ul class="quadrant-panel__limits">
             <li v-if="category.popularFrom !== null" class="quadrant-panel__limit">
                 <span class="quadrant-panel__key quadrant-panel__key--x" aria-hidden="true" />
-                {{ t('reports-matrix.lines.pace', { limit: formatRate(category.popularFrom), percent: rules.popularPercent, category: category.name, average: formatRate(category.averagePace) }) }}
+                {{ t('reports-matrix.lines.pace', { limit: formatRate(category.popularFrom ?? 0), percent: rules.popularPercent, category: category.name, average: formatRate(category.averagePace ?? 0) }) }}
             </li>
             <li v-if="category.unitMarginFrom !== null" class="quadrant-panel__limit">
                 <span class="quadrant-panel__key quadrant-panel__key--y" aria-hidden="true" />

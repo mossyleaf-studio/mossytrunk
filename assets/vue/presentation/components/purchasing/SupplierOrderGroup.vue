@@ -1,29 +1,32 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { Ungroup } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import IconButton from '../ui/IconButton.vue';
 import { formatCents } from '../../../i18n/useMoney.ts';
+import type { Balance } from '../../../domain/supplierOrderGroups.ts';
+import type { Currency } from '../../../domain/supplierOrder.ts';
+import type { Cents } from '../../../domain/cents.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    id: { type: String, required: true },
-    balance: { type: Object, required: true },
-    currency: { type: String, required: true },
-    title: { type: String, required: true },
-    lineCount: { type: Number, required: true },
-    itemCount: { type: Number, required: true },
-    priceError: { type: String, default: null },
-});
-const price = defineModel('price', { type: Number, default: null });
-const emit = defineEmits(['ungroup']);
+const props = withDefaults(defineProps<{
+    id: string;
+    balance: Balance;
+    currency: Currency;
+    title: string;
+    lineCount: number;
+    itemCount: number;
+    priceError?: string | null | undefined;
+}>(), { priceError: null });
+const price = defineModel<Cents | null>('price', { default: null });
+const emit = defineEmits<{ ungroup: [] }>();
 
 const mismatch = computed(() => {
     const { state, sum, gap } = props.balance;
     if (state !== 'missing' && state !== 'over') return null;
-    const money = (cents) => formatCents(cents, props.currency);
+    const money = (cents: number) => formatCents(cents, props.currency);
     return t(`purchasing.form.group.${state}`, { sum: money(sum), gap: money(Math.abs(gap)) });
 });
 const message = computed(() => props.priceError ?? mismatch.value ?? '');

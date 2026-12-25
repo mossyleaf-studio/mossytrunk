@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { RotateCcw } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -14,23 +14,24 @@ import { useDebouncedQuery } from '../../../application/useDebouncedQuery.ts';
 import { describeError } from '../../../application/describeError.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
+import type { ReferenceFormat } from '../../../domain/referenceFormat.ts';
 
 const PREVIEW_DELAY = 250;
 
 const { t } = useI18n();
 
-const props = defineProps({
-    format: { type: Object, required: true },
-    preview: { type: Function, required: true },
-    change: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = defineProps<{
+    format: ReferenceFormat;
+    preview: (kind: string, template: string) => Promise<string>;
+    change: (kind: string, template: string, renumber: boolean) => Promise<{ renamed: number }>;
+}>();
+const emit = defineEmits<{ saved: [renamed: number]; cancel: [] }>();
 
 const template = ref(props.format.template);
 const scope = ref('future');
 const { saving, errors, run } = useFormSubmit('template');
-const input = ref(null);
-const previewError = ref(null);
+const input = ref<HTMLInputElement | null>(null);
+const previewError = ref<string | null>(null);
 
 const kindLabel = computed(() => t(`settings.references.kinds.${props.format.kind}`));
 const renumbering = computed(() => scope.value === 'existing');
@@ -52,7 +53,7 @@ const { result: example } = useDebouncedQuery(template, () => props.preview(prop
     },
 });
 
-async function insert(placeholder) {
+async function insert(placeholder: string) {
     const field = input.value;
     const start = field?.selectionStart ?? template.value.length;
     const end = field?.selectionEnd ?? start;
@@ -69,7 +70,7 @@ async function onSubmit() {
     });
 }
 
-const dirty = defineModel('dirty', { type: Boolean, default: false });
+const dirty = defineModel<boolean>('dirty', { default: false });
 useFormDirty(dirty, () => [template.value, scope.value]);
 </script>
 
@@ -77,7 +78,7 @@ useFormDirty(dirty, () => [template.value, scope.value]);
     <form class="reference-format-form" novalidate @submit.prevent="renumbering || onSubmit()">
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
-            <FormField :label="t('settings.references.form.template')" :error="errors.template ?? previewError" :hint="t('settings.references.form.templateHint')">
+            <FormField :label="t('settings.references.form.template')" :error="errors['template'] ?? previewError ?? undefined" :hint="t('settings.references.form.templateHint')">
                 <input ref="input" v-model="template" type="text" class="reference-format-form__input" autocomplete="off" spellcheck="false">
             </FormField>
             <p class="reference-format-form__example" aria-live="polite">

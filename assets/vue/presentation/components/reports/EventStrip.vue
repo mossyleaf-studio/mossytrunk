@@ -1,17 +1,17 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import ChartTip from '../ui/ChartTip.vue';
 
-const props = defineProps({
-    slots: { type: Array, required: true },
-});
+const props = defineProps<{
+    slots: { key?: string; name: string; units: number | null }[];
+}>();
 
 const { t } = useI18n();
 
 const highest = computed(() => Math.max(1, ...props.slots.map((slot) => slot.units ?? 0)));
-const height = (units) => `${(units / highest.value) * 100}%`;
+const height = (units: number) => `${(units / highest.value) * 100}%`;
 const lines = computed(() => props.slots
     .map(({ name, units }) => (units === null ? t('reports-decisions.strip.absent', { event: name }) : t('reports-decisions.strip.units', { event: name, count: units }, units))));
 </script>

@@ -136,7 +136,7 @@ onMounted(reload);
                 @cancel-restock="onRestockCancelled"
             />
 
-            <EventReport v-if="report" :report="report" :event-id="event.id" :timing="event.timing" v-bind="target ? { target } : {}" :category-colors="categoryColors">
+            <EventReport v-if="report" :report="report" :event-id="event.id" :timing="event.timing" :target="target" :category-colors="categoryColors">
                 <template #aside>
                     <section class="event-detail-page__expenses" aria-labelledby="event-expenses">
                         <h3 id="event-expenses" class="event-detail-page__expenses-title">{{ t('events.detail.expenses') }}</h3>
@@ -154,7 +154,7 @@ onMounted(reload);
             <EventEditor v-if="event" :event="event" :submit="submitEvent" @saved="onEventSaved" @cancel="editOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="expenseOpen" :context="event?.name" :title="editingExpense ? t('events.detail.editExpense') : t('events.detail.newExpense')">
-            <ExpenseForm v-bind="editingExpense ? { expense: editingExpense } : {}" :submit="submitExpense" @saved="onExpenseSaved" @cancel="expenseOpen = false" />
+            <ExpenseForm :expense="editingExpense" :submit="submitExpense" @saved="onExpenseSaved" @cancel="expenseOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="restockOpen" size="lg" :context="event?.name" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
             <RestockEditor v-if="event" v-bind="editingRestock ? { restock: editingRestock } : {}" :event="event" @saved="onRestockSaved" @cancel="restockOpen = false" />

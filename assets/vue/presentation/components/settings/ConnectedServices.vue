@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { Download, Link2, Pencil, RefreshCw, Trash2, Unplug, Upload } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -6,49 +6,52 @@ import RowActions from '../ui/RowActions.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { isReady } from '../../../domain/service.ts';
 import { SALES_CONTEXTS, UNKNOWN_ITEMS } from '../../composables/serviceOptions.ts';
+import type { Service } from '../../../domain/service.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    services: { type: Array, required: true },
-    importing: { type: String, default: null },
-    importingSales: { type: String, default: null },
-    publishing: { type: String, default: null },
-});
-const emit = defineEmits(['edit', 'remove', 'disconnect', 'import-sales', 'open-items', 'import-catalogue', 'read-catalogue', 'publish-references', 'publish-catalogue']);
+const props = withDefaults(defineProps<{
+    services: Service[];
+    importing?: string | null | undefined;
+    importingSales?: string | null | undefined;
+    publishing?: string | null | undefined;
+}>(), { importing: null, importingSales: null, publishing: null });
+const emit = defineEmits<{ edit: [service: Service]; remove: [service: Service]; disconnect: [service: Service]; 'import-sales': [service: Service]; 'open-items': [service: Service]; 'import-catalogue': [service: Service, file: File]; 'read-catalogue': [service: Service]; 'publish-references': [service: Service]; 'publish-catalogue': [service: Service] }>();
 
-const pickers = {};
+const pickers: Record<string, HTMLInputElement> = {};
 
-const labelOf = (options, value) => {
+const keepPicker = (key: string, element: unknown) => { if (element instanceof HTMLInputElement) pickers[key] = element; };
+
+const labelOf = (options: { value: string; label: string }[], value: string) => {
     const label = options.find((option) => option.value === value)?.label;
     return (label ? t(label) : value).toLocaleLowerCase();
 };
 
-const optionsLine = ({ connection }) => t('settings.connected.options', {
+const optionsLine = ({ connection }: Service) => (connection ? t('settings.connected.options', {
     sales: labelOf(SALES_CONTEXTS, connection.salesContext),
     unknown: labelOf(UNKNOWN_ITEMS, connection.unknownItems),
-});
+}) : '');
 
-const busyLine = ({ key }) => {
+const busyLine = ({ key }: Service) => {
     if (props.importing === key) return t('settings.connected.importingCatalogue');
     return props.publishing === key ? t('settings.connected.publishingCatalogue') : null;
 };
 
-function status(service) {
+function status(service: Service): { tone: 'danger' | 'success' | 'warning'; label: string } {
     const connection = service.connection;
-    if (!connection.configured) return { tone: 'danger', label: t('settings.connected.status.incomplete') };
+    if (!connection?.configured) return { tone: 'danger', label: t('settings.connected.status.incomplete') };
     if (!service.authorizes) return { tone: 'success', label: t('settings.connected.status.ready') };
     return connection.authorized ? { tone: 'success', label: t('settings.connected.status.connected') } : { tone: 'warning', label: t('settings.connected.status.toConnect') };
 }
 
-function menuOf(service) {
+function menuOf(service: Service) {
     const { label, connection } = service;
-    const ask = (action) => t('ui.confirm.title', { action });
+    const ask = (action: string) => t('ui.confirm.title', { action });
     return [
         { label: t('settings.connected.items'), icon: Link2, run: () => emit('open-items', service) },
-        service.importsCatalogue && { label: t('settings.connected.importCatalogue'), icon: Upload, disabled: props.importing === service.key, run: () => pickers[service.key].click() },
-        service.readsCatalogue && connection.authorized && { label: t('settings.connected.importCatalogue'), icon: Download, disabled: props.importing === service.key, run: () => emit('read-catalogue', service) },
-        service.publishesReferences && connection.authorized && {
+        service.importsCatalogue && { label: t('settings.connected.importCatalogue'), icon: Upload, disabled: props.importing === service.key, run: () => pickers[service.key]?.click() },
+        service.readsCatalogue && connection?.authorized && { label: t('settings.connected.importCatalogue'), icon: Download, disabled: props.importing === service.key, run: () => emit('read-catalogue', service) },
+        service.publishesReferences && connection?.authorized && {
             label: t('settings.connected.publishReferences', { label }),
             icon: Upload,
             title: ask(t('settings.connected.publishReferences', { label })),
@@ -66,7 +69,7 @@ function menuOf(service) {
             run: () => emit('publish-catalogue', service),
         },
         { label: t('settings.connected.edit'), icon: Pencil, run: () => emit('edit', service) },
-        connection.authorized && {
+        connection?.authorized && {
             label: t('settings.connected.disconnect'),
             icon: Unplug,
             title: t('settings.connected.disconnectTitle', { label }),
@@ -83,11 +86,12 @@ function menuOf(service) {
             confirmLabel: t('settings.connected.removeConfirm'),
             run: () => emit('remove', service),
         },
-    ].filter(Boolean);
+    ].filter((item) => !!item);
 }
 
-function picked(service, event) {
-    const [file] = event.target.files;
+function picked(service: Service, event: Event) {
+    if (!(event.target instanceof HTMLInputElement)) return;
+    const file = event.target.files?.[0];
     if (file) emit('import-catalogue', service, file);
     event.target.value = '';
 }
@@ -100,19 +104,19 @@ function picked(service, event) {
             <div class="connected-services__body">
                 <p class="connected-services__title">
                     <span class="connected-services__name">{{ service.label }}</span>
-                    <span v-if="service.connection.accountName" class="connected-services__account">{{ service.connection.accountName }}</span>
+                    <span v-if="service.connection?.accountName" class="connected-services__account">{{ service.connection.accountName }}</span>
                     <StatusBadge :tone="status(service).tone">{{ status(service).label }}</StatusBadge>
                 </p>
                 <p class="connected-services__options">
                     {{ optionsLine(service) }}
-                    <template v-if="service.connection.itemsToLink">
+                    <template v-if="service.connection?.itemsToLink">
                         · <button type="button" class="connected-services__waiting" @click="emit('open-items', service)">{{ t('settings.connected.itemsToLink', service.connection.itemsToLink) }}</button>
                     </template>
                 </p>
                 <p v-if="busyLine(service)" class="connected-services__busy" role="status">{{ busyLine(service) }}</p>
             </div>
             <div class="actions-row connected-services__actions">
-                <BaseButton v-if="!service.connection.configured" variant="secondary" @click="emit('edit', service)">{{ t('settings.connected.completeAccess') }}</BaseButton>
+                <BaseButton v-if="!service.connection?.configured" variant="secondary" @click="emit('edit', service)">{{ t('settings.connected.completeAccess') }}</BaseButton>
                 <BaseButton v-else-if="!isReady(service)" :href="`/settings/${service.key}/connect`" data-turbo="false">{{ t('settings.connected.connect') }}</BaseButton>
                 <BaseButton v-else variant="secondary" :loading="importingSales === service.key" :disabled="publishing === service.key" @click="emit('import-sales', service)">
                     <RefreshCw size="1rem" aria-hidden="true" /> {{ t('settings.connected.importSales') }}
@@ -120,7 +124,7 @@ function picked(service, event) {
                 <RowActions :name="service.label" :label="t('common.more')" :items="menuOf(service)" />
                 <input
                     v-if="service.importsCatalogue"
-                    :ref="(element) => (pickers[service.key] = element)"
+                    :ref="(element) => keepPicker(service.key, element)"
                     class="connected-services__picker"
                     type="file"
                     accept=".csv,text/csv"

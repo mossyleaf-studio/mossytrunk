@@ -1,22 +1,24 @@
-<script setup>
+<script setup lang="ts">
 import { computed, useSlots } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronRight } from '@lucide/vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatRatio } from '../../../i18n/useMoney.ts';
+import type { Cents } from '../../../domain/cents.ts';
+import type { ResultGroup } from '../../composables/useResultLines.ts';
 
-const props = defineProps({
-    title: { type: String, required: true },
-    turnover: { type: Number, required: true },
-    groups: { type: Array, required: true },
-    result: { type: Number, required: true },
-    resultTest: { type: String, default: null },
-});
+const props = withDefaults(defineProps<{
+    title: string;
+    turnover: Cents;
+    groups: ResultGroup[];
+    result: Cents;
+    resultTest?: string | null | undefined;
+}>(), { resultTest: null });
 
 const { t } = useI18n();
 const slots = useSlots();
-const hasDetail = (key) => Boolean(slots[`detail-${key}`]);
+const hasDetail = (key: string) => Boolean(slots[`detail-${key}`]);
 const expandable = computed(() => props.groups.some((group) => group.lines.some((line) => hasDetail(line.key))));
 </script>
 
@@ -48,7 +50,7 @@ const expandable = computed(() => props.groups.some((group) => group.lines.some(
                     <span class="receipt__chevron" aria-hidden="true" />
                     <span class="receipt__label">{{ t('reporting.receipt.subtotal') }}</span>
                     <span class="receipt__sign">=</span>
-                    <MoneyAmount :cents="group.result" signed class="receipt__amount" />
+                    <MoneyAmount v-if="group.result !== undefined" :cents="group.result" signed class="receipt__amount" />
                 </div>
             </component>
             <div class="receipt__line receipt__line--result">

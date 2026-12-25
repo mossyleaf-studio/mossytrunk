@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Download } from '@lucide/vue';
@@ -10,9 +10,9 @@ import { exportPeriods } from '../../../domain/exportPeriods.ts';
 import { localDay } from '../../../domain/days.ts';
 import { formatDate } from '../../../i18n/useDate.ts';
 
-const props = defineProps({
-    urlFor: { type: Function, required: true },
-});
+const props = defineProps<{
+    urlFor: (from: string, to: string) => string;
+}>();
 
 const { t } = useI18n();
 
@@ -23,8 +23,9 @@ const presets = {
     thisYear: { label: 'accounting.export.thisYear', ...periods.thisYear },
     custom: { label: 'accounting.export.custom' },
 };
+type Preset = keyof typeof presets;
 
-const choice = ref('lastMonth');
+const choice = ref<Preset>('lastMonth');
 const customFrom = ref('');
 const customTo = ref('');
 

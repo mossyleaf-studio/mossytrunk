@@ -1,14 +1,14 @@
-<script setup>
-defineProps({
-    label: { type: String, required: true },
-    size: { type: String, default: 'auto' },
-    as: { type: String, default: 'div' },
-});
+<script setup lang="ts">
+withDefaults(defineProps<{
+    label: string;
+    size?: string | undefined;
+    as?: string | undefined;
+}>(), { size: 'auto', as: 'div' });
 </script>
 
 <template>
     <component :is="as" :class="['purchase-line-field', `purchase-line-field--${size}`]">
-        <span class="purchase-line-field__label" :aria-hidden="as === 'div' ? 'true' : null">{{ label }}</span>
+        <span class="purchase-line-field__label" :aria-hidden="as === 'div' ? 'true' : undefined">{{ label }}</span>
         <slot />
     </component>
 </template>

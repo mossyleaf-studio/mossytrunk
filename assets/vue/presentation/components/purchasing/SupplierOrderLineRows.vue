@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
@@ -7,24 +7,32 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import IconButton from '../ui/IconButton.vue';
 import { lineKey } from '../../../domain/supplierOrderGroups.ts';
 import { formatCents } from '../../../i18n/useMoney.ts';
+import type { Cents } from '../../../domain/cents.ts';
+import type { Currency, SupplierOrderFormLine } from '../../../domain/supplierOrder.ts';
+import type { FieldErrors } from '../../composables/useFormSubmit.ts';
+import { present } from '../../../domain/present.ts';
 
 const { t } = useI18n();
 
-const props = defineProps({
-    indices: { type: Array, required: true },
-    selected: { type: Array, required: true },
-    prices: { type: Array, required: true },
-    unitCosts: { type: Array, required: true },
-    currency: { type: String, required: true },
-    received: { type: Boolean, default: false },
-    errors: { type: Object, required: true },
-});
-const lines = defineModel('lines', { type: Array, required: true });
-const emit = defineEmits(['toggle', 'remove']);
+const props = withDefaults(defineProps<{
+    indices: number[];
+    selected: string[];
+    prices: (Cents | null)[];
+    unitCosts: Cents[];
+    currency: Currency;
+    received?: boolean | undefined;
+    errors: FieldErrors;
+}>(), { received: false });
+const lines = defineModel<SupplierOrderFormLine[]>('lines', { required: true });
+const emit = defineEmits<{ toggle: [key: string]; remove: [index: number] }>();
 
-const lineError = (index) => props.errors[`lines[${index}].quantity`] ?? props.errors[`lines[${index}].totalPrice`] ?? props.errors[`lines[${index}].received`];
-const isOpen = (index) => Boolean(lines.value[index].group) && lines.value[index].totalPrice === null;
-const share = (index) => (isOpen(index) && props.prices[index] !== null ? formatCents(props.prices[index], props.currency) : null);
+const lineAt = (index: number) => present(lines.value[index]);
+const lineError = (index: number) => props.errors[`lines[${index}].quantity`] ?? props.errors[`lines[${index}].totalPrice`] ?? props.errors[`lines[${index}].received`];
+const isOpen = (index: number) => Boolean(lineAt(index).group) && lineAt(index).totalPrice === null;
+const share = (index: number) => {
+    const price = props.prices[index];
+    return isOpen(index) && price !== null && price !== undefined ? formatCents(price, props.currency) : null;
+};
 </script>
 
 <template>
@@ -37,20 +45,20 @@ const share = (index) => (isOpen(index) && props.prices[index] !== null ? format
             </tr>
         </thead>
         <tbody>
-            <tr v-for="index in indices" :key="lineKey(lines[index])" class="supplier-order-rows__line">
+            <tr v-for="index in indices" :key="lineKey(lineAt(index))" class="supplier-order-rows__line">
                 <td class="supplier-order-rows__check">
-                    <BaseCheckbox :model-value="selected.includes(lineKey(lines[index]))" :aria-label="t('purchasing.form.group.select', { label: lines[index].label })" @update:model-value="emit('toggle', lineKey(lines[index]))" />
+                    <BaseCheckbox :model-value="selected.includes(lineKey(lineAt(index)))" :aria-label="t('purchasing.form.group.select', { label: lineAt(index).label })" @update:model-value="emit('toggle', lineKey(lineAt(index)))" />
                 </td>
-                <td class="supplier-order-rows__label" :title="lines[index].label">{{ lines[index].label }}</td>
+                <td class="supplier-order-rows__label" :title="lineAt(index).label">{{ lineAt(index).label }}</td>
                 <td class="supplier-order-rows__unit-cost">{{ t('purchasing.form.perUnit', { amount: formatCents(unitCosts[index]) }) }}</td>
-                <td class="supplier-order-rows__quantity"><span class="supplier-order-rows__caption" aria-hidden="true">{{ t('purchasing.form.quantity') }}</span><BaseNumberField v-model="lines[index].quantity" :min="1" :label="t('purchasing.form.quantityOf', { label: lines[index].label })" /></td>
-                <td v-if="received" class="supplier-order-rows__received"><span class="supplier-order-rows__caption" aria-hidden="true">{{ t('purchasing.form.received') }}</span><BaseNumberField v-model="lines[index].received" :min="0" :label="t('purchasing.form.receivedOf', { label: lines[index].label })" /></td>
+                <td class="supplier-order-rows__quantity"><span class="supplier-order-rows__caption" aria-hidden="true">{{ t('purchasing.form.quantity') }}</span><BaseNumberField v-model="lineAt(index).quantity" :min="1" :label="t('purchasing.form.quantityOf', { label: lineAt(index).label })" /></td>
+                <td v-if="received" class="supplier-order-rows__received"><span class="supplier-order-rows__caption" aria-hidden="true">{{ t('purchasing.form.received') }}</span><BaseNumberField v-model="lineAt(index).received" :min="0" :label="t('purchasing.form.receivedOf', { label: lineAt(index).label })" /></td>
                 <td class="supplier-order-rows__price">
                     <span class="supplier-order-rows__caption" aria-hidden="true">{{ t('purchasing.form.totalPrice') }}</span>
-                    <BaseMoneyField v-model="lines[index].totalPrice" :currency="currency" :placeholder="share(index) ?? (isOpen(index) ? t('purchasing.form.group.auto') : undefined)" :data-line-price="index" :aria-label="t('purchasing.form.totalPriceOf', { label: lines[index].label })" :aria-describedby="share(index) ? `line-share-${index}` : null" />
+                    <BaseMoneyField v-model="lineAt(index).totalPrice" :currency="currency" :placeholder="share(index) ?? (isOpen(index) ? t('purchasing.form.group.auto') : undefined)" :data-line-price="index" :aria-label="t('purchasing.form.totalPriceOf', { label: lineAt(index).label })" :aria-describedby="share(index) ? `line-share-${index}` : null" />
                     <small v-if="share(index)" :id="`line-share-${index}`" class="supplier-order-rows__share">{{ t('purchasing.form.group.share', { amount: share(index) }) }}</small>
                 </td>
-                <td class="supplier-order-rows__remove"><IconButton :icon="X" :label="t('purchasing.form.remove', { label: lines[index].label })" @click="emit('remove', index)" /></td>
+                <td class="supplier-order-rows__remove"><IconButton :icon="X" :label="t('purchasing.form.remove', { label: lineAt(index).label })" @click="emit('remove', index)" /></td>
                 <td v-if="lineError(index)" class="supplier-order-rows__error" role="alert">{{ lineError(index) }}</td>
             </tr>
         </tbody>

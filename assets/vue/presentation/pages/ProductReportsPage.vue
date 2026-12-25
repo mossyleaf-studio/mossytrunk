@@ -59,7 +59,7 @@ onMounted(loadAll);
             <template v-if="view === 'palmares'">
                 <div v-if="report.products.length" :class="['product-reports__grid', { 'product-reports__grid--sheet': sheet }]">
                     <ProductPalmares :products="report.products" :selected-id="productId" @select="select" />
-                    <div v-if="sheet" class="product-reports__sheet"><ProductSheet :key="sheet.id" :product="sheet" v-bind="analysed && analysis ? { analysis } : {}" @close="closeSheet" /></div>
+                    <div v-if="sheet" class="product-reports__sheet"><ProductSheet :key="sheet.id" :product="sheet" :analysis="analysed ? analysis : null" @close="closeSheet" /></div>
                 </div>
             </template>
             <div v-else-if="analysis" :class="['product-reports__wide', { 'product-reports__wide--sheet': sheet }]">
@@ -68,7 +68,7 @@ onMounted(loadAll);
                 <QuadrantMatrix v-else-if="view === 'matrix'" :analysis="analysis" :selected-id="productId" @select="select" />
                 <StockCover v-else-if="view === 'stock'" v-model="stockSort" :analysis="analysis" :selected-id="productId" @select="select" />
                 <EventHeat v-else-if="view === 'events'" :analysis="analysis" :selected-id="productId" @select="select" />
-                <div v-if="sheet" class="product-reports__sheet"><ProductSheet :key="sheet.id" :product="sheet" v-bind="analysed && analysis ? { analysis } : {}" @close="closeSheet" /></div>
+                <div v-if="sheet" class="product-reports__sheet"><ProductSheet :key="sheet.id" :product="sheet" :analysis="analysed ? analysis : null" @close="closeSheet" /></div>
             </div>
         </div>
     </AppLayout>

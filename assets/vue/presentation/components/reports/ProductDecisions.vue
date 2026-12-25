@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -10,27 +10,28 @@ import ProductDecisionsExplanation from './ProductDecisionsExplanation.vue';
 import ProductDecisionsTable from './ProductDecisionsTable.vue';
 import VerdictTiles from './VerdictTiles.vue';
 import { useProductDecisions } from '../../composables/useProductDecisions.ts';
+import type { AnalysisProduct, ProductsAnalysis } from '../../../domain/productReport.ts';
 
-const props = defineProps({
-    analysis: { type: Object, required: true },
-    selectedId: { type: String, default: '' },
-});
-const emit = defineEmits(['select']);
+const props = withDefaults(defineProps<{
+    analysis: ProductsAnalysis;
+    selectedId?: string | undefined;
+}>(), { selectedId: '' });
+const emit = defineEmits<{ select: [product: AnalysisProduct] }>();
 const { t } = useI18n();
 
-const chosenVerdict = defineModel('verdict', { type: String, default: 'all' });
-const search = defineModel('search', { type: String, default: '' });
-const sort = defineModel('sort', { type: String, default: 'margin' });
-const dir = defineModel('dir', { type: String, default: 'desc' });
+const chosenVerdict = defineModel<string>('verdict', { default: 'all' });
+const search = defineModel<string>('search', { default: '' });
+const sort = defineModel<string>('sort', { default: 'margin' });
+const dir = defineModel<string>('dir', { default: 'desc' });
 
 const current = computed(() => props.analysis.period.current);
 const { verdict, sorted, sortBy, ariaSort, resetFilters } = useProductDecisions(() => props.analysis, { verdict: chosenVerdict, search, sort, dir });
 
-const searchField = useTemplateRef('searchField');
+const searchField = useTemplateRef<HTMLInputElement>('searchField');
 
 function reset() {
     resetFilters();
-    searchField.value.focus();
+    searchField.value?.focus();
 }
 </script>
 
@@ -45,7 +46,7 @@ function reset() {
                 <input ref="searchField" v-model="search" class="control control--compact" type="search" :placeholder="t('reports-decisions.search')" :aria-label="t('reports-decisions.search')">
             </ListToolbar>
 
-            <ProductDecisionsTable :analysis="analysis" :products="sorted" :selected-id="selectedId" :aria-sort="ariaSort" @sort="sortBy" @select="emit('select', $event)" />
+            <ProductDecisionsTable :analysis="analysis" :products="sorted" :selected-id="selectedId" v-bind="{ ariaSort }" @sort="sortBy" @select="emit('select', $event)" />
             <EmptyState v-if="sorted.length === 0" inline>
                 {{ t('reports-decisions.noMatch') }}
                 <BaseButton variant="ghost" @click="reset">{{ t('ui.filter.reset') }}</BaseButton>

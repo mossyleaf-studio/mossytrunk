@@ -48,4 +48,18 @@ declare module '@lucide/vue' {
     export const Store: LucideIcon;
     export const Truck: LucideIcon;
     export const Users: LucideIcon;
+    export const ArrowRight: LucideIcon;
+    export const Brush: LucideIcon;
+    export const Copy: LucideIcon;
+    export const Download: LucideIcon;
+    export const Flag: LucideIcon;
+    export const Link2: LucideIcon;
+    export const MapPin: LucideIcon;
+    export const PackageMinus: LucideIcon;
+    export const PackageSearch: LucideIcon;
+    export const Pause: LucideIcon;
+    export const RotateCcw: LucideIcon;
+    export const Ungroup: LucideIcon;
+    export const Unplug: LucideIcon;
+    export const Upload: LucideIcon;
 }

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ArrowRight, Brush, Clock, Pencil, Trash2 } from '@lucide/vue';
@@ -13,26 +13,27 @@ import { orderRestockUrl, ownerUrl } from '../../composables/planningLinks.ts';
 import { daysBetween } from '../../../domain/days.ts';
 import { useRelativeDay } from '../../../i18n/useRelativeDay.ts';
 import { useMutationBusy } from '../../../application/useMutation.ts';
+import type { AgendaEntry } from '../../../domain/agenda.ts';
+import type { RestockItem, StepState } from '../../../domain/planning.ts';
 
-const props = defineProps({
-    item: { type: Object, required: true },
-    today: { type: String, required: true },
-    editable: { type: Boolean, default: false },
-});
-const emit = defineEmits(['tick', 'edit', 'cancel']);
+const props = withDefaults(defineProps<{
+    item: AgendaEntry;
+    today: string;
+    editable?: boolean | undefined;
+}>(), { editable: false });
+const emit = defineEmits<{ tick: [item: AgendaEntry, done: boolean]; edit: [restock: RestockItem]; cancel: [restock: RestockItem] }>();
 const { t } = useI18n();
 const relativeDay = useRelativeDay();
 const busy = useMutationBusy();
 
-const TONES = { late: 'danger', ongoing: 'warning', waiting: 'neutral', upcoming: 'neutral' };
-const ICONS = { waiting: Clock, upcoming: Clock };
-const RESTOCK_TONES = { late: 'danger', upcoming: 'neutral', done: 'success' };
+type Tone = 'danger' | 'warning' | 'neutral' | 'success';
+const TONES: Partial<Record<StepState, Tone>> = { late: 'danger', ongoing: 'warning', waiting: 'neutral', upcoming: 'neutral' };
+const ICONS: Partial<Record<StepState, typeof Clock>> = { waiting: Clock, upcoming: Clock };
+const RESTOCK_TONES: Partial<Record<StepState, Tone>> = { late: 'danger', upcoming: 'neutral', done: 'success' };
 
-const restock = computed(() => props.item.kind === 'restock');
-const commission = computed(() => props.item.kind === 'commission');
 const due = computed(() => dueOf(props.item));
-const span = computed(() => (restock.value ? 1 : daysBetween(props.item.start, props.item.end) + 1));
-const menuOf = (restock) => [
+const span = computed(() => (props.item.kind === 'restock' ? 1 : daysBetween(props.item.start, props.item.end) + 1));
+const menuOf = (restock: RestockItem) => [
     { label: t('planning.restock.item.edit', { supplier: restock.supplier.name }), icon: Pencil, run: () => emit('edit', restock) },
     {
         label: t('planning.restock.item.cancel', { supplier: restock.supplier.name }),
@@ -44,26 +45,26 @@ const menuOf = (restock) => [
         run: () => emit('cancel', restock),
     },
 ];
-const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.state) && span.value > 1 ? daysBetween(props.item.start, props.today) + 1 : null));
+const dayOfStep = computed(() => (props.item.kind !== 'restock' && ['ongoing', 'waiting'].includes(props.item.state) && span.value > 1 ? daysBetween(props.item.start, props.today) + 1 : null));
 </script>
 
 <template>
     <li v-keep-focus :class="['agenda-row', `agenda-row--${item.state}`]">
-        <BaseCheckbox v-if="restock" :model-value="item.ordered" :aria-label="t('planning.restock.item.ordered')" :unavailable="busy || undefined" @update:model-value="emit('tick', item, $event)" />
-        <BaseCheckbox v-else :model-value="item.done" :aria-label="commission ? item.title : item.label" :unavailable="busy || undefined" @update:model-value="emit('tick', item, $event)" />
+        <BaseCheckbox v-if="item.kind === 'restock'" :model-value="item.ordered" :aria-label="t('planning.restock.item.ordered')" :unavailable="busy" @update:model-value="emit('tick', item, $event)" />
+        <BaseCheckbox v-else :model-value="item.done" :aria-label="item.kind === 'commission' ? item.title : item.label" :unavailable="busy" @update:model-value="emit('tick', item, $event)" />
 
         <span class="agenda-row__what">
-            <span v-if="restock" class="agenda-row__title">
+            <span v-if="item.kind === 'restock'" class="agenda-row__title">
                 {{ t('planning.restock.item.title', { supplier: item.supplier.name }) }}
                 <span v-if="item.note" class="agenda-row__note">{{ item.note }}</span>
             </span>
-            <span v-else-if="commission" class="agenda-row__title"><a :href="`/commissions/${item.id}`">{{ item.title }}</a></span>
+            <span v-else-if="item.kind === 'commission'" class="agenda-row__title"><a :href="`/commissions/${item.id}`">{{ item.title }}</a></span>
             <span v-else class="agenda-row__title">{{ item.label }}</span>
             <span class="agenda-row__context">
-                <template v-if="restock">
+                <template v-if="item.kind === 'restock'">
                     {{ item.event ? t('planning.agenda.for', { name: item.event.name }) : t('planning.restock.item.target', { day: formatDate(item.day) }) }}
                 </template>
-                <template v-else-if="commission">
+                <template v-else-if="item.kind === 'commission'">
                     <span class="agenda-row__kind"><Brush size="0.875rem" aria-hidden="true" />{{ t('planning.commission.tag') }}</span>
                     <span>· {{ item.customer }}</span>
                     <span>· {{ t('planning.agenda.duration', { n: formatDays(item.plannedDays) }, item.plannedDays) }}</span>
@@ -86,10 +87,10 @@ const dayOfStep = computed(() => (['ongoing', 'waiting'].includes(props.item.sta
 
         <span class="agenda-row__end">
             <span class="agenda-row__status">
-                <StatusBadge v-if="restock" :tone="RESTOCK_TONES[item.state]" :icon="ICONS[item.state]">{{ t(`planning.restock.states.${item.state}`, { day: formatDate(item.orderedOn) }) }}</StatusBadge>
-                <StatusBadge v-else :tone="TONES[item.state]" :icon="ICONS[item.state]">{{ t(`planning.states.${item.state}`) }}</StatusBadge>
+                <StatusBadge v-if="item.kind === 'restock'" :tone="RESTOCK_TONES[item.state] ?? 'neutral'" :icon="ICONS[item.state] ?? null">{{ t(`planning.restock.states.${item.state}`, { day: formatDate(item.orderedOn) }) }}</StatusBadge>
+                <StatusBadge v-else :tone="TONES[item.state] ?? 'neutral'" :icon="ICONS[item.state] ?? null">{{ t(`planning.states.${item.state}`) }}</StatusBadge>
             </span>
-            <span v-if="restock" class="agenda-row__actions">
+            <span v-if="item.kind === 'restock'" class="agenda-row__actions">
                 <BaseButton v-if="!item.ordered" variant="secondary" :href="orderRestockUrl(item)">{{ t('planning.restock.item.order') }}</BaseButton>
                 <RowActions v-if="editable" :name="item.supplier.name" :items="menuOf(item)" />
             </span>

@@ -1,14 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import KeptShareTrack from './KeptShareTrack.vue';
 import DataTable from '../ui/DataTable.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { formatCents, formatRatio } from '../../../i18n/useMoney.ts';
+import type { Cents } from '../../../domain/cents.ts';
 
-defineProps({
-    items: { type: Array, required: true },
-    label: { type: String, required: true },
-});
+defineProps<{
+    items: { id: string; label: string; meta?: string | undefined; href?: string | undefined; value: Cents; turnover: Cents }[];
+    label: string;
+}>();
 
 const { t } = useI18n();
 </script>

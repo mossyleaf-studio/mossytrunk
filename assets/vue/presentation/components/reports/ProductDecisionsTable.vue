@@ -26,13 +26,10 @@ const FIGURES = ['units', 'pace', 'margin', 'unitMargin'];
 const UNITS = ['pace', 'unitMargin', 'cover'];
 
 const current = computed(() => props.analysis.period.current);
-const reasonOf = (product: AnalysisProduct) => {
-    const reason = reasonSentence(product, props.analysis, t);
-    return reason ? { reason } : {};
-};
+const reasonOf = (product: AnalysisProduct) => reasonSentence(product, props.analysis, t);
 const blankIfNone = <T>(value: T | null, format: (value: T) => string): string => (value === null || value === undefined ? '' : format(value));
 const slots = (product: AnalysisProduct) => [
-    ...props.analysis.events.map((event, index) => ({ name: event.name, units: product.byEvent[index] })),
+    ...props.analysis.events.map((event, index) => ({ name: event.name, units: product.byEvent[index] ?? null })),
     ...(props.analysis.offEventOrders > 0 ? [{ name: t('reports-decisions.strip.offEvent'), units: product.offEvent }] : []),
 ];
 </script>
@@ -77,7 +74,7 @@ const slots = (product: AnalysisProduct) => [
                         <span class="product-decisions__category">{{ product.categoryName }}</span>
                     </button>
                 </td>
-                <td v-if="current"><VerdictBadge v-if="product.verdict !== null" :verdict="product.verdict" v-bind="reasonOf(product)" /></td>
+                <td v-if="current"><VerdictBadge v-if="product.verdict !== null" :verdict="product.verdict" :reason="reasonOf(product)" /></td>
                 <td><ClassChip :abc-class="product.class" /></td>
                 <td class="product-decisions__quadrant">{{ blankIfNone(product.quadrant, (quadrant) => t(`reports.analysis.quadrants.${quadrant}`)) }}</td>
                 <td class="data-table__cell--number">{{ product.units }}</td>
@@ -94,7 +91,7 @@ const slots = (product: AnalysisProduct) => [
                 <td class="data-table__cell--number"><MoneyAmount v-if="product.unitMargin !== null" :cents="product.unitMargin" /></td>
                 <template v-if="current">
                     <td class="data-table__cell--number">
-                        <span class="product-decisions__stock">{{ product.onHand }}<StockStateBadge v-bind="product.stock ? { state: product.stock } : {}" /></span>
+                        <span class="product-decisions__stock">{{ product.onHand }}<StockStateBadge :state="product.stock" /></span>
                     </td>
                     <td class="data-table__cell--number">{{ blankIfNone(product.coverOrders, String) }}</td>
                 </template>

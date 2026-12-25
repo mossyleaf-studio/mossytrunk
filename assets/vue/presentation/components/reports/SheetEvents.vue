@@ -1,17 +1,18 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import { VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
+import type { AnalysisProduct, ProductsAnalysis } from '../../../domain/productReport.ts';
 
-const props = defineProps({
-    product: { type: Object, required: true },
-    analysis: { type: Object, required: true },
-});
+const props = defineProps<{
+    product: AnalysisProduct;
+    analysis: ProductsAnalysis;
+}>();
 const { t } = useI18n();
 
 const slots = computed(() => [
-    ...props.analysis.events.map((event, index) => ({ key: event.id, name: event.name, units: props.product.byEvent[index] })),
+    ...props.analysis.events.map((event, index) => ({ key: event.id, name: event.name, units: props.product.byEvent[index] ?? null })),
     ...(props.analysis.offEventOrders > 0 ? [{ key: 'off', name: t('reports-sheet.where.offEvent'), units: props.product.offEvent }] : []),
 ]);
 const highest = computed(() => Math.max(1, ...slots.value.map((slot) => slot.units ?? 0)));

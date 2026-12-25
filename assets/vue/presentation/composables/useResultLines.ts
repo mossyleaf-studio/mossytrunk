@@ -1,3 +1,4 @@
+import { sumCents, toCents, type Cents } from '../../domain/cents.ts';
 import type { PeriodResult, SalesFigures } from '../../domain/dashboard.ts';
 
 const MINUS = '−';
@@ -13,7 +14,7 @@ interface ResultLabels {
 interface ResultLine {
     key: string;
     label: string;
-    amount: number;
+    amount: Cents;
     sign?: string;
     hint?: string | undefined;
     open?: boolean;
@@ -22,13 +23,13 @@ interface ResultLine {
 export interface ResultGroup {
     key: string;
     title?: string;
-    result?: number;
+    result?: Cents;
     lines: ResultLine[];
 }
 
-export function resultGroups(total: SalesFigures & Partial<PeriodResult>, { label, urssafHint, artistAuthorHint, turnoverOpen = false }: ResultLabels): ResultGroup[] {
+export function resultGroups(total: Pick<SalesFigures, 'turnover' | 'costOfGoods' | 'supplies' | 'consumedSupplies' | 'channelCosts' | 'expenses' | 'donations' | 'urssaf' | 'result'> & Partial<PeriodResult>, { label, urssafHint, artistAuthorHint, turnoverOpen = false }: ResultLabels): ResultGroup[] {
     const cost = (key: 'costOfGoods' | 'expenses' | (typeof OPTIONAL_COSTS)[number]) => ({ key, label: label(key), amount: total[key], sign: MINUS });
-    const { commissions = 0, commissionContributions = 0 } = total;
+    const { commissions = toCents(0), commissionContributions = toCents(0) } = total;
     const sales: ResultGroup = {
         key: 'sales',
         lines: [
@@ -42,9 +43,9 @@ export function resultGroups(total: SalesFigures & Partial<PeriodResult>, { labe
     };
     if (commissions === 0) return [sales];
 
-    const commissionResult = commissions - commissionContributions;
+    const commissionResult = sumCents([commissions], [commissionContributions]);
     return [
-        { ...sales, title: label('salesGroup'), result: total.result - commissionResult },
+        { ...sales, title: label('salesGroup'), result: sumCents([total.result], [commissionResult]) },
         {
             key: 'commissions',
             title: label('commissionsGroup'),

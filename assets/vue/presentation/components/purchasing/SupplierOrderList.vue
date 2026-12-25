@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import DataTable from '../ui/DataTable.vue';
@@ -8,15 +8,16 @@ import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { SUPPLIER_ORDER_STATUSES } from '../../composables/supplierOrderWording.ts';
 import { unbroken } from '../../composables/unbroken.ts';
+import type { SupplierOrder } from '../../../domain/supplierOrder.ts';
 
 const { t } = useI18n();
 
-defineProps({
-    orders: { type: Array, required: true },
-    filtered: { type: Boolean, default: false },
-    error: { type: Error, default: null },
-});
-const emit = defineEmits(['retry', 'reset']);
+withDefaults(defineProps<{
+    orders: SupplierOrder[];
+    filtered?: boolean | undefined;
+    error?: Error | null | undefined;
+}>(), { filtered: false, error: null });
+const emit = defineEmits<{ retry: []; reset: [] }>();
 </script>
 
 <template>

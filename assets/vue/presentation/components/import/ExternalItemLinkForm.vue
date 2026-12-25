@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -11,13 +11,15 @@ import OrderLinePicker from '../orders/OrderLinePicker.vue';
 import { useDraftLines } from '../../../application/useDraftLines.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import type { ExternalItem, LinkedLine } from '../../../domain/serviceImport.ts';
+import type { Product } from '../../../domain/product.ts';
 
-const props = defineProps({
-    item: { type: Object, required: true },
-    products: { type: Array, required: true },
-    submit: { type: Function, required: true },
-});
-const emit = defineEmits(['saved', 'cancel']);
+const props = defineProps<{
+    item: ExternalItem;
+    products: Product[];
+    submit: (id: string, lines: LinkedLine[], outsideCatalogue: boolean) => Promise<unknown>;
+}>();
+const emit = defineEmits<{ saved: [item: ExternalItem]; cancel: [] }>();
 const { t } = useI18n();
 const draft = useDraftLines();
 const { saving, errors, run } = useFormSubmit();
@@ -48,7 +50,7 @@ async function onSubmit() {
                 <p :id="hintId" class="item-link-form__hint">{{ t('import.form.outsideCatalogueHint') }}</p>
             </div>
             <FormSection v-if="!outsideCatalogue" :description="t('import.form.intro')">
-                <OrderLinePicker :products="products" :preferred-variant="item.variation" @add="draft.add" />
+                <OrderLinePicker :products="products" v-bind="item.variation ? { preferredVariant: item.variation } : {}" @add="draft.add" />
                 <OrderDraftLines :lines="draft.lines" :products="products" @quantity="draft.setQuantity" @remove="draft.remove" />
             </FormSection>
             <FormActions sticky>
