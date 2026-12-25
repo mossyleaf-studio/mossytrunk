@@ -1,34 +1,24 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseColorPicker from '../ui/BaseColorPicker.vue';
+import { useTheme } from '../../../application/useTheme.ts';
 import { useToast } from '../../../application/useToast.ts';
-import { THEMES, applyTheme, presetOf, themeNamed, useTheme } from '../../../composables/useTheme.ts';
+import { THEMES, presetOf, themeNamed } from '../../../domain/theme.ts';
 
 const { t } = useI18n();
 const toast = useToast();
-const { saved, choose } = useTheme();
+const { theme, preview, choose } = useTheme();
 
-const kept = ref({ ...saved });
-const theme = ref({ ...saved });
 const preset = computed(() => presetOf(theme.value));
 
-async function save(next) {
-    theme.value = { ...next };
-    if (next.background === kept.value.background && next.accent === kept.value.accent) return;
-    if (await toast.attempt(() => choose(next), t('settings.appearance.saved'))) {
-        kept.value = { ...next };
-        return;
-    }
-    theme.value = { ...kept.value };
-    applyTheme(kept.value);
+function save(next) {
+    const saving = choose(next);
+    if (saving) toast.attempt(() => saving, t('settings.appearance.saved'));
 }
 
-function preview(key, color) {
-    theme.value = { ...theme.value, [key]: color.toLowerCase() };
-    applyTheme(theme.value);
-}
+const previewColor = (key, color) => preview({ ...theme.value, [key]: color.toLowerCase() });
 
 const pick = (name) => save(themeNamed(name));
 </script>
@@ -49,7 +39,7 @@ const pick = (name) => save(themeNamed(name));
                 <BaseColorPicker
                     :model-value="theme.background"
                     :label="t('settings.appearance.background')"
-                    @update:model-value="preview('background', $event)"
+                    @update:model-value="previewColor('background', $event)"
                     @commit="save(theme)"
                 />
             </div>
@@ -58,7 +48,7 @@ const pick = (name) => save(themeNamed(name));
                 <BaseColorPicker
                     :model-value="theme.accent"
                     :label="t('settings.appearance.accent')"
-                    @update:model-value="preview('accent', $event)"
+                    @update:model-value="previewColor('accent', $event)"
                     @commit="save(theme)"
                 />
             </div>
