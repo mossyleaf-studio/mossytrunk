@@ -42,3 +42,5 @@ export interface DesignBoard {
 export interface Validation {
     productsCreated: number;
 }
+
+export const designsOf = (board: DesignBoard | null | undefined): Design[] => [...(board?.collections.flatMap((collection) => collection.designs) ?? []), ...(board?.standalone ?? [])];

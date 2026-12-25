@@ -9,13 +9,14 @@ import PriceHistory from './PriceHistory.vue';
 import ProductPriceButton from './ProductPriceButton.vue';
 import type { SalesChannel } from '../../../domain/channel.ts';
 import type { Product, ProductPriceRow } from '../../../domain/product.ts';
+import type { DatedPrice } from '../../../domain/productPayload.ts';
 import { mainChannelOf, otherChannelsOf } from '../../../domain/useChannelPrices.ts';
 
 const props = defineProps<{
     product: Product;
     channels: SalesChannel[];
     priceRows: ProductPriceRow[];
-    savePrice: (format: string | null) => (changeId: string | null | undefined, payload: Record<string, unknown>) => Promise<unknown>;
+    savePrice: (format: string | null) => (changeId: string | null | undefined, payload: DatedPrice) => Promise<unknown>;
     forgetPrice: (changeId: string) => Promise<void>;
 }>();
 const emit = defineEmits<{ edit: [channel: SalesChannel, format: string | null]; priceSaved: [] }>();
