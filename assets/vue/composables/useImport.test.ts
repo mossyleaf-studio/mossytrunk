@@ -74,7 +74,7 @@ describe('createImporter', () => {
         await importer.run();
 
         expect(toast.error).toHaveBeenCalledWith('common.sessionExpired:undefined', { href: '/login', label: 'common.signIn:undefined' });
-        expect(importer.problem.value).toEqual({ message: 'common.sessionExpired:undefined', dates: [] });
+        expect(importer.problem.value).toEqual({ message: 'common.sessionExpired:undefined', dates: [], refused: [] });
     });
 
     it('ignores a run started while another is pending', async () => {
