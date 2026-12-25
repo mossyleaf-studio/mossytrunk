@@ -114,7 +114,7 @@ final class RuleCandidate
     private function release(int $line, array $left): void
     {
         $excess = $this->taken($line) - $left[$line];
-        while ($excess > 0) {
+        while ($excess > 0 && [] !== $this->held[$line]) {
             $condition = max(array_keys($this->held[$line]));
             $units = min($excess, $this->held[$line][$condition]);
             $this->hold($condition, $line, -$units);
