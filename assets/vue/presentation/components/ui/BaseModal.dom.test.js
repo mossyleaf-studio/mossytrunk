@@ -96,4 +96,17 @@ describe('BaseModal once the session has expired', () => {
 
         expect([offered()?.textContent, offered()?.getAttribute('href'), offered()?.target]).toEqual(['Se connecter', '/login', '_blank']);
     });
+
+    it('keeps the focus on a control of the pop-in when the message goes while the link has it', async () => {
+        const toast = useToast();
+        await popIn(() => h('button', 'Enregistrer'));
+        toast.error('Session expirée', link);
+        await settle();
+        offered().focus();
+
+        toast.dismiss(toast.toasts.at(-1).id);
+        await settle();
+
+        expect(document.activeElement.textContent).toBe('Enregistrer');
+    });
 });

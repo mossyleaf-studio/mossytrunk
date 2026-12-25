@@ -38,13 +38,21 @@ test('a write after the session expired keeps the page and the input, with a lin
     const signIn = page.getByRole('dialog').getByRole('link', { name: 'Se connecter' });
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.getByRole('dialog').evaluate((panel) => [...panel.querySelectorAll('*'), panel].every((node) => node.getBoundingClientRect().right <= 390))).toBe(true);
+    for (const height of [844, 667]) {
+        await page.setViewportSize({ width: 390, height });
+        expect(await signIn.evaluate((link) => {
+            const { x, y, width, height: tall } = link.getBoundingClientRect();
+            return [0.1, 0.5, 0.9].every((at) => document.elementFromPoint(x + width * at, y + tall / 2) === link);
+        })).toBe(true);
+    }
+
     await form.getByRole('button', { name: "Créer l'événement" }).focus();
     await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
     await expect(signIn).toBeFocused();
-    await page.getByRole('dialog').getByRole('button', { name: 'Fermer', exact: true }).focus();
+    await form.getByLabel('Nom').focus();
     await page.keyboard.press('Shift+Tab');
     await expect(signIn).toBeFocused();
-
     const opened = page.context().waitForEvent('page');
     await page.keyboard.press('Enter');
     const tab = await opened;

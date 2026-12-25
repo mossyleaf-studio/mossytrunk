@@ -66,7 +66,7 @@
 .modal__body { flex: 1; min-height: 0; padding: var(--space-4) var(--space-5); overflow-y: auto; container: form / inline-size; }
 .modal__body:has(.selection-bar) { scroll-padding-bottom: calc(var(--selection-bar-size, var(--selection-bar-height)) + var(--form-actions-height) + 2 * var(--space-4)); }
 .modal__body .form-section.form-section { container-type: normal; }
-.modal__sign-in { flex: none; margin: 0; padding: var(--space-3) var(--space-5); border-top: 0.0625rem solid var(--color-border); font-weight: 600; }
+.modal__sign-in { flex: none; margin: 0; padding: var(--space-3) var(--space-5); border-bottom: 0.0625rem solid var(--color-border); font-weight: 600; }
 .modal__sign-in a { color: var(--color-ink); text-decoration: underline; }
 
 .modal[data-state="open"] { animation: fade-in var(--transition); }
