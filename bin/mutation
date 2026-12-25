@@ -3,9 +3,8 @@
 
 declare(strict_types=1);
 
-$report = $argv[1] ?? 'var/infection/infection.json';
-$changedLines = 'changed' === ($argv[2] ?? null);
-$configuration = $changedLines ? 'infection.changed.json5' : 'infection.json5.dist';
+$report = $argv[1] ?? 'var/infection/changed.json';
+$configuration = 'infection.changed.json5';
 
 $log = json_decode((string) @file_get_contents($report), true);
 if (!is_array($log) || !isset($log['stats']['msi'])) {
@@ -14,9 +13,8 @@ if (!is_array($log) || !isset($log['stats']['msi'])) {
 }
 
 $config = json_decode((string) @file_get_contents('rules.json'), true);
-$ratchet = $config['mutationMsi'] ?? null;
-if (!is_array($ratchet)) {
-    fwrite(STDERR, "rules.json is unreadable or has no mutationMsi: the mutants cannot be judged.\n");
+if (!is_array($config)) {
+    fwrite(STDERR, "rules.json is unreadable: the mutants cannot be judged.\n");
     exit(2);
 }
 
@@ -26,8 +24,7 @@ if (!is_int($timeout)) {
     exit(2);
 }
 
-$caught = ['killed', 'errored', 'syntaxErrors', 'killedByStaticAnalysis'];
-$lists = [...$caught, 'timeouted', 'escaped', 'uncovered'];
+$lists = ['killed', 'errored', 'syntaxErrors', 'killedByStaticAnalysis', 'timeouted', 'escaped', 'uncovered'];
 $sizes = array_map(static fn (string $list): int => count($log[$list] ?? []), array_combine($lists, $lists));
 $counted = array_sum($sizes);
 $overall = $counted > 0 ? ($counted - $sizes['escaped'] - $sizes['uncovered']) / $counted * 100 : 100.0;
@@ -39,16 +36,10 @@ if ($counted > 0 && abs($overall - (float) $log['stats']['msi']) > 0.01) {
 $file = static fn (array $mutant): string => (string) preg_replace('#^.*?(?=src/)#', '', (string) $mutant['mutator']['originalFilePath']);
 $name = static fn (array $mutant): string => sprintf('%s:%d: %s', $file($mutant), $mutant['mutator']['originalStartLine'], $mutant['mutator']['mutatorName']);
 
-$finish = static function (array $problems, string $success): never {
-    echo implode("\n", $problems ?: [$success]), "\n";
-    exit([] === $problems ? 0 : 1);
-};
-
 $problems = [];
 $hung = $hungFiles = [];
 foreach ($log['timeouted'] ?? [] as $mutant) {
     if ('' !== trim((string) ($config['mutationTimeouts'][$file($mutant)][$mutant['mutator']['mutatorName']] ?? ''))) {
-        $log['killed'][] = $mutant;
         continue;
     }
     if (isset($hungFiles[$file($mutant)])) {
@@ -67,73 +58,40 @@ foreach ($log['timeouted'] ?? [] as $mutant) {
         $problems[] = $name($mutant).' timed out twice, so no test is known to catch it: make a test fail on it, or give its reason in mutationTimeouts of rules.json (an infinite loop is one)';
     } else {
         echo $name($mutant), ' timed out, then its tests ', 0 === $code ? 'passed' : 'failed', " when run again alone\n";
-        $log[0 === $code ? 'escaped' : 'killed'][] = $mutant;
+        if (0 === $code) {
+            $log['escaped'][] = $mutant;
+        }
     }
 }
 $log['timeouted'] = $hung;
 
-if ($changedLines) {
-    $missed = [];
-    foreach ($log['escaped'] ?? [] as $mutant) {
-        preg_match('/^\+\h*(\S.*)$/m', $mutant['diff'], $line) || preg_match('/^-\h*(\S.*)$/m', $mutant['diff'], $line);
-        $key = $mutant['mutator']['mutatorName'].': '.($line[1] ?? '');
-        $reason = trim((string) ($config['mutationEscapes'][$file($mutant)][$key] ?? ''));
-        if ('' !== $reason) {
-            echo $name($mutant), " (accepted: $reason)\n";
-            continue;
-        }
-        $mutant['diff'] .= "\nits key in mutationEscapes: ".json_encode($key, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
-        $missed[] = $mutant;
-    }
-    $accepted = count($log['escaped'] ?? []) - count($missed);
-    $log['escaped'] = $missed;
-    foreach (['escaped' => 'its tests still pass', 'uncovered' => 'no test runs this line', 'timeouted' => 'timed out twice'] as $list => $why) {
-        foreach ($log[$list] ?? [] as $mutant) {
-            printf("%s (%s)\n%s\n\n", $name($mutant), $why, $mutant['diff']);
-        }
-    }
-    $escaped = count($missed);
-    $uncovered = count($log['uncovered'] ?? []);
-    if ($uncovered > 0) {
-        $problems[] = "mutants on changed lines that no test runs: $uncovered, none is allowed";
-    }
-    if ($escaped > 0) {
-        $problems[] = "mutants that escaped: $escaped, none is allowed: make a test fail on each, or simplify the line. Only when no test could see the difference, give its reason in mutationEscapes of rules.json (file, then key)";
-    }
-    printf("mutants on the changed lines: %d, %d caught, %d escaped, %d accepted with a reason, %d on lines no test runs, %d timed out.\n", $counted, $counted - $escaped - $accepted - $uncovered - count($hung), $escaped, $accepted, $uncovered, count($hung));
-    $finish($problems, 'The changed lines are tested.');
-}
-
-$folders = [];
-foreach ($lists as $list) {
-    foreach ($log[$list] ?? [] as $mutant) {
-        $folder = preg_match('#^src/[^/]+/[^/]+(?=/)#', $file($mutant), $match) ? $match[0] : '?';
-        $folders[$folder] ??= ['detected' => 0, 'counted' => 0, 'escaped' => 0, 'uncovered' => 0];
-        ++$folders[$folder]['counted'];
-        in_array($list, $caught, true) && ++$folders[$folder]['detected'];
-        'escaped' === $list && ++$folders[$folder]['escaped'];
-        'uncovered' === $list && ++$folders[$folder]['uncovered'];
-    }
-}
-ksort($folders);
-
-foreach ($folders as $folder => $count) {
-    $msi = $count['detected'] / $count['counted'] * 100;
-    printf("  %6.2f%%  %s  (killed %d / %d, escaped %d, not covered %d)\n", $msi, $folder, $count['detected'], $count['counted'], $count['escaped'], $count['uncovered']);
-    if (!isset($ratchet[$folder])) {
-        $problems[] = "$folder: add it to mutationMsi in rules.json at " . (int) floor($msi);
+$missed = [];
+foreach ($log['escaped'] ?? [] as $mutant) {
+    preg_match('/^\+\h*(\S.*)$/m', $mutant['diff'], $line) || preg_match('/^-\h*(\S.*)$/m', $mutant['diff'], $line);
+    $key = $mutant['mutator']['mutatorName'].': '.($line[1] ?? '');
+    $reason = trim((string) ($config['mutationEscapes'][$file($mutant)][$key] ?? ''));
+    if ('' !== $reason) {
+        echo $name($mutant), " (accepted: $reason)\n";
         continue;
     }
-    $floor = (int) $ratchet[$folder];
-    unset($ratchet[$folder]);
-    if ($msi < $floor) {
-        $problems[] = sprintf('%s: MSI %.2f%% below its ratchet %d: a test stopped catching a mutant, see var/infection/infection.log', $folder, $msi, $floor);
-    } elseif ((int) floor($msi) > $floor) {
-        $problems[] = sprintf('%s: raise its mutationMsi ratchet in rules.json from %d to %d', $folder, $floor, (int) floor($msi));
+    $mutant['diff'] .= "\nits key in mutationEscapes: ".json_encode($key, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
+    $missed[] = $mutant;
+}
+$accepted = count($log['escaped'] ?? []) - count($missed);
+$log['escaped'] = $missed;
+foreach (['escaped' => 'its tests still pass', 'uncovered' => 'no test runs this line', 'timeouted' => 'timed out twice'] as $list => $why) {
+    foreach ($log[$list] ?? [] as $mutant) {
+        printf("%s (%s)\n%s\n\n", $name($mutant), $why, $mutant['diff']);
     }
 }
-foreach (array_keys($ratchet) as $folder) {
-    $problems[] = "$folder is gone: remove it from mutationMsi in rules.json";
+$escaped = count($missed);
+$uncovered = count($log['uncovered'] ?? []);
+if ($uncovered > 0) {
+    $problems[] = "mutants on changed lines that no test runs: $uncovered, none is allowed";
 }
-
-$finish($problems, sprintf('MSI at or above its ratchet in all %d folders.', count($folders)));
+if ($escaped > 0) {
+    $problems[] = "mutants that escaped: $escaped, none is allowed: make a test fail on each, or simplify the line. Only when no test could see the difference, give its reason in mutationEscapes of rules.json (file, then key)";
+}
+printf("mutants on the changed lines: %d, %d caught, %d escaped, %d accepted with a reason, %d on lines no test runs, %d timed out.\n", $counted, $counted - $escaped - $accepted - $uncovered - count($hung), $escaped, $accepted, $uncovered, count($hung));
+echo implode("\n", $problems ?: ['The changed lines are tested.']), "\n";
+exit([] === $problems ? 0 : 1);

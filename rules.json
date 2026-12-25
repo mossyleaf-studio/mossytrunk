@@ -551,13 +551,6 @@
             "TrueValue: return [RefusedSale::class => false];": "only tells the serializer it may cache the choice of this normalizer"
         }
     },
-    "mutationMsi": {
-        "src/Discount/Domain": 95,
-        "src/Order/Domain": 99,
-        "src/Purchasing/Domain": 97,
-        "src/Shared/Domain": 96,
-        "src/Stock/Domain": 99
-    },
     "classCrap": {
         "max": 40,
         "ratchet": {

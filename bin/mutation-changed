@@ -28,4 +28,4 @@ PATH="$work:$PATH" vendor/bin/infection --configuration=infection.changed.json5 
     --coverage=var/coverage --skip-initial-tests --with-uncovered --only-covering-test-cases --threads="$threads" \
     --show-mutations=0 --no-progress --logger-github=false --debug
 
-php bin/mutation "$report" changed
+php bin/mutation "$report"
