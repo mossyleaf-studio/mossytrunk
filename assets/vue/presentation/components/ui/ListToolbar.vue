@@ -22,10 +22,7 @@ defineProps({
 }
 
 .list-toolbar :deep(input[type="search"]) { flex: 0 1 16rem; min-width: 10rem; }
-.list-toolbar__total { color: var(--color-text); font-weight: 600; }
-.list-toolbar__count { margin-left: auto; color: var(--color-muted); font-size: var(--font-size-md); white-space: nowrap; }
-
-@media (min-width: 70rem) {
-    .list-toolbar { flex-wrap: nowrap; }
-}
+.list-toolbar :deep(.chip) { max-width: 100%; white-space: normal; }
+.list-toolbar__total { color: var(--color-text); font-weight: 600; white-space: nowrap; }
+.list-toolbar__count { margin-left: auto; color: var(--color-muted); font-size: var(--font-size-md); text-align: right; }
 </style>

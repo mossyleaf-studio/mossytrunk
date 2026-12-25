@@ -133,10 +133,10 @@ onMounted(reload);
 </template>
 
 <style scoped>
-.order-detail-page { display: flex; flex-direction: column; gap: var(--space-4); }
+.order-detail-page { display: flex; flex-direction: column; gap: var(--space-4); container-type: inline-size; }
 .order-detail-page__grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-4); align-items: start; }
 .order-detail-page__site-link { color: inherit; font-weight: 600; }
 .order-detail-page__main, .order-detail-page__side { display: flex; flex-direction: column; gap: var(--space-4); }
 
-@media (max-width: 56.25rem) { .order-detail-page__grid { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 52rem) { .order-detail-page__grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

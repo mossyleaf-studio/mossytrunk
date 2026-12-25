@@ -93,12 +93,13 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
                 </td>
                 <td class="data-table__cell--number discount-rule-list__col-figure">
                     <template v-if="savings.get(rule.id)">
+                        <span class="discount-rule-list__caption" aria-hidden="true">{{ t('discounts.list.regularPrice') }}</span>
                         {{ savings.get(rule.id).regular }}
                         <span v-if="savings.get(rule.id).day" class="discount-rule-list__priced-on">{{ t('discounts.list.pricedOn', { date: formatDate(savings.get(rule.id).day) }) }}</span>
                     </template>
                 </td>
                 <td class="data-table__cell--number discount-rule-list__col-figure discount-rule-list__saved">
-                    <template v-if="savings.get(rule.id)">{{ savings.get(rule.id).saved }}</template>
+                    <template v-if="savings.get(rule.id)"><span class="discount-rule-list__caption" aria-hidden="true">{{ t('discounts.list.customerSaving') }}</span>{{ savings.get(rule.id).saved }}</template>
                 </td>
                 <td class="data-table__cell--actions">
                     <BaseSwitch
@@ -125,11 +126,12 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
 </template>
 
 <style scoped>
-.discount-rule-list :deep(.data-table__table) { min-width: 55rem; }
+.discount-rule-list { container-type: inline-size; }
+.discount-rule-list :deep(.data-table__table) { min-width: 0; }
 .discount-rule-list__col-name { width: 18%; }
 .discount-rule-list__col-figure { width: 10rem; }
 .discount-rule-list .discount-rule-list__col-figure { padding-inline: var(--space-3); }
-.discount-rule-list__col-actions { width: 9rem; }
+.discount-rule-list__col-actions { width: 11rem; }
 
 .discount-rule-list__row > td { height: 4rem; padding-block: var(--space-2); }
 .discount-rule-list__row--selected { background: var(--color-accent-soft); }
@@ -159,4 +161,20 @@ const savings = computed(() => new Map(props.rules.map((rule) => [rule.id, savin
 .discount-rule-list__action { font-weight: 600; white-space: nowrap; }
 .discount-rule-list__saved { font-weight: 600; color: var(--color-ink); }
 .discount-rule-list__priced-on { display: block; color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 400; }
+.discount-rule-list__caption { display: none; }
+
+@container (width < 55rem) {
+    .discount-rule-list :deep(table),
+    .discount-rule-list :deep(tbody) { display: block; }
+    .discount-rule-list :deep(thead) { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); }
+    .discount-rule-list tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-2); border-bottom: 0.0625rem solid var(--color-border); }
+    .discount-rule-list tr > td { height: auto; min-width: 0; padding: 0; border: none; }
+    .discount-rule-list tr > td:first-child,
+    .discount-rule-list tr > td:nth-child(2),
+    .discount-rule-list tr > td:last-child { flex-basis: 100%; }
+    .discount-rule-list tr > .discount-rule-list__col-figure { width: auto; padding: 0; text-align: left; }
+    .discount-rule-list tr > .discount-rule-list__col-figure:empty { display: none; }
+    .discount-rule-list__name { overflow-wrap: anywhere; white-space: normal; }
+    .discount-rule-list__caption { display: inline; margin-right: var(--space-1); color: var(--color-muted); font-weight: 400; }
+}
 </style>

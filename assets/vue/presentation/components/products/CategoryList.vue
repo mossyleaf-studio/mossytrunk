@@ -30,7 +30,7 @@ const activeVariants = (category) => category.variants.filter((variant) => !cate
             <tr v-for="category in rows" :key="category.id" :class="['category-list__row', { 'category-list__row--archived': category.archived }]">
                 <td class="category-list__title"><span class="category-list__name"><CategoryMark :color="category.color" />{{ category.name }}</span></td>
                 <td class="category-list__code">{{ category.code }}</td>
-                <td class="data-table__cell--truncate category-list__variants" :title="activeVariants(category).join(' · ')">{{ activeVariants(category).join(' · ') }}</td>
+                <td class="category-list__variants">{{ activeVariants(category).join(' · ') }}</td>
                 <td class="data-table__cell--actions">
                     <IconButton v-if="category.archived" :icon="ArchiveRestore" :label="t('products.categories.restore', { name: category.name })" @click="emit('restore', category)" />
                     <template v-else>
@@ -53,19 +53,20 @@ const activeVariants = (category) => category.variants.filter((variant) => !cate
 
 <style scoped>
 .category-list__row--archived td { color: var(--color-muted); }
-.category-list__name { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-ink); font-weight: 500; white-space: nowrap; }
+.category-list { container-type: inline-size; }
+.category-list__title { width: 40%; }
+.category-list__name { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-ink); font-weight: 500; overflow-wrap: anywhere; }
 .category-list__code { color: var(--color-muted); font-size: var(--font-size-xs); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
-.category-list__variants { --column-max: 14rem; color: var(--color-muted); font-size: var(--font-size-sm); }
+.category-list__variants { overflow-wrap: anywhere; color: var(--color-muted); font-size: var(--font-size-sm); }
 
-@media (max-width: 48rem) {
+@container (max-width: 40rem) {
     .category-list :deep(:is(.data-table__table, .data-table__body)) { display: block; }
     .category-list__head { position: absolute; width: 0.0625rem; height: 0.0625rem; overflow: hidden; clip-path: inset(50%); }
     .category-list__row { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 9rem; align-items: center; column-gap: var(--space-2); padding: var(--space-2) 0; border-bottom: 0.0625rem solid var(--color-border); }
-    .category-list .category-list__row td { max-width: none; height: auto; padding: 0; border-bottom: none; overflow-wrap: anywhere; white-space: normal; }
+    .category-list .category-list__row td { width: auto; height: auto; padding: 0; border-bottom: none; overflow-wrap: anywhere; white-space: normal; }
     .category-list__title { grid-area: 1 / 1 / auto / 3; }
     .category-list .category-list__row .data-table__cell--actions { grid-area: 1 / 3; white-space: nowrap; }
     .category-list__code { grid-area: 2 / 1; }
     .category-list__variants { grid-area: 2 / 2 / auto / 4; }
-    .category-list__name { white-space: normal; }
 }
 </style>

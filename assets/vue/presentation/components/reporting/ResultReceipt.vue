@@ -63,8 +63,8 @@ const expandable = computed(() => props.groups.some((group) => group.lines.some(
 
 <style scoped>
 .receipt {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-6);
     padding: var(--space-6);
     background: var(--color-surface);
@@ -72,7 +72,7 @@ const expandable = computed(() => props.groups.some((group) => group.lines.some(
     border-radius: var(--radius);
 }
 
-.receipt__summary { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; container-type: inline-size; }
+.receipt__summary { display: flex; flex: 2 1 0; flex-direction: column; gap: var(--space-1); min-width: min(100%, 18rem); container-type: inline-size; }
 .receipt__title { margin: 0; font-size: var(--font-size-xl); color: var(--color-muted); }
 
 .receipt__result {
@@ -88,7 +88,7 @@ const expandable = computed(() => props.groups.some((group) => group.lines.some(
 .receipt__ratio { margin: 0 0 var(--space-2); color: var(--color-muted); }
 .receipt__summary :deep(p) { margin: 0; }
 
-.receipt__ledger { display: flex; flex-direction: column; align-self: center; }
+.receipt__ledger { display: flex; flex: 3 1 0; flex-direction: column; align-self: center; min-width: min(100%, 27rem); }
 
 .receipt__line {
     display: grid;
@@ -133,7 +133,7 @@ const expandable = computed(() => props.groups.some((group) => group.lines.some(
 }
 
 @media (max-width: 56rem) {
-    .receipt { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5); }
+    .receipt { gap: var(--space-4); padding: var(--space-5); }
     .receipt__result { font-size: min(var(--font-size-4xl), 15.6cqi); }
 }
 
@@ -143,5 +143,7 @@ const expandable = computed(() => props.groups.some((group) => group.lines.some(
 
     .receipt .receipt__line--subtotal,
     .receipt .receipt__line--result { grid-template-columns: 1rem minmax(0, 1fr) 1rem 8.75rem; }
+
+    .receipt__detail { padding-left: 0; }
 }
 </style>

@@ -34,7 +34,7 @@ const slots = (product: AnalysisProduct) => [
 </script>
 
 <template>
-    <DataTable remember-page pin-first :page-size="100" :items="products">
+    <DataTable remember-page pin-first :page-size="100" :items="products" class="product-decisions">
         <template #head>
             <tr>
                 <SortableHeader :sort="ariaSort('name')" @sort="emit('sort', 'name')">{{ t('reports-decisions.columns.product') }}</SortableHeader>
@@ -101,14 +101,21 @@ const slots = (product: AnalysisProduct) => [
 </template>
 
 <style scoped>
+.product-decisions.data-table :deep(:is(th, td)) { padding-inline: var(--space-2); }
+.product-decisions.data-table :deep(th) { white-space: normal; }
+@media (width < 90rem) {
+    .product-decisions.data-table :deep(:is(th, td)) { padding-inline: var(--space-1); }
+    .product-decisions.data-table :deep(tr > :first-child) { padding-inline-start: var(--space-3); }
+}
 .product-decisions__heading { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
-.product-decisions__unit { max-width: 5.5rem; color: var(--color-muted); white-space: normal; text-align: right; font-size: var(--font-size-2xs); font-weight: 400; text-transform: none; letter-spacing: normal; }
+.product-decisions__unit { max-width: 4.5rem; color: var(--color-muted); white-space: normal; text-align: right; font-size: var(--font-size-2xs); font-weight: 400; text-transform: none; letter-spacing: normal; }
 
 .product-decisions__product {
     display: flex;
     flex-direction: column;
     min-width: 9rem;
     max-width: 16rem;
+    overflow-wrap: anywhere;
     padding: 0;
     border: none;
     background: none;
