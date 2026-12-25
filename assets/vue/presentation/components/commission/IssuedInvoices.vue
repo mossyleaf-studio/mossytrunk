@@ -3,14 +3,14 @@ import IssuedDocumentLabel from './IssuedDocumentLabel.vue';
 import IssuedInvoiceDownload from './IssuedInvoiceDownload.vue';
 import type { IssuedInvoice } from '../../../domain/commission.ts';
 
-defineProps<{ commissionId: string; invoices: IssuedInvoice[] }>();
+defineProps<{ invoices: (IssuedInvoice & { href: string })[] }>();
 </script>
 
 <template>
     <ul class="issued-invoices">
         <li v-for="invoice in invoices" :key="invoice.number" class="issued-invoices__row">
             <IssuedDocumentLabel kind="invoice" :document="invoice" />
-            <IssuedInvoiceDownload :commission-id="commissionId" :number="invoice.number" />
+            <IssuedInvoiceDownload :href="invoice.href" :number="invoice.number" />
         </li>
     </ul>
 </template>
