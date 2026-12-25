@@ -13,13 +13,15 @@ import BackLink from '../components/ui/BackLink.vue';
 import RenditionCard from '../components/designs/RenditionCard.vue';
 import DesignForm from '../components/designs/DesignForm.vue';
 import CategoryVariantsEditor from '../components/products/CategoryVariantsEditor.vue';
-import ReleaseForm from '../components/planning/ReleaseForm.vue';
+import ReleaseEditor from '../components/planning/ReleaseEditor.vue';
 import ReleaseTimeline from '../components/planning/ReleaseTimeline.vue';
 import type { Rendition } from '../../domain/design.ts';
 import type { Category } from '../../domain/product.ts';
 import { useDesign, useDesignBoard, useDesignProgress } from '../../composables/useDesigns.ts';
 import { formatDateTime } from '../../i18n/useDate.ts';
-import { ownerUrl, useDesignRelease, useReleaseActions } from '../../composables/usePlanning.ts';
+import { useDesignRelease } from '../../application/useDesignRelease.ts';
+import { useReleaseActions } from '../../application/useReleaseActions.ts';
+import { ownerUrl } from '../composables/planningLinks.ts';
 import { useCategories } from '../../composables/useCategories.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
@@ -196,7 +198,7 @@ onMounted(reload);
         </div>
 
         <BaseModal v-model:open="releaseOpen" :context="design?.name" :title="ownRelease ? t('planning.form.editTitle') : t('planning.form.planTitle')">
-            <ReleaseForm :owner="{ kind: 'design', id: designId }" :release="ownRelease" @saved="onReleaseSaved" @cancel="releaseOpen = false" />
+            <ReleaseEditor :owner="{ kind: 'design', id: designId }" :release="ownRelease" @saved="onReleaseSaved" @cancel="releaseOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="editOpen" :context="design?.name" :title="t('designs.detail.editTitle')">
             <DesignForm v-if="design" :design="design" :collections="board?.collections ?? []" :submit="update" :create-collection="createCollection" @saved="onSaved" @cancel="editOpen = false" />

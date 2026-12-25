@@ -8,10 +8,10 @@ import type { CommissionWork } from '../../../domain/commissionWork.ts';
 const props = defineProps<{ commissionId: string }>();
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 
-const { load: loadWork } = useCommissionWork(props.commissionId);
+const { load: loadWork } = useCommissionWork();
 const work = ref<CommissionWork | null>(null);
 const loadError = ref<Error | null>(null);
-const load = () => loadWork(work, loadError);
+const load = () => loadWork(props.commissionId, work, loadError);
 
 onMounted(load);
 </script>

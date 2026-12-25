@@ -18,7 +18,7 @@ import { useCategoryColors } from '../composables/useCategoryColor.ts';
 import { formatDate } from '../../i18n/useDate.ts';
 import { formatContributionRate } from '../../i18n/useMoney.ts';
 import { firstError } from '../../application/loadErrors.ts';
-import { usePlanning } from '../../composables/usePlanning.ts';
+import { usePlanning } from '../../application/usePlanning.ts';
 
 const { t } = useI18n();
 const { dashboard, loadError, load } = useDashboard();

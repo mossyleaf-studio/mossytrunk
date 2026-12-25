@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseNumberField from '../ui/BaseNumberField.vue';
@@ -12,33 +12,30 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import SupplierSelect from '../purchasing/SupplierSelect.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { useEvents } from '../../../composables/useEvents.ts';
-import { usePlanning } from '../../../composables/usePlanning.ts';
-import { useSuppliers } from '../../../application/useSuppliers.ts';
+import { restockEventOptions } from '../../../domain/event.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps({
     restock: { type: Object, default: null },
     event: { type: Object, default: null },
+    suppliers: { type: Array, required: true },
+    suppliersError: { type: Error, default: null },
+    saveSupplier: { type: Function, required: true },
+    events: { type: Array, required: true },
+    eventsError: { type: Error, default: null },
+    submit: { type: Function, required: true },
 });
-const emit = defineEmits(['saved', 'cancel']);
+const emit = defineEmits(['saved', 'cancel', 'retry-suppliers', 'retry-events']);
 const { t } = useI18n();
 
-const { planRestock, reviseRestock } = usePlanning();
-const { suppliers, loadError: suppliersError, load: loadSuppliers, saveAndReload } = useSuppliers();
 const { saving, errors, run } = useFormSubmit('form');
 
 const supplierId = ref(props.restock?.supplier.id ?? '');
 const note = ref(props.restock?.note ?? '');
 const leadDays = ref(props.restock?.leadDays ?? null);
 const eventId = ref(props.event?.id ?? props.restock?.event?.id ?? '');
-const { events, loadError: eventsError, load: loadEvents } = useEvents();
-const eventOptions = computed(() => {
-    const options = events.value.filter((event) => event.timing === 'upcoming').map((event) => ({ value: event.id, label: event.name }));
-    const current = props.restock?.event;
-    return current && !options.some((option) => option.value === current.id) ? [{ value: current.id, label: current.name }, ...options] : options;
-});
-const supplierOf = (id) => suppliers.value.find((supplier) => supplier.id === id);
+const eventOptions = computed(() => restockEventOptions(props.events, props.restock?.event).map((event) => ({ value: event.id, label: event.name })));
+const supplierOf = (id) => props.suppliers.find((supplier) => supplier.id === id);
 const followsSupplier = computed(() => Boolean(supplierOf(supplierId.value)?.leadDays) && supplierOf(supplierId.value).leadDays === leadDays.value);
 
 watch(supplierId, (id) => {
@@ -46,11 +43,9 @@ watch(supplierId, (id) => {
     if (lead) leadDays.value = lead;
 });
 
-onMounted(() => Promise.all([loadSuppliers(), props.event ? null : loadEvents()]));
-
 const onSubmit = () => run(async () => {
     const payload = { supplierId: supplierId.value, note: note.value || null, eventId: eventId.value || null, leadDays: leadDays.value || 0 };
-    await (props.restock ? reviseRestock(props.restock.id, payload) : planRestock(payload));
+    await props.submit(payload);
     emit('saved', supplierOf(supplierId.value)?.name ?? '');
 });
 
@@ -62,12 +57,12 @@ useFormDirty(dirty, () => [supplierId.value, note.value, leadDays.value, eventId
     <form class="restock-form" novalidate @submit.prevent="onSubmit">
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
-            <LoadFailure v-if="suppliersError" :error="suppliersError" @retry="loadSuppliers" />
-            <LoadFailure v-if="eventsError" :error="eventsError" @retry="loadEvents" />
+            <LoadFailure v-if="suppliersError" :error="suppliersError" @retry="emit('retry-suppliers')" />
+            <LoadFailure v-if="eventsError" :error="eventsError" @retry="emit('retry-events')" />
             <FormSection>
                 <FormRow>
                     <FormField as="group" :label="t('purchasing.form.supplier')" :error="errors.supplierId">
-                        <SupplierSelect v-model="supplierId" :suppliers="suppliers" :save="saveAndReload" />
+                        <SupplierSelect v-model="supplierId" :suppliers="suppliers" :save="saveSupplier" />
                     </FormField>
                     <FormField v-if="!event" as="group" :label="t('planning.restock.form.event')" :error="errors.eventId">
                         <BaseSelect v-model="eventId" :options="eventOptions" :placeholder="eventOptions.length ? undefined : t('planning.restock.form.noUpcomingEvent')" :aria-label="t('planning.restock.form.event')" />

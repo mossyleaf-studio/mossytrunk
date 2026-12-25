@@ -65,3 +65,41 @@ export interface SalesTarget {
     remaining: Cents | null;
     remainingPerDay: Cents | null;
 }
+
+export interface EventPayload {
+    name: string;
+    location: string;
+    startDate: string;
+    endDate: string;
+    readyDaysBefore: number | null;
+}
+
+export interface ExpensePayload {
+    label: string;
+    amount: Cents;
+    sharedOverEvents: number | null;
+    sharedUntil: string | null;
+}
+
+export interface DonationPayload {
+    label: string | null;
+    amount: Cents;
+}
+
+export const upcomingEvents = (events: EventSummary[]) => events
+    .filter((event) => event.timing !== 'past')
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+export const pastEvents = (events: EventSummary[]) => events
+    .filter((event) => event.timing === 'past')
+    .sort((a, b) => b.startDate.localeCompare(a.startDate));
+
+type EventOption = Pick<EventSummary, 'id' | 'name'>;
+
+const keepingChosen = (offered: EventOption[], chosen?: EventOption | null) => (chosen && !offered.some((event) => event.id === chosen.id)
+    ? [chosen, ...offered]
+    : offered);
+
+export const restockEventOptions = (events: EventSummary[], chosen?: EventOption | null) => keepingChosen(events.filter((event) => event.timing === 'upcoming'), chosen);
+
+export const releaseEventOptions = (events: EventSummary[], chosen?: EventOption | null) => keepingChosen(upcomingEvents(events), chosen);

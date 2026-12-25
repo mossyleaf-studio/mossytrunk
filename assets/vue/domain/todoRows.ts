@@ -1,5 +1,5 @@
 import type { Planning } from './planning.ts';
-import { agendaOf, itemKey, pending, type AgendaEntry } from '../composables/usePlanning.ts';
+import { agendaOf, itemKey, pending, type AgendaEntry } from './agenda.ts';
 
 export const PLANNING_ROWS = 3;
 

@@ -2,7 +2,7 @@ import { t } from '../../i18n/index.js';
 import type { CommissionItem, Planning, PlanningEvent, Release, Restock } from '../../domain/planning.ts';
 import { place, rangeOf, type Range, type TimelineItem } from './timelineMarks.ts';
 import { formatDate, formatDateSpan, formatDayMonth } from '../../i18n/useDate.ts';
-import { ownerUrl } from '../../composables/usePlanning.ts';
+import { ownerUrl } from './planningLinks.ts';
 import { addDays, daysBetween } from '../../domain/days.ts';
 
 const RESTOCK_TONES: Record<string, string> = { late: 'late', upcoming: 'upcoming', done: 'done' };
