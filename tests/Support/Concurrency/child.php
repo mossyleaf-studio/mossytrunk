@@ -20,6 +20,7 @@ echo json_encode(match ($argv[1]) {
     'invoice' => $shop->generate($argv[2], $argv[3], DocumentKind::Invoice),
     'quote' => $shop->generate($argv[2], $argv[3], DocumentKind::Quote),
     'order' => $shop->order($argv[2], $argv[3], (int) $argv[4]),
+    'put' => $shop->put($argv[2], $argv[3], $argv[4]),
     'sign-in' => $shop->signInAs($argv[2], $argv[3], $argv[4] ?? null),
     'connect-etsy' => $shop->connectEtsy($argv[2]),
     'authorize-etsy' => $shop->authorizeEtsy($argv[2]),
