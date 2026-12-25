@@ -36,6 +36,11 @@ final readonly class DoctrineDiscountRuleRepository implements DiscountRuleRepos
         return $this->scope->get(DiscountRule::class, $id, 'discount');
     }
 
+    public function count(): int
+    {
+        return $this->scope->count(DiscountRule::class, []);
+    }
+
     public function all(): array
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('r', 'c', 't')->from(DiscountRule::class, 'r'), 'r')

@@ -16,9 +16,11 @@ final readonly class OrderDeletion
     ) {
     }
 
-    public function delete(Order $order): void
+    public function delete(Order ...$orders): void
     {
-        $this->stock->cancelSale($order);
-        $this->orders->remove($order);
+        $this->stock->cancelSales(...$orders);
+        foreach ($orders as $order) {
+            $this->orders->remove($order);
+        }
     }
 }

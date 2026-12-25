@@ -414,6 +414,8 @@
         "DbalPublicationLock::acquire": "takes an advisory lock keyed on the current workspace, it reads no data"
     },
     "layeredRefusals": {
+        "TooManyDiscountRules": "the handler counts the stored rules of the workspace",
+        "TooManyOrdersDeleted": "the handler refuses the selection before reading or deleting any order",
         "VariantLabelTooLong": "the rename handler also checks the labels stored on past orders and stock, which only the database holds",
         "ReleaseMomentNotChosen": "the handler applies every release of the request or none when one has no choice",
         "ChannelNameTaken": "the handler looks the name up among the channels of the workspace",

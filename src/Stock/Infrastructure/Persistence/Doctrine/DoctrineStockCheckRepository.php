@@ -8,6 +8,7 @@ use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Infrastructure\Persistence\Doctrine\WorkspaceScope;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Types\UlidType;
@@ -51,6 +52,15 @@ final readonly class DoctrineStockCheckRepository implements StockCheckRepositor
         return $this->checks()
             ->andWhere('EXISTS (SELECT 1 FROM '.StockCheck::class.' p JOIN p.lines pl WHERE p = c AND pl.itemKey.productId = :product)')
             ->setParameter('product', $productId, UlidType::NAME)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countingProducts(array $productIds): array
+    {
+        return [] === $productIds ? [] : $this->checks()
+            ->andWhere('EXISTS (SELECT 1 FROM '.StockCheck::class.' m JOIN m.lines ml WHERE m = c AND ml.itemKey.productId IN (:products))')
+            ->setParameter('products', array_map(static fn (Ulid $id): string => $id->toRfc4122(), $productIds), ArrayParameterType::STRING)
             ->getQuery()
             ->getResult();
     }

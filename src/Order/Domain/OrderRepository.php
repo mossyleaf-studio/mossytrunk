@@ -34,6 +34,11 @@ interface OrderRepository
     public function selling(Ulid $productId): array;
 
     /**
+     * @return list<Order>
+     */
+    public function placedAt(Ulid $eventId): array;
+
+    /**
      * @param list<Ulid> $productIds
      *
      * @return list<Order>

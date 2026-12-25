@@ -17,6 +17,7 @@ use App\Discount\Application\StopDiscountRule\StopDiscountRuleHandler;
 use App\Discount\Application\UpdateDiscountRule\UpdateDiscountRuleHandler;
 use App\Discount\Domain\Exception\DiscountNotRunning;
 use App\Discount\Domain\Exception\OnlyEligibleCollection;
+use App\Discount\Domain\Exception\TooManyDiscountRules;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Order\Application\GetOrder\GetOrderHandler;
@@ -244,5 +245,23 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
         $rule = self::getContainer()->get(ListDiscountRulesHandler::class)()[0];
         self::assertTrue($rule->manual);
         self::assertSame([], $rule->conditions);
+    }
+
+    public function testAWorkspaceHoldsTwoHundredRulesAtMostAndDeletingOneMakesRoom(): void
+    {
+        $sticker = self::createProduct('Sticker', 400);
+        $create = static fn (string $product) => self::getContainer()->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('Lot', [DiscountRules::product($product, 2)], 'amountOff', 100, '2020-01-01', '2020-01-02'));
+        $first = (string) $create($sticker);
+        for ($i = 1; $i < 200; ++$i) {
+            $create($sticker);
+        }
+
+        DomainExceptions::assertThrown(new TooManyDiscountRules(200), static fn () => $create($sticker));
+        self::getContainer()->get(DeleteDiscountRuleHandler::class)($first);
+        $create($sticker);
+
+        self::actAsMemberOf('Atelier B');
+        $create(self::createProduct('Sticker', 400));
+        self::assertCount(1, self::getContainer()->get(ListDiscountRulesHandler::class)());
     }
 }

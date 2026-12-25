@@ -31,4 +31,11 @@ interface StockCheckRepository
      * @return list<StockCheck>
      */
     public function consumingSupplies(): array;
+
+    /**
+     * @param list<Ulid> $productIds
+     *
+     * @return list<StockCheck>
+     */
+    public function countingProducts(array $productIds): array;
 }

@@ -8,6 +8,7 @@ use App\Discount\Application\DiscountRuleDefinition;
 use App\Discount\Application\DiscountRuleParts;
 use App\Discount\Domain\DiscountRule;
 use App\Discount\Domain\DiscountRuleRepository;
+use App\Discount\Domain\RuleAllowance;
 use App\Shared\Application\Transaction;
 use App\Shared\Application\WorkspaceContext;
 use Symfony\Component\Uid\Ulid;
@@ -24,6 +25,7 @@ final readonly class CreateDiscountRuleHandler
 
     public function __invoke(DiscountRuleDefinition $definition): Ulid
     {
+        RuleAllowance::assertRoomBeside($this->rules->count());
         $rule = DiscountRule::create(
             $this->workspace->current(),
             $definition->name,

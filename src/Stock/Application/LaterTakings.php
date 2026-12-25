@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Stock\Application;
 
 use App\Order\Domain\Order;
-use App\Order\Domain\OrderRepository;
 use App\Order\Domain\Taking;
 use App\Shared\Domain\ItemKey;
 use App\Stock\Domain\StockCheck;
@@ -13,7 +12,7 @@ use App\Stock\Domain\StockCheckLine;
 
 final readonly class LaterTakings
 {
-    public function __construct(private OrderRepository $orders)
+    public function __construct(private StockHistory $history)
     {
     }
 
@@ -33,7 +32,7 @@ final readonly class LaterTakings
     public function after(StockCheck $check, ItemKey $key, bool $supply, array $own, ?StockCheckLine $line = null): array
     {
         $takings = [];
-        foreach ($supply ? $this->orders->using($key->productId) : $this->orders->selling($key->productId) as $order) {
+        foreach ($this->history->ordersAt($check->eventId(), $key->productId, $supply) as $order) {
             array_push($takings, ...$this->takingsOf($order, $check, $key, $own, $line));
         }
         usort($takings, static fn (Taking $a, Taking $b): int => $a->takenWith->compare($b->takenWith));
@@ -48,9 +47,6 @@ final readonly class LaterTakings
      */
     private function takingsOf(Order $order, StockCheck $check, ItemKey $key, array $own, ?StockCheckLine $counting): array
     {
-        if (!$check->eventId()->equals($order->eventId())) {
-            return [];
-        }
         $takings = [];
         foreach ([...$order->lines(), ...$order->supplySet()->items()] as $line) {
             if (!$line->isFor($key)) {

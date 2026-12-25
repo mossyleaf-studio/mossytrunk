@@ -10,14 +10,13 @@ use App\Shared\Domain\ItemKey;
 use App\Stock\Domain\ReturnedUnits;
 use App\Stock\Domain\StockCheck;
 use App\Stock\Domain\StockCheckLine;
-use App\Stock\Domain\StockCheckRepository;
 use App\Stock\Domain\StockItem;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class WithdrawalCancellation
 {
     public function __construct(
-        private StockCheckRepository $checks,
+        private StockHistory $history,
         private LaterTakings $laterTakings,
         private CountedGap $countedGap,
     ) {
@@ -67,7 +66,7 @@ final readonly class WithdrawalCancellation
      */
     private function release(StockItem $stock, ?Ulid $eventId, ItemKey $key, Taking $taking, array $own): int
     {
-        $explaining = null === $eventId ? [] : array_filter($this->checks->ofEvent($eventId), static fn (StockCheck $check): bool => $check->id()->compare($taking->takenWith) < 0 && $check->covers($key, $taking->takenWith, $taking->item));
+        $explaining = null === $eventId ? [] : array_filter($this->history->checksOfEvent($eventId), static fn (StockCheck $check): bool => $check->id()->compare($taking->takenWith) < 0 && $check->covers($key, $taking->takenWith, $taking->item));
         $released = 0;
         foreach ($explaining as $check) {
             $released += $check->release($key, $taking->takenWith, $taking->item, fn (StockCheckLine $line): int => $this->laterTakings->unitsAfter($check, $key, $stock->product()->isSupply(), $own, $line), $taking->quantity - $released);

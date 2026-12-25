@@ -46,7 +46,7 @@ final class DiscountCalculatorEquivalenceTest extends TestCase
                 );
             }
             $rules = [];
-            for ($i = $this->random->getInt(1, 4); $i > 0; --$i) {
+            for ($i = $this->random->getInt(1, 8); $i > 0; --$i) {
                 $rules[] = $this->randomRule($products, $categories, $collection);
             }
 
@@ -75,6 +75,28 @@ final class DiscountCalculatorEquivalenceTest extends TestCase
         self::assertLessThan(1.0, (hrtime(true) - $startedAt) / 1e9);
         self::assertSame(['Lot de 3 ×333333', 'Paire'], array_map(static fn (AppliedDiscount $discount): string => $discount->label, $discounts));
         self::assertSame([66_666_600, 100], array_map(static fn (AppliedDiscount $discount): int => $discount->amount->amount(), $discounts));
+    }
+
+    public function testTheMostAndLargestRulesAWorkspaceMayHoldPriceAFullOrderWithoutStalling(): void
+    {
+        $category = new Ulid();
+        $products = array_map(static fn (): Ulid => new Ulid(), range(1, 500));
+        $basket = array_map(static fn (int $index): BasketLine => new BasketLine($products[$index], Money::cents(5_000 - $index), 1, $category), range(0, 499));
+        $rules = [];
+        for ($rule = 0; $rule < 200; ++$rule) {
+            $targets = [TargetSpec::category($category, 'C')];
+            for ($target = 1; $target < 50; ++$target) {
+                $targets[] = TargetSpec::product($products[($rule + 7 * $target) % 500], 'P');
+            }
+            $conditions = array_map(static fn (TargetSpec $target): ConditionSpec => new ConditionSpec(1, [$target]), $targets);
+            $rules[] = DiscountRule::create(TestWorkspace::get(), sprintf('Remise %03d', $rule), $conditions, DiscountAction::percentOff(100 + $rule));
+        }
+
+        $startedAt = hrtime(true);
+        $discounts = new DiscountCalculator()->calculate($basket, $rules, TestMoment::get());
+
+        self::assertLessThan(3.0, (hrtime(true) - $startedAt) / 1e9);
+        self::assertNotSame([], $discounts);
     }
 
     /**

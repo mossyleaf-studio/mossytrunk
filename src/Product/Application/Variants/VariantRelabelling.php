@@ -19,5 +19,8 @@ interface VariantRelabelling
      */
     public function relabelCombinedOption(array $productIds, string $from, string $to): void;
 
-    public function move(Ulid $productId, ?string $from, string $to): void;
+    /**
+     * @param non-empty-list<Ulid> $productIds
+     */
+    public function move(array $productIds, ?string $from, string $to): void;
 }
