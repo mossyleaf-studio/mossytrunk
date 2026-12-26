@@ -51,8 +51,8 @@ const potential = computed(() => !supply.value && props.product.potential.units 
 .product-cost__line { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 0.0625rem solid var(--color-border); }
 .product-cost__line:last-child { border-bottom: none; }
 .product-cost__line--apart { margin-top: var(--space-4); }
-.product-cost dt { color: var(--color-muted); }
-.product-cost dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.product-cost dt { min-width: 0; color: var(--color-muted); overflow-wrap: anywhere; }
+.product-cost dd { flex: none; margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .product-cost__ratio { color: var(--color-muted); font-weight: 400; }
 .product-cost__unknown { color: var(--color-warning); }
 .product-cost__note { margin: var(--space-3) 0 0; color: var(--color-muted); font-size: var(--font-size-sm); }

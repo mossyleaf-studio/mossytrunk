@@ -7,6 +7,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import DataTable from '../ui/DataTable.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
+import { unbroken } from '../../composables/unbroken.ts';
 import type { Product } from '../../../domain/product.ts';
 
 const props = defineProps<{ product: Product }>();
@@ -36,7 +37,7 @@ const column = computed(() => (supply.value && !props.product.variants.length ? 
             </template>
             <template #default="{ rows: shown }">
                 <tr v-for="row in shown" :key="row.variant ?? ''">
-                    <td class="product-sold__name">{{ row.name }}</td>
+                    <td :class="['product-sold__name', { 'product-sold__name--unbroken': unbroken(row.name) }]">{{ row.name }}</td>
                     <td class="data-table__cell--number">
                         <StatusBadge v-if="row.negative" tone="danger">{{ t('products.sheet.negative') }}</StatusBadge>
                         <StatusBadge v-else-if="row.low" tone="warning" :icon="TriangleAlert">{{ t('products.sheet.low') }}</StatusBadge>
@@ -54,5 +55,6 @@ const column = computed(() => (supply.value && !props.product.variants.length ? 
 <style scoped>
 .product-sold__total { color: var(--color-muted); font-size: var(--font-size-md); }
 .product-sold__name { font-weight: 600; }
+.product-sold__name--unbroken { overflow-wrap: anywhere; }
 .product-sold__on-hand { margin-left: var(--space-2); }
 </style>

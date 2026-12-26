@@ -23,10 +23,10 @@ test('a restock and a new price saved from the header show on the product page',
 
     await page.getByRole('button', { name: 'Réapprovisionner', exact: true }).click();
     const restocking = page.getByRole('dialog', { name: 'Réapprovisionner' });
-    await restocking.getByLabel('Quantité reçue').fill('5');
-    await restocking.getByLabel('Total payé').fill('15');
+    await restocking.getByRole('spinbutton', { name: 'Quantité reçue' }).fill('5');
+    await restocking.getByRole('spinbutton', { name: 'Total payé' }).fill('15');
     await restocking.getByRole('button', { name: 'Ajouter au stock' }).click();
-    await expect(region(page, 'Ce qui est vendu')).toContainText('25 en réserve');
+    await expect(region(page, 'Ce qui est vendu').getByRole('row', { name: /^Produit unique 25/ })).toBeVisible();
     await expect(movements).toContainText('+5');
 
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
@@ -80,6 +80,7 @@ test('a price set on another channel is its own and leaves the main price alone'
     await expect(other).not.toContainText('prix propre');
     await other.getByRole('button', { name: new RegExp(`Modifier le prix ${channel}$`) }).click();
     const edit = page.getByRole('dialog', { name: `Prix sur ${channel}` });
+    await edit.getByRole('switch', { name: /^Suivre le prix / }).click();
     await edit.getByLabel('Prix', { exact: true }).fill('6');
     await edit.getByRole('button', { name: /^Enregistrer/ }).click();
 
