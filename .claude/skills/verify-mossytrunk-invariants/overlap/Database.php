@@ -16,6 +16,8 @@ final class Database
 
     private string $reset = '';
 
+    private readonly \PDOStatement $everyRow;
+
     private readonly \PDO $pdo;
 
     /**
@@ -26,6 +28,7 @@ final class Database
         $this->pdo = new \PDO("pgsql:host={$parameters['host']};dbname={$parameters['dbname']}", $parameters['user'], $parameters['password'], [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
         $pdo = $this->pdo;
         $this->tables = array_values(array_diff($pdo->query("SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1")->fetchAll(\PDO::FETCH_COLUMN), self::IGNORED));
+        $this->everyRow = $pdo->prepare(implode(' UNION ALL ', array_map(static fn (string $table): string => "SELECT '{$table} ' || to_jsonb(t)::text FROM public.\"{$table}\" t", $this->tables)));
     }
 
     public function remember(): void
@@ -67,9 +70,9 @@ final class Database
      */
     public function rows(): array
     {
-        $select = implode(' UNION ALL ', array_map(static fn (string $table): string => "SELECT '{$table} ' || to_jsonb(t)::text FROM public.\"{$table}\" t", $this->tables));
+        $this->everyRow->execute();
 
-        return $this->pdo->query($select)->fetchAll(\PDO::FETCH_COLUMN);
+        return $this->everyRow->fetchAll(\PDO::FETCH_COLUMN);
     }
 
     /**

@@ -52,7 +52,6 @@ gate: ## What a branch changed, checked in full before its pull request, every f
 
 gate-alone:
 	$(QA_ENV) APP_SOURCE=./ python3 bin/check.py --style --base $(MUTATION_BASE)
-	$(QA_ENV) bin/qa-source up
 	$(QA_ENV) python3 bin/gate.py $(MUTATION_BASE); status=$$?; $(QA_AFTER); exit $$status
 
 invariants: ## Stock and order promises (verify-mossytrunk-invariants)
