@@ -375,7 +375,7 @@ test('the figures of a parcel being unpacked stay inside their panel on a phone'
     await page.setViewportSize(SIZES.phone);
     await page.goto(`/supplier-orders/${order.id}`);
     await page.getByRole('button', { name: 'Déballer le colis' }).click();
-    await expect(page.locator('.reception__figures')).toBeVisible();
+    await expect(page.locator('.reception__panel--current .reception-line__figures')).toBeVisible();
     await expectNoSideScroll(page, AT_EACH_WIDTH.slice(0, 1));
 });
 
@@ -393,7 +393,7 @@ test('the review of a parcel shows every figure with its name at each width', as
     for (const count of ['450', '120', '0']) {
         await page.getByRole('spinbutton', { name: 'Quantité reçue' }).fill(count);
         await page.getByRole('spinbutton', { name: 'Quantité reçue' }).press('Tab');
-        await page.getByRole('button', { name: /^(Suivant|Vérifier)$/ }).click();
+        await page.getByRole('button', { name: /^(Suivant|Vérifier)$/ }).press('Enter');
     }
     await expect(reviewRows(page)).toHaveCount(3);
     await expectNoSideScroll(page);

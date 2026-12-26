@@ -3,12 +3,11 @@ import { computed, nextTick, reactive, ref, useTemplateRef } from 'vue';
 import { Check } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import type { ReceivedLinePayload, SupplierOrder, SupplierOrderLine } from '../../../domain/supplierOrder.ts';
-import BaseButton from '../ui/BaseButton.vue';
-import MoneyAmount from '../ui/MoneyAmount.vue';
-import ReceptionCount from './ReceptionCount.vue';
+import ReceptionLine from './ReceptionLine.vue';
 import ReceptionReview from './ReceptionReview.vue';
 import { inEuros, prorate } from '../../../domain/cents.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useSinglePress } from '../../composables/useSinglePress.ts';
 
 const { t } = useI18n();
 
@@ -20,13 +19,14 @@ const emit = defineEmits<{ received: []; cancel: [] }>();
 
 const counts = reactive<Record<string, number | null>>(Object.fromEntries(props.order.lines.map((line) => [line.id, null])));
 const step = ref(0);
-const reception = useTemplateRef<HTMLElement>('reception');
+const direction = ref<'forward' | 'back' | null>(null);
+const stage = useTemplateRef<HTMLElement>('stage');
 const { saving, errors, run } = useFormSubmit();
+useSinglePress(() => step.value, '.reception [data-focus], .reception__step');
 
 const lines = computed(() => props.order.lines);
 const review = computed(() => lines.value.map((line, index) => ({ line, count: counts[line.id], gap: delta(line) ?? undefined, unitCost: realUnitCost(line), error: errors.value[`lines[${index}].received`] })));
 const reviewing = computed(() => step.value === lines.value.length);
-const current = computed(() => lines.value[step.value] ?? null);
 const counted = (line: SupplierOrderLine) => counts[line.id] !== null && counts[line.id] !== undefined;
 const allCounted = computed(() => lines.value.every(counted));
 const delta = (line: SupplierOrderLine) => {
@@ -39,24 +39,37 @@ const realUnitCost = (line: SupplierOrderLine) => {
     return count ? inEuros(prorate(line.landedCost, 1, count), props.order.exchangeRate) : null;
 };
 
-function conform() {
-    if (!current.value) return;
-    counts[current.value.id] = current.value.orderedQuantity;
-    next();
-}
+const panelState = (index: number) => {
+    if (index === step.value) return 'reception__panel--current';
+    return index < step.value ? 'reception__panel--before' : 'reception__panel--after';
+};
 
-function next() {
-    if (!current.value || counted(current.value)) {
-        step.value = Math.min(step.value + 1, lines.value.length);
-    }
-}
-
-async function enter() {
-    const from = step.value;
-    next();
-    if (step.value === from) return;
+async function goTo(index: number, focused?: string) {
+    if (index === step.value) return;
+    direction.value = index > step.value ? 'forward' : 'back';
+    step.value = index;
+    if (!focused) return;
     await nextTick();
-    reception.value?.querySelector<HTMLElement>(reviewing.value ? '.reception-review__title' : '.reception__panel input')?.focus();
+    const target = reviewing.value ? '.reception-review__title' : focused;
+    stage.value?.querySelector<HTMLElement>(`.reception__panel--current ${target}`)?.focus();
+}
+
+function next(line: SupplierOrderLine, focused: string) {
+    if (counted(line)) void goTo(step.value + 1, focused);
+}
+
+function conform(line: SupplierOrderLine) {
+    counts[line.id] = line.orderedQuantity;
+    next(line, '[data-focus=conform]');
+}
+
+function pick(index: number, event: MouseEvent) {
+    (event.currentTarget as HTMLElement).focus();
+    void goTo(index);
+}
+
+function ignoreHeldEnter(event: KeyboardEvent) {
+    if (event.repeat) event.preventDefault();
 }
 
 async function validate() {
@@ -68,17 +81,17 @@ async function validate() {
 </script>
 
 <template>
-    <div ref="reception" class="reception">
+    <div class="reception">
         <ol class="reception__steps" :aria-label="t('purchasing.reception.steps')">
             <li v-for="(line, index) in lines" :key="line.id">
                 <button
                     type="button"
                     :class="['reception__step', { 'reception__step--current': index === step, 'reception__step--done': counted(line) }]"
                     :aria-current="index === step ? 'step' : undefined"
-                    @click="step = index"
+                    @click="pick(index, $event)"
                 >
                     <span class="reception__step-mark">
-                        <Check v-if="counted(line)" size="0.75rem" :stroke-width="3" aria-hidden="true" />
+                        <Check v-if="counted(line)" class="reception__tick" size="0.75rem" :stroke-width="3" aria-hidden="true" />
                         <template v-else>{{ index + 1 }}</template>
                     </span>
                     <span class="reception__step-label">{{ line.label }}</span>
@@ -93,7 +106,7 @@ async function validate() {
                     :class="['reception__step', { 'reception__step--current': reviewing }]"
                     :disabled="!allCounted"
                     :aria-current="reviewing ? 'step' : undefined"
-                    @click="step = lines.length"
+                    @click="pick(lines.length, $event)"
                 >
                     <span class="reception__step-mark"><Check size="0.75rem" :stroke-width="3" aria-hidden="true" /></span>
                     <span class="reception__step-label">{{ t('purchasing.reception.review') }}</span>
@@ -101,52 +114,38 @@ async function validate() {
             </li>
         </ol>
 
-        <section v-if="current" class="reception__panel" :aria-label="t('purchasing.reception.lineOf', { step: step + 1, total: lines.length })">
-            <p class="reception__progress">{{ t('purchasing.reception.lineOf', { step: step + 1, total: lines.length }) }}</p>
-            <h3 class="reception__label">{{ current.label }}</h3>
+        <div ref="stage" :class="['reception__stage', direction && `reception__stage--${direction}`]" @keydown.enter="ignoreHeldEnter">
+            <ReceptionLine
+                v-for="(line, index) in lines"
+                :key="line.id"
+                :class="['reception__panel', panelState(index)]"
+                :inert="index !== step"
+                :aria-hidden="index !== step || undefined"
+                :line="line"
+                :position="index + 1"
+                :total="lines.length"
+                :currency="order.currency"
+                :unit-cost="realUnitCost(line)"
+                :model-value="counts[line.id] ?? null"
+                @update:model-value="counts[line.id] = $event"
+                @conform="conform(line)"
+                @enter="next(line, 'input')"
+                @next="next(line, '[data-focus=next]')"
+                @previous="index === 0 ? emit('cancel') : goTo(index - 1, '[data-focus=previous]')"
+            />
 
-            <dl class="reception__figures">
-                <div>
-                    <dt>{{ t('purchasing.reception.ordered') }}</dt>
-                    <dd>{{ current.orderedQuantity }}</dd>
-                </div>
-                <div>
-                    <dt>{{ t('purchasing.reception.totalCost') }}</dt>
-                    <dd>
-                        <MoneyAmount :cents="current.landedCost" :currency="order.currency" />
-                        <span v-if="current.landedCost !== current.totalPrice" class="reception__planned">{{ t('purchasing.reception.includingShares') }}</span>
-                    </dd>
-                </div>
-                <div>
-                    <dt>{{ t('purchasing.reception.unitCost') }}</dt>
-                    <dd>
-                        <MoneyAmount :cents="realUnitCost(current) ?? current.plannedUnitCost" />
-                        <span v-if="realUnitCost(current) !== null && realUnitCost(current) !== current.plannedUnitCost" class="reception__planned">
-                            {{ t('purchasing.reception.planned') }} <MoneyAmount :cents="current.plannedUnitCost" />
-                        </span>
-                    </dd>
-                </div>
-            </dl>
-
-            <ReceptionCount :key="current.id" :model-value="counts[current.id] ?? null" @update:model-value="counts[current.id] = $event" :ordered="current.orderedQuantity" @conform="conform" @next="enter" />
-            <p v-if="counted(current) && counts[current.id] === 0" class="reception__hint">{{ t('purchasing.reception.nothingHint') }}</p>
-
-            <div class="actions-row">
-                <BaseButton variant="ghost" @click="step === 0 ? emit('cancel') : step--">{{ step === 0 ? t('common.cancel') : t('purchasing.reception.previous') }}</BaseButton>
-                <BaseButton :disabled="!counted(current)" @click="next">{{ step === lines.length - 1 ? t('purchasing.reception.check') : t('purchasing.reception.next') }}</BaseButton>
-            </div>
-        </section>
-
-        <ReceptionReview
-            v-else
-            class="reception__panel"
-            :aria-label="t('purchasing.reception.review')"
-            :rows="review"
-            :errors="errors"
-            :saving="saving"
-            @previous="step--"
-            @validate="validate"
-        />
+            <ReceptionReview
+                :class="['reception__panel', panelState(lines.length)]"
+                :inert="!reviewing"
+                :aria-hidden="!reviewing || undefined"
+                :aria-label="t('purchasing.reception.review')"
+                :rows="review"
+                :errors="errors"
+                :saving="saving"
+                @previous="goTo(lines.length - 1, '[data-focus=previous]')"
+                @validate="validate"
+            />
+        </div>
     </div>
 </template>
 
@@ -198,17 +197,36 @@ async function validate() {
 .reception__step-delta--more { color: var(--color-warning); }
 .reception__step-delta--less { color: var(--color-danger); }
 
+.reception__stage { position: relative; min-width: 0; overflow: clip; }
 .reception__panel { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
-.reception__progress { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
-.reception__label,
+.reception :deep(.reception-line__label),
 .reception :deep(.reception-review__title) { margin: calc(-1 * var(--space-3)) 0 0; font-family: var(--font-display); font-size: 1.75rem; font-weight: 400; line-height: 1.2; overflow-wrap: anywhere; }
 
-.reception__figures { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); margin: 0; }
-.reception__figures dt { color: var(--color-muted); font-size: var(--font-size-sm); }
-.reception__figures dd { margin: 0; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.reception__planned { display: block; color: var(--color-muted); font-size: var(--font-size-sm); }
+.reception :deep(.reception-line__figures dd) { margin: 0; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 
-.reception__hint { margin: 0; color: var(--color-muted); font-size: var(--font-size-md); }
+.reception__panel--before,
+.reception__panel--after { display: none; position: absolute; top: 0; right: 0; left: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .reception__tick :deep(path) { stroke-dasharray: 23; animation: tick-draw var(--duration-240) var(--ease-out); }
+
+    .reception__stage--forward .reception__panel--current,
+    .reception__stage--back .reception__panel--current { transition: transform var(--duration-240) var(--ease-out), opacity var(--duration-240) var(--ease-out); }
+
+    .reception__stage--forward .reception__panel:not(.reception__panel--current),
+    .reception__stage--back .reception__panel:not(.reception__panel--current) { opacity: 0; transition: transform var(--duration-100) var(--ease-out), opacity var(--duration-100) var(--ease-out), display var(--duration-100) allow-discrete; }
+
+    .reception__stage--forward .reception__panel--before,
+    .reception__stage--back .reception__panel--before { transform: translateX(calc(-1 * var(--space-4))); }
+
+    .reception__stage--forward .reception__panel--after,
+    .reception__stage--back .reception__panel--after { transform: translateX(var(--space-4)); }
+
+    @starting-style {
+        .reception__stage--forward .reception__panel--current { transform: translateX(var(--space-4)); opacity: 0; }
+        .reception__stage--back .reception__panel--current { transform: translateX(calc(-1 * var(--space-4))); opacity: 0; }
+    }
+}
 
 @media (max-width: 48rem) {
     .reception { grid-template-columns: minmax(0, 1fr); }

@@ -17,19 +17,53 @@ let host: HTMLElement;
 afterEach(() => host.remove());
 
 const press = async (label: string) => {
-    withText(host.querySelectorAll('button'), label).click();
+    withText(host.querySelectorAll<HTMLButtonElement>('.reception__panel--current button'), label).click();
     await new Promise((resolve) => setTimeout(resolve));
     await nextTick();
 };
 
+async function mount(submit: () => Promise<unknown>) {
+    host = document.createElement('div');
+    document.body.append(host);
+    const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
+    createApp({ render: () => h(TooltipProvider, null, () => h(SupplierOrderReception, { order, submit })) }).use(i18n).mount(host);
+    await nextTick();
+}
+
+const current = () => host.querySelector('.reception__panel--current')?.getAttribute('aria-label');
+
+describe('SupplierOrderReception double click', () => {
+    it('ignores the second click on a panel button', async () => {
+        await mount(async () => undefined);
+        await press('purchasing.reception.allArrived');
+        withText(host.querySelectorAll<HTMLButtonElement>('.reception__panel--current button'), 'purchasing.reception.previous').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
+        await nextTick();
+
+        expect(current()).toBe('purchasing.reception.lineOf');
+        expect(host.querySelector('.reception__panel--current h3')?.textContent).toBe('Print');
+    });
+});
+
+describe('SupplierOrderReception double tap', () => {
+    it('moves by one step when two clicks land on the same spot, both counted as single clicks', async () => {
+        await mount(async () => undefined);
+        const tap = async () => {
+            withText(host.querySelectorAll<HTMLButtonElement>('.reception__panel--current button'), 'purchasing.reception.allArrived')
+                .dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 40, clientY: 80 }));
+            await nextTick();
+        };
+
+        await tap();
+        await tap();
+
+        expect(host.querySelector('.reception__panel--current h3')?.textContent).toBe('Print');
+        expect(host.querySelector<HTMLInputElement>('.reception__panel--current input')?.value).toBe('');
+    });
+});
+
 describe('SupplierOrderReception refusal', () => {
     it('says why on the refused line and keeps what was counted', async () => {
-        host = document.createElement('div');
-        document.body.append(host);
-        const submit = async () => { throw Object.assign(new Error('refused'), { fieldErrors: { 'lines[1].received': 'Trop grand' } }); };
-        const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
-        createApp({ render: () => h(TooltipProvider, null, () => h(SupplierOrderReception, { order, submit })) }).use(i18n).mount(host);
-        await nextTick();
+        await mount(async () => { throw Object.assign(new Error('refused'), { fieldErrors: { 'lines[1].received': 'Trop grand' } }); });
 
         await press('purchasing.reception.allArrived');
         await press('purchasing.reception.allArrived');

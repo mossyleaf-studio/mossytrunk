@@ -55,7 +55,7 @@ export default async ({ page, shot, choose }) => {
     await page.getByRole('button', { name: 'Déballer le colis' }).click();
     await page.getByText(/Ligne 1 sur/).waitFor();
     for (let line = 0; line < 4; line++) {
-        await page.getByRole('button', { name: /^Tout est arrivé/ }).click();
+        await page.getByRole('button', { name: /^Tout est arrivé/ }).press('Enter');
     }
     await shot('unpack-review');
     await page.getByRole('button', { name: 'Valider le déballage' }).click();

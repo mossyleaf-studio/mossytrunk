@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { test, expect } from './support/test.ts';
 import { createCategory, createProduct } from './support/api.ts';
+import { hasId, readJson } from './support/json.ts';
 import { boxOf } from './support/box.ts';
 import { unique } from './support/unique.ts';
 
@@ -12,6 +13,21 @@ const sizeOf = async (locator: Locator) => {
     const { width, height } = await boxOf(locator);
     return [Math.round(width), Math.round(height)];
 };
+
+const TWO_SMALL_LINES = [{ quantity: 3, totalPrice: 900 }, { quantity: 3, totalPrice: 900 }];
+
+async function unpacking(page: Page, request: APIRequestContext, figures = TWO_SMALL_LINES) {
+    const product = await createProduct(request, { name: unique('Affiche'), variants: ['A4', 'A5'] });
+    const supplier = await readJson(await request.post('/api/suppliers', { data: { name: unique('Atelier') } }), hasId);
+    const lines = ['A4', 'A5'].map((variant, index) => ({ productId: product.id, variant, ...figures[index] }));
+    const order = await readJson(await request.post('/api/supplier-orders', { data: { supplierId: supplier.id, orderedOn: '2026-09-01', lines } }), hasId);
+    await page.goto(`/supplier-orders/${order.id}`);
+    await page.getByRole('button', { name: 'Déballer le colis' }).click();
+}
+
+const motionsOf = (locator: Locator) => locator.evaluate((element) => element.getAnimations({ subtree: true }).filter((animation) => !(animation instanceof CSSTransition) || ['transform', 'opacity', 'display'].includes(animation.transitionProperty)).length);
+
+const shiftOf = (panel: Locator) => panel.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m41);
 
 async function restDay(page: Page) {
     await page.goto('/settings');
@@ -169,7 +185,7 @@ test('the messages left slide into the place of a closed one, and do not move wi
     await expect(toasts).toHaveCount(2);
 
     const [older, newer] = [toasts.nth(0), toasts.nth(1)];
-    await expect.poll(() => animationsOf(older)).toBe(0);
+    await expect.poll(async () => await animationsOf(older) + await animationsOf(newer)).toBe(0);
     const below = await boxOf(newer);
     const above = await boxOf(older);
     expect(Math.round(below.y - (above.y + above.height))).toBe(8);
@@ -243,4 +259,102 @@ test('on a narrow screen a menu grows from the control that opened it', async ({
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.keyboard.press('Escape');
     expect(await page.evaluate(() => document.querySelectorAll('.popover').length)).toBe(0);
+});
+
+test('a parcel moves from line to line in the direction of the step, and a double click moves by one', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await unpacking(page, request);
+    const panels = page.locator('.reception__panel');
+    const current = page.locator('.reception__panel--current');
+    const button = (name: string | RegExp) => current.getByRole('button', { name });
+    expect(await motionsOf(page.locator('.reception'))).toBe(0);
+    await page.addStyleTag({ content: ':root { --duration-100: 3s; --duration-240: 3s; }' });
+
+    await button(/^Tout est arrivé/).dblclick();
+    await expect(current).toContainText('Ligne 2 sur 2');
+    expect(await shiftOf(current)).toBeGreaterThan(0);
+    await expect(panels.nth(0)).toBeVisible();
+    await expect(panels.nth(0)).toHaveAttribute('inert');
+    await expect(button(/^Tout est arrivé/)).toBeFocused();
+
+    await button('Précédent').click();
+    await expect(current).toContainText('Ligne 1 sur 2');
+    await expect(current).not.toHaveAttribute('inert');
+    await expect(button('Annuler')).toBeFocused();
+
+    await button('Suivant').dblclick();
+    await expect(current).toContainText('Ligne 2 sur 2');
+    await expect(current.getByRole('spinbutton')).toHaveValue('');
+    await button('Précédent').dblclick();
+    await expect(current).toContainText('Ligne 1 sur 2');
+    await expect(current.getByRole('spinbutton')).toHaveValue('3');
+
+    const atRest = () => expect.poll(() => motionsOf(page.locator('.reception'))).toBe(0);
+    const second = page.getByRole('list', { name: 'Lignes à contrôler' }).getByRole('button').nth(1);
+    await atRest();
+    await second.click();
+    expect(await shiftOf(current)).toBeGreaterThan(0);
+    await atRest();
+    await button('Précédent').click();
+    expect(await shiftOf(current)).toBeLessThan(0);
+    await second.click();
+    await button(/^Tout est arrivé/).click();
+    await button('Valider le déballage').click();
+    await expect(page.getByText('Reçue', { exact: true })).toBeVisible();
+    await expect(page.locator('[class*="supplier-order-page__badge-leave"]')).toHaveCount(0);
+});
+
+test('with reduced motion a parcel changes line at once', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await unpacking(page, request);
+    const current = page.locator('.reception__panel--current');
+    await current.getByRole('button', { name: /^Tout est arrivé/ }).click();
+    await expect(current).toContainText('Ligne 2 sur 2');
+    expect(await motionsOf(page.locator('.reception'))).toBe(0);
+    await expect(page.locator('.reception__panel').nth(0)).toBeHidden();
+});
+
+test('a double click on Vérifier leaves the focus on the title of the review', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await unpacking(page, request);
+    const current = page.locator('.reception__panel--current');
+    await current.getByRole('button', { name: /^Tout est arrivé/ }).press('Enter');
+    await current.getByRole('spinbutton').fill('3');
+    await current.getByRole('spinbutton').press('Tab');
+
+    await current.getByRole('button', { name: 'Vérifier' }).dblclick();
+
+    await expect(current.getByRole('heading', { level: 3 })).toBeFocused();
+});
+
+test('on a phone a double tap on Tout est arrivé does not count the next line, whatever comes under it', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await unpacking(page, request, [{ quantity: 1200, totalPrice: 123_456 }, { quantity: 3, totalPrice: 300 }]);
+    const current = page.locator('.reception__panel--current');
+    const conform = current.getByRole('button', { name: /^Tout est arrivé/ });
+
+    await conform.dblclick({ position: { x: 129, y: (await boxOf(conform)).height / 2 } });
+
+    await expect(current).toContainText('Ligne 2 sur 2');
+    await expect(current.getByRole('spinbutton')).toHaveValue('');
+});
+
+test('a held Enter on a button of the parcel moves by one line', async ({ page, request }) => {
+    await unpacking(page, request);
+    const current = page.locator('.reception__panel--current');
+    const hold = async () => {
+        for (let repeat = 0; repeat < 3; repeat++) await page.keyboard.down('Enter');
+        await page.keyboard.up('Enter');
+    };
+
+    await current.getByRole('button', { name: /^Tout est arrivé/ }).focus();
+    await hold();
+    await expect(current).toContainText('Ligne 2 sur 2');
+    await expect(current.getByRole('spinbutton')).toHaveValue('');
+
+    await current.getByRole('button', { name: 'Précédent' }).focus();
+    await hold();
+    await expect(current).toContainText('Ligne 1 sur 2');
+    await expect(current.getByRole('spinbutton')).toHaveValue('3');
 });

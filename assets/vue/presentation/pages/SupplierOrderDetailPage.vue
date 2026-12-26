@@ -69,6 +69,8 @@ async function onReceived() {
     await done(t('purchasing.detail.received', { reference: order.value?.reference }));
 }
 
+const hideFromReaders = (badge: Element) => badge.setAttribute('aria-hidden', 'true');
+
 const reload = () => Promise.all([load(), loadSuppliers(), loadProducts(), loadCategories()]);
 
 onMounted(reload);
@@ -96,7 +98,11 @@ onMounted(reload);
         </template>
 
         <template v-if="order" #badge>
-            <StatusBadge :tone="SUPPLIER_ORDER_STATUSES[order.status].tone">{{ t(SUPPLIER_ORDER_STATUSES[order.status].label) }}</StatusBadge>
+            <span class="supplier-order-page__status">
+                <Transition name="supplier-order-page__badge" @before-leave="hideFromReaders">
+                    <StatusBadge :key="order.status" :tone="SUPPLIER_ORDER_STATUSES[order.status].tone">{{ t(SUPPLIER_ORDER_STATUSES[order.status].label) }}</StatusBadge>
+                </Transition>
+            </span>
         </template>
 
         <div v-if="order" class="supplier-order-page">
@@ -135,6 +141,16 @@ onMounted(reload);
 </template>
 
 <style scoped>
+.supplier-order-page__status { display: inline-grid; justify-items: start; }
+.supplier-order-page__status > * { grid-area: 1 / 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .supplier-order-page__badge-enter-active,
+    .supplier-order-page__badge-leave-active { transition: opacity var(--duration-200) var(--ease-out); }
+    .supplier-order-page__badge-enter-from,
+    .supplier-order-page__badge-leave-to { opacity: 0; }
+}
+
 .supplier-order-page { display: flex; flex-direction: column; gap: var(--space-5); }
 .supplier-order-page__facts { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); margin: 0; }
 .supplier-order-page__facts dt { color: var(--color-muted); font-size: var(--font-size-sm); }
