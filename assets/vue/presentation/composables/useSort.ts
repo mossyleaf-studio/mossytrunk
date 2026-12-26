@@ -21,7 +21,7 @@ export function useSort<T>(items: Ref<T[]>, columns: MaybeRefOrGetter<Columns<T>
             const left = value?.(a);
             const right = value?.(b);
             if (isMissing(left) || isMissing(right)) return Number(isMissing(left)) - Number(isMissing(right));
-            const order = typeof left === 'string' ? compare(left, String(right)) : left - (right as number);
+            const order = typeof left === 'string' ? compare(left, String(right)) : left - Number(right);
             return order * factor;
         });
     });
