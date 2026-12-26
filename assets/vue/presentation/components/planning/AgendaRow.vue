@@ -152,9 +152,11 @@ const dayOfStep = computed(() => (props.item.kind !== 'restock' && ['ongoing', '
 
 @media (prefers-reduced-motion: no-preference) {
     .agenda-row__strike, .agenda-row__stroke { transition: translate var(--duration-200) var(--ease-out); }
-    .agenda-row.agenda-row-leave-active { transition: opacity var(--duration-120) var(--ease-out), translate var(--duration-240) var(--ease-in-out); }
+    .agenda-row.agenda-row-leave-active { animation: agenda-row-leave var(--duration-120) var(--ease-out); }
     .agenda-row-enter-active { animation: fade-in var(--duration-120) var(--ease-out); }
 }
+
+@keyframes agenda-row-leave { from { opacity: 1; } }
 
 @container (max-width: 56rem) {
     .agenda-row { gap: var(--space-2) var(--space-3); }

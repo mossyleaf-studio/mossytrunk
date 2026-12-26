@@ -6,11 +6,11 @@ import { unique } from './support/unique.ts';
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 const inDays = (days: number) => new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
 
-async function plannedSteps(request: APIRequestContext) {
+async function plannedSteps(request: APIRequestContext, day = inDays(2), labels = ['Encrage', 'Vernis']) {
     const response = await request.post('/api/design-collections', { data: { name: unique('Sous-bois'), description: '' } });
     const { id } = await readJson(response, hasId);
-    const steps = [{ label: 'Encrage', days: 1 }, { label: 'Vernis', days: 1 }];
-    expect((await request.post(`/api/design-collections/${id}/release`, { data: { day: inDays(2), steps } })).status()).toBe(201);
+    const steps = labels.map((label) => ({ label, days: 1 }));
+    expect((await request.post(`/api/design-collections/${id}/release`, { data: { day, steps } })).status()).toBe(201);
 }
 
 async function openAgenda(page: Page, request: APIRequestContext, motion: 'reduce' | 'no-preference') {
@@ -51,11 +51,62 @@ test('a step unticked before it leaves stays and is not done after a reload', as
     await box('Encrage').click();
     await box('Encrage').click();
     await box('Vernis').click();
+    expect(await movingIn(row('Vernis'))).toBe(0);
     await expect(row('Vernis')).toHaveCount(0);
     await expect(box('Encrage')).not.toBeChecked();
     await page.reload();
     await expect(box('Encrage')).not.toBeChecked();
     await expect(row('Vernis')).toHaveCount(0);
     expect(await movingIn(row('Encrage'))).toBe(0);
+});
 
+test('a row is still ticked while it fades out', async ({ page, request }) => {
+    await openAgenda(page, request, 'no-preference');
+    await page.addStyleTag({ content: ':root { --duration-120: 3000ms; }' });
+    const row = page.locator('.agenda-row', { hasText: 'Encrage' });
+
+    await row.getByRole('checkbox').click();
+    await expect(row).toHaveClass(/agenda-row-leave-active/);
+    await expect(row).toHaveClass(/agenda-row--ticked/);
+    await expect(row.locator('[role="checkbox"]')).toHaveAttribute('aria-checked', 'true');
+});
+
+test('the only row of « Plus tard » ticked with the keyboard gives the focus to the previous row', async ({ page, request }) => {
+    await plannedSteps(request, inDays(40), ['Reliure']);
+    const { box } = await openAgenda(page, request, 'no-preference');
+    const later = page.getByRole('region', { name: 'Plus tard' });
+    await later.getByRole('button', { name: 'Plus tard' }).click();
+
+    await later.getByRole('checkbox', { name: 'Reliure' }).focus();
+    await page.keyboard.press('Space');
+    await expect(later).toHaveCount(0);
+    await expect(box('Vernis')).toBeFocused();
+});
+
+test('a second row leaving during a slide makes no row jump', async ({ page, request }) => {
+    await plannedSteps(request);
+    await openAgenda(page, request, 'no-preference');
+    await page.addStyleTag({ content: ':root { --duration-240: 2000ms; }' });
+    const rows = page.locator('.agenda-row');
+    await expect(rows).toHaveCount(4);
+    await page.evaluate(() => {
+        const tops = new Map<Element, number>();
+        let jump = 0;
+        const sample = () => {
+            for (const row of document.querySelectorAll('.agenda-row')) {
+                const top = row.getBoundingClientRect().top + window.scrollY;
+                jump = Math.max(jump, Math.abs(top - (tops.get(row) ?? top)));
+                tops.set(row, top);
+            }
+            document.body.dataset['jump'] = String(jump);
+            requestAnimationFrame(sample);
+        };
+        sample();
+    });
+
+    await rows.nth(0).getByRole('checkbox').click();
+    await rows.nth(1).getByRole('checkbox').click();
+    await expect(rows).toHaveCount(2);
+    await expect.poll(() => rows.evaluateAll((left) => left.flatMap((row) => row.getAnimations()).length)).toBe(0);
+    expect(Number(await page.locator('body').getAttribute('data-jump'))).toBeLessThan(20);
 });

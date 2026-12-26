@@ -10,11 +10,13 @@ export async function slideThrough(scope: HTMLElement | null, change: () => void
     for (const element of movers()) {
         const was = tops.get(element);
         delete element.dataset['sliding'];
+        element.style.transition = 'none';
         element.style.translate = '';
         const shift = was === undefined ? 0 : was - element.getBoundingClientRect().top;
-        if (!shift) continue;
-        element.style.translate = `0 ${shift}px`;
+        element.style.translate = shift ? `0 ${shift}px` : '';
         element.getBoundingClientRect();
+        element.style.transition = '';
+        if (!shift) continue;
         element.dataset['sliding'] = '';
         element.style.translate = '';
     }

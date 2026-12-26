@@ -28,6 +28,8 @@ export const agendaLists = <T>(build: (group: AgendaGroup) => T): Record<AgendaG
 
 export const isTicked = (item: AgendaItem): boolean => (item.kind === 'restock' ? item.ordered : item.done);
 
+export const withTicked = (entry: AgendaEntry, ticked: boolean): AgendaEntry => (entry.kind === 'restock' ? { ...entry, ordered: ticked } : { ...entry, done: ticked });
+
 export function keptRow(rows: AgendaEntry[], key: string): KeptRow | undefined {
     const at = rows.findIndex((row) => itemKey(row) === key);
     const entry = rows[at];

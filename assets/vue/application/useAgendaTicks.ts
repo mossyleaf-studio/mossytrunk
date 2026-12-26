@@ -1,5 +1,5 @@
 import { computed, ref, shallowReactive, type Ref } from 'vue';
-import { AGENDA_GROUPS, heldAgenda, isTicked, itemKey, keptRow, type AgendaEntry, type HeldRow } from '../domain/agenda.ts';
+import { AGENDA_GROUPS, heldAgenda, isTicked, itemKey, keptRow, withTicked, type AgendaEntry, type HeldRow } from '../domain/agenda.ts';
 import type { AgendaItem, Planning } from '../domain/planning.ts';
 import { tickCommissionWork, tickReleaseStep, tickRestock } from '../infrastructure/api/planning.ts';
 import { reloadAfterWrite } from './reloadAfterWrite.ts';
@@ -8,7 +8,6 @@ import { useToast } from './useToast.ts';
 const HOLD_MS = 650;
 
 interface Held extends HeldRow {
-    ticked: boolean;
     saved: boolean;
     writes: number;
     holding: boolean;
@@ -26,7 +25,7 @@ export function useAgendaTicks({ planning, reload, busy }: { planning: Ref<Plann
     const pending = ref(0);
     let queue: Promise<void> = Promise.resolve();
     const agenda = computed(() => (planning.value ? heldAgenda(planning.value, [...held.values()]) : null));
-    const ticks = computed(() => new Map([...held].map(([key, row]) => [key, row.ticked])));
+    const ticks = computed(() => new Map([...held].map(([key, row]) => [key, isTicked(row.entry)])));
     const locked = computed(() => busy.value && pending.value === 0);
 
     function change(key: string, changes: Partial<Held>) {
@@ -40,18 +39,20 @@ export function useAgendaTicks({ planning, reload, busy }: { planning: Ref<Plann
     }
 
     function hold(key: string, ticked: boolean) {
-        clearTimeout(held.get(key)?.timer);
+        const row = held.get(key);
+        if (!row) return;
+        clearTimeout(row.timer);
         const elapsed = () => {
             change(key, { holding: false });
             release(key);
         };
-        change(key, { ticked, holding: ticked, timer: ticked ? setTimeout(elapsed, HOLD_MS) : undefined });
+        change(key, { entry: withTicked(row.entry, ticked), holding: ticked, timer: ticked ? setTimeout(elapsed, HOLD_MS) : undefined });
     }
 
     function listedRow(key: string): Held | undefined {
         for (const group of AGENDA_GROUPS) {
             const row = agenda.value && keptRow(agenda.value[group], key);
-            if (row) return { ...row, group, ticked: isTicked(row.entry), saved: isTicked(row.entry), writes: 0, holding: false };
+            if (row) return { ...row, group, saved: isTicked(row.entry), writes: 0, holding: false };
         }
         return undefined;
     }

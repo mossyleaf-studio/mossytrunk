@@ -25,15 +25,26 @@ export function useRowMotion(lists: () => AgendaLists | null, scope: Ref<HTMLEle
     const shown = shallowRef(agendaLists((): ShownRow[] => []));
     let loaded = false;
 
+    function neighbourBox(row: Element) {
+        const rows = [...(scope.value?.querySelectorAll('.agenda-row') ?? [])];
+        const at = rows.indexOf(row);
+        const near = [...rows.slice(at + 1), ...rows.slice(0, at).reverse()].find((other) => !other.matches('[inert]'));
+        return near?.querySelector<HTMLElement>('[role="checkbox"]');
+    }
+
     async function show(change: () => Record<AgendaGroup, ShownRow[]>) {
-        const restore = document.activeElement?.closest('.agenda-row') ? holdActive() : null;
+        const focused = document.activeElement?.closest('.agenda-block') ? document.activeElement : null;
+        const restore = focused ? holdActive() : null;
         await slideThrough(scope.value, () => { shown.value = change(); });
-        restore?.();
+        const leaving = focused?.closest('.agenda-row[inert]');
+        const box = leaving && neighbourBox(leaving);
+        if (box) box.focus();
+        else restore?.();
     }
 
     async function finish(group: AgendaGroup, key: string, motion: 'entering' | 'leaving') {
         const element = [...(scope.value?.querySelectorAll<HTMLElement>(`.${ACTIVE[motion]}`) ?? [])].find((row) => row.dataset['key'] === key);
-        await Promise.allSettled(element?.getAnimations().map((animation) => animation.finished) ?? []);
+        await Promise.allSettled(element?.getAnimations().filter((animation) => animation instanceof CSSAnimation).map((animation) => animation.finished) ?? []);
         const settled = (row: ShownRow) => {
             if (row.motion !== motion || itemKey(row.entry) !== key) return [row];
             return motion === 'leaving' ? [] : [{ ...row, motion: null }];

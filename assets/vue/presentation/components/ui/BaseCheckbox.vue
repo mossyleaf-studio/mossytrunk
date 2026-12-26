@@ -46,4 +46,8 @@ withDefaults(defineProps<{ unavailable?: boolean; drawn?: boolean }>(), { unavai
     .checkbox--drawn :deep(path) { transition: stroke-dashoffset var(--duration-160) var(--ease-out); }
     .checkbox--drawn[data-state="unchecked"] .checkbox__indicator { transition: opacity var(--duration-160) var(--ease-out); }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .checkbox--drawn { transition: none; }
+}
 </style>
