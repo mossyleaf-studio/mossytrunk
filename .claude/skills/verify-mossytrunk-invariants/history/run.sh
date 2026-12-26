@@ -1,6 +1,6 @@
 set -eu
 config=/work/.claude/skills/verify-mossytrunk-invariants/phpunit.xml
-lanes=${LANES:-$(nproc)}
+lanes=${LANES:-6}
 
 lane=0
 pids=""
