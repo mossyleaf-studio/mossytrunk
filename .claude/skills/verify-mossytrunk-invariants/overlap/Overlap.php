@@ -39,8 +39,8 @@ final class Overlap
      */
     public function broken(string $first, string $second): ?array
     {
-        for ($step = 1, $last = $this->stepsOf($first); $step <= $last; ++$step) {
-            [$result, $refusedFirst, $refusedSecond] = $this->overlapped($first, $second, $step);
+        for ($step = 1, $last = $this->stepsOf($first); $step <= $last; $step = $reached + 1) {
+            [$result, $refusedFirst, $refusedSecond, $reached] = $this->overlapped($first, $second, $step);
             $allowed = [$this->inTurn($first, $second), $this->inTurn($second, $first)];
             if (null !== $refusedFirst) {
                 $allowed[] = $this->inTurn($second);
@@ -49,7 +49,7 @@ final class Overlap
                 $allowed[] = $this->inTurn($first);
             }
             if (!\in_array($result, $allowed, true)) {
-                return [$step, $result];
+                return [min($reached, $last), $result];
             }
         }
 
@@ -76,26 +76,34 @@ final class Overlap
     }
 
     /**
-     * @return array{list<string>, ?\Throwable, ?\Throwable}
+     * @return array{list<string>, ?\Throwable, ?\Throwable, int}
      */
-    private function overlapped(string $first, string $second, int $step): array
+    private function overlapped(string $first, string $second, int $from): array
     {
         $this->database->reset();
         $seen = 0;
         $refusedSecond = null;
-        Pause::$before = function () use (&$seen, &$refusedSecond, $step, $second): void {
-            if (++$seen === $step) {
-                Pause::$before = null;
-                $refusedSecond = $this->two->send($this->calls[$second]);
+        $wentThrough = false;
+        $try = function () use (&$try, &$seen, &$refusedSecond, &$wentThrough, $from, $second): void {
+            if (++$seen < $from) {
+                return;
+            }
+            Pause::$before = null;
+            $refusedSecond = $this->two->send($this->calls[$second]);
+            $wentThrough = !self::waitedForALock($refusedSecond);
+            if (!$wentThrough) {
+                Pause::$before = $try;
             }
         };
+        Pause::$before = $try;
         $refusedFirst = $this->one->send($this->calls[$first]);
         Pause::$before = null;
-        if (self::waitedForALock($refusedSecond)) {
+        $reached = max($seen, $from);
+        if (!$wentThrough) {
             $refusedSecond = $this->two->send($this->calls[$second]);
         }
 
-        return [$this->database->contents(), $refusedFirst, $refusedSecond];
+        return [$this->database->contents(), $refusedFirst, $refusedSecond, $reached];
     }
 
     /**

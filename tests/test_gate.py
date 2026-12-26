@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
 import check
 import crap_changed
 import gate
+from tests.test_gate_reuse import GateReuseTest
 
 STEPS = ".claude/skills/verify-mossytrunk/steps/"
 
@@ -92,6 +93,7 @@ class GateTest(unittest.TestCase):
         self.assertEqual("PLAYWRIGHT_ARGS=tests/layout.spec.ts", commands["e2e"][-1])
         self.assertEqual(["related", "--run", "assets/vue/a.ts"], commands["vitest"][-3:])
         self.assertEqual(["npm", "run", "typecheck"], commands["typecheck"][-3:])
+        self.assertEqual(["rules", "typecheck", "vitest"], list(self.commands("assets/vue/a.test.ts")))
         self.assertIn("audit", self.commands("package-lock.json"))
         self.assertIn("assets", self.commands("webpack.config.js"))
         self.assertNotIn("e2e", self.commands("webpack.config.js"))
