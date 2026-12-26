@@ -1,5 +1,5 @@
 import { ApiError } from '../infrastructure/http.ts';
-import { t } from '../i18n/index.js';
+import { t } from '../i18n/index.ts';
 
 export interface ErrorLink {
     href: string;

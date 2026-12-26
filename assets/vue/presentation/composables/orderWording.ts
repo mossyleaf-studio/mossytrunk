@@ -1,4 +1,4 @@
-import { t } from '../../i18n/index.js';
+import { t } from '../../i18n/index.ts';
 import { formatCents } from '../../i18n/useMoney.ts';
 import type { Order } from '../../domain/order.ts';
 import { returnedUnitsOf } from '../../domain/orderUnits.ts';

@@ -5,7 +5,7 @@ import os
 import re
 import subprocess
 
-from gone_labels import block_end, git, leaves, rule_gone_labels
+from gone_labels import block_end, leaves, rule_gone_labels
 
 MAX_PARAMS = 7
 MAX_PUBLIC_METHODS = 5
@@ -465,6 +465,7 @@ def rule_claude_guide(root, files, config):
 
 SCRIPT_TAG = re.compile(r"<script\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>")
 TYPED_SCRIPT = re.compile(r"""\slang=["']ts["']""")
+SETUP_SCRIPT = re.compile(r"\ssetup[\s=>]")
 
 
 def rule_browser_tests_typed(root, files, config):
@@ -473,27 +474,20 @@ def rule_browser_tests_typed(root, files, config):
     yield from allowed_files(config, "jsInBrowserTests", flagged, "write it in TypeScript: the browser tests are TypeScript")
 
 
-def untyped(path, text):
-    if path.endswith(".js"):
+def untyped(root, path):
+    if path.endswith((".js", ".mjs", ".cjs", ".jsx")):
         return True
-    return path.endswith(".vue") and not any(TYPED_SCRIPT.search(tag) for tag in SCRIPT_TAG.findall(text))
-
-
-def untyped_at_base(root):
-    base = git(root, "merge-base", os.environ.get("RULES_BASE", "origin/main"), "HEAD")
-    if base.returncode:
-        return None
-    shown = git(root, "show", base.stdout.decode().strip() + ":rules.json")
-    return None if shown.returncode else json.loads(shown.stdout).get("untypedFront")
+    if not path.endswith(".vue"):
+        return False
+    tags = SCRIPT_TAG.findall(read_text(root, path))
+    return not any(TYPED_SCRIPT.search(tag) and SETUP_SCRIPT.search(tag) for tag in tags)
 
 
 def rule_untyped_front(root, files, config):
-    flagged = [(path, 1) for path, text in files if path.startswith("assets/") and untyped(path, text)]
-    yield from allowed_files(config, "untypedFront", flagged, 'write it in TypeScript (a component: <script setup lang="ts">)')
-    before = untyped_at_base(root)
-    if before is not None:
-        for path in sorted(set(config.get("untypedFront", [])) - set(before)):
-            yield "rules.json", 1, "%s is new in untypedFront: the list only shrinks, write the file in TypeScript" % path
+    listed = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "--", "assets"], cwd=root, check=True, capture_output=True, text=True).stdout.splitlines()
+    for path in listed:
+        if os.path.isfile(os.path.join(root, path)) and untyped(root, path):
+            yield path, 1, 'write it in TypeScript (a component: <script setup lang="ts">)'
 
 
 def rule_merge_keys(root, files, config):

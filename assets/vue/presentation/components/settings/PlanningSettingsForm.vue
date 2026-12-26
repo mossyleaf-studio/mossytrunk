@@ -11,7 +11,7 @@ import ReadyMarginField from '../planning/ReadyMarginField.vue';
 import StepListEditor from '../planning/StepListEditor.vue';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { intlLocale } from '../../../i18n/locale.js';
+import { intlLocale } from '../../../i18n/locale.ts';
 import type { PlanningSettings } from '../../../domain/planning.ts';
 
 const props = defineProps<{
@@ -25,7 +25,7 @@ const steps = ref(props.settings.steps.map((step) => ({ ...step })));
 const readyDaysBefore = ref(props.settings.readyDaysBefore);
 const restDay = ref<string | number>(props.settings.restDay ?? '');
 const commissionMargin = ref(props.settings.commissionMargin);
-const weekday = new Intl.DateTimeFormat(String(intlLocale()), { weekday: 'long', timeZone: 'UTC' });
+const weekday = new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', timeZone: 'UTC' });
 const restDays = computed(() => [
     { value: '', label: t('settings.planning.noRestDay') },
     ...[1, 2, 3, 4, 5, 6, 7].map((day) => ({ value: day, label: weekday.format(Date.UTC(2026, 0, 4 + day)) })),

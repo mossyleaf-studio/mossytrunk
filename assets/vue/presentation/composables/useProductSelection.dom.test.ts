@@ -5,7 +5,7 @@ import type { Product } from '../../domain/product.ts';
 import { useProductFilters } from './useProductFilters.ts';
 import { useProductSelection } from './useProductSelection.ts';
 
-vi.mock('../../i18n/index.js', () => ({ t: (key: string, count?: number) => (count === undefined ? key : `${key}:${count}`) }));
+vi.mock('../../i18n/index.ts', () => ({ t: (key: string, count?: number) => (count === undefined ? key : `${key}:${count}`) }));
 
 const product = (id: string, categoryId: string) => ({
     id,

@@ -12,12 +12,10 @@
         "noFallthroughCasesInSwitch": true,
         "noPropertyAccessFromIndexSignature": true,
         "noEmit": true,
-        "allowJs": true,
-        "checkJs": false,
         "allowImportingTsExtensions": true,
         "resolveJsonModule": true,
         "isolatedModules": true,
         "skipLibCheck": true
     },
-    "include": ["assets/**/*.ts", "assets/**/*.vue", "assets/**/*.js"]
+    "include": ["assets/**/*.ts", "assets/**/*.vue"]
 }

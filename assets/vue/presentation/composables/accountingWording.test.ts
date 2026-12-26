@@ -7,7 +7,7 @@ vi.stubGlobal('document', { body: { dataset: { locale: 'fr' } } });
 
 const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { accounting: fr }, en: { accounting: en } } });
 
-vi.mock('../../i18n/index.js', () => ({ t: (...args: Parameters<typeof i18n.global.t>) => i18n.global.t(...args) }));
+vi.mock('../../i18n/index.ts', () => ({ t: (...args: Parameters<typeof i18n.global.t>) => i18n.global.t(...args) }));
 
 const { periodOf } = await import('./accountingWording.ts');
 

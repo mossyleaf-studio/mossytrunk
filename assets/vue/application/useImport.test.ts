@@ -9,7 +9,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.
 vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => api }));
 vi.mock('../i18n/useDate.ts', () => ({ formatDate: (value: string) => value }));
 vi.mock('./useToast.ts', () => ({ useToast: () => toast }));
-vi.mock('../i18n/index.js', () => ({ t: (key: string, value: unknown) => `${key}:${typeof value === 'object' ? (value as { parts: string }).parts : value}` }));
+vi.mock('../i18n/index.ts', () => ({ t: (key: string, value: unknown) => `${key}:${typeof value === 'object' ? (value as { parts: string }).parts : value}` }));
 
 beforeEach(() => vi.resetAllMocks());
 

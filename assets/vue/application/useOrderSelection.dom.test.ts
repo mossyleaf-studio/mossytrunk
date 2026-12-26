@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { useOrderSelection } from './useOrderSelection.ts';
 
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
+vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
 
 const order = (id: string, total: number) => ({ id, total, profit: total / 2, refundedAt: null, channelId: null });
 

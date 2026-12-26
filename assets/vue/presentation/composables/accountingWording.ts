@@ -1,5 +1,5 @@
 import type { DeclarationPeriod, PeriodStatus } from '../../domain/accounting.ts';
-import { t } from '../../i18n/index.js';
+import { t } from '../../i18n/index.ts';
 import { capitalize, formatLongMonth, formatMonth } from '../../i18n/useDate.ts';
 
 export const PERIOD_STATUSES: Record<PeriodStatus, { tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {

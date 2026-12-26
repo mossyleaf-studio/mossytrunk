@@ -5,7 +5,7 @@ import { resetToastsForTests, useToast } from './useToast.ts';
 import { useMutation, useMutationBusy } from './useMutation.ts';
 import { ApiError } from '../infrastructure/http.ts';
 
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
+vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
 
 const { toasts } = useToast();
 

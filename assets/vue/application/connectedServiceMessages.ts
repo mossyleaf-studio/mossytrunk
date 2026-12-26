@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.js';
+import { t } from '../i18n/index.ts';
 import type { ImportReport } from '../domain/serviceImport.ts';
 import type { CatalogueImportReport, PublishedCatalogue, PublishedReferences, Service } from '../domain/service.ts';
 

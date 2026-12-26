@@ -2,7 +2,7 @@ import { computed, ref, watch, type Ref } from 'vue';
 import type { DraftLine } from '../../domain/commission.ts';
 import { toCents } from '../../domain/cents.ts';
 import { typedNumber, type PricedLine } from '../../domain/commissionTotals.ts';
-import { intlLocale } from '../../i18n/locale.js';
+import { intlLocale } from '../../i18n/locale.ts';
 
 export function useTypedLines(lines: Ref<DraftLine[]>) {
     const typed = ref<{ line: DraftLine; value: Partial<PricedLine> }>();

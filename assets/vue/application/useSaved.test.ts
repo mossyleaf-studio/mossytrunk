@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetToastsForTests, useToast } from './useToast.ts';
 import { useSaved } from './useSaved.ts';
 
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
+vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
 
 const { toasts } = useToast();
 

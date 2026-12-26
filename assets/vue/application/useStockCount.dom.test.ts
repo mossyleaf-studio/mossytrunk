@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
 const leaveAfterSave = vi.hoisted(() => vi.fn());
 
 vi.mock('../infrastructure/api/stock.ts', () => api);
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
+vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
 vi.mock('./useNavigation.ts', () => ({ leaveAfterSave }));
 vi.mock('../infrastructure/useSession.ts', () => ({ useSession: () => ({ workspace: 'Atelier' }) }));
 const stored = new Map<string, string>();

@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.js';
+import { t } from '../i18n/index.ts';
 
 interface Warns {
     warning: (message: string) => void;

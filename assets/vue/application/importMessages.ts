@@ -1,6 +1,6 @@
 import type { ImportReport } from '../domain/serviceImport.ts';
 import { formatDate } from '../i18n/useDate.ts';
-import { t } from '../i18n/index.js';
+import { t } from '../i18n/index.ts';
 
 export interface ImportProblem {
     message: string;

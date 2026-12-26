@@ -1,6 +1,6 @@
 import { present } from '../../domain/present.ts';
 import { computed } from 'vue';
-import { t } from '../../i18n/index.js';
+import { t } from '../../i18n/index.ts';
 import type { Category } from '../../domain/product.ts';
 import { useCategories } from '../../application/useCategories.ts';
 

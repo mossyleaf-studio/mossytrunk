@@ -2,7 +2,7 @@
 import { Minus, Plus } from '@lucide/vue';
 import { NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput, NumberFieldRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { intlLocale } from '../../../i18n/locale.js';
+import { intlLocale } from '../../../i18n/locale.ts';
 
 const { t } = useI18n();
 
@@ -10,7 +10,7 @@ withDefaults(defineProps<{ label?: string | undefined; placeholder?: string | un
 </script>
 
 <template>
-    <NumberFieldRoot :locale="String(intlLocale())" class="control number-field">
+    <NumberFieldRoot :locale="intlLocale()" class="control number-field">
         <NumberFieldInput class="number-field__input" :aria-label="label" :placeholder="placeholder" />
         <NumberFieldDecrement class="number-field__step number-field__step--decrement" :aria-label="t('ui.number.decrement')"><Minus size="0.875rem" aria-hidden="true" /></NumberFieldDecrement>
         <NumberFieldIncrement class="number-field__step" :aria-label="t('ui.number.increment')"><Plus size="0.875rem" aria-hidden="true" /></NumberFieldIncrement>

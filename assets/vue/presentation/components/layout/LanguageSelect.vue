@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseSelect from '../ui/BaseSelect.vue';
-import { LANGUAGES, currentLanguage } from '../../../i18n/locale.js';
+import { LANGUAGES, currentLanguage } from '../../../i18n/locale.ts';
 import { useLanguage } from '../../../application/useLanguage.ts';
 
 const { t } = useI18n();

@@ -6,7 +6,7 @@ import LoadFailure from '../components/ui/LoadFailure.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
 import { useRootTheme } from '../composables/useRootTheme.ts';
 import { useTheme } from '../../application/useTheme.ts';
-import { intlLocale } from '../../i18n/locale.js';
+import { intlLocale } from '../../i18n/locale.ts';
 
 defineProps<{ title: string; failure?: Error | null }>();
 const emit = defineEmits<{ retry: [] }>();
@@ -17,7 +17,7 @@ useRootTheme(theme);
 </script>
 
 <template>
-    <ConfigProvider :locale="String(intlLocale())">
+    <ConfigProvider :locale="intlLocale()">
         <TooltipProvider :delay-duration="400">
             <div class="app-layout">
                 <aside class="app-layout__sidebar">

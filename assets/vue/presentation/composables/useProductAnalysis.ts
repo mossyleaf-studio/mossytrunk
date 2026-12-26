@@ -1,5 +1,5 @@
 import { Ban, Check, Eye, Hourglass, PackagePlus, Tag } from '@lucide/vue';
-import { perLocale } from '../../i18n/locale.js';
+import { perLocale } from '../../i18n/locale.ts';
 import type { AbcClass, Quadrant, Verdict } from '../../domain/productReport.ts';
 import { formatCents } from '../../i18n/useMoney.ts';
 

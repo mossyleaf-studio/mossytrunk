@@ -3,7 +3,7 @@ import type { ImportReport } from '../domain/serviceImport.ts';
 import { importProblem, importSummary } from './importMessages.ts';
 
 vi.mock('../i18n/useDate.ts', () => ({ formatDate: (value: string) => `on ${value}` }));
-vi.mock('../i18n/index.js', () => ({ t: (key: string, value: unknown) => `${key}:${typeof value === 'object' ? (value as { parts: string }).parts : value}` }));
+vi.mock('../i18n/index.ts', () => ({ t: (key: string, value: unknown) => `${key}:${typeof value === 'object' ? (value as { parts: string }).parts : value}` }));
 
 const report: ImportReport = {
     service: 'sumup', label: 'SumUp', ordersImported: 0, ordersAlreadyImported: 0, productsCreated: 0, categoriesCreated: 0,

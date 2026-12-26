@@ -11,7 +11,7 @@ Encore
     .setPublicPath(`/${assetsDir}`)
     .setManifestKeyPrefix('build/')
 
-    .addEntry('app', './assets/app.js')
+    .addEntry('app', './assets/app.ts')
 
     .splitEntryChunks()
     .configureSplitChunks((splitChunks) => {

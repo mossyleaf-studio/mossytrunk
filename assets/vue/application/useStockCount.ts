@@ -1,6 +1,6 @@
 import { computed, reactive, ref } from 'vue';
 import { countedLines, countedPayload, countKey, lastCheckedAt, lineRefusals, type StockCounts, type StockSheetLine } from '../domain/stock.ts';
-import { t } from '../i18n/index.js';
+import { t } from '../i18n/index.ts';
 import { loadStockSheet, takeStockCheck } from '../infrastructure/api/stock.ts';
 import { ApiError } from '../infrastructure/http.ts';
 import { useMutation } from './useMutation.ts';

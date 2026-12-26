@@ -1,4 +1,5 @@
-import { t } from '../../i18n/index.js';
+import { present } from '../../domain/present.ts';
+import { t } from '../../i18n/index.ts';
 
 const LOT_ORIGINS: Record<string, string> = {
     purchase: 'stock.origin.purchase',
@@ -15,6 +16,6 @@ const MOVEMENTS: Record<string, string> = {
     supply: 'stock.movement.supply',
 };
 
-export const lotOriginLabel = (origin: string): string => t(LOT_ORIGINS[origin]);
+export const lotOriginLabel = (origin: string): string => t(present(LOT_ORIGINS[origin]));
 
-export const movementLabel = (kind: string): string => t(MOVEMENTS[kind]);
+export const movementLabel = (kind: string): string => t(present(MOVEMENTS[kind]));

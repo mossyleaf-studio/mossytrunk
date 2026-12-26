@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../i18n/index.js', () => ({ t: (key: string) => key }));
+vi.mock('../../i18n/index.ts', () => ({ t: (key: string) => key }));
 vi.mock('../../i18n/useMoney.ts', () => ({ formatCents: String, formatSignedCents: String, formatPercent: String }));
 
 const { describeRule, targetColor, targetLabel } = await import('./discountWording.ts');
