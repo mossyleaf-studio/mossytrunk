@@ -185,7 +185,7 @@ test('the messages left slide into the place of a closed one, and do not move wi
     await expect(toasts).toHaveCount(2);
 
     const [older, newer] = [toasts.nth(0), toasts.nth(1)];
-    await expect.poll(() => animationsOf(older)).toBe(0);
+    await expect.poll(async () => await animationsOf(older) + await animationsOf(newer)).toBe(0);
     const below = await boxOf(newer);
     const above = await boxOf(older);
     expect(Math.round(below.y - (above.y + above.height))).toBe(8);
