@@ -234,7 +234,7 @@ export default async ({ page, shot, ports }) => {
         await page.goto('/products?search=Brume');
         await page.getByRole('link', { name: 'Sticker Brume' }).first().click();
         await page.getByRole('heading', { name: 'Sticker Brume' }).first().waitFor();
-        for (const card of ['Réserve', 'Mouvements']) {
+        for (const card of ['Ce qui est vendu', 'Ventes et mouvements']) {
             await page.getByText(card, { exact: true }).first().waitFor();
         }
         await shot('product-detail');
@@ -321,8 +321,13 @@ export default async ({ page, shot, ports }) => {
     await step('product-dialogs', async () => {
         await page.goto('/products?search=Brume');
         await page.getByRole('link', { name: 'Sticker Brume' }).first().click();
-        await inline('product-price-edit', page.getByRole('button', { name: /^Modifier le prix du / }), /Corriger le prix actuel/);
-        await inline('product-price-past', button('Ajouter un prix passé'), /Depuis le/);
+        await button('Historique des prix').click();
+        const history = page.getByRole('dialog', { name: /Historique des prix/ });
+        await history.waitFor();
+        await inline('product-price-edit', history.getByRole('button', { name: /^Modifier le prix du / }), /Corriger le prix actuel/);
+        await inline('product-price-past', history.getByRole('button', { name: 'Ajouter un prix passé' }), /Depuis le/);
+        await history.getByRole('button', { name: 'Fermer' }).click();
+        await history.waitFor({ state: 'hidden' });
         await dialog('product-channel-price', page.getByRole('button', { name: 'Modifier le prix Boutique Etsy' }), /prix/i);
         await button('Créer son design').click();
         await page.getByRole('button', { name: 'Créer le design' }).waitFor();
