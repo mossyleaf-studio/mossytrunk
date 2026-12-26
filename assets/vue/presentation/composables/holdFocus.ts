@@ -5,6 +5,14 @@ const CONTROLS = ':is(a[href], button, input:not([type="hidden"]), select, texta
 const usable = (control: HTMLElement) =>
     !control.matches(':disabled') && !control.closest('[hidden], [inert], [aria-hidden="true"]') && control.checkVisibility?.() !== false;
 
+function inView(control: HTMLElement) {
+    const modal = control.closest<HTMLElement>('.modal__body');
+    const frame = modal?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+    const covered = parseFloat(getComputedStyle(modal ?? document.documentElement).scrollPaddingBottom) || 0;
+    const box = control.getBoundingClientRect();
+    return box.top >= frame.top && box.bottom <= frame.bottom - covered;
+}
+
 const controlsIn = (node: Element) => [...(node.matches(CONTROLS) ? [node as HTMLElement] : []), ...node.querySelectorAll<HTMLElement>(CONTROLS)];
 
 const kindOf = (node: Element) => [...node.classList].find((name) => !name.includes('-leave-'));
@@ -34,7 +42,9 @@ export function holdFocus(element: HTMLElement) {
         const left = (node: Node) => leaving instanceof Node && leaving.contains(node);
         const gone = (node: Element) => !node.isConnected || node.closest('[class*="-leave-active"]') !== null;
         if (active && active !== document.body && active !== popIn && !left(active) && !gone(active)) return;
-        const open = (control: HTMLElement) => usable(control) && !gone(control) && control !== popIn;
+        const focus = (control: HTMLElement) => control.focus({ preventScroll: true });
+        let seenOnly = true;
+        const open = (control: HTMLElement) => usable(control) && !gone(control) && control !== popIn && (!seenOnly || inView(control));
         const nearest = (controls: HTMLElement[], position: number) => {
             for (let distance = 0; distance < controls.length + position; distance += 1) {
                 const found = [controls[position + distance], controls[position - distance]].find((control) => control && open(control));
@@ -43,7 +53,7 @@ export function holdFocus(element: HTMLElement) {
             return controls.find(open);
         };
         if (element.isConnected && !gone(element) && !element.matches(':disabled')) {
-            element.focus();
+            focus(element);
             return;
         }
         const removed = path.findLastIndex(({ node }) => gone(node));
@@ -68,13 +78,19 @@ export function holdFocus(element: HTMLElement) {
             }),
             ...path.slice(Math.max(removed, 0)).map((level) => () => (level.block.isConnected ? nearest(controlsIn(level.block), level.inBlock) : undefined)),
         ];
-        for (const place of places) {
-            const found = place();
-            if (found) {
-                found.focus();
-                return;
+        const first = () => {
+            for (const place of places) {
+                const found = place();
+                if (found) return found;
             }
+            return undefined;
+        };
+        let found = first();
+        if (!found) {
+            seenOnly = false;
+            found = first();
         }
+        if (found) focus(found);
     }
 
     return (leaving?: EventTarget | null) => {

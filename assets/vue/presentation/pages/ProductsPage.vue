@@ -96,21 +96,25 @@ async function onRestocked({ quantity, variant }: { quantity: number; variant: s
 }
 
 async function onRemove(product: Product) {
-    if (await run(() => remove(product.id), t('products.toast.removed', { name: product.displayName }))) {
+    await run(async () => {
+        await remove(product.id);
         untick(product.id);
-    }
+    }, t('products.toast.removed', { name: product.displayName }));
 }
 
 async function onRemoveSelected() {
-    if (await run(() => removeSelected(filters.selectedIds.value), ({ deleted }) => t('products.toast.selectionRemoved', deleted))) {
+    await run(async () => {
+        const result = await removeSelected(filters.selectedIds.value);
         filters.clearSelection();
-    }
+        return result;
+    }, ({ deleted }) => t('products.toast.selectionRemoved', deleted));
 }
 
 async function onArchive(product: Product) {
-    if (await run(() => archive(product.id), t('products.toast.archived', { name: product.displayName }), { undo: () => onRestore(product) })) {
+    await run(async () => {
+        await archive(product.id);
         untick(product.id);
-    }
+    }, t('products.toast.archived', { name: product.displayName }), { undo: () => onRestore(product) });
 }
 
 async function onRestore(product: Product) {
@@ -186,7 +190,7 @@ onMounted(() => Promise.all([load(), loadCategories(), catalogueExports.load(), 
                 @archive="onArchive"
                 @restore="onRestore"
             />
-            <SelectionBar v-if="filters.selectedIds.value.length > 0" :summary="selectionSummary" @clear="filters.clearSelection">
+            <SelectionBar :open="filters.selectedIds.value.length > 0" :summary="selectionSummary" @clear="filters.clearSelection">
                 <BaseButton variant="secondary" @click="batchOpen = true">{{ t('products.selection.edit') }}</BaseButton>
                 <ConfirmButton
                     variant="danger"

@@ -22,6 +22,7 @@ import { useEvents } from '../../application/useEvents.ts';
 import { useOrderSearch } from '../composables/useOrderSearch.ts';
 import { useOrders } from '../../application/useOrders.ts';
 import { sumOrders } from '../../domain/orderTotals.ts';
+import { useListChange } from '../../application/useListChange.ts';
 import { useOrderSelection } from '../../application/useOrderSelection.ts';
 import { useOrdersSync } from '../../application/useOrdersSync.ts';
 import { useDiscountRules } from '../../application/useDiscountRules.ts';
@@ -53,6 +54,8 @@ const servicesToLink = computed(() => importers.value.flatMap((importer) => {
     const count = importer.service.connection?.itemsToLink;
     return count ? [{ label: importer.service.label, count }] : [];
 }));
+const listChange = useListChange();
+const { settling, change, added } = listChange;
 const { checkedIds, checkedChannel, checkedTotals, hiddenCount, supplyBlocker, clear: clearChecked, deleteChecked, recomputeChecked } = useOrderSelection({
     orders,
     visible,
@@ -61,6 +64,7 @@ const { checkedIds, checkedChannel, checkedTotals, hiddenCount, supplyBlocker, c
     run,
     removeSelected,
     recomputeCharges,
+    listChange,
 });
 const supplyBlockerText = computed(() => supplyBlockerLabel(supplyBlocker.value, checkedChannel.value?.name));
 const shownTotal = computed(() => sumOrders(visible.value).total);
@@ -101,7 +105,7 @@ async function onSuppliesAdded(count: number) {
 
 async function onPlaced(order: PlacedOrder) {
     lastPlacedId.value = order.id;
-    await done(t('orders.page.placed', { reference: order.reference }));
+    await added(order.id, () => done(t('orders.page.placed', { reference: order.reference })));
 }
 
 watch(eventFilter, () => load());
@@ -141,8 +145,8 @@ onMounted(async () => {
                 :result-label="resultLabel"
             />
             <FilterTags :tags="channelTags" @remove="removeChannel" @clear="channel = []" />
-            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :error="listError" @retry="reloadList" @reset="reset" />
-            <SelectionBar v-if="checkedIds.length > 0" :summary="selectionSummary" @clear="clearChecked">
+            <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :change="change" :error="listError" @retry="reloadList" @reset="reset" />
+            <SelectionBar :open="checkedIds.length > 0 && !settling" :summary="selectionSummary" @clear="clearChecked">
                 <BaseButton variant="secondary" @click="recomputeChecked">{{ t('orders.selection.recompute') }}</BaseButton>
                 <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlockerText" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>
                 <ConfirmButton

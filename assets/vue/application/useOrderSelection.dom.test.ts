@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
+import { useListChange } from './useListChange.ts';
 import { useOrderSelection } from './useOrderSelection.ts';
 
 vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
@@ -21,6 +22,7 @@ function build() {
         run,
         removeSelected,
         recomputeCharges: vi.fn(async () => ({ updated: 0 })),
+        listChange: useListChange(),
     });
     return { ...selection, visible, eventFilter, search, orders, removeSelected };
 }
