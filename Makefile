@@ -35,7 +35,7 @@ include common.mk
 
 .PHONY: check gate gate-alone invariants journeys qa-source lint-js rules-test db-test-copies test-timing mutation-changed soak smoke-prod
 
-crap: PHPUNIT = php -d pcov.enabled=1 vendor/bin/paratest --processes=$(PHPUNIT_PROCESSES) --passthru-php='-d pcov.enabled=1'
+crap: PHPUNIT = php -d pcov.enabled=1 vendor/bin/paratest --functional --processes=$(PHPUNIT_PROCESSES) --passthru-php='-d pcov.enabled=1'
 test: db-test-copies
 
 db-test-copies: db-test ## One copy of the test database per parallel PHPUnit process
