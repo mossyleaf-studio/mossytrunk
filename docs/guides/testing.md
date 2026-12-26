@@ -85,6 +85,17 @@ catalogue with variants, supplies (sleeves on every market order, envelopes and 
 `OtherWorkspaceStory` adds « Autre atelier » (user `autre@mossytrunk.local`, account `autre`) with a few products, to check isolation.
 `ProductionVolumeStory` adds « Atelier Volume » (user `volume@mossytrunk.local`, account `volume`) with the production workspace's volume (76 products, 369 SumUp orders over 3 events plus 30 outside events, picked with a Pareto weighting so the six best sellers end at 0 in stock, three products never sold, four received 25 days ago, prices, costs and stock varied inside each category; supply uses, 6 supplier orders, 38 designs), to measure page performance (`Server-Timing`) on realistic data (`HeavyPagesBudgetTest` loads it and holds the budgets of four pages, see « Testing expectations »).
 
+## Profile a page
+
+The dev image holds the [Turbofire](https://github.com/InjustFr/turbofire) extension, off without a token. Start the stack with one, then send it with the request:
+
+```bash
+TURBOFIRE_TOKEN=scan make up
+curl -H 'X-Turbofire: scan' -H 'Cookie: <the cookie of a signed-in browser>' http://localhost:8080/orders
+```
+
+Each traced request writes one JSON profile (exact calls, time and memory per function) in `var/turbofire/`. Sign in as `volume` for realistic data. In dev most of the time goes to Symfony checking its cache files through the macOS file share: to judge the app's own code, serve the dev image with `APP_ENV=prod`, `APP_DEBUG=0`, `docker/php/prod.ini` and `docker/frankenphp/Caddyfile`. A new version of the extension is a new commit hash in the `turbofire-source` stage of the `Dockerfile`.
+
 ## Before you push
 
 A pull request runs only the tools that read what it changed, linting first, then PHPUnit, Vitest and e2e ([the stages](operations.md#production-image-ci-and-exception-tracking)); `make qa` always runs everything. It runs on a copy of the checkout: `bin/qa-source` puts the files git does not ignore, `vendor` and `node_modules` in a Docker volume of a compose project of its own (`<folder>-qa`, with its own databases, stopped at the end; its volumes stay, so the next gate finds its dependencies and webpack cache, and the ticket closeout removes them, or `docker compose -p <folder>-qa down -v` for another worktree), because PHP and webpack read a macOS bind mount about four times slower. So an edit made during the gate is not tested, the dev stack is untouched, and `make install` comes first when `vendor` is stale. The first run, and the first after a dependency change, also copies the dependencies and fills the webpack cache. A failed run leaves its Playwright report in `e2e/playwright-report`; Playwright keeps traces in CI only, so replay a failure with `make e2e PLAYWRIGHT_ARGS="<spec> --trace on"`. A test that starts reading files outside the usual folders of its tool declares them under `ci` in `rules.json`.
