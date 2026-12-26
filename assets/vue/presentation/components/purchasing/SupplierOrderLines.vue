@@ -67,7 +67,7 @@ const focusLinePrice = (index: number) => focusOn(`[data-line-price="${index}"] 
             <p v-if="groups.length && loose.length" class="supplier-order-lines__ungrouped">{{ t('purchasing.form.group.none') }}</p>
             <SupplierOrderLineRows v-if="loose.length" v-model:lines="lines" :indices="loose" v-bind="rowProps" @toggle="toggle" @remove="remove" />
             <p class="supplier-order-lines__subtotal"><span>{{ t('purchasing.form.products') }}</span> <MoneyAmount class="supplier-order-lines__amount" :cents="subtotal" :currency="currency" /></p>
-            <SelectionBar v-if="picked.length > 0" :summary="t('purchasing.form.group.selected', { count: picked.length }, picked.length)" @clear="selected = []">
+            <SelectionBar :open="picked.length > 0" :summary="t('purchasing.form.group.selected', { count: picked.length }, picked.length)" @clear="selected = []">
                 <BaseButton variant="secondary" @click="focusGroupPrice(newGroup())">{{ t('purchasing.form.group.new') }}</BaseButton>
                 <BaseButton v-for="group in joinable" :key="group.id" variant="secondary" @click="focusGroupPrice(addTo(group.id))">{{ t('purchasing.form.group.addTo', { group: titleOf(group) }) }}</BaseButton>
                 <BaseButton v-if="releasable" variant="secondary" @click="focusLinePrice(release())">{{ t('purchasing.form.group.release') }}</BaseButton>

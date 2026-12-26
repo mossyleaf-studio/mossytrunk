@@ -1,23 +1,41 @@
 import { nextTick } from 'vue';
 
-const MOVERS = '.agenda-block__heading, .agenda-row, .agenda-block .empty-state, .planning-page__overview';
+const PLANNING = '.agenda-block__heading, .agenda-row, .agenda-block .empty-state, .planning-page__overview';
 
-export async function slideThrough(scope: HTMLElement | null, change: () => void) {
-    const movers = () => [...(scope?.querySelectorAll<HTMLElement>(MOVERS) ?? [])];
-    const tops = new Map(movers().map((element) => [element, element.getBoundingClientRect().top]));
+export async function slideThrough(
+    scope: HTMLElement | null,
+    change: () => void,
+    movers: () => Iterable<HTMLElement> = () => scope?.querySelectorAll<HTMLElement>(PLANNING) ?? [],
+    arriving = 0,
+) {
+    const tops = new Map([...movers()].map((element) => [element, element.getBoundingClientRect().top]));
     change();
     await nextTick();
-    for (const element of movers()) {
-        const was = tops.get(element);
+    const moved = [...movers()];
+    for (const element of moved) {
         delete element.dataset['sliding'];
         element.style.transition = 'none';
         element.style.translate = '';
-        const shift = was === undefined ? 0 : was - element.getBoundingClientRect().top;
-        element.style.translate = shift ? `0 ${shift}px` : '';
-        element.getBoundingClientRect();
+    }
+    const shifts = moved.map((element) => {
+        const was = tops.get(element);
+        return was === undefined ? arriving : was - element.getBoundingClientRect().top;
+    });
+    moved.forEach((element, index) => { element.style.translate = shifts[index] ? `0 ${shifts[index]}px` : ''; });
+    moved[0]?.getBoundingClientRect();
+    moved.forEach((element, index) => {
         element.style.transition = '';
-        if (!shift) continue;
+        if (!shifts[index]) return;
         element.dataset['sliding'] = '';
+        element.style.translate = '';
+    });
+}
+
+export function stillSliding(elements: Iterable<HTMLElement>) {
+    for (const element of elements) {
+        delete element.dataset['sliding'];
         element.style.translate = '';
     }
 }
+
+export const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
