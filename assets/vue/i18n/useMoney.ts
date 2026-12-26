@@ -1,4 +1,4 @@
-import { perLocale } from './locale.js';
+import { perLocale } from './locale.ts';
 import { CURRENCY } from '../domain/cents.ts';
 
 const perLocaleFormat = (options: Intl.NumberFormatOptions): (() => Intl.NumberFormat) => perLocale((locale: string) => new Intl.NumberFormat(locale, options));

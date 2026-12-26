@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import type { Design, DesignBoard } from '../../domain/design.ts';
 import { useDesignFilters } from './useDesignFilters.ts';
 
-vi.mock('../../i18n/index.js', () => ({ t: (key: string) => key }));
+vi.mock('../../i18n/index.ts', () => ({ t: (key: string) => key }));
 
 const design = (id: string, overrides: Partial<Design> = {}): Design => ({
     id,

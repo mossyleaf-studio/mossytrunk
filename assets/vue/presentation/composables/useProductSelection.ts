@@ -1,5 +1,5 @@
 import { computed, type Ref } from 'vue';
-import { t } from '../../i18n/index.js';
+import { t } from '../../i18n/index.ts';
 import type { Product } from '../../domain/product.ts';
 
 export function useProductSelection(products: Ref<Product[]>, selectedIds: Ref<string[]>, hiddenCount: Ref<number>) {

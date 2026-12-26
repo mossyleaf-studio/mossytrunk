@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../i18n/index.js', () => ({
+vi.mock('../i18n/index.ts', () => ({
     t: (key: string, params: unknown, count?: number) => `${key}|${JSON.stringify(typeof params === 'object' ? params : { count: params })}${count === undefined ? '' : `#${count}`}`,
 }));
 

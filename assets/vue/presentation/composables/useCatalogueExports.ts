@@ -1,5 +1,5 @@
 import { computed } from 'vue';
-import { t } from '../../i18n/index.js';
+import { t } from '../../i18n/index.ts';
 import { useServices } from '../../application/useServices.ts';
 
 export function useCatalogueExports() {

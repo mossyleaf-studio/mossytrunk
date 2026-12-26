@@ -1,4 +1,4 @@
-import { t } from '../../i18n/index.js';
+import { t } from '../../i18n/index.ts';
 import type { CommissionItem, Planning, PlanningEvent, Release, Restock } from '../../domain/planning.ts';
 import { place, rangeOf, type Range, type TimelineItem } from './timelineMarks.ts';
 import { formatDate, formatDateSpan, formatDayMonth } from '../../i18n/useDate.ts';

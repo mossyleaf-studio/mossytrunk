@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetToastsForTests, useToast } from './useToast.ts';
 
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
+vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
 
 const toast = useToast();
 const last = () => toast.toasts[toast.toasts.length - 1] as { type: string; duration: number; action: { run: () => void } | null };

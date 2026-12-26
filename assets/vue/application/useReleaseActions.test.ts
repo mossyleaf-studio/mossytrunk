@@ -3,7 +3,7 @@ import { resetToastsForTests, useToast } from '../application/useToast.ts';
 
 const api = { put: vi.fn(), del: vi.fn(), load: vi.fn() };
 vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => api }));
-vi.mock('../i18n/index.js', () => ({ t: (key: string) => key }));
+vi.mock('../i18n/index.ts', () => ({ t: (key: string) => key }));
 
 const { useReleaseActions } = await import('./useReleaseActions.ts');
 const toasts = useToast().toasts as Array<{ type: string; message: string }>;

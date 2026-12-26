@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ConfigProvider } from 'reka-ui';
 import LanguageSelect from '../components/layout/LanguageSelect.vue';
-import { intlLocale } from '../../i18n/locale.js';
+import { intlLocale } from '../../i18n/locale.ts';
 
 defineProps<{ title: string }>();
 </script>
 
 <template>
-    <ConfigProvider :locale="String(intlLocale())">
+    <ConfigProvider :locale="intlLocale()">
         <main class="auth-layout">
             <div class="auth-layout__panel">
                 <p class="auth-layout__brand">mossytrunk</p>

@@ -3,7 +3,7 @@ import type { SalesChannel } from '../../domain/channel.ts';
 import type { OrderSummary } from '../../domain/order.ts';
 import { formatDay, formatNumericDay, formatTime } from '../../i18n/useDate.ts';
 import { queryFlag, queryList, queryText } from '../../application/useQueryState.ts';
-import { t } from '../../i18n/index.js';
+import { t } from '../../i18n/index.ts';
 import { normalize } from './useSearch.ts';
 
 function searchableText(order: OrderSummary): string {

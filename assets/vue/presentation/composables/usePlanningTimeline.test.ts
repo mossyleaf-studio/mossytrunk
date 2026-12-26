@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CommissionItem, Planning, Restock } from '../../domain/planning.ts';
 import { present } from '../../domain/present.ts';
 
-vi.mock('../../i18n/locale.js', () => ({ perLocale: (make: (locale: string) => unknown) => () => make('en') }));
-vi.mock('../../i18n/index.js', () => ({ t: (key: string, params?: Record<string, string>) => [key, ...Object.values(params ?? {})].join(' ') }));
+vi.mock('../../i18n/locale.ts', () => ({ perLocale: (make: (locale: string) => unknown) => () => make('en') }));
+vi.mock('../../i18n/index.ts', () => ({ t: (key: string, params?: Record<string, string>) => [key, ...Object.values(params ?? {})].join(' ') }));
 
 const { timelineOf } = await import('./usePlanningTimeline.ts');
 

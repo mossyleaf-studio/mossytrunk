@@ -1,7 +1,7 @@
 import type { Ref } from 'vue';
 import type { AgendaItem, Release } from '../domain/planning.ts';
 import { cancelRelease, tickCommissionWork, tickReleaseStep, tickRestock } from '../infrastructure/api/planning.ts';
-import { t } from '../i18n/index.js';
+import { t } from '../i18n/index.ts';
 import { useMutation } from './useMutation.ts';
 import { useSaved } from './useSaved.ts';
 import { useToast } from './useToast.ts';

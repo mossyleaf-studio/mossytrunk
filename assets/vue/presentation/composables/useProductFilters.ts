@@ -3,7 +3,7 @@ import { queryFlag, queryList, queryText } from '../../application/useQueryState
 import { toggleIds } from './useCheckedRange.ts';
 import { normalize } from './useSearch.ts';
 import { holds, partsOf } from '../../domain/variantLabel.ts';
-import { t } from '../../i18n/index.js';
+import { t } from '../../i18n/index.ts';
 import type { Product, Category } from '../../domain/product.ts';
 
 const MISSING_COST_PARAM = 'purchase-price';

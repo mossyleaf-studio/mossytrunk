@@ -80,7 +80,7 @@ Enforced by `deptrac.yaml` (a layer per context for Domain and Application, one 
 ## Translations
 
 - Language resolution and preference: `docs/business/accounts.md` (A12). `Shared\Presentation\LocaleListener` sets the request locale; `Identity\Domain\Language` lists the languages.
-- **Never hardcode a user-visible string.** Vue: `const { t } = useI18n()` (vue-i18n, composition API) with keys `<namespace>.<path>` from `assets/vue/i18n/<locale>/<namespace>.json` (auto-loaded, same keys in every locale); outside components `import { t } from '../i18n/index.js'`. Plurals with pipes (French counts 0 as singular). Formatters follow the language (`useMoney`, `useDate`, `intlLocale()` in `assets/vue/i18n/locale.js`) — never hardcode `fr-FR`.
+- **Never hardcode a user-visible string.** Vue: `const { t } = useI18n()` (vue-i18n, composition API) with keys `<namespace>.<path>` from `assets/vue/i18n/<locale>/<namespace>.json` (auto-loaded, same keys in every locale); outside components `import { t } from '../i18n/index.ts'`. Plurals with pipes (French counts 0 as singular). Formatters follow the language (`useMoney`, `useDate`, `intlLocale()` in `assets/vue/i18n/locale.ts`) — never hardcode `fr-FR`.
 - Backend: Symfony translator, ICU files `translations/<domain>+intl-icu.<locale>.yaml` — `exceptions` (domain exceptions pass a key + parameters to `DomainException`, translated by `DomainExceptionListener`), `pages` (titles given to `VuePage`), `messages`; validator messages are keys in `translations/validators.<locale>.yaml`. Domain/Application stay free of translated text: they carry keys or codes.
 - Playwright runs with a French browser (`locale: 'fr-FR'`), so specs look French texts up.
 ## Guides

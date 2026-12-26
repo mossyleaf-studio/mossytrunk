@@ -1,0 +1,101 @@
+import { toCents } from '../domain/cents.ts';
+import type { Category, Product } from '../domain/product.ts';
+import type { SalesChannel } from '../domain/channel.ts';
+import type { SupplierOrder, SupplierOrderLine } from '../domain/supplierOrder.ts';
+
+export const aCategory = (overrides: Partial<Category> = {}): Category => ({
+    id: 't1',
+    name: 'Print',
+    code: 'PR',
+    color: '#000000',
+    variants: [],
+    prefixesNames: true,
+    archivedVariants: [],
+    archived: false,
+    usualPrices: {},
+    ...overrides,
+});
+
+export const aChannel = (overrides: Partial<SalesChannel> = {}): SalesChannel => ({
+    id: 'stand',
+    name: 'Stand',
+    service: null,
+    serviceLabel: null,
+    kind: 'market',
+    main: false,
+    supplies: [],
+    costs: [],
+    ...overrides,
+});
+
+export const aProduct = (overrides: Partial<Product> = {}): Product => ({
+    id: 'p1',
+    reference: 'L',
+    name: 'Lune',
+    displayName: 'Lune',
+    categoryId: 't1',
+    categoryName: 'Print',
+    sellingPrice: toCents(3),
+    buyingPrice: toCents(0),
+    variants: [],
+    salesYear: 2026,
+    unitsSold: 0,
+    sales: toCents(0),
+    lowStockThreshold: 1,
+    onHand: 0,
+    lowStock: false,
+    negativeStock: false,
+    stockUnitCost: toCents(0),
+    stock: [],
+    activeVariants: [],
+    archived: false,
+    archivedItself: false,
+    collectionId: null,
+    collectionName: null,
+    channelPrices: {},
+    priceHistory: [],
+    kind: 'article',
+    potential: { units: 0, turnover: toCents(0), stockCost: toCents(0), urssaf: toCents(0), revenue: toCents(0) },
+    formats: [],
+    designVariants: null,
+    ...overrides,
+});
+
+export const aSupplierOrderLine = (overrides: Partial<SupplierOrderLine> = {}): SupplierOrderLine => ({
+    id: 'l1',
+    productId: 'p1',
+    variant: null,
+    label: 'Lune',
+    orderedQuantity: 1,
+    receivedQuantity: null,
+    totalPrice: toCents(1),
+    discountShare: toCents(0),
+    feesShare: toCents(0),
+    landedCost: toCents(1),
+    plannedUnitCost: toCents(0.1),
+    unitCost: null,
+    group: null,
+    ...overrides,
+});
+
+export const aSupplierOrder = (overrides: Partial<SupplierOrder> = {}): SupplierOrder => ({
+    id: '1',
+    reference: 'CMF-1',
+    supplierReference: null,
+    supplier: { id: 's1', name: 'Atelier' },
+    orderedOn: '2026-09-01',
+    status: 'ordered',
+    receivedAt: null,
+    receivedOn: null,
+    subtotal: toCents(252),
+    discount: toCents(0),
+    deliveryFees: toCents(0),
+    total: toCents(252),
+    currency: 'EUR',
+    exchangeRate: 1,
+    totalInEuros: toCents(252),
+    orderedUnits: 12,
+    receivedUnits: null,
+    lines: [],
+    ...overrides,
+});

@@ -1,5 +1,5 @@
 import { computed, onMounted } from 'vue';
-import { intlLocale } from '../i18n/locale.js';
+import { intlLocale } from '../i18n/locale.ts';
 import { announceConnectionOutcome } from './announceConnectionOutcome.ts';
 import { useProducts } from './useProducts.ts';
 import { useServiceImporters } from './useServiceImporters.ts';

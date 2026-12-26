@@ -3,6 +3,7 @@ import { createI18n } from 'vue-i18n';
 import { describe, expect, it } from 'vitest';
 import fr from '../../../i18n/fr/import.json';
 import ExternalItemsNotice from './ExternalItemsNotice.vue';
+import { find } from '../../domHarness.ts';
 
 const render = (services: { label: string; count: number }[]) => {
     const host = document.createElement('div');
@@ -22,7 +23,7 @@ describe('ExternalItemsNotice', () => {
 
         expect(host.querySelectorAll('.notice')).toHaveLength(1);
         expect(host.textContent).toContain('5 articles à associer (SumUp, Etsy)');
-        const link = host.querySelector('a');
+        const link = find('a', host);
         expect(link?.getAttribute('href')).toBe('/settings');
         expect(link?.textContent).toBe('Associer →');
     });

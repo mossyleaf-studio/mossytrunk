@@ -10,7 +10,7 @@ import OrderSupplies from '../orders/OrderSupplies.vue';
 import { emptyChannelPriceChange } from '../../../domain/useChannelPrices.ts';
 import { toCents } from '../../../domain/cents.ts';
 
-vi.mock('../../../i18n/index.js', () => ({ t: (key: string) => key }));
+vi.mock('../../../i18n/index.ts', () => ({ t: (key: string) => key }));
 
 document.body.dataset['locale'] = 'fr';
 

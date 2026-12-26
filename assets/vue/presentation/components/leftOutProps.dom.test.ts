@@ -11,7 +11,7 @@ import EventForm from './events/EventForm.vue';
 import ProductSheet from './reports/ProductSheet.vue';
 import VerdictBadge from './reports/VerdictBadge.vue';
 
-vi.mock('../../i18n/index.js', () => ({ t: (key: string) => key }));
+vi.mock('../../i18n/index.ts', () => ({ t: (key: string) => key }));
 
 document.body.dataset['locale'] = 'fr';
 

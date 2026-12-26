@@ -3,7 +3,7 @@ import type { DiscountRuleTarget, DiscountTarget, RuleAction, RuleDraft } from '
 import type { TargetCategory } from '../../domain/discountTargets.ts';
 import { isComplete } from '../../domain/discountRule.ts';
 import { categoryOf, productOf } from '../../domain/discountTargets.ts';
-import { t } from '../../i18n/index.js';
+import { t } from '../../i18n/index.ts';
 import { formatCents, formatPercent, formatSignedCents } from '../../i18n/useMoney.ts';
 import { formatDate } from '../../i18n/useDate.ts';
 

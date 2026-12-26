@@ -14,7 +14,7 @@ import {
     type AcceptableValue,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { LANGUAGES, currentLanguage } from '../../../i18n/locale.js';
+import { LANGUAGES, currentLanguage } from '../../../i18n/locale.ts';
 import { initials } from '../../composables/initials.ts';
 import { useLanguage } from '../../../application/useLanguage.ts';
 import { useSignedInUser } from '../../../application/useSignedInUser.ts';
@@ -55,7 +55,7 @@ const signOut = () => logoutForm.value?.requestSubmit();
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator class="account-menu__separator" />
                     <DropdownMenuLabel class="account-menu__group">{{ t('common.language') }}</DropdownMenuLabel>
-                    <DropdownMenuRadioGroup :model-value="String(currentLanguage())" @update:model-value="onLanguage">
+                    <DropdownMenuRadioGroup :model-value="currentLanguage()" @update:model-value="onLanguage">
                         <DropdownMenuRadioItem v-for="language in LANGUAGES" :key="language.value" :value="language.value" class="popover__item" :title="language.label">
                             {{ language.label }}
                         </DropdownMenuRadioItem>

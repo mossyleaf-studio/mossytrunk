@@ -4,7 +4,7 @@ import { importSales, linkServiceItem, loadServiceItems } from '../infrastructur
 import { describeError } from './describeError.ts';
 import { importProblem, importSummary, type ImportProblem } from './importMessages.ts';
 import { useToast } from './useToast.ts';
-import { t } from '../i18n/index.js';
+import { t } from '../i18n/index.ts';
 
 interface ImportService {
     key: string;

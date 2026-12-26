@@ -6,7 +6,7 @@ import { NO_COLLECTION, useProductFilters } from './useProductFilters.ts';
 type Filters = ReturnType<typeof useProductFilters>;
 type Item = ReturnType<typeof product>;
 
-vi.mock('../../i18n/index.js', () => ({ t: (key: string) => key }));
+vi.mock('../../i18n/index.ts', () => ({ t: (key: string) => key }));
 
 const product = (id: string, categoryId: string, collectionId: string | null) => ({
     id,

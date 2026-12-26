@@ -4,7 +4,7 @@ import { Toggle } from 'reka-ui';
 import { PackageMinus, TriangleAlert } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import MoneyAmount from '../ui/MoneyAmount.vue';
-import { intlLocale } from '../../../i18n/locale.js';
+import { intlLocale } from '../../../i18n/locale.ts';
 import type { ProductPotential } from '../../../domain/product.ts';
 
 const props = withDefaults(defineProps<{ potential?: ProductPotential | null | undefined; lowStockCount?: number; missingCostCount?: number }>(), { potential: null, lowStockCount: 0, missingCostCount: 0 });
@@ -12,7 +12,7 @@ const lowStock = defineModel<boolean>('lowStock', { default: false });
 const missingCost = defineModel<boolean>('missingCost', { default: false });
 const { t } = useI18n();
 
-const units = computed(() => props.potential?.units.toLocaleString(String(intlLocale())));
+const units = computed(() => props.potential?.units.toLocaleString(intlLocale()));
 const showLowStock = computed(() => props.lowStockCount > 0 || lowStock.value);
 const showMissingCost = computed(() => props.missingCostCount > 0 || missingCost.value);
 </script>

@@ -1,5 +1,5 @@
 import { computed, ref, watch, type Ref, type WatchSource } from 'vue';
-import { t } from '../i18n/index.js';
+import { t } from '../i18n/index.ts';
 import type { SalesChannel } from '../domain/channel.ts';
 import { sumChecked, type Totalled } from '../domain/orderTotals.ts';
 import { suppliesTarget } from '../domain/supplies.ts';
