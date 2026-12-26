@@ -7,6 +7,7 @@ import DataTable from '../ui/DataTable.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import PriceHistory from './PriceHistory.vue';
 import ProductPriceButton from './ProductPriceButton.vue';
+import { unbroken } from '../../composables/unbroken.ts';
 import type { SalesChannel } from '../../../domain/channel.ts';
 import type { Product, ProductPriceRow } from '../../../domain/product.ts';
 import type { DatedPrice } from '../../../domain/productPayload.ts';
@@ -60,7 +61,7 @@ const forward = (channel: SalesChannel, format: string | null) => emit('edit', c
             <template #default="{ rows }">
                 <tr v-for="row in rows" :key="row.format ?? ''">
                     <td>
-                        <strong class="product-prices__format">{{ row.format }}</strong>
+                        <strong :class="['product-prices__format', { 'product-prices__format--unbroken': unbroken(row.format) }]">{{ row.format }}</strong>
                         <BaseButton variant="link" :aria-label="t('products.sheet.historyFor', { name: row.format })" @click="openHistory(row.format)">{{ t('products.sheet.history') }}</BaseButton>
                     </td>
                     <td v-for="channel in columns" :key="channel.id" class="data-table__cell--number">
@@ -91,4 +92,5 @@ const forward = (channel: SalesChannel, format: string | null) => emit('edit', c
 .product-prices__channel { white-space: normal; }
 .product-prices__main { display: block; font-weight: 400; }
 .product-prices__format { display: block; }
+.product-prices__format--unbroken { overflow-wrap: anywhere; }
 </style>

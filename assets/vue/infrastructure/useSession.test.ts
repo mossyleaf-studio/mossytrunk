@@ -33,15 +33,15 @@ describe('useSession', () => {
     });
 
     it('writes a change into the element, which a page restored from it reads back', () => {
-        updateSession({ newProductPage: true });
+        updateSession({ theme: null });
 
-        expect(element?.textContent).toBe('{"workspace":"Atelier","newProductPage":true}');
-        expect(useSession()).toEqual({ workspace: 'Atelier', newProductPage: true });
+        expect(element?.textContent).toBe('{"workspace":"Atelier","theme":null}');
+        expect(useSession()).toEqual({ workspace: 'Atelier', theme: null });
     });
 
     it('changes nothing without the session element', () => {
         element = null;
 
-        expect(() => updateSession({ newProductPage: true })).not.toThrow();
+        expect(() => updateSession({ theme: null })).not.toThrow();
     });
 });

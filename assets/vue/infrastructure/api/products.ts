@@ -31,4 +31,3 @@ export async function loadReferenceSuggestion(name: string, categoryId: string |
     return (await api.peek<{ reference: string }>(`${url}/reference-suggestion?${query}`)).reference;
 }
 
-export const chooseProductPage = (newProductPage: boolean) => api.put('/api/me/product-page', { newProductPage });

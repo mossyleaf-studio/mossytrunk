@@ -5,7 +5,6 @@ export interface Session {
     workspace: string;
     language: string | null;
     theme: Theme | null;
-    newProductPage: boolean;
     logoutToken: string;
     accountsUrl: string;
 }

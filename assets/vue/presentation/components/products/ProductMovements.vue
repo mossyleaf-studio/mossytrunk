@@ -8,13 +8,13 @@ import { movementLabel } from '../../composables/stockWording.ts';
 import { unbroken } from '../../composables/unbroken.ts';
 import type { ProductMovement } from '../../../domain/product.ts';
 
-withDefaults(defineProps<{ movements: ProductMovement[]; pageSize?: number }>(), { pageSize: 20 });
+defineProps<{ movements: ProductMovement[] }>();
 const { t } = useI18n();
 </script>
 
 <template>
     <EmptyState v-if="movements.length === 0">{{ t('products.movements.empty') }}</EmptyState>
-    <DataTable v-else fit :items="movements" :page-size="pageSize" class="product-movements">
+    <DataTable v-else fit :items="movements" :page-size="10" class="product-movements">
         <template #head>
             <tr>
                 <th>{{ t('products.movements.date') }}</th>

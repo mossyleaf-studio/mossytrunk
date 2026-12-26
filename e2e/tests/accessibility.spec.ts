@@ -4,15 +4,6 @@ import { expectAccessible } from './support/accessibility.ts';
 import { createEvent, createProduct, createCategory } from './support/api.ts';
 import { unique } from './support/unique.ts';
 
-test('product page', async ({ page, request }) => {
-    const product = await createProduct(request);
-
-    await page.goto(`/products/${product.id}`);
-    await expect(page.getByRole('heading', { level: 1, name: product.name })).toBeVisible();
-
-    await expectAccessible(page, 'product detail');
-});
-
 test('event page', async ({ page, request }) => {
     const event = await createEvent(request);
 

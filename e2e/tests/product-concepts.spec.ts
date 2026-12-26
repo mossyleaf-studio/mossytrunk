@@ -7,8 +7,6 @@ import { expectAccessible } from './support/accessibility.ts';
 import { expectCleanLayout } from './support/layout.ts';
 import { unique } from './support/unique.ts';
 
-const switchOn = async (request: APIRequestContext) => expect((await request.put('/api/me/product-page', { data: { newProductPage: true } })).status()).toBe(204);
-
 const card = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 
 async function createFormatProduct(request: APIRequestContext) {
@@ -18,41 +16,8 @@ async function createFormatProduct(request: APIRequestContext) {
     return product;
 }
 
-test('the settings switch the product page over and back, and keep the choice', async ({ page, request }) => {
-    const product = await createProduct(request);
-    const toggle = page.getByRole('switch', { name: 'Nouvelle page produit' });
-    const saved = page.getByTestId('toast').getByText('Affichage enregistré.');
-
-    await page.goto(`/products/${product.id}`);
-    await expect(card(page, 'Réserve')).toBeVisible();
-
-    await page.goto('/settings');
-    await expect(toggle).not.toBeChecked();
-    await toggle.press('Space');
-    await expect(saved).toBeVisible();
-    await expect(toggle).toBeFocused();
-    await page.getByRole('link', { name: 'Produits', exact: true }).click();
-    await expect(page).toHaveURL('/products');
-    await page.goBack();
-    await expect(toggle).toBeChecked();
-    await page.reload();
-    await expect(toggle).toBeChecked();
-
-    await page.goto(`/products/${product.id}`);
-    await expect(card(page, 'Ce qui est vendu')).toBeVisible();
-    await expect(card(page, 'Réserve')).toHaveCount(0);
-
-    await page.goto('/settings');
-    await toggle.click();
-    await expect(saved).toBeVisible();
-    await page.goto(`/products/${product.id}`);
-    await expect(card(page, 'Réserve')).toBeVisible();
-    await expect(card(page, 'Ce qui est vendu')).toHaveCount(0);
-});
-
 test('a product in formats shows each one with its stock, its lots and its prices', async ({ page, request }) => {
     const product = await createFormatProduct(request);
-    await switchOn(request);
 
     await page.goto(`/products/${product.id}`);
     await expect(card(page, 'À surveiller')).toContainText('Stock bas : A4');
@@ -112,7 +77,6 @@ test('a unique product never bought shows one line and no margin, and its moveme
     for (let index = 0; index < 11; index += 1) {
         await restock(request, product, { quantity: 1, totalPaid: 0 });
     }
-    await switchOn(request);
 
     await page.goto(`/products/${product.id}`);
     await expect(card(page, 'À surveiller')).toContainText('Coût inconnu');
@@ -134,7 +98,6 @@ test('a unique product never bought shows one line and no margin, and its moveme
 test('a supply shows only its stock, its cost and its movements', async ({ page, request }) => {
     const supply = await createProduct(request, { name: unique('Enveloppes'), kind: 'supply', sellingPrice: 0 });
     await restock(request, supply, { quantity: 100, totalPaid: 1200 });
-    await switchOn(request);
 
     await page.goto(`/products/${supply.id}`);
     await expect(page.getByText('Fourniture', { exact: true })).toBeVisible();
@@ -151,7 +114,6 @@ test('on a phone the sections follow each other in one column, without sideways 
     for (const name of ['Boutique Etsy', 'Site web']) {
         expect((await request.post('/api/sales-channels', { data: { name, kind: 'online' } })).status()).toBe(201);
     }
-    await switchOn(request);
 
     await expectCleanLayout(page, `/products/${product.id}`);
 
@@ -169,7 +131,6 @@ test('on a phone the sections follow each other in one column, without sideways 
 
 test('the sold and price cards only scroll sideways when their table does not fit', async ({ page, request }) => {
     const products = [await createFormatProduct(request), await createProduct(request, { name: unique('Original') })];
-    await switchOn(request);
 
     for (const product of products) {
         await page.goto(`/products/${product.id}`);

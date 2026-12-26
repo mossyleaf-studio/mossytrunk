@@ -47,18 +47,6 @@ final class UserTest extends TestCase
         $user->linkAccount('another-account');
     }
 
-    public function testAUserSwitchesTheNewProductPageOnAndOffAgain(): void
-    {
-        $user = User::join('account', Email::of('louis@example.com'), Workspace::create('Atelier', TestMoment::get()), TestMoment::get());
-        self::assertFalse($user->usesNewProductPage());
-
-        $user->turnNewProductPage(true);
-        self::assertTrue($user->usesNewProductPage());
-
-        $user->turnNewProductPage(false);
-        self::assertFalse($user->usesNewProductPage());
-    }
-
     public function testWorkspaceNameIsRequired(): void
     {
         $this->expectException(EmptyWorkspaceName::class);

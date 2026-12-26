@@ -49,7 +49,7 @@ const designed = (designId: string) => emit('designed', designId);
                 <ProductSoldTable class="product-concepts__sold" :product="product" @detail="emit('stock', $event)" />
                 <BaseCard class="product-concepts__movements" :title="t(supply ? 'products.detail.movements' : 'products.sheet.movements')">
                     <template v-if="!supply" #actions><span class="product-concepts__figures">{{ sold }}</span></template>
-                    <ProductMovements :movements="detail.movements" :page-size="10" />
+                    <ProductMovements :movements="detail.movements" />
                 </BaseCard>
             </div>
             <div class="product-concepts__column">
