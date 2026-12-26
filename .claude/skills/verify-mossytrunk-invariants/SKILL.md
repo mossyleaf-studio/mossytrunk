@@ -9,7 +9,7 @@ description: "Checks mossytrunk's promises on stock and order figures: two reque
 sh .claude/skills/verify-mossytrunk-invariants/check.sh
 ```
 
-About two minutes, five when other Docker stacks are busy. The first run also downloads the PHP packages. It needs Docker only: each run creates its own Compose project (`formal-mossytrunk-<pid>`: Postgres with no published port, network, `vendor` volume), so runs can go side by side, and removes all of it at the end, also when interrupted (a `SIGKILL` or a Docker crash leaves it behind). Only the `formal-mossytrunk-composer` volume is kept: the package download cache shared by all runs. It reads the project and writes nothing in it. It ends with `PASS` (exit 0) or `FAIL` (exit 1).
+About one minute, more when other Docker stacks are busy. The first run also downloads the PHP packages. It needs Docker only: each run creates its own Compose project (`formal-mossytrunk-<pid>`: Postgres with no published port, network, `vendor` volume), so runs can go side by side, and removes all of it at the end, also when interrupted (a `SIGKILL` or a Docker crash leaves it behind). Only the `formal-mossytrunk-composer` volume is kept: the package download cache shared by all runs. It reads the project and writes nothing in it. It ends with `PASS` (exit 0) or `FAIL` (exit 1).
 
 Run part of it:
 
@@ -19,7 +19,8 @@ sh check.sh edits                                       the variant and format e
 sh check.sh overlap                                     the pairs of requests only
 sh check.sh overlap "place an order" "import a new sale"   one pair, explained step by step
 SEED=7 HISTORIES=50000 sh check.sh history              other histories, or more of them
-SEED=7 HISTORIES=8000 sh check.sh edits                 the same for the edits (1800 by default, LANES=6)
+SEED=7 HISTORIES=8000 sh check.sh edits                 the same for the edits (1800 by default)
+LANES=4 sh check.sh                                     fewer processes at once (one per processor by default)
 ```
 
 First see what moved in the covered code since the sync commit `1987c671` (see the coverage record below):
