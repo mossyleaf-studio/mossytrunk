@@ -11,6 +11,7 @@ import {
     SelectTrigger,
     SelectValue,
     SelectViewport,
+    SelectArrow,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 
@@ -71,6 +72,7 @@ function focusPressed(event: PointerEvent) {
                         </SelectItemIndicator>
                     </SelectItem>
                 </SelectViewport>
+                <SelectArrow :width="0" :height="0" />
             </SelectContent>
         </SelectPortal>
     </SelectRoot>

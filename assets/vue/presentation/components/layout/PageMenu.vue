@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue';
-import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
+import { DropdownMenuArrow, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 
@@ -23,6 +23,7 @@ const { t } = useI18n();
                     </DropdownMenuItem>
                     <DropdownMenuItem v-else class="popover__item" @select="'select' in item && item.select()">{{ item.label }}</DropdownMenuItem>
                 </template>
+                <DropdownMenuArrow :width="0" :height="0" />
             </DropdownMenuContent>
         </DropdownMenuPortal>
     </DropdownMenuRoot>

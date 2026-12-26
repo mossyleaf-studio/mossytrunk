@@ -14,12 +14,12 @@ import {
     ComboboxPortal,
     ComboboxRoot,
     ComboboxViewport,
-    useFilter,
 } from 'reka-ui';
 import TargetChip from './TargetChip.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
 import { pickTargets, targetKey } from '../../../domain/discountTargets.ts';
 import { rowKey } from '../../composables/useRowKey.ts';
+import { useTypedFilter } from '../../composables/useTypedFilter.ts';
 import type { DiscountTarget } from '../../../domain/discountRule.ts';
 import type { TargetCategory } from '../../../domain/discountTargets.ts';
 import type { Product } from '../../../domain/product.ts';
@@ -34,22 +34,22 @@ const targets = defineModel<DiscountTarget[]>({ required: true });
 const { t } = useI18n();
 
 const search = ref('');
+const { open, setOpen, type, clear, matches } = useTypedFilter();
 const picked = computed({
     get: () => [...new Set(targets.value.map(targetKey))],
     set: (keys: string[]) => {
         targets.value = pickTargets(targets.value, keys);
         search.value = '';
+        clear();
     },
 });
 const held = computed(() => new Set(picked.value));
-const { contains } = useFilter({ sensitivity: 'base' });
-const matches = (text: string) => contains(text, search.value);
 const offeredCategories = computed(() => props.categories.filter((category) => (!category.archived || held.value.has(`category:${category.id}`)) && matches(category.name)));
 const offeredProducts = computed(() => props.products.filter((product) => (!product.archived || held.value.has(`product:${product.id}`)) && matches(`${product.displayName} ${product.categoryName}`)));
 </script>
 
 <template>
-    <ComboboxRoot v-model="picked" multiple ignore-filter open-on-focus open-on-click>
+    <ComboboxRoot v-model="picked" :open="open" @update:open="setOpen" multiple ignore-filter open-on-focus open-on-click>
         <ComboboxAnchor class="control target-search">
             <TargetChip
                 v-for="(target, position) in targets"
@@ -61,10 +61,10 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
                 :invalid="invalidAt(position)"
                 @remove="targets.splice(position, 1)"
             />
-            <ComboboxInput v-model="search" class="target-search__input" :placeholder="t('discounts.form.addTarget')" :aria-label="label" />
+            <ComboboxInput v-model="search" class="target-search__input" :placeholder="t('discounts.form.addTarget')" :aria-label="label" @input="type" />
         </ComboboxAnchor>
         <ComboboxPortal>
-            <ComboboxContent class="popover target-search__content" position="popper" :side-offset="4">
+            <ComboboxContent class="popover target-search__content" position="popper" :side-offset="4" aria-live="off">
                 <ComboboxViewport class="target-search__viewport">
                     <ComboboxEmpty class="target-search__empty">{{ t('ui.combobox.empty') }}</ComboboxEmpty>
                     <ComboboxGroup v-if="offeredCategories.length">

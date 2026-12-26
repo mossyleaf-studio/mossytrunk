@@ -149,6 +149,15 @@ test('a saved setting says so in its button without changing its width, and a re
     await expect(submit).toHaveAccessibleName('Enregistrer');
 });
 
+const translationsOf = (locator: Locator) => locator.evaluate((element) => element.getAnimations().filter((animation) => animation instanceof CSSTransition && animation.transitionProperty === 'translate').length);
+
+const originOf = (menu: Locator) => menu.evaluate((element) => {
+    const [x = 0, y = 0] = getComputedStyle(element).transformOrigin.split(' ').map(parseFloat);
+    const { offsetLeft, offsetTop } = element as HTMLElement;
+    const wrapper = element.parentElement?.getBoundingClientRect();
+    return { x: (wrapper?.x ?? 0) + offsetLeft + x, y: (wrapper?.y ?? 0) + offsetTop + y };
+});
+
 test('the messages left slide into the place of a closed one, and do not move with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/settings');
@@ -165,7 +174,73 @@ test('the messages left slide into the place of a closed one, and do not move wi
     const above = await boxOf(older);
     expect(Math.round(below.y - (above.y + above.height))).toBe(8);
 
+    await page.addStyleTag({ content: ':root { --duration-240: 2s; }' });
     await newer.getByRole('button', { name: 'Fermer' }).click();
     await expect(toasts).toHaveCount(1);
-    await expect.poll(async () => Math.round((await boxOf(older)).y + above.height)).toBe(Math.round(below.y + below.height));
+    expect(await translationsOf(older)).toBe(1);
+    const lowest = async () => Math.round((await boxOf(older)).y + above.height);
+    await expect.poll(lowest).toBe(Math.round(below.y + below.height));
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await save.click();
+    await expect(toasts).toHaveCount(1);
+    await save.click();
+    await expect(toasts).toHaveCount(2);
+    await toasts.nth(1).getByRole('button', { name: 'Fermer' }).click();
+    await expect(toasts).toHaveCount(1);
+    expect(await translationsOf(older)).toBe(0);
+    expect(await lowest()).toBe(Math.round(below.y + below.height));
+});
+
+test('a filtered list keeps its items while it closes, and reopened at once it is still read', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const product = await createProduct(request, { name: unique('Brume') });
+    await createProduct(request, {});
+    await page.goto('/discounts');
+    await page.getByRole('button', { name: 'Nouvelle remise' }).click();
+    const field = page.getByRole('dialog', { name: 'Nouvelle remise' }).locator('.target-search__input').first();
+    const list = page.locator('.target-search__content');
+    const options = list.locator('[role="option"]');
+
+    await field.click();
+    await field.fill(product.name);
+    await expect(options).toHaveCount(1);
+    await page.addStyleTag({ content: ':root { --duration-120: 2s; }' });
+    await page.keyboard.press('Escape');
+    await expect(list).toHaveAttribute('inert');
+    await expect(options).toHaveCount(1);
+
+    await field.pressSequentially(product.name);
+    await expect(list).not.toHaveAttribute('inert');
+    await expect(page.getByRole('option', { name: product.name })).toBeVisible();
+
+    await page.goto('/supplier-orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const combobox = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).getByRole('combobox', { name: 'Produit' });
+    await page.addStyleTag({ content: ':root { --duration-120: 2s; }' });
+    await combobox.click();
+    await combobox.fill(product.name);
+    await page.getByRole('option', { name: product.displayName }).click();
+    await combobox.click();
+    await expect(page.getByRole('option', { name: product.displayName })).toBeVisible();
+});
+
+test('on a narrow screen a menu grows from the control that opened it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/settings');
+    const account = page.locator('.account-menu__trigger');
+    await account.click();
+    const menu = page.locator('.account-menu__content');
+    await expect(menu).toBeVisible();
+    await expect.poll(() => animationsOf(menu)).toBe(0);
+    const trigger = await boxOf(account);
+    const { x } = await originOf(menu);
+    expect(x).toBeGreaterThanOrEqual(trigger.x);
+    expect(x).toBeLessThanOrEqual(trigger.x + trigger.width);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => document.querySelectorAll('.popover').length)).toBe(0);
 });

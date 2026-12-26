@@ -13,8 +13,10 @@ import {
     ComboboxViewport,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { useTypedFilter } from '../../composables/useTypedFilter.ts';
 
 const { t } = useI18n();
+const { open, setOpen, type, matches } = useTypedFilter();
 
 defineOptions({ inheritAttrs: false });
 
@@ -35,19 +37,19 @@ function choose(value: unknown) {
 </script>
 
 <template>
-    <ComboboxRoot :model-value="modelValue" @update:model-value="choose" open-on-click reset-search-term-on-select>
+    <ComboboxRoot :model-value="modelValue" @update:model-value="choose" :open="open" @update:open="setOpen" ignore-filter open-on-click reset-search-term-on-select>
         <ComboboxAnchor class="control combobox">
-            <ComboboxInput class="combobox__input" :display-value="labelOf" :placeholder="placeholder ?? t('ui.combobox.placeholder')" v-bind="$attrs" />
+            <ComboboxInput class="combobox__input" :display-value="labelOf" :placeholder="placeholder ?? t('ui.combobox.placeholder')" v-bind="$attrs" @input="type" />
             <ComboboxTrigger class="combobox__trigger" :aria-label="t('ui.combobox.showChoices')">
                 <ChevronDown size="1rem" aria-hidden="true" />
             </ComboboxTrigger>
         </ComboboxAnchor>
         <ComboboxPortal>
-            <ComboboxContent class="popover combobox__content" position="popper" :side-offset="4" @mousedown.prevent>
+            <ComboboxContent class="popover combobox__content" position="popper" :side-offset="4" aria-live="off" @mousedown.prevent>
                 <ComboboxViewport class="combobox__viewport">
                     <ComboboxEmpty class="combobox__empty">{{ t('ui.combobox.empty') }}</ComboboxEmpty>
                     <ComboboxItem
-                        v-for="option in options"
+                        v-for="option in options.filter((offered) => matches(offered.label))"
                         :key="option.value"
                         :value="option.value"
                         :disabled="option.disabled === true"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Plus } from '@lucide/vue';
-import { PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
+import { PopoverArrow, PopoverClose, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import ColorPanel from '../ui/ColorPanel.vue';
@@ -35,6 +35,7 @@ function add() {
                     <PopoverClose as-child><BaseButton variant="ghost">{{ t('common.cancel') }}</BaseButton></PopoverClose>
                     <BaseButton variant="secondary" @click="add">{{ t('common.add') }}</BaseButton>
                 </div>
+                <PopoverArrow :width="0" :height="0" />
             </PopoverContent>
         </PopoverPortal>
     </PopoverRoot>

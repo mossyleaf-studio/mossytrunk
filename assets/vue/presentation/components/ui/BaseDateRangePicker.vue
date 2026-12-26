@@ -21,6 +21,7 @@ import {
     DateRangePickerRoot,
     DateRangePickerTrigger,
     type DateRange,
+    DateRangePickerArrow,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useDateSegmentAria } from '../../composables/useDateSegmentAria.ts';
@@ -82,6 +83,7 @@ const range = computed({
                     </DateRangePickerGridBody>
                 </DateRangePickerGrid>
             </DateRangePickerCalendar>
+            <DateRangePickerArrow :width="0" :height="0" />
         </DateRangePickerContent>
     </DateRangePickerRoot>
 </template>

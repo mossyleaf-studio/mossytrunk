@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue';
 import { Info } from '@lucide/vue';
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
+import { PopoverArrow, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
@@ -118,7 +118,7 @@ useFormDirty(dirty, () => form);
                             <PopoverRoot>
                                 <PopoverTrigger as-child><IconButton :icon="Info" :label="t('products.batch.priceSinceInfo', { field: t('products.batch.priceSince') })" /></PopoverTrigger>
                                 <PopoverPortal>
-                                    <PopoverContent class="popover product-batch-form__info" side="bottom" align="end" :side-offset="4">{{ t('products.batch.priceSinceDetail') }}</PopoverContent>
+                                    <PopoverContent class="popover product-batch-form__info" side="bottom" align="end" :side-offset="4">{{ t('products.batch.priceSinceDetail') }}<PopoverArrow :width="0" :height="0" /></PopoverContent>
                                 </PopoverPortal>
                             </PopoverRoot>
                         </template>

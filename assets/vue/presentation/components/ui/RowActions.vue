@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, type Component } from 'vue';
 import { ChevronDown, MoreHorizontal } from '@lucide/vue';
-import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui';
+import { DropdownMenuArrow, DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useMutationBusy } from '../../../application/useMutation.ts';
 import BaseButton from './BaseButton.vue';
@@ -53,6 +53,7 @@ function choose(item: RowAction) {
                         {{ item.label }}
                     </DropdownMenuItem>
                 </template>
+                <DropdownMenuArrow :width="0" :height="0" />
             </DropdownMenuContent>
         </DropdownMenuPortal>
     </DropdownMenuRoot>

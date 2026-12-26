@@ -20,6 +20,7 @@ import {
     DatePickerPrev,
     DatePickerRoot,
     DatePickerTrigger,
+    DatePickerArrow,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useDateSegmentAria } from '../../composables/useDateSegmentAria.ts';
@@ -96,6 +97,7 @@ function clear({ currentTarget }: MouseEvent) {
                     </DatePickerGridBody>
                 </DatePickerGrid>
             </DatePickerCalendar>
+            <DatePickerArrow :width="0" :height="0" />
         </DatePickerContent>
     </DatePickerRoot>
 </template>
