@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Trash2 } from '@lucide/vue';
+import { Check, Trash2 } from '@lucide/vue';
 import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
@@ -27,7 +27,7 @@ withDefaults(defineProps<{
         <span class="button__content">
             <span :class="['button__label', { 'button__label--replaced': saved }]"><Trash2 v-if="variant === 'delete'" size="1rem" aria-hidden="true" /><slot /></span>
             <span v-if="saved !== undefined" :class="['button__saved', { 'button__saved--shown': saved }]">
-                <svg class="button__tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" pathLength="1" /></svg>
+                <Check class="button__tick" size="0.875rem" :stroke-width="3" aria-hidden="true" />
                 {{ $t('common.saved') }}
             </span>
         </span>
@@ -79,7 +79,7 @@ withDefaults(defineProps<{
 
 @media (prefers-reduced-motion: no-preference) {
     .button:active:not(:disabled, [aria-disabled="true"], .button--link, .button--ghost) { transform: scale(0.97); }
-    .button__saved--shown path { stroke-dasharray: 1; animation: button-tick var(--duration-240) var(--ease-out); }
+    .button__saved--shown :deep(path) { stroke-dasharray: 23; animation: button-tick var(--duration-240) var(--ease-out); }
 }
 
 .button__content { display: inline-grid; justify-items: center; }
@@ -89,9 +89,7 @@ withDefaults(defineProps<{
 .button__saved--shown { visibility: visible; }
 .button__label--replaced { visibility: hidden; }
 .button--loading .button__content { opacity: 0; }
-.button__tick { width: 0.875rem; height: 0.875rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-
-@keyframes button-tick { from { stroke-dashoffset: 1; } }
+@keyframes button-tick { from { stroke-dashoffset: 23; } }
 
 .button__spinner {
     position: absolute;
