@@ -14,10 +14,12 @@ const sizeOf = async (locator: Locator) => {
     return [Math.round(width), Math.round(height)];
 };
 
-async function unpacking(page: Page, request: APIRequestContext) {
+const TWO_SMALL_LINES = [{ quantity: 3, totalPrice: 900 }, { quantity: 3, totalPrice: 900 }];
+
+async function unpacking(page: Page, request: APIRequestContext, figures = TWO_SMALL_LINES) {
     const product = await createProduct(request, { name: unique('Affiche'), variants: ['A4', 'A5'] });
     const supplier = await readJson(await request.post('/api/suppliers', { data: { name: unique('Atelier') } }), hasId);
-    const lines = ['A4', 'A5'].map((variant) => ({ productId: product.id, variant, quantity: 3, totalPrice: 900 }));
+    const lines = ['A4', 'A5'].map((variant, index) => ({ productId: product.id, variant, ...figures[index] }));
     const order = await readJson(await request.post('/api/supplier-orders', { data: { supplierId: supplier.id, orderedOn: '2026-09-01', lines } }), hasId);
     await page.goto(`/supplier-orders/${order.id}`);
     await page.getByRole('button', { name: 'Déballer le colis' }).click();
@@ -287,8 +289,15 @@ test('a parcel moves from line to line in the direction of the step, and a doubl
     await expect(current).toContainText('Ligne 1 sur 2');
     await expect(current.getByRole('spinbutton')).toHaveValue('3');
 
-    await page.getByRole('list', { name: 'Lignes à contrôler' }).getByRole('button').nth(1).click();
-    expect(await shiftOf(current)).not.toBe(0);
+    const atRest = () => expect.poll(() => motionsOf(page.locator('.reception'))).toBe(0);
+    const second = page.getByRole('list', { name: 'Lignes à contrôler' }).getByRole('button').nth(1);
+    await atRest();
+    await second.click();
+    expect(await shiftOf(current)).toBeGreaterThan(0);
+    await atRest();
+    await button('Précédent').click();
+    expect(await shiftOf(current)).toBeLessThan(0);
+    await second.click();
     await button(/^Tout est arrivé/).click();
     await button('Valider le déballage').click();
     await expect(page.getByText('Reçue', { exact: true })).toBeVisible();
@@ -303,4 +312,49 @@ test('with reduced motion a parcel changes line at once', async ({ page, request
     await expect(current).toContainText('Ligne 2 sur 2');
     expect(await motionsOf(page.locator('.reception'))).toBe(0);
     await expect(page.locator('.reception__panel').nth(0)).toBeHidden();
+});
+
+test('a double click on Vérifier leaves the focus on the title of the review', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await unpacking(page, request);
+    const current = page.locator('.reception__panel--current');
+    await current.getByRole('button', { name: /^Tout est arrivé/ }).press('Enter');
+    await current.getByRole('spinbutton').fill('3');
+    await current.getByRole('spinbutton').press('Tab');
+
+    await current.getByRole('button', { name: 'Vérifier' }).dblclick();
+
+    await expect(current.getByRole('heading', { level: 3 })).toBeFocused();
+});
+
+test('on a phone a double tap on Tout est arrivé does not count the next line, whatever comes under it', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await unpacking(page, request, [{ quantity: 1200, totalPrice: 123_456 }, { quantity: 3, totalPrice: 300 }]);
+    const current = page.locator('.reception__panel--current');
+    const conform = current.getByRole('button', { name: /^Tout est arrivé/ });
+
+    await conform.dblclick({ position: { x: 129, y: (await boxOf(conform)).height / 2 } });
+
+    await expect(current).toContainText('Ligne 2 sur 2');
+    await expect(current.getByRole('spinbutton')).toHaveValue('');
+});
+
+test('a held Enter on a button of the parcel moves by one line', async ({ page, request }) => {
+    await unpacking(page, request);
+    const current = page.locator('.reception__panel--current');
+    const hold = async () => {
+        for (let repeat = 0; repeat < 3; repeat++) await page.keyboard.down('Enter');
+        await page.keyboard.up('Enter');
+    };
+
+    await current.getByRole('button', { name: /^Tout est arrivé/ }).focus();
+    await hold();
+    await expect(current).toContainText('Ligne 2 sur 2');
+    await expect(current.getByRole('spinbutton')).toHaveValue('');
+
+    await current.getByRole('button', { name: 'Précédent' }).focus();
+    await hold();
+    await expect(current).toContainText('Ligne 1 sur 2');
+    await expect(current.getByRole('spinbutton')).toHaveValue('3');
 });

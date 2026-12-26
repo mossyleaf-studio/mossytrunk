@@ -44,6 +44,23 @@ describe('SupplierOrderReception double click', () => {
     });
 });
 
+describe('SupplierOrderReception double tap', () => {
+    it('moves by one step when two clicks land on the same spot, both counted as single clicks', async () => {
+        await mount(async () => undefined);
+        const tap = async () => {
+            withText(host.querySelectorAll<HTMLButtonElement>('.reception__panel--current button'), 'purchasing.reception.allArrived')
+                .dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 40, clientY: 80 }));
+            await nextTick();
+        };
+
+        await tap();
+        await tap();
+
+        expect(host.querySelector('.reception__panel--current h3')?.textContent).toBe('Print');
+        expect(host.querySelector<HTMLInputElement>('.reception__panel--current input')?.value).toBe('');
+    });
+});
+
 describe('SupplierOrderReception refusal', () => {
     it('says why on the refused line and keeps what was counted', async () => {
         await mount(async () => { throw Object.assign(new Error('refused'), { fieldErrors: { 'lines[1].received': 'Trop grand' } }); });

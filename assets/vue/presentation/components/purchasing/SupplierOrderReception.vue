@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue';
 import { Check } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import type { ReceivedLinePayload, SupplierOrder, SupplierOrderLine } from '../../../domain/supplierOrder.ts';
@@ -66,9 +66,31 @@ function pick(index: number, event: MouseEvent) {
     void goTo(index);
 }
 
-function ignoreSecondClick(event: MouseEvent) {
-    if (event.detail > 1 && (event.target as Element).closest('[data-focus], .reception__step')) event.stopPropagation();
+const DOUBLE_PRESS_MS = 400;
+const DOUBLE_PRESS_PX = 10;
+const PRESS_EVENTS = ['pointerdown', 'mousedown', 'click'] as const;
+let lastClick: { at: number; x: number; y: number; step: number } | null = null;
+
+function isSecondPress(event: MouseEvent) {
+    if (event.detail > 1 && (event.target as Element).closest('.reception [data-focus], .reception__step')) return true;
+    return lastClick !== null
+        && step.value !== lastClick.step
+        && event.timeStamp - lastClick.at < DOUBLE_PRESS_MS
+        && Math.hypot(event.clientX - lastClick.x, event.clientY - lastClick.y) < DOUBLE_PRESS_PX;
 }
+
+function guardPress(event: MouseEvent) {
+    if (!isSecondPress(event)) {
+        if (event.type === 'click' && event.detail > 0) lastClick = { at: event.timeStamp, x: event.clientX, y: event.clientY, step: step.value };
+    } else if (event.type !== 'mousedown') {
+        event.stopPropagation();
+    } else if (!(event.target instanceof HTMLInputElement)) {
+        event.preventDefault();
+    }
+}
+
+onMounted(() => PRESS_EVENTS.forEach((type) => window.addEventListener(type, guardPress, true)));
+onBeforeUnmount(() => PRESS_EVENTS.forEach((type) => window.removeEventListener(type, guardPress, true)));
 
 function ignoreHeldEnter(event: KeyboardEvent) {
     if (event.repeat) event.preventDefault();
@@ -83,7 +105,7 @@ async function validate() {
 </script>
 
 <template>
-    <div class="reception" @click.capture="ignoreSecondClick">
+    <div class="reception">
         <ol class="reception__steps" :aria-label="t('purchasing.reception.steps')">
             <li v-for="(line, index) in lines" :key="line.id">
                 <button

@@ -393,7 +393,7 @@ test('the review of a parcel shows every figure with its name at each width', as
     for (const count of ['450', '120', '0']) {
         await page.getByRole('spinbutton', { name: 'Quantité reçue' }).fill(count);
         await page.getByRole('spinbutton', { name: 'Quantité reçue' }).press('Tab');
-        await page.getByRole('button', { name: /^(Suivant|Vérifier)$/ }).click();
+        await page.getByRole('button', { name: /^(Suivant|Vérifier)$/ }).press('Enter');
     }
     await expect(reviewRows(page)).toHaveCount(3);
     await expectNoSideScroll(page);
