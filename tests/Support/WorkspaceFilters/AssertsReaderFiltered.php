@@ -5,35 +5,56 @@ declare(strict_types=1);
 namespace App\Tests\Support\WorkspaceFilters;
 
 use App\Identity\Domain\Workspace;
+use DAMA\DoctrineTestBundle\Doctrine\DBAL\StaticDriver;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
 trait AssertsReaderFiltered
 {
-    /**
-     * @param \Closure(ContainerInterface, Arranged): mixed $read
-     */
-    #[DataProvider('readers')]
-    public function testAReaderHidesAnotherWorkspaceUntilItsFilterIsNeutralised(string $neutralise, \Closure $read): void
+    public function testEveryReaderHidesAnotherWorkspaceUntilItsFilterIsNeutralised(): void
     {
         $world = self::arrangeInAtelierA();
-        self::actAsMemberOf('Atelier B');
-        $container = self::getContainer();
-        $container->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(Connection::class)->commit();
+        self::ensureKernelShutdown();
+        StaticDriver::createSavepoint();
 
-        self::assertFalse(self::sees($read, $container, $world), 'Atelier B must not see the data of Atelier A.');
-
-        $container->get(EntityManagerInterface::class)->clear();
+        $names = [];
+        $failures = [];
         try {
-            if ('sql' === $neutralise) {
-                NeutralisedFilters::$sql = true;
-            } else {
-                NeutralisedFilters::$owner = $container->get(EntityManagerInterface::class)->getRepository(Workspace::class)->findOneBy(['name' => 'Atelier A']);
+            foreach (self::readers() as $name => [$neutralise, $read]) {
+                if (\in_array($name, $names, true)) {
+                    $failures[] = \sprintf('%s: two rows carry this name.', $name);
+                }
+                $names[] = $name;
+                $check = 'must not see';
+                try {
+                    self::actAsMemberOf('Atelier B');
+                    $container = self::getContainer();
+                    $entityManager = $container->get(EntityManagerInterface::class);
+                    $entityManager->clear();
+                    self::assertFalse(self::sees($read, $container, $world), 'Atelier B must not see the data of Atelier A.');
+
+                    $check = 'without its filter';
+                    $entityManager->clear();
+                    if ('sql' === $neutralise) {
+                        NeutralisedFilters::$sql = true;
+                    } else {
+                        NeutralisedFilters::$owner = $entityManager->getRepository(Workspace::class)->findOneBy(['name' => 'Atelier A']);
+                    }
+                    self::assertTrue(self::sees($read, $container, $world), 'Without its workspace filter the reader must return the data of Atelier A, else the row proves nothing.');
+                } catch (\Throwable $failure) {
+                    $failures[] = \sprintf('%s, %s: %s', $name, $check, $failure->getMessage());
+                } finally {
+                    NeutralisedFilters::reset();
+                    self::ensureKernelShutdown();
+                    StaticDriver::rollBackToSavepoint();
+                }
             }
-            self::assertTrue(self::sees($read, $container, $world), 'Without its workspace filter the reader must return the data of Atelier A, else the row proves nothing.');
         } finally {
-            NeutralisedFilters::reset();
+            StaticDriver::rollBackAndReleaseSavepoint();
         }
+
+        self::assertNotSame([], $names, 'No row was checked.');
+        self::assertSame([], $failures);
     }
 }
