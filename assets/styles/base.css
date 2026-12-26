@@ -32,6 +32,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 @keyframes tick-draw { from { stroke-dashoffset: 23; } }
 
+@media (prefers-reduced-motion: no-preference) {
+    [data-sliding] { transition: translate var(--duration-240) var(--ease-in-out); }
+}
+
 .track { display: flex; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-border); }
 .track--loss { background: var(--color-danger-soft); box-shadow: inset 0 0 0 0.0625rem var(--color-danger); }
 

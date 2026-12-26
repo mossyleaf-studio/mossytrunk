@@ -8,23 +8,24 @@ import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import RowActions from '../ui/RowActions.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { formatDate, formatDays } from '../../../i18n/useDate.ts';
-import { dueOf } from '../../../domain/agenda.ts';
+import { dueOf, itemKey } from '../../../domain/agenda.ts';
 import { orderRestockUrl, ownerUrl } from '../../composables/planningLinks.ts';
 import { daysBetween } from '../../../domain/days.ts';
 import { useRelativeDay } from '../../../i18n/useRelativeDay.ts';
-import { useMutationBusy } from '../../../application/useMutation.ts';
 import type { AgendaEntry } from '../../../domain/agenda.ts';
 import type { RestockItem, StepState } from '../../../domain/planning.ts';
 
 const props = withDefaults(defineProps<{
     item: AgendaEntry;
     today: string;
+    ticked: boolean;
+    unavailable: boolean;
+    motion: 'entering' | 'leaving' | null;
     editable?: boolean | undefined;
 }>(), { editable: false });
 const emit = defineEmits<{ tick: [item: AgendaEntry, done: boolean]; edit: [restock: RestockItem]; cancel: [restock: RestockItem] }>();
 const { t } = useI18n();
 const relativeDay = useRelativeDay();
-const busy = useMutationBusy();
 
 type Tone = 'danger' | 'warning' | 'neutral' | 'success';
 const TONES: Partial<Record<StepState, Tone>> = { late: 'danger', ongoing: 'warning', waiting: 'neutral', upcoming: 'neutral' };
@@ -32,6 +33,7 @@ const ICONS: Partial<Record<StepState, typeof Clock>> = { waiting: Clock, upcomi
 const RESTOCK_TONES: Partial<Record<StepState, Tone>> = { late: 'danger', upcoming: 'neutral', done: 'success' };
 
 const due = computed(() => dueOf(props.item));
+const restockTitle = computed(() => (props.item.kind === 'restock' ? t('planning.restock.item.title', { supplier: props.item.supplier.name }) : ''));
 const span = computed(() => (props.item.kind === 'restock' ? 1 : daysBetween(props.item.start, props.item.end) + 1));
 const menuOf = (restock: RestockItem) => [
     { label: t('planning.restock.item.edit', { supplier: restock.supplier.name }), icon: Pencil, run: () => emit('edit', restock) },
@@ -49,17 +51,29 @@ const dayOfStep = computed(() => (props.item.kind !== 'restock' && ['ongoing', '
 </script>
 
 <template>
-    <li v-keep-focus :class="['agenda-row', `agenda-row--${item.state}`]">
-        <BaseCheckbox v-if="item.kind === 'restock'" :model-value="item.ordered" :aria-label="t('planning.restock.item.ordered')" :unavailable="busy" @update:model-value="emit('tick', item, $event)" />
-        <BaseCheckbox v-else :model-value="item.done" :aria-label="item.kind === 'commission' ? item.title : item.label" :unavailable="busy" @update:model-value="emit('tick', item, $event)" />
+    <li
+        v-keep-focus
+        :class="['agenda-row', `agenda-row--${item.state}`, { 'agenda-row--ticked': ticked, 'agenda-row-enter-active': motion === 'entering', 'agenda-row-leave-active': motion === 'leaving' }]"
+        :data-key="itemKey(item)"
+        :inert="motion === 'leaving'"
+    >
+        <BaseCheckbox drawn :model-value="ticked" :aria-label="item.kind === 'restock' ? t('planning.restock.item.ordered') : item.kind === 'commission' ? item.title : item.label" :unavailable="unavailable" @update:model-value="emit('tick', item, $event === true)" />
 
         <span class="agenda-row__what">
-            <span v-if="item.kind === 'restock'" class="agenda-row__title">
-                {{ t('planning.restock.item.title', { supplier: item.supplier.name }) }}
-                <span v-if="item.note" class="agenda-row__note">{{ item.note }}</span>
+            <span class="agenda-row__title">
+                <template v-if="item.kind === 'restock'">
+                    {{ restockTitle }}
+                    <span v-if="item.note" class="agenda-row__note">{{ item.note }}</span>
+                </template>
+                <a v-else-if="item.kind === 'commission'" :href="`/commissions/${item.id}`">{{ item.title }}</a>
+                <template v-else>{{ item.label }}</template>
+                <span class="agenda-row__strike" aria-hidden="true">
+                    <span class="agenda-row__stroke">
+                        <template v-if="item.kind === 'restock'"><span :data-text="restockTitle" /> <span v-if="item.note" class="agenda-row__note" :data-text="item.note" /></template>
+                        <span v-else :data-text="item.kind === 'commission' ? item.title : item.label" />
+                    </span>
+                </span>
             </span>
-            <span v-else-if="item.kind === 'commission'" class="agenda-row__title"><a :href="`/commissions/${item.id}`">{{ item.title }}</a></span>
-            <span v-else class="agenda-row__title">{{ item.label }}</span>
             <span class="agenda-row__context">
                 <template v-if="item.kind === 'restock'">
                     {{ item.event ? t('planning.agenda.for', { name: item.event.name }) : t('planning.restock.item.target', { day: formatDate(item.day) }) }}
@@ -112,7 +126,13 @@ const dayOfStep = computed(() => (props.item.kind !== 'restock' && ['ongoing', '
 
 .agenda-row:first-child { border-top: none; }
 .agenda-row__what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
-.agenda-row__title { color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
+.agenda-row__title { position: relative; color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
+.agenda-row__strike, .agenda-row__stroke { display: block; }
+.agenda-row__strike { position: absolute; inset: 0; overflow: hidden; color: transparent; text-decoration: line-through var(--color-ink); pointer-events: none; user-select: none; translate: -100% 0; }
+.agenda-row__stroke { translate: 100% 0; }
+.agenda-row__stroke [data-text]::before { content: attr(data-text); }
+.agenda-row__stroke .agenda-row__note { color: transparent; }
+.agenda-row--ticked .agenda-row__strike, .agenda-row--ticked .agenda-row__stroke { translate: 0 0; }
 .agenda-row__title a { color: inherit; }
 .agenda-row__kind { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-ink); font-weight: 600; }
 .agenda-row__warning { color: var(--color-danger); font-weight: 600; }
@@ -127,6 +147,14 @@ const dayOfStep = computed(() => (props.item.kind !== 'restock' && ['ongoing', '
 .agenda-row--late .agenda-row__relative { color: var(--color-danger); }
 .agenda-row__end { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .agenda-row__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
+
+.agenda-row.agenda-row-leave-active { opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .agenda-row__strike, .agenda-row__stroke { transition: translate var(--duration-200) var(--ease-out); }
+    .agenda-row.agenda-row-leave-active { transition: opacity var(--duration-120) var(--ease-out), translate var(--duration-240) var(--ease-in-out); }
+    .agenda-row-enter-active { animation: fade-in var(--duration-120) var(--ease-out); }
+}
 
 @container (max-width: 56rem) {
     .agenda-row { gap: var(--space-2) var(--space-3); }

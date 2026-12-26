@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { onMounted, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -14,10 +14,10 @@ import RestockEditor from '../components/planning/RestockEditor.vue';
 import { useCommissionWork } from '../../application/useCommissionWork.ts';
 import { useLateWork } from '../../application/useLateWork.ts';
 import { usePlanning } from '../../application/usePlanning.ts';
-import { useReleaseActions } from '../../application/useReleaseActions.ts';
+import { useAgendaTicks } from '../../application/useAgendaTicks.ts';
 import { useRestockWrites } from '../../application/useRestockWrites.ts';
 import { useSaved } from '../../application/useSaved.ts';
-import { agendaOf } from '../../domain/agenda.ts';
+import { useRowMotion } from '../composables/useRowMotion.ts';
 import type { OverdueItem } from '../../domain/lateWork.ts';
 import type { Restock } from '../../domain/planning.ts';
 import { useMutation } from '../../application/useMutation.ts';
@@ -28,18 +28,11 @@ const { tick: tickWork } = useCommissionWork();
 const { tickSteps } = useLateWork();
 const { t } = useI18n();
 const { run, busy } = useMutation({ reload: load });
-const { tickedItem: onTick } = useReleaseActions({ reload: load, busy });
+const { agenda, ticks, locked, tick } = useAgendaTicks({ planning, reload: load, busy });
 const done = useSaved({ reload: load });
 
-const agenda = computed(() => {
-    const current = planning.value;
-    return {
-        late: current ? agendaOf(current, 'late') : [],
-        thisWeek: current ? agendaOf(current, 'thisWeek') : [],
-        later: current ? agendaOf(current, 'later') : [],
-        waiting: current ? agendaOf(current, 'waiting') : [],
-    };
-});
+const content = useTemplateRef<HTMLElement>('content');
+const rows = useRowMotion(() => agenda.value, content);
 const restockOpen = ref(false);
 const editingRestock = ref<Restock>();
 
@@ -82,7 +75,7 @@ onMounted(load);
             <BaseButton @click="openRestock()">{{ t('planning.restock.prepare') }}</BaseButton>
         </template>
 
-        <div v-if="planning" class="planning-page">
+        <div v-if="planning" ref="content" class="planning-page">
             <OverdueAlert
                 v-if="planning.overdue.length"
                 :items="planning.overdue"
@@ -98,54 +91,62 @@ onMounted(load);
             <BaseCard :title="t('planning.agenda.title')">
                 <div class="planning-page__agenda">
                     <AgendaBlock
-                        v-if="agenda.late.length"
+                        v-if="rows.late.length"
                         id="planning-late"
                         :title="t('planning.page.groups.late')"
-                        :items="agenda.late"
+                        :rows="rows.late"
+                        :ticks="ticks"
+                        :unavailable="locked"
                         :today="planning.today"
                         tone="danger"
                         editable
-                        @tick="onTick"
+                        @tick="tick"
                         @edit="openRestock"
                         @cancel="onRestockCancelled"
                     />
                     <AgendaBlock
                         id="planning-this-week"
                         :title="t('planning.page.groups.thisWeek')"
-                        :items="agenda.thisWeek"
+                        :rows="rows.thisWeek"
+                        :ticks="ticks"
+                        :unavailable="locked"
                         :today="planning.today"
                         :empty="t('planning.page.empty.thisWeek')"
                         tone="warning"
                         editable
-                        @tick="onTick"
+                        @tick="tick"
                         @edit="openRestock"
                         @cancel="onRestockCancelled"
                     />
                     <AgendaBlock
-                        v-if="agenda.waiting.length"
+                        v-if="rows.waiting.length"
                         id="planning-waiting"
                         :title="t('planning.page.groups.waiting')"
-                        :items="agenda.waiting"
+                        :rows="rows.waiting"
+                        :ticks="ticks"
+                        :unavailable="locked"
                         :today="planning.today"
                         editable
-                        @tick="onTick"
+                        @tick="tick"
                     />
                     <AgendaBlock
-                        v-if="agenda.later.length"
+                        v-if="rows.later.length"
                         id="planning-later"
                         :title="t('planning.page.groups.later')"
-                        :items="agenda.later"
+                        :rows="rows.later"
+                        :ticks="ticks"
+                        :unavailable="locked"
                         :today="planning.today"
                         collapsible
                         editable
-                        @tick="onTick"
+                        @tick="tick"
                         @edit="openRestock"
                         @cancel="onRestockCancelled"
                     />
                 </div>
             </BaseCard>
 
-            <BaseCard :title="t('planning.overview.title')">
+            <BaseCard class="planning-page__overview" :title="t('planning.overview.title')">
                 <PlanningTimeline :planning="planning" />
             </BaseCard>
         </div>
