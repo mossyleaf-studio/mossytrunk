@@ -15,6 +15,8 @@ async function plannedSteps(request: APIRequestContext, day = inDays(2), labels 
 
 async function openAgenda(page: Page, request: APIRequestContext, motion: 'reduce' | 'no-preference') {
     await page.emulateMedia({ reducedMotion: motion });
+    const settings = await request.put('/api/planning-settings', { data: { steps: [], readyDaysBefore: 3, restDay: null } });
+    expect(settings.status()).toBe(204);
     await plannedSteps(request);
     await page.goto('/planning');
     const block = page.getByRole('region', { name: 'Cette semaine' });
