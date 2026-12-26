@@ -79,7 +79,7 @@ withDefaults(defineProps<{
 
 @media (prefers-reduced-motion: no-preference) {
     .button:active:not(:disabled, [aria-disabled="true"], .button--link, .button--ghost) { transform: scale(0.97); }
-    .button__saved--shown :deep(path) { stroke-dasharray: 23; animation: button-tick var(--duration-240) var(--ease-out); }
+    .button__saved--shown :deep(path) { stroke-dasharray: 23; animation: tick-draw var(--duration-240) var(--ease-out); }
 }
 
 .button__content { display: inline-grid; justify-items: center; }
@@ -89,7 +89,6 @@ withDefaults(defineProps<{
 .button__saved--shown { visibility: visible; }
 .button__label--replaced { visibility: hidden; }
 .button--loading .button__content { opacity: 0; }
-@keyframes button-tick { from { stroke-dashoffset: 23; } }
 
 .button__spinner {
     position: absolute;

@@ -375,7 +375,7 @@ test('the figures of a parcel being unpacked stay inside their panel on a phone'
     await page.setViewportSize(SIZES.phone);
     await page.goto(`/supplier-orders/${order.id}`);
     await page.getByRole('button', { name: 'Déballer le colis' }).click();
-    await expect(page.locator('.reception__figures')).toBeVisible();
+    await expect(page.locator('.reception__panel--current .reception-line__figures')).toBeVisible();
     await expectNoSideScroll(page, AT_EACH_WIDTH.slice(0, 1));
 });
 

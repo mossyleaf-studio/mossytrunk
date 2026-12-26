@@ -30,6 +30,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .subheading { margin: 0; font-family: var(--font-body); font-size: var(--font-size); font-weight: 600; color: var(--color-ink); }
 
 
+@keyframes tick-draw { from { stroke-dashoffset: 23; } }
+
 .track { display: flex; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-border); }
 .track--loss { background: var(--color-danger-soft); box-shadow: inset 0 0 0 0.0625rem var(--color-danger); }
 

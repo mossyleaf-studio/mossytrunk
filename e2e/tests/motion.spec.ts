@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { test, expect } from './support/test.ts';
 import { createCategory, createProduct } from './support/api.ts';
+import { hasId, readJson } from './support/json.ts';
 import { boxOf } from './support/box.ts';
 import { unique } from './support/unique.ts';
 
@@ -12,6 +13,19 @@ const sizeOf = async (locator: Locator) => {
     const { width, height } = await boxOf(locator);
     return [Math.round(width), Math.round(height)];
 };
+
+async function unpacking(page: Page, request: APIRequestContext) {
+    const product = await createProduct(request, { name: unique('Affiche'), variants: ['A4', 'A5'] });
+    const supplier = await readJson(await request.post('/api/suppliers', { data: { name: unique('Atelier') } }), hasId);
+    const lines = ['A4', 'A5'].map((variant) => ({ productId: product.id, variant, quantity: 3, totalPrice: 900 }));
+    const order = await readJson(await request.post('/api/supplier-orders', { data: { supplierId: supplier.id, orderedOn: '2026-09-01', lines } }), hasId);
+    await page.goto(`/supplier-orders/${order.id}`);
+    await page.getByRole('button', { name: 'Déballer le colis' }).click();
+}
+
+const motionsOf = (locator: Locator) => locator.evaluate((element) => element.getAnimations({ subtree: true }).filter((animation) => !(animation instanceof CSSTransition) || ['transform', 'opacity', 'display'].includes(animation.transitionProperty)).length);
+
+const shiftOf = (panel: Locator) => panel.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m41);
 
 async function restDay(page: Page) {
     await page.goto('/settings');
@@ -243,4 +257,50 @@ test('on a narrow screen a menu grows from the control that opened it', async ({
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.keyboard.press('Escape');
     expect(await page.evaluate(() => document.querySelectorAll('.popover').length)).toBe(0);
+});
+
+test('a parcel moves from line to line in the direction of the step, and a double click moves by one', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await unpacking(page, request);
+    const panels = page.locator('.reception__panel');
+    const current = page.locator('.reception__panel--current');
+    const button = (name: string | RegExp) => current.getByRole('button', { name });
+    expect(await motionsOf(page.locator('.reception'))).toBe(0);
+    await page.addStyleTag({ content: ':root { --duration-100: 3s; --duration-240: 3s; }' });
+
+    await button(/^Tout est arrivé/).dblclick();
+    await expect(current).toContainText('Ligne 2 sur 2');
+    expect(await shiftOf(current)).toBeGreaterThan(0);
+    await expect(panels.nth(0)).toBeVisible();
+    await expect(panels.nth(0)).toHaveAttribute('inert');
+    await expect(button(/^Tout est arrivé/)).toBeFocused();
+
+    await button('Précédent').click();
+    await expect(current).toContainText('Ligne 1 sur 2');
+    await expect(current).not.toHaveAttribute('inert');
+    await expect(button('Annuler')).toBeFocused();
+
+    await button('Suivant').dblclick();
+    await expect(current).toContainText('Ligne 2 sur 2');
+    await expect(current.getByRole('spinbutton')).toHaveValue('');
+    await button('Précédent').dblclick();
+    await expect(current).toContainText('Ligne 1 sur 2');
+    await expect(current.getByRole('spinbutton')).toHaveValue('3');
+
+    await page.getByRole('list', { name: 'Lignes à contrôler' }).getByRole('button').nth(1).click();
+    expect(await shiftOf(current)).not.toBe(0);
+    await button(/^Tout est arrivé/).click();
+    await button('Valider le déballage').click();
+    await expect(page.getByText('Reçue', { exact: true })).toBeVisible();
+    await expect(page.locator('[class*="supplier-order-page__badge-leave"]')).toHaveCount(0);
+});
+
+test('with reduced motion a parcel changes line at once', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await unpacking(page, request);
+    const current = page.locator('.reception__panel--current');
+    await current.getByRole('button', { name: /^Tout est arrivé/ }).click();
+    await expect(current).toContainText('Ligne 2 sur 2');
+    expect(await motionsOf(page.locator('.reception'))).toBe(0);
+    await expect(page.locator('.reception__panel').nth(0)).toBeHidden();
 });

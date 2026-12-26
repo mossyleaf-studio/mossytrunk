@@ -56,8 +56,8 @@ const { t } = useI18n();
         <p class="reception-review__hint">{{ t('purchasing.reception.reviewHint') }}</p>
         <FormErrors :errors="errors" />
         <div class="actions-row">
-            <BaseButton variant="ghost" @click="emit('previous')">{{ t('purchasing.reception.previous') }}</BaseButton>
-            <BaseButton :loading="saving" @click="emit('validate')">{{ t('purchasing.reception.validate') }}</BaseButton>
+            <BaseButton variant="ghost" data-focus="previous" @click="emit('previous')">{{ t('purchasing.reception.previous') }}</BaseButton>
+            <BaseButton data-focus="validate" :loading="saving" @click="emit('validate')">{{ t('purchasing.reception.validate') }}</BaseButton>
         </div>
     </section>
 </template>
