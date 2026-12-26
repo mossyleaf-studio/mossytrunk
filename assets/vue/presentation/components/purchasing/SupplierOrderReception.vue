@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, reactive, ref, useTemplateRef } from 'vue';
 import { Check } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import type { ReceivedLinePayload, SupplierOrder, SupplierOrderLine } from '../../../domain/supplierOrder.ts';
@@ -7,6 +7,7 @@ import ReceptionLine from './ReceptionLine.vue';
 import ReceptionReview from './ReceptionReview.vue';
 import { inEuros, prorate } from '../../../domain/cents.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
+import { useSinglePress } from '../../composables/useSinglePress.ts';
 
 const { t } = useI18n();
 
@@ -21,6 +22,7 @@ const step = ref(0);
 const direction = ref<'forward' | 'back' | null>(null);
 const stage = useTemplateRef<HTMLElement>('stage');
 const { saving, errors, run } = useFormSubmit();
+useSinglePress(() => step.value, '.reception [data-focus], .reception__step');
 
 const lines = computed(() => props.order.lines);
 const review = computed(() => lines.value.map((line, index) => ({ line, count: counts[line.id], gap: delta(line) ?? undefined, unitCost: realUnitCost(line), error: errors.value[`lines[${index}].received`] })));
@@ -65,32 +67,6 @@ function pick(index: number, event: MouseEvent) {
     (event.currentTarget as HTMLElement).focus();
     void goTo(index);
 }
-
-const DOUBLE_PRESS_MS = 400;
-const DOUBLE_PRESS_PX = 10;
-const PRESS_EVENTS = ['pointerdown', 'mousedown', 'click'] as const;
-let lastClick: { at: number; x: number; y: number; step: number } | null = null;
-
-function isSecondPress(event: MouseEvent) {
-    if (event.detail > 1 && (event.target as Element).closest('.reception [data-focus], .reception__step')) return true;
-    return lastClick !== null
-        && step.value !== lastClick.step
-        && event.timeStamp - lastClick.at < DOUBLE_PRESS_MS
-        && Math.hypot(event.clientX - lastClick.x, event.clientY - lastClick.y) < DOUBLE_PRESS_PX;
-}
-
-function guardPress(event: MouseEvent) {
-    if (!isSecondPress(event)) {
-        if (event.type === 'click' && event.detail > 0) lastClick = { at: event.timeStamp, x: event.clientX, y: event.clientY, step: step.value };
-    } else if (event.type !== 'mousedown') {
-        event.stopPropagation();
-    } else if (!(event.target instanceof HTMLInputElement)) {
-        event.preventDefault();
-    }
-}
-
-onMounted(() => PRESS_EVENTS.forEach((type) => window.addEventListener(type, guardPress, true)));
-onBeforeUnmount(() => PRESS_EVENTS.forEach((type) => window.removeEventListener(type, guardPress, true)));
 
 function ignoreHeldEnter(event: KeyboardEvent) {
     if (event.repeat) event.preventDefault();
