@@ -103,13 +103,16 @@ test('the connected services card says so and offers a retry when the products f
 });
 
 test('a product whose stock history fails to load says so and offers a retry', async ({ page, request }) => {
-    const product = await createProduct(request);
+    const product = await createProduct(request, { buyingPrice: 100 });
     await withoutPreload(page);
     await page.route('**/api/products/*/stock', (route) => route.fulfill(failure));
-
     await page.goto(`/products/${product.id}`);
 
-    await failThenRetry(page, page.getByRole('main'), '**/api/products/*/stock');
+    await page.getByRole('button', { name: /^Détail du stock — / }).click();
+
+    const stock = page.getByRole('dialog', { name: `Stock de ${product.displayName}` });
+    await failThenRetry(page, stock, '**/api/products/*/stock');
+    await expect(stock).toContainText('100 en réserve');
 });
 
 for (const [name, path, api] of [

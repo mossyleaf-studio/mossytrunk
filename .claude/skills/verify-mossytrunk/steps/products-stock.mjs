@@ -5,7 +5,6 @@ export default async ({ page, shot, widths, fillDate, choose }) => {
         await page.getByRole('menuitem', { name: action, exact: true }).click();
     };
     const mainPrice = /^Prix .+ principal$/;
-    const mainPriceRegion = /^Prix .+ \(canal principal\) — A4$/;
     const dayAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
 
     const said = async (text) => {
@@ -109,18 +108,22 @@ export default async ({ page, shot, widths, fillDate, choose }) => {
     await search('Lierre');
     await page.getByRole('link', { name: 'Print Lierre' }).first().click();
     await page.getByRole('heading', { level: 1, name: 'Print Lierre' }).waitFor();
-    const prices = page.getByRole('region', { name: mainPriceRegion });
-    await prices.getByRole('button', { name: 'Ajouter un prix passé' }).click();
-    await prices.getByLabel('Prix', { exact: true }).fill('2');
-    await fillDate(prices.getByRole('group', { name: 'Depuis le' }), dayAgo(120));
+    const priceCard = page.getByRole('region', { name: 'Prix', exact: true });
+    const history = page.getByRole('dialog', { name: 'Historique des prix' });
+    await priceCard.getByRole('button', { name: 'Historique des prix — A4' }).click();
+    await history.getByRole('button', { name: 'Ajouter un prix passé' }).click();
+    await history.getByLabel('Prix', { exact: true }).fill('2');
+    await fillDate(history.getByRole('group', { name: 'Depuis le' }), dayAgo(120));
     await shot('price-past-filled');
-    await prices.getByRole('button', { name: 'Ajouter le prix' }).click();
+    await history.getByRole('button', { name: 'Ajouter le prix' }).click();
     await said('Historique des prix mis à jour.');
     await shot('price-past-saved');
-    await prices.getByRole('button', { name: /^Supprimer le prix du / }).last().click();
+    await history.getByRole('button', { name: /^Supprimer le prix du / }).last().click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Supprimer le prix' }).click();
     await said("Prix supprimé de l'historique.");
     await shot('price-past-deleted');
+    await history.getByRole('button', { name: 'Fermer', exact: true }).click();
+    await history.waitFor({ state: 'hidden' });
 
     const design = page.getByRole('region', { name: 'Design', exact: true });
     await design.getByRole('button', { name: 'Créer son design' }).click();
@@ -163,12 +166,6 @@ export default async ({ page, shot, widths, fillDate, choose }) => {
     await said('Déplacé vers « Forêt A3 — A3 ».');
     await shot('move-variant-saved');
 
-    const switchProductPage = async () => {
-        await page.goto('/settings');
-        await page.getByRole('switch', { name: 'Nouvelle page produit' }).click();
-        await said('Affichage enregistré.');
-    };
-    await switchProductPage();
     await search('Lierre');
     await page.getByRole('link', { name: 'Print Lierre' }).first().click();
     const sold = page.getByRole('region', { name: 'Ce qui est vendu', exact: true });
@@ -189,11 +186,8 @@ export default async ({ page, shot, widths, fillDate, choose }) => {
     await stock.getByRole('button', { name: 'Fermer', exact: true }).click();
     await stock.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Historique des prix — A4' }).click();
-    const history = page.getByRole('dialog', { name: 'Historique des prix' });
     await history.getByRole('listitem').first().waitFor();
-    console.log(`proof: the A4 price history of the new page holds ${await history.getByRole('listitem').count()} prices`);
+    console.log(`proof: the A4 price history holds ${await history.getByRole('listitem').count()} prices`);
     await shot('concepts-price-history');
     await history.getByRole('button', { name: 'Fermer', exact: true }).click();
-    await switchProductPage();
-    console.log('proof: the new product page was switched on, driven and switched off');
 };

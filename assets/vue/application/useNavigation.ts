@@ -10,6 +10,3 @@ export function leaveAfterSave(url: string | URL): void {
     Turbo.visit(url);
 }
 
-export function forgetVisitedPages(): void {
-    Turbo.cache.clear();
-}

@@ -9,7 +9,6 @@ import ChannelPriceForm from '../components/channels/ChannelPriceForm.vue';
 import ProductByConcept from '../components/products/ProductByConcept.vue';
 import ProductForm from '../components/products/ProductForm.vue';
 import ProductIdentity from '../components/products/ProductIdentity.vue';
-import ProductKeyFigures from '../components/products/ProductKeyFigures.vue';
 import VariantStockModal from '../components/products/VariantStockModal.vue';
 import RestockForm from '../components/products/RestockForm.vue';
 import type { SalesChannel } from '../../domain/channel.ts';
@@ -17,7 +16,6 @@ import { designsOf } from '../../domain/design.ts';
 import type { DatedPrice, DesignChoice, ProductPayload } from '../../domain/productPayload.ts';
 import { useProduct } from '../../application/useProduct.ts';
 import { useProductWrites } from '../../application/useProductWrites.ts';
-import { useProductPagePreference } from '../../application/useProductPagePreference.ts';
 import { useDesignBoard } from '../../application/useDesignBoard.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
@@ -46,7 +44,6 @@ const { t } = useI18n();
 
 const failure = firstError(detailError, boardError, channelsError);
 const version = ref(0);
-const redesigned = useProductPagePreference().saved;
 const stockOpen = ref(false);
 const stockVariant = ref<string | null>(null);
 const restockVariant = ref<string>();
@@ -130,7 +127,7 @@ onMounted(reload);
 <template>
     <AppLayout :title="product?.displayName ?? t('products.detail.fallbackTitle')" :failure="failure" @retry="reload">
         <template #back><BackLink :href="listUrl('/products')">{{ t('products.detail.back') }}</BackLink></template>
-        <template v-if="redesigned && product" #meta><ProductIdentity :product="product" /></template>
+        <template v-if="product" #meta><ProductIdentity :product="product" /></template>
         <template #actions>
             <template v-if="product">
                 <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
@@ -138,38 +135,22 @@ onMounted(reload);
             </template>
         </template>
 
-        <template v-if="product && detail">
-            <ProductByConcept
-                v-if="redesigned"
-                :detail="detail"
-                :channels="channels"
-                :price-rows="priceRows"
-                :designs="designs"
-                :save-price="saveHistoryPrice"
-                :forget-price="onPriceForgotten"
-                :submit-design="submitDesign"
-                @edit-price="openChannelPrice"
-                @price-saved="onPriceSaved"
-                @designed="onDesigned"
-                @stock="openStock"
-            />
-            <ProductKeyFigures
-                v-else
-                :detail="detail"
-                :channels="channels"
-                :price-rows="priceRows"
-                :designs="designs"
-                :version="version"
-                :save-price="saveHistoryPrice"
-                :forget-price="onPriceForgotten"
-                :submit-design="submitDesign"
-                @edit-price="openChannelPrice"
-                @price-saved="onPriceSaved"
-                @designed="onDesigned"
-            />
-        </template>
+        <ProductByConcept
+            v-if="product && detail"
+            :detail="detail"
+            :channels="channels"
+            :price-rows="priceRows"
+            :designs="designs"
+            :save-price="saveHistoryPrice"
+            :forget-price="onPriceForgotten"
+            :submit-design="submitDesign"
+            @edit-price="openChannelPrice"
+            @price-saved="onPriceSaved"
+            @designed="onDesigned"
+            @stock="openStock"
+        />
 
-        <VariantStockModal v-if="redesigned" v-model:open="stockOpen" :product="product" :variant="stockVariant" :version="version" @restock="openRestock" />
+        <VariantStockModal v-model:open="stockOpen" :product="product" :variant="stockVariant" :version="version" @restock="openRestock" />
         <BaseModal v-model:open="editOpen" size="lg" :context="productSummary" :title="t('products.page.editTitle')">
             <ProductForm v-if="product" v-model:summary="productSummary" :product="product" :categories="categories" :reload-categories="loadCategories" :create-category="createCategory" :channels="channels" :submit="submitProduct" @saved="onSaved" @cancel="editOpen = false" />
         </BaseModal>
