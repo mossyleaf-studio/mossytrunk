@@ -1,7 +1,7 @@
 set -eu
 export LC_ALL=C
 here=/work/.claude/skills/verify-mossytrunk-invariants/overlap
-lanes=${LANES:-6}
+lanes=${LANES:-$(nproc)}
 sh "$here/../database.sh" "$lanes"
 
 if [ "$#" -eq 2 ]; then

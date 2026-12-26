@@ -1,6 +1,6 @@
 set -eu
 here=/work/.claude/skills/verify-mossytrunk-invariants/edits
-lanes=${LANES:-6}
+lanes=${LANES:-$(nproc)}
 sh "$here/../database.sh" "$lanes"
 rm -f /tmp/edits-*
 

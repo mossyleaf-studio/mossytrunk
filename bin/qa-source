@@ -7,7 +7,7 @@ in_volume() {
 }
 
 copy_source() {
-    git ls-files -co --exclude-standard -z | perl -0ne 'chomp; print "$_\0" if -e || -l' \
+    { git ls-files -co --exclude-standard -z | perl -0ne 'chomp; print "$_\0" if -e || -l'; [ ! -d e2e/node_modules ] || printf 'e2e/node_modules\0'; } \
         | COPYFILE_DISABLE=1 tar --no-xattrs --null -cf - -T - \
         | in_volume 'find . -mindepth 1 -maxdepth 1 ! -name vendor ! -name node_modules ! -name var ! -name public ! -name .deps ! -name ".*.cache" -exec rm -rf {} + && tar xf -'
 }
@@ -39,6 +39,6 @@ case "$1" in
         for report in playwright-report test-results; do
             docker compose --profile e2e cp "php-e2e:/app/e2e/$report" e2e/ >/dev/null 2>&1 || true
         done
-        if [ -d .git ]; then docker compose --profile e2e stop; else docker compose --profile e2e down -v; fi
+        docker compose --profile e2e stop
         ;;
 esac

@@ -17,7 +17,7 @@ docker volume create formal-mossytrunk-composer >/dev/null
 
 status=0
 if [ "$only" = all ] || [ "$only" = history ]; then
-  compose run --rm -T -e SEED -e HISTORIES check php vendor/bin/phpunit -c "$skill/phpunit.xml" --display-all-issues || status=1
+  compose run --rm -T -e SEED -e HISTORIES -e LANES check sh "$skill/history/run.sh" || status=1
 fi
 if [ "$only" = all ] || [ "$only" = edits ]; then
   compose run --rm -T -e SEED -e HISTORIES -e LANES check sh "$skill/edits/run.sh" || status=1

@@ -21,8 +21,10 @@ final class Generated
      * @param callable(list<array<mixed>>): (string|null)                $judge
      * @param (callable(list<array<mixed>>): list<array<mixed>>)|null    $narrate
      */
-    public static function firstFailure(callable $generate, callable $judge, ?int $count = null, int $lane = 0, int $lanes = 1, ?callable $narrate = null): ?string
+    public static function firstFailure(callable $generate, callable $judge, ?int $count = null, ?int $lane = null, ?int $lanes = null, ?callable $narrate = null): ?string
     {
+        $lane ??= (int) getenv('LANE');
+        $lanes ??= (int) (getenv('LANES') ?: 1);
         mt_srand(self::seed());
         $histories = [];
         for ($number = 1; $number <= ($count ?? self::count()); ++$number) {
