@@ -47,7 +47,11 @@ withDefaults(defineProps<{ icon: Component; label: string; variant?: 'default' |
     background: none;
     color: var(--color-muted);
     cursor: pointer;
-    transition: color var(--transition), background var(--transition), border-color var(--transition);
+    transition: color var(--transition), background var(--transition), border-color var(--transition), transform var(--duration-160) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .icon-button:active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.97); }
 }
 
 .icon-button:hover { color: var(--color-ink); background: var(--color-bg); border-color: var(--color-border); }

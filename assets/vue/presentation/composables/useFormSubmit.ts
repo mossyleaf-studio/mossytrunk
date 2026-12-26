@@ -1,9 +1,11 @@
-import { nextTick, ref } from 'vue';
+import { getCurrentScope, nextTick, onScopeDispose, ref } from 'vue';
 import { holdActive } from './holdFocus.ts';
 import { useToast } from '../../application/useToast.ts';
 import { describeError } from '../../application/describeError.ts';
 
 export type FieldErrors = Record<string, string | undefined>;
+
+const SAVED_SHOWN_MS = 1500;
 
 const LIST_ITEM = /^(?!.*Prices\[)(.+)\[\d+\]$/;
 
@@ -16,14 +18,26 @@ function byList(fields: FieldErrors): FieldErrors {
 export function useFormSubmit(fallbackField = 'form', { byField = true }: { byField?: boolean } = {}) {
     const saving = ref(false);
     const errors = ref<FieldErrors>({});
+    const saved = ref(false);
+    let shown: ReturnType<typeof setTimeout> | undefined;
+
+    function forgetSaved() {
+        clearTimeout(shown);
+        saved.value = false;
+    }
+
+    if (getCurrentScope()) onScopeDispose(forgetSaved);
 
     async function run(action: () => Promise<unknown> | unknown): Promise<boolean> {
         if (saving.value) return false;
         const giveBack = holdActive();
         saving.value = true;
         errors.value = {};
+        forgetSaved();
         try {
             await action();
+            saved.value = true;
+            shown = setTimeout(forgetSaved, SAVED_SHOWN_MS);
             return true;
         } catch (caught) {
             const { message, link } = describeError(caught);
@@ -37,5 +51,5 @@ export function useFormSubmit(fallbackField = 'form', { byField = true }: { byFi
         }
     }
 
-    return { saving, errors, run };
+    return { saving, errors, saved, run };
 }

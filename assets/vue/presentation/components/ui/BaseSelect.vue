@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Value extends string | number">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Check, ChevronDown } from '@lucide/vue';
 import {
     SelectContent,
@@ -26,6 +26,8 @@ const props = withDefaults(defineProps<{
 }>(), { modelValue: '', placeholder: undefined, size: 'default' });
 const emit = defineEmits<{ 'update:modelValue': [value: Value] }>();
 
+const open = ref(false);
+
 const NONE = '__none__';
 const toItemValue = (value: Value) => (value === '' ? NONE : String(value));
 
@@ -48,13 +50,13 @@ function focusPressed(event: PointerEvent) {
 </script>
 
 <template>
-    <SelectRoot v-model="selected">
+    <SelectRoot v-model="selected" v-model:open="open">
         <SelectTrigger :class="['control', 'select', `select--${size}`]" v-bind="$attrs" @pointerdown="focusPressed">
             <SelectValue class="select__value" :placeholder="placeholder ?? t('common.choose')" :title="options.find((option) => option.value === modelValue)?.label" />
             <ChevronDown class="select__chevron" size="1rem" aria-hidden="true" />
         </SelectTrigger>
         <SelectPortal>
-            <SelectContent class="popover select__content" position="popper" :side-offset="4">
+            <SelectContent class="popover select__content" position="popper" :side-offset="4" :disable-outside-pointer-events="open">
                 <SelectViewport class="select__viewport">
                     <SelectItem
                         v-for="item in items"

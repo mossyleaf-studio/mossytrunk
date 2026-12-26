@@ -33,7 +33,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .track { display: flex; overflow: hidden; border-radius: var(--radius-sm); background: var(--color-border); }
 .track--loss { background: var(--color-danger-soft); box-shadow: inset 0 0 0 0.0625rem var(--color-danger); }
 
-.popover { z-index: var(--z-menu); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); animation: drop-in var(--transition); }
+.popover { z-index: var(--z-menu); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); box-shadow: var(--shadow); transform-origin: var(--reka-popper-transform-origin); }
+@media (prefers-reduced-motion: no-preference) {
+    .popover { transition: transform var(--duration-180) var(--ease-out), opacity var(--duration-180) var(--ease-out); }
+    .popover[data-state="closed"] { transform: scale(0.95); opacity: 0; transition-duration: var(--duration-120); animation: popover-leave var(--duration-120); }
+    @starting-style { .popover { transform: scale(0.95); opacity: 0; } }
+}
+body:has(.popover[inert]) { pointer-events: auto !important; }
+[data-reka-popper-content-wrapper]:has(> .popover[inert]) { pointer-events: none; }
 .popover__item { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-inner); color: var(--color-text); cursor: pointer; user-select: none; outline: none; }
 .popover__item > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .popover__item[data-highlighted] { background: var(--color-bg); }
@@ -84,10 +91,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .chip--warning, .chip--warning:hover { border-color: var(--color-warning); color: var(--color-warning); }
 .chip--warning[data-state="on"] { background: var(--color-warning); border-color: var(--color-warning); color: var(--color-surface); }
 
-.segmented { display: inline-flex; align-self: flex-start; border: 0.0625rem solid var(--color-border-strong); border-radius: var(--radius); overflow: hidden; }
-.segmented__item { min-width: 2.375rem; min-height: 2.375rem; padding: 0 var(--space-3); border: none; background: var(--color-surface); color: var(--color-muted); font-size: var(--font-size-md); cursor: pointer; transition: background var(--transition), color var(--transition); }
+.segmented { position: relative; isolation: isolate; display: inline-flex; align-self: flex-start; border: 0.0625rem solid var(--color-border-strong); border-radius: var(--radius); background: var(--color-surface); overflow: hidden; }
+.segmented__item { position: relative; min-width: 2.375rem; min-height: 2.375rem; padding: 0 var(--space-3); border: none; background: none; color: var(--color-muted); font-size: var(--font-size-md); cursor: pointer; transition: color var(--transition); }
+.segmented__item::before { content: ''; position: absolute; inset: 0; z-index: -1; transform-origin: left; }
 .segmented__item + .segmented__item { border-left: 0.0625rem solid var(--color-border-strong); }
-.segmented__item:is([data-state="on"], [data-state="checked"]) { background: var(--color-border); color: var(--color-ink); font-weight: 600; }
+.segmented__item:is([data-state="on"], [data-state="checked"]) { color: var(--color-ink); font-weight: 600; }
+.segmented__item:is([data-state="on"], [data-state="checked"])::before { background: var(--color-border); }
+@media (prefers-reduced-motion: no-preference) {
+    .segmented__item--slides::before { animation: segmented-slide var(--duration-180) var(--ease-in-out); }
+}
 .segmented__item[data-disabled] { cursor: not-allowed; opacity: 0.6; }
 .segmented__item:focus-visible { outline-offset: -0.125rem; }
 
@@ -125,5 +137,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 @keyframes fade-in { from { opacity: 0; } }
-@keyframes drop-in { from { opacity: 0; transform: translateY(-0.25rem); } }
+@keyframes popover-leave { to { visibility: visible; } }
+@keyframes segmented-slide { from { transform: translateX(var(--slide-x)) scaleX(var(--slide-scale)); } }
 @keyframes rise-in { from { transform: translateY(0.5rem) scale(0.98); } }

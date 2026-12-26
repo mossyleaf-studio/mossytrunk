@@ -17,7 +17,7 @@ const { t } = useI18n();
 const KINDS = ['sales', 'commissions'] as const;
 const percentFormat = { style: 'unit', unit: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 };
 const rows = ref(props.years.map(({ year, sales, commissions }) => ({ year, sales: sales / 100, commissions: commissions / 100 })));
-const { saving, errors, run } = useFormSubmit('form', { byField: false });
+const { saving, errors, saved, run } = useFormSubmit('form', { byField: false });
 const dirty = ref(false);
 const { settle } = useFormDirty(dirty, () => rows.value);
 
@@ -52,7 +52,7 @@ const onSubmit = () => run(async () => {
                 </FormField>
             </section>
             <div class="actions-row">
-                <BaseButton type="submit" :loading="saving">{{ t('settings.contributions.save') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving" :saved="saved">{{ t('settings.contributions.save') }}</BaseButton>
             </div>
         </fieldset>
     </form>

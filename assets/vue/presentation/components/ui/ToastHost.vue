@@ -66,9 +66,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', takeEscapeOverPopIn,
     right: var(--space-4);
     bottom: var(--space-4);
     z-index: var(--z-toast);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
     width: min(20rem, calc(100vw - 2 * var(--space-4)));
     margin: 0;
     padding: 0;
@@ -77,6 +74,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', takeEscapeOverPopIn,
 }
 
 .toast {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    translate: 0 calc(-1 * (var(--reka-toast-offset-y) + var(--reka-toast-index) * var(--space-2)));
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);
@@ -86,6 +88,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', takeEscapeOverPopIn,
     box-shadow: var(--shadow);
     pointer-events: auto;
 }
+
+.toast::after { content: ''; position: absolute; top: 100%; right: 0; left: 0; height: var(--space-2); }
 
 .toast__icon { flex: none; margin-top: var(--space-1); color: var(--color-accent); }
 .toast--error .toast__icon { color: var(--color-danger); }
@@ -129,10 +133,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', takeEscapeOverPopIn,
 
 .toast__close:hover { color: var(--color-ink); }
 
-.toast[data-state="open"] { animation: toast-in var(--transition); }
-.toast[data-state="closed"] { animation: toast-out var(--transition); }
 .toast[data-swipe="move"] { transform: translateX(var(--reka-toast-swipe-move-x)); }
-.toast[data-swipe="end"] { animation: toast-swipe-out var(--transition); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .toast { transition: translate var(--duration-240) var(--ease-in-out); }
+    .toast[data-state="open"] { animation: toast-in var(--transition); }
+    .toast[data-state="closed"] { animation: toast-out var(--transition); }
+    .toast[data-swipe="end"] { animation: toast-swipe-out var(--transition); }
+}
 
 @keyframes toast-in { from { opacity: 0; transform: translateY(0.5rem); } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(0.5rem); } }

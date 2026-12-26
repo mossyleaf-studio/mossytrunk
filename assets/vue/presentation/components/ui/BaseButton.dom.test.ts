@@ -1,4 +1,4 @@
-import { createApp, h, ref, type App, type VNodeChild } from 'vue';
+import { createApp, h, nextTick, ref, type App, type VNodeChild } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import common from '../../../i18n/fr/common.json';
@@ -67,5 +67,20 @@ describe('BaseCheckbox', () => {
         expect(box.getAttribute('aria-disabled')).toBe('true');
         expect(box.disabled).toBe(false);
         expect(tick).not.toHaveBeenCalled();
+    });
+});
+
+describe('a saved button', () => {
+    it('shows its label until saved, then the saved text in its place', async () => {
+        const saved = ref(false);
+        mount(() => h(BaseButton, { saved: saved.value }, () => 'Enregistrer'));
+        const hidden = () => [find('.button__label').classList.contains('button__label--replaced'), !find('.button__saved').classList.contains('button__saved--shown')];
+        expect(hidden()).toEqual([false, true]);
+
+        saved.value = true;
+        await nextTick();
+
+        expect(hidden()).toEqual([true, false]);
+        expect(find('.button__saved').textContent.trim()).toBe(common.saved);
     });
 });
