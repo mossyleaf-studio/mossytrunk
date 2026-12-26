@@ -60,7 +60,7 @@ CMD ["--config", "/etc/frankenphp/Caddyfile", "--adapter", "caddyfile"]
 
 FROM scratch AS turbofire-source
 
-ADD https://github.com/InjustFr/turbofire.git#5e7a3e9d944fd88878229523f7c9e2e829870cb4:extension /
+ADD https://github.com/InjustFr/turbofire.git#bc1ea9248d24995885ec1eec57f587b17b52615b:extension /
 
 
 FROM base AS turbofire-build
