@@ -4,13 +4,13 @@ import { CheckboxIndicator, CheckboxRoot } from 'reka-ui';
 import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
-withDefaults(defineProps<{ unavailable?: boolean }>(), { unavailable: false });
+withDefaults(defineProps<{ unavailable?: boolean; drawn?: boolean }>(), { unavailable: false, drawn: false });
 </script>
 
 <template>
     <CheckboxRoot as-child>
-        <button v-keep-focus type="button" class="checkbox" :aria-disabled="unavailable || undefined" @click.capture="ignoreWhenUnavailable">
-            <CheckboxIndicator class="checkbox__indicator">
+        <button v-keep-focus type="button" :class="['checkbox', { 'checkbox--drawn': drawn }]" :aria-disabled="unavailable || undefined" @click.capture="ignoreWhenUnavailable">
+            <CheckboxIndicator class="checkbox__indicator" :force-mount="drawn">
                 <Check size="0.75rem" :stroke-width="3" aria-hidden="true" />
             </CheckboxIndicator>
         </button>
@@ -38,4 +38,16 @@ withDefaults(defineProps<{ unavailable?: boolean }>(), { unavailable: false });
 .checkbox[data-state="checked"] { background: var(--color-accent); border-color: var(--color-accent); }
 .checkbox[data-disabled], .checkbox[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
 .checkbox__indicator { display: inline-flex; }
+.checkbox--drawn :deep(path) { stroke-dasharray: 23; }
+.checkbox--drawn[data-state="unchecked"] .checkbox__indicator { opacity: 0; }
+.checkbox--drawn[data-state="unchecked"] :deep(path) { stroke-dashoffset: 23; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .checkbox--drawn :deep(path) { transition: stroke-dashoffset var(--duration-160) var(--ease-out); }
+    .checkbox--drawn[data-state="unchecked"] .checkbox__indicator { transition: opacity var(--duration-160) var(--ease-out); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .checkbox--drawn { transition: none; }
+}
 </style>

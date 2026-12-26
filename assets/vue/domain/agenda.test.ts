@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agendaOf, dueOf, itemKey, pending } from './agenda.ts';
+import { agendaOf, dueOf, heldAgenda, isTicked, itemKey, keptRow, pending, withKept } from './agenda.ts';
 import type { AgendaItem, Planning, Release, RestockItem, StepItem, StepState } from './planning.ts';
 
 const step = (state: StepState = 'ongoing', releaseId = 'r'): StepItem => ({
@@ -38,5 +38,36 @@ describe('pending', () => {
 describe('itemKey', () => {
     it('tells two steps apart by release and label, the other items by id', () => {
         expect([itemKey(step()), itemKey(restock)]).toEqual(['r-Encrage', 'x']);
+    });
+});
+
+describe('isTicked', () => {
+    it('reads the order of a restock and the work of the rest', () => {
+        expect([isTicked({ ...restock, ordered: true }), isTicked(step('done')), isTicked(step()), isTicked(restock)]).toEqual([true, true, false, false]);
+    });
+});
+
+describe('keptRow and withKept', () => {
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ ...restock, id })) as [RestockItem, RestockItem, RestockItem];
+    const keys = (rows: ReturnType<typeof withKept>) => rows.map(itemKey);
+
+    it('puts back the rows that are no longer listed at their place, whatever the order of the ticks', () => {
+        const kept = [keptRow([a, b, c], 'a'), keptRow([a, b, c], 'b')].flatMap((row) => row ?? []);
+        expect(keys(withKept([c], kept))).toEqual(['a', 'b', 'c']);
+        expect(keys(withKept([c], [...kept].reverse()))).toEqual(['a', 'b', 'c']);
+        expect(keys(withKept([a, c], [keptRow([a, b, c], 'b')].flatMap((row) => row ?? [])))).toEqual(['a', 'b', 'c']);
+    });
+
+    it('has nothing to keep of an unknown row', () => {
+        expect(keptRow([a], 'z')).toBeUndefined();
+    });
+});
+
+describe('heldAgenda', () => {
+    it('adds a held row to its block only while the planning no longer lists it', () => {
+        const held = [{ group: 'late' as const, entry: restock, before: [] }];
+        expect(heldAgenda(planning([]), held).late).toEqual([restock]);
+        expect(heldAgenda(planning([restock]), held).late).toEqual([restock]);
+        expect(heldAgenda({ ...planning([]), later: [restock] }, held)).toMatchObject({ late: [], later: [restock] });
     });
 });
