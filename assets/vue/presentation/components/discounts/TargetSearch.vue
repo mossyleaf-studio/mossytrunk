@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Check, Tag } from '@lucide/vue';
 import {
@@ -44,13 +44,21 @@ const picked = computed({
     },
 });
 const held = computed(() => new Set(picked.value));
+const anchor = useTemplateRef('anchor');
+
+function remove(position: number) {
+    const field = anchor.value?.$el as HTMLElement;
+    const buttons = field.querySelectorAll<HTMLElement>('.target-chip > button:last-child');
+    (buttons[position + 1] ?? buttons[position - 1] ?? field.querySelector('input'))?.focus({ preventScroll: true });
+    targets.value.splice(position, 1);
+}
 const offeredCategories = computed(() => props.categories.filter((category) => (!category.archived || held.value.has(`category:${category.id}`)) && matches(category.name)));
 const offeredProducts = computed(() => props.products.filter((product) => (!product.archived || held.value.has(`product:${product.id}`)) && matches(`${product.displayName} ${product.categoryName}`)));
 </script>
 
 <template>
     <ComboboxRoot v-model="picked" :open="open" @update:open="setOpen" multiple ignore-filter open-on-focus open-on-click>
-        <ComboboxAnchor class="control target-search">
+        <ComboboxAnchor ref="anchor" class="control target-search">
             <TargetChip
                 v-for="(target, position) in targets"
                 :key="rowKey(target)"
@@ -59,7 +67,7 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
                 :products="products"
                 :categories="categories"
                 :invalid="invalidAt(position)"
-                @remove="targets.splice(position, 1)"
+                @remove="remove(position)"
             />
             <ComboboxInput v-model="search" class="target-search__input" :placeholder="t('discounts.form.addTarget')" :aria-label="label" @input="type" />
         </ComboboxAnchor>
