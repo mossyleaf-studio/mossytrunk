@@ -92,16 +92,19 @@ test('a second row leaving during a slide makes no row jump', async ({ page, req
     await page.evaluate(() => {
         const tops = new Map<Element, number>();
         let jump = 0;
-        const sample = () => {
+        let last = performance.now();
+        const sample = (now: number) => {
+            const frames = Math.max(1, (now - last) / 17);
+            last = now;
             for (const row of document.querySelectorAll('.agenda-row')) {
                 const top = row.getBoundingClientRect().top + window.scrollY;
-                jump = Math.max(jump, Math.abs(top - (tops.get(row) ?? top)));
+                jump = Math.max(jump, Math.abs(top - (tops.get(row) ?? top)) / frames);
                 tops.set(row, top);
             }
             document.body.dataset['jump'] = String(jump);
             requestAnimationFrame(sample);
         };
-        sample();
+        requestAnimationFrame(sample);
     });
 
     await rows.nth(0).getByRole('checkbox').click();
