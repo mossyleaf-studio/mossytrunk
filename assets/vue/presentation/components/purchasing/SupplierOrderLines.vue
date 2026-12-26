@@ -33,6 +33,7 @@ const rowProps = computed(() => ({ selected: selected.value, prices: props.price
 
 const loose = computed(() => looseIndices(lines.value));
 const titleOf = (group: PriceGroup) => t('purchasing.form.group.defaultName', { n: groups.value.indexOf(group) + 1 });
+const joinTargets = computed(() => joinable.value.map((group) => ({ id: group.id, label: t('purchasing.form.group.addTo', { group: titleOf(group) }) })));
 const balanceFor = (group: PriceGroup) => balanceOf(group, lines.value, props.prices);
 
 async function focusOn(selector: string) {
@@ -69,7 +70,7 @@ const focusLinePrice = (index: number) => focusOn(`[data-line-price="${index}"] 
             <p class="supplier-order-lines__subtotal"><span>{{ t('purchasing.form.products') }}</span> <MoneyAmount class="supplier-order-lines__amount" :cents="subtotal" :currency="currency" /></p>
             <SelectionBar :open="picked.length > 0" :summary="t('purchasing.form.group.selected', { count: picked.length }, picked.length)" @clear="selected = []">
                 <BaseButton variant="secondary" @click="focusGroupPrice(newGroup())">{{ t('purchasing.form.group.new') }}</BaseButton>
-                <BaseButton v-for="group in joinable" :key="group.id" variant="secondary" @click="focusGroupPrice(addTo(group.id))">{{ t('purchasing.form.group.addTo', { group: titleOf(group) }) }}</BaseButton>
+                <BaseButton v-for="target in joinTargets" :key="target.id" variant="secondary" @click="focusGroupPrice(addTo(target.id))">{{ target.label }}</BaseButton>
                 <BaseButton v-if="releasable" variant="secondary" @click="focusLinePrice(release())">{{ t('purchasing.form.group.release') }}</BaseButton>
             </SelectionBar>
         </template>

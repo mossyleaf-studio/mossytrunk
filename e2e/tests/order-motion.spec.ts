@@ -10,7 +10,7 @@ async function openOrders(page: Page, request: APIRequestContext, count: number,
     const event = await createEvent(request);
     const sticker = await createProduct(request, { name: unique('Sticker') });
     for (let minute = 0; minute < count; minute += 1) {
-        await placeOrder(request, `${event.startDate}T10:0${minute}`, [{ product: sticker }]);
+        await placeOrder(request, `${event.startDate}T10:${String(minute).padStart(2, '0')}`, [{ product: sticker }]);
     }
     await page.goto(`/orders?event=${event.id}`);
     const rows = page.locator('.order-list__row');
@@ -103,4 +103,32 @@ test('with reduced motion rows and bar go at once', async ({ page, request }) =>
     await expect(rows).toHaveCount(1);
     await expect(bar).toHaveCount(0);
     expect(await movingIn(rows)).toBe(0);
+
+    await page.getByRole('checkbox', { name: 'Tout sélectionner' }).click();
+    await deleteTicked(page);
+    await expect(rows).toHaveCount(0);
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+});
+
+test('the bar leaves without scrolling the page, by ✕ or by a deletion, and focus stays in view', async ({ page, request }) => {
+    const { rows, bar } = await openOrders(page, request, 20);
+    const where = () => page.evaluate(() => window.scrollY);
+    const focusInView = () => page.evaluate(() => {
+        const box = document.activeElement === document.body ? undefined : document.activeElement?.getBoundingClientRect();
+        return box !== undefined && box.top >= 0 && box.bottom <= window.innerHeight;
+    });
+    const expectStayed = async () => {
+        await expect(bar).toHaveCount(0);
+        expect(await where()).toBe(0);
+        expect(await focusInView()).toBe(true);
+    };
+
+    await tick(rows, 0);
+    await bar.getByRole('button', { name: 'Désélectionner' }).click();
+    await expectStayed();
+
+    await tick(rows, 0);
+    await deleteTicked(page);
+    await expect(rows).toHaveCount(19);
+    await expectStayed();
 });

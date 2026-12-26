@@ -25,11 +25,14 @@ export function useOrderRowMotion({ entries, change, root, settled }: Options) {
     const rows = () => root()?.querySelectorAll<HTMLElement>('tbody tr') ?? [];
     const scroller = () => root()?.querySelector<HTMLElement>('.data-table__scroll');
 
-    function showAtOnce(next: ShownEntry[]) {
+    async function showAtOnce(next: ShownEntry[]) {
+        const restore = root()?.contains(document.activeElement) ? holdActive() : null;
         stillSliding(rows());
         scroller()?.style.removeProperty('min-height');
         shown.value = next;
         settled();
+        await nextTick();
+        restore?.();
     }
 
     async function add(next: OrderEntry[], added: string) {

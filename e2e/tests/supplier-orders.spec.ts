@@ -523,6 +523,34 @@ test('on a phone a received supplier order with a group fits its sheet without s
     await expectHeadingOver(rows.locator('.supplier-order-rows__heading--price'), price);
 });
 
+test('the selection bar leaving after a new group keeps the groups it offered', async ({ page, request }) => {
+    const supplier = await readJson(await request.post('/api/suppliers', { data: { name: unique('Atelier') } }), isNamed);
+    const [fox, wolf] = await Promise.all([createProduct(request, { name: unique('Renard') }), createProduct(request, { name: unique('Loup') })]);
+
+    await page.goto('/supplier-orders');
+    await page.getByRole('button', { name: 'Nouvelle commande' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).locator('form').first();
+    await choose(page, form.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
+    for (const product of [fox, wolf]) {
+        await choose(page, form.getByRole('combobox', { name: 'Produit' }), product.name);
+        await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    }
+    const tick = (product: { name: string }) => form.getByRole('checkbox', { name: `Sélectionner ${product.name}` });
+    for (const product of [fox, wolf]) {
+        await tick(product).click();
+        await form.getByRole('button', { name: 'Nouveau groupe' }).click();
+    }
+    await tick(fox).click();
+    await tick(wolf).click();
+    await page.addStyleTag({ content: ':root { --duration-140: 3s; }' });
+    await form.getByRole('button', { name: 'Nouveau groupe' }).click();
+
+    const bar = form.locator('.selection-bar');
+    await expect(bar).toHaveAttribute('inert');
+    await expect(bar).toContainText('Ajouter à Groupe 1');
+    await expect(bar).toContainText('Ajouter à Groupe 2');
+});
+
 test('the selection bar floats at the bottom of the form above the actions and never covers them', async ({ page, request }) => {
     const supplier = await readJson(await request.post('/api/suppliers', { data: { name: unique('Atelier') } }), isNamed);
     const product = (name: string) => createProduct(request, { name: unique(name), sellingPrice: 500 });
