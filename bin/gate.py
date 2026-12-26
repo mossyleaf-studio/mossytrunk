@@ -7,7 +7,7 @@ from pathlib import Path
 import check
 
 COVERAGE = "--coverage-crap4j var/coverage/crap4j.xml --coverage-xml var/coverage/coverage-xml --log-junit var/coverage/junit.xml --exclude-group timing"
-PHPUNIT = "php -d pcov.enabled=1 vendor/bin/paratest --processes=6 --configuration=%s --passthru-php='-d pcov.enabled=1'" % check.CONFIG
+PHPUNIT = "php -d pcov.enabled=1 vendor/bin/paratest --functional --processes=6 --configuration=%s --passthru-php='-d pcov.enabled=1'" % check.CONFIG
 LOCKS = ("composer.lock", "package-lock.json")
 ASSETS = ("assets/", "webpack.config.js", "package.json", "package-lock.json")
 STOP = Path("var/check/stop")

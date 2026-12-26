@@ -20,7 +20,7 @@ sh check.sh overlap                                     the pairs of requests on
 sh check.sh overlap "place an order" "import a new sale"   one pair, explained step by step
 SEED=7 HISTORIES=50000 sh check.sh history              other histories, or more of them
 SEED=7 HISTORIES=8000 sh check.sh edits                 the same for the edits (1800 by default)
-LANES=4 sh check.sh                                     fewer processes at once (one per processor by default)
+LANES=10 sh check.sh                                    on a quiet machine; 6 by default, more beside the browser tests of the gate makes these fail
 ```
 
 First see what moved in the covered code since the sync commit `1987c671` (see the coverage record below):
