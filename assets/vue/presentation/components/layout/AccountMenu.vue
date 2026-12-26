@@ -12,6 +12,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
     type AcceptableValue,
+    DropdownMenuArrow,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { LANGUAGES, currentLanguage } from '../../../i18n/locale.ts';
@@ -64,6 +65,7 @@ const signOut = () => logoutForm.value?.requestSubmit();
                     <DropdownMenuItem class="popover__item account-menu__sign-out" @select="signOut">
                         <LogOut size="1rem" :stroke-width="1.75" aria-hidden="true" /> {{ t('layout.signOut') }}
                     </DropdownMenuItem>
+                    <DropdownMenuArrow :width="0" :height="0" />
                 </DropdownMenuContent>
             </DropdownMenuPortal>
         </DropdownMenuRoot>

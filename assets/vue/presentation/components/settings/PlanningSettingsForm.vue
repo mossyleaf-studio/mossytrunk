@@ -30,7 +30,7 @@ const restDays = computed(() => [
     { value: '', label: t('settings.planning.noRestDay') },
     ...[1, 2, 3, 4, 5, 6, 7].map((day) => ({ value: day, label: weekday.format(Date.UTC(2026, 0, 4 + day)) })),
 ]);
-const { saving, errors, run } = useFormSubmit();
+const { saving, errors, saved, run } = useFormSubmit();
 const dirty = ref(false);
 const { settle } = useFormDirty(dirty, () => [steps.value, readyDaysBefore.value, restDay.value, commissionMargin.value]);
 
@@ -60,7 +60,7 @@ const onSubmit = () => run(async () => {
                     <FormField as="group" :label="t('settings.planning.margin')" :error="errors['readyDaysBefore']">
                         <ReadyMarginField v-model="readyDaysBefore" />
                     </FormField>
-                    <BaseButton type="submit" :loading="saving">{{ t('settings.planning.save') }}</BaseButton>
+                    <BaseButton type="submit" :loading="saving" :saved="saved">{{ t('settings.planning.save') }}</BaseButton>
                 </div>
             </div>
             <FormSection>

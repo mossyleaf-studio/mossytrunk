@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronDown, Tag, X } from '@lucide/vue';
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
+import { PopoverArrow, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import BaseSelect from '../ui/BaseSelect.vue';
 import CategoryMark from '../ui/CategoryMark.vue';
 import VariantChoice from '../products/VariantChoice.vue';
@@ -46,6 +46,7 @@ const collectionOptions = computed(() => [
                         <span class="eyebrow">{{ t('discounts.form.variant') }}</span>
                         <VariantChoice v-model="target.variant" :options="precision.variants" :none="t('discounts.form.allVariants')" :aria-label="t('discounts.form.variant')" />
                     </div>
+                    <PopoverArrow :width="0" :height="0" />
                 </PopoverContent>
             </PopoverPortal>
         </PopoverRoot>

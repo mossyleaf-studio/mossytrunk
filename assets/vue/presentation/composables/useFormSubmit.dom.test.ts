@@ -24,3 +24,30 @@ describe('useFormSubmit', () => {
         expect(document.activeElement).toBe(save);
     });
 });
+
+describe('the saved flag of useFormSubmit', () => {
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('stays 1.5 s after a success, from the latest one', async () => {
+        vi.useFakeTimers();
+        const { saved, run } = useFormSubmit();
+
+        await run(() => {});
+        vi.advanceTimersByTime(1000);
+        await run(() => {});
+        vi.advanceTimersByTime(1499);
+        expect(saved.value).toBe(true);
+        vi.advanceTimersByTime(1);
+
+        expect(saved.value).toBe(false);
+    });
+
+    it('is dropped by a refusal that follows a success', async () => {
+        const { saved, run } = useFormSubmit();
+        await run(() => {});
+
+        await run(() => { throw new Error('Refused'); });
+
+        expect(saved.value).toBe(false);
+    });
+});

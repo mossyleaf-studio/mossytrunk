@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Trash2 } from '@lucide/vue';
+import { Check, Trash2 } from '@lucide/vue';
 import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
@@ -10,7 +10,8 @@ withDefaults(defineProps<{
     disabled?: boolean;
     href?: string | null | undefined;
     keepFocus?: boolean;
-}>(), { variant: 'primary', type: 'button', loading: false, disabled: false, href: null, keepFocus: true });
+    saved?: boolean | undefined;
+}>(), { variant: 'primary', type: 'button', loading: false, disabled: false, href: null, keepFocus: true, saved: undefined });
 </script>
 
 <template>
@@ -23,14 +24,20 @@ withDefaults(defineProps<{
         :aria-disabled="disabled || loading || undefined"
         @click.capture="ignoreWhenUnavailable"
     >
+        <span class="button__content">
+            <span :class="['button__label', { 'button__label--replaced': saved }]"><Trash2 v-if="variant === 'delete'" size="1rem" aria-hidden="true" /><slot /></span>
+            <span v-if="saved !== undefined" :class="['button__saved', { 'button__saved--shown': saved }]">
+                <Check class="button__tick" size="0.875rem" :stroke-width="3" aria-hidden="true" />
+                {{ $t('common.saved') }}
+            </span>
+        </span>
         <span v-if="loading" class="button__spinner" aria-hidden="true" />
-        <Trash2 v-if="variant === 'delete'" size="1rem" aria-hidden="true" />
-        <slot />
     </button>
 </template>
 
 <style scoped>
 .button {
+    position: relative;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
@@ -44,7 +51,7 @@ withDefaults(defineProps<{
     font-weight: 600;
     font-size: var(--font-size-md);
     letter-spacing: 0.009rem;
-    transition: background var(--transition), border-color var(--transition), color var(--transition), opacity var(--transition);
+    transition: background var(--transition), border-color var(--transition), color var(--transition), opacity var(--transition), transform var(--duration-160) var(--ease-out);
 }
 
 .button:disabled, .button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
@@ -70,7 +77,24 @@ withDefaults(defineProps<{
 .button--inverse { min-height: auto; background: none; color: color-mix(in oklch, var(--color-surface) 85%, var(--color-ink)); padding: var(--space-1) var(--space-2); font-weight: 500; }
 .button--inverse:hover:not(:disabled, [aria-disabled="true"]) { color: var(--color-surface); text-decoration: underline; text-underline-offset: 0.1875rem; }
 
+@media (prefers-reduced-motion: no-preference) {
+    .button:active:not(:disabled, [aria-disabled="true"], .button--link, .button--ghost) { transform: scale(0.97); }
+    .button__saved--shown :deep(path) { stroke-dasharray: 23; animation: button-tick var(--duration-240) var(--ease-out); }
+}
+
+.button__content { display: inline-grid; justify-items: center; }
+.button__label,
+.button__saved { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); }
+.button__saved { gap: var(--space-1); visibility: hidden; }
+.button__saved--shown { visibility: visible; }
+.button__label--replaced { visibility: hidden; }
+.button--loading .button__content { opacity: 0; }
+@keyframes button-tick { from { stroke-dashoffset: 23; } }
+
 .button__spinner {
+    position: absolute;
+    inset: 0;
+    margin: auto;
     width: 0.85rem;
     height: 0.85rem;
     border: 0.125rem solid currentColor;

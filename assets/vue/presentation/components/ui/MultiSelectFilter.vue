@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Value extends string">
 import { computed, watch } from 'vue';
 import { Check, ChevronDown, Minus } from '@lucide/vue';
-import { ListboxContent, ListboxItem, ListboxRoot, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, VisuallyHidden } from 'reka-ui';
+import { ListboxContent, ListboxItem, ListboxRoot, PopoverArrow, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger, VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from './BaseButton.vue';
 import CategoryMark from './CategoryMark.vue';
@@ -62,6 +62,7 @@ const pick = (values: unknown) => { model.value = Array.isArray(values) ? values
                     <BaseButton class="multi-select__clear" variant="ghost" :disabled="picked === 0" @click="clear">{{ t('ui.filter.clear') }}</BaseButton>
                     <span class="multi-select__result">{{ resultLabel }}</span>
                 </div>
+                <PopoverArrow :width="0" :height="0" />
             </PopoverContent>
         </PopoverPortal>
     </PopoverRoot>

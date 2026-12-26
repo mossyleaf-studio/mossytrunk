@@ -1,0 +1,70 @@
+const SLIDES = 'segmented__item--slides';
+
+const isChosen = (state: string | null | undefined) => state === 'on' || state === 'checked';
+
+function slideBackground(from: HTMLElement, to: HTMLElement) {
+    if (!from.offsetWidth || !to.offsetWidth) return;
+    const { a: scale, e: shift } = new DOMMatrixReadOnly(getComputedStyle(from, '::before').transform);
+    const start = from.offsetLeft + from.clientLeft + shift;
+    from.classList.remove(SLIDES);
+    to.style.setProperty('--slide-x', `${start - to.offsetLeft - to.clientLeft}px`);
+    to.style.setProperty('--slide-scale', String((from.clientWidth * scale) / to.clientWidth));
+    to.classList.add(SLIDES);
+    to.addEventListener('animationend', () => to.classList.remove(SLIDES), { once: true });
+}
+
+export function watchMotion() {
+    const openers = new WeakMap<Element, HTMLElement>();
+    const left = new WeakMap<Element, Element>();
+
+    function rememberOpener({ target, relatedTarget }: FocusEvent) {
+        const popover = relatedTarget instanceof Element ? relatedTarget.closest('.popover') : null;
+        if (popover && target instanceof HTMLElement && !popover.contains(target) && !openers.has(popover)) openers.set(popover, target);
+    }
+
+    function close(popover: HTMLElement) {
+        const active = document.activeElement;
+        if (active && popover.contains(active)) {
+            left.set(popover, active);
+            openers.get(popover)?.focus({ preventScroll: true });
+        }
+        popover.inert = true;
+    }
+
+    function reopen(popover: HTMLElement) {
+        popover.inert = false;
+        const back = left.get(popover);
+        if (!back) return;
+        left.delete(popover);
+        const target = back instanceof HTMLElement && popover.contains(back) ? back : popover;
+        target.focus({ preventScroll: true });
+    }
+
+    function endLeaving({ key }: KeyboardEvent) {
+        if (key !== 'Escape') return;
+        document.querySelectorAll('.popover[inert]').forEach((popover) => popover.dispatchEvent(new AnimationEvent('animationend', { animationName: 'popover-leave' })));
+    }
+
+    const observer = new MutationObserver((records) => {
+        for (const { target, oldValue } of records) {
+            if (!(target instanceof HTMLElement)) continue;
+            const state = target.dataset['state'];
+            if (target.matches('.popover')) {
+                if (state === 'closed') close(target);
+                else if (target.inert) reopen(target);
+            } else if (target.matches('.segmented__item') && isChosen(state) && !isChosen(oldValue)) {
+                const from = records.find((record) => record.target !== target && record.target.parentElement === target.parentElement && isChosen(record.oldValue))?.target;
+                if (from instanceof HTMLElement) slideBackground(from, target);
+            }
+        }
+    });
+    observer.observe(document.documentElement, { subtree: true, attributeFilter: ['data-state'], attributeOldValue: true });
+    document.addEventListener('focusout', rememberOpener, true);
+    window.addEventListener('keydown', endLeaving, true);
+
+    return () => {
+        observer.disconnect();
+        document.removeEventListener('focusout', rememberOpener, true);
+        window.removeEventListener('keydown', endLeaving, true);
+    };
+}

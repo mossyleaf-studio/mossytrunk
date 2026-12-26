@@ -1,6 +1,7 @@
 import { createApp, h, nextTick } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import common from '../../../i18n/fr/common.json';
 import settings from '../../../i18n/fr/settings.json';
 import ui from '../../../i18n/fr/ui.json';
 import ContributionRatesForm from './ContributionRatesForm.vue';
@@ -17,7 +18,7 @@ function mount(submit: (years: ContributionYear[]) => Promise<unknown>) {
     host = document.createElement('div');
     document.body.append(host);
     const years = [{ year: 2026, sales: 1280, commissions: 1217 }, { year: 2025, sales: 1230, commissions: 1200 }];
-    createApp({ render: () => h(ContributionRatesForm, { years, submit }) }).use(createI18n({ legacy: false, locale: 'fr', messages: { fr: { settings, ui } } })).mount(host);
+    createApp({ render: () => h(ContributionRatesForm, { years, submit }) }).use(createI18n({ legacy: false, locale: 'fr', messages: { fr: { common, settings, ui } } })).mount(host);
 }
 
 async function type(label: string, value: string) {

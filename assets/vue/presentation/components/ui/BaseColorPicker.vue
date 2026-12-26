@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
+import { PopoverArrow, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import ColorPanel from './ColorPanel.vue';
 
 defineProps<{ label: string }>();
@@ -20,6 +20,7 @@ function onOpen(open: boolean) {
         <PopoverPortal>
             <PopoverContent class="popover color-picker__content" side="bottom" align="start" :side-offset="8" :aria-label="label">
                 <ColorPanel v-model="color" />
+                <PopoverArrow :width="0" :height="0" />
             </PopoverContent>
         </PopoverPortal>
     </PopoverRoot>

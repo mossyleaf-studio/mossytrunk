@@ -25,7 +25,7 @@ const form = reactive({
     latePenaltyRate: props.settings.latePenaltyRate,
     firstInvoiceNumber: String(props.settings.firstInvoiceNumber),
 });
-const { saving, errors, run } = useFormSubmit('form');
+const { saving, errors, saved, run } = useFormSubmit('form');
 const dirty = ref(false);
 const { settle } = useFormDirty(dirty, () => form);
 
@@ -78,7 +78,7 @@ const onSubmit = () => run(async () => {
             </FormSection>
             <FormErrors :errors="errors" />
             <FormActions>
-                <BaseButton type="submit" :loading="saving">{{ t('settings.documents.save') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving" :saved="saved">{{ t('settings.documents.save') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

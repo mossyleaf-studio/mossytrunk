@@ -1,5 +1,6 @@
 import './leave-guard.ts';
 import { installCommitBeforeClick } from './vue/presentation/composables/commitBeforeClick.ts';
+import { watchMotion } from './vue/presentation/composables/sharedMotion.ts';
 import { registerVueControllerComponents } from '@symfony/ux-vue';
 import '@hotwired/turbo';
 import './stimulus_bootstrap.ts';
@@ -17,6 +18,7 @@ import './styles/base.css';
 import './styles/modal.css';
 
 installCommitBeforeClick();
+watchMotion();
 installSignInRedirect();
 
 const pages = import.meta.webpackContext('./vue/presentation/pages', { recursive: true, regExp: /\.vue$/, mode: 'lazy', prefetch: true });
