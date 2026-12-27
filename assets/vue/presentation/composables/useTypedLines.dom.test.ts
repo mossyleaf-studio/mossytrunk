@@ -6,7 +6,13 @@ import { commissionTotal } from '../../domain/commissionTotals.ts';
 import { useTypedLines } from './useTypedLines.ts';
 import { present } from '../../domain/present.ts';
 
-const typing = (value: string) => ({ target: { value } }) as unknown as Event;
+const typing = (value: string) => {
+    const input = document.createElement('input');
+    const event = new Event('input');
+    input.value = value;
+    input.dispatchEvent(event);
+    return event;
+};
 
 describe('useTypedLines', () => {
     it('follows what is typed until the field is left or the lines change', async () => {

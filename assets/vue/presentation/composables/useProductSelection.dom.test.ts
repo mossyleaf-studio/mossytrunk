@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import { toCents } from '../../domain/cents.ts';
-import type { Product } from '../../domain/product.ts';
+import { aProduct } from '../recordsHarness.ts';
 import { useProductFilters } from './useProductFilters.ts';
 import { useProductSelection } from './useProductSelection.ts';
 
@@ -74,7 +74,7 @@ describe('useProductFilters selection across filters', () => {
 });
 
 describe('useProductSelection', () => {
-    const products = ref([product('a', 't1'), product('b', 't1'), product('c', 't2')] as unknown as Product[]);
+    const products = ref(['a', 'b', 'c'].map((id) => aProduct({ id })));
     const selection = (ids: string[], hidden: number) => {
         const selectedIds = ref(ids);
         return { selectedIds, ...useProductSelection(products, selectedIds, ref(hidden)) };
