@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { toCents } from './cents.ts';
-import type { ProductDetail } from './product.ts';
+import type { Product, ProductPriceHistoryEntry } from './product.ts';
 import { priceRowsOf } from './productPriceRows.ts';
 
-const detail = (product: object, priceHistory: object[] = []) => ({
-    product: { kind: 'article', sellingPrice: toCents(5), stockUnitCost: toCents(2), formats: [], ...product },
+const detail = (product: Partial<Product>, priceHistory: ProductPriceHistoryEntry[] = []) => ({
+    product: { kind: 'article', sellingPrice: toCents(5), stockUnitCost: toCents(2), formats: [], channelPrices: {}, ...product },
     priceHistory,
-}) as unknown as ProductDetail;
+});
+
+const change = (id: string, format: string | null): ProductPriceHistoryEntry => ({ id, format, price: toCents(5), since: '2026-01-01T00:00', sinceDay: '2026-01-01' });
 
 const formats = [{ name: 'A5', price: toCents(6), channelPrices: {} }, { name: 'A4', price: toCents(9), channelPrices: {} }];
 
@@ -16,11 +18,11 @@ describe('priceRowsOf', () => {
     });
 
     it('has one row per format, with its own history whatever the case', () => {
-        const history = [{ id: '1', format: 'a5' }, { id: '2', format: 'A4' }, { id: '3', format: null }];
+        const history = [change('1', 'a5'), change('2', 'A4'), change('3', null)];
         const rows = priceRowsOf(detail({ formats }, history));
 
         expect(rows.map((row) => [row.suffix, row.price, row.margin])).toEqual([[' — A5', 600, 400], [' — A4', 900, 700]]);
-        expect(rows.map((row) => row.history.map((change) => change.id))).toEqual([['1'], ['2']]);
+        expect(rows.map((row) => row.history.map((entry) => entry.id))).toEqual([['1'], ['2']]);
     });
 
     it('has no margin for a product never bought', () => {

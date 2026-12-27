@@ -172,7 +172,9 @@ const strictTyped = typedTests.flatMap(({ files, project }) => [
     {
         files,
         languageOptions: { parserOptions: { project, tsconfigRootDir: import.meta.dirname } },
+        plugins: { app: { rules: { 'no-double-assertion': doubleAssertion } } },
         rules: {
+            'app/no-double-assertion': 'error',
             '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
             '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
         },

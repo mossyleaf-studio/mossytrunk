@@ -549,6 +549,10 @@ describe('strict typed lint', { timeout: 60000 }, () => {
         expect(await rulesOf(script(code.replaceAll('export ', '')), component)).toContain(rule);
     });
 
+    it.each(['assets/vue/domain/cents.test.ts', 'e2e/tests/orders.spec.ts'])('refuses as unknown as in %s', async (filePath) => {
+        expect(await rulesOf('export const f = (x: string) => x as unknown as number;\n', filePath)).toContain('app/no-double-assertion');
+    });
+
     it('refuses an unsafe any in the script of a component', async () => {
         expect(await rulesOf(script('const read = (text: string): string => JSON.parse(text);'), component)).toContain('@typescript-eslint/no-unsafe-return');
     });
