@@ -27,6 +27,7 @@ final readonly class ProductsAnalysis
         private SalesCalendar $calendar,
         private ReportedProducts $products,
         private ClockInterface $clock,
+        private SleepingStockOfTheYear $sleeping,
     ) {
     }
 
@@ -39,9 +40,12 @@ final readonly class ProductsAnalysis
         $analysed = $this->analysed($articles, $range, $current, $calendar, $units);
         $ranking = MarginClass::ranking(array_map(static fn (AnalysedProduct $product): array => ['name' => $product->product->name, 'margin' => $product->margin()], $analysed));
 
-        $stockCost = $current ? Money::sum(array_map(static fn (ReportedProduct $product): Money => StockPotential::of($product)->stockCost, $articles)) : null;
+        $sleepingStock = $current ? [
+            'cost' => $this->sleeping->cost($articles)->amount(),
+            'stockCost' => Money::sum(array_map(static fn (ReportedProduct $product): Money => StockPotential::of($product)->stockCost, $articles))->amount(),
+        ] : null;
 
-        return new Analysis($range, $current, $calendar, $units, $analysed, self::benchmarks($analysed), $ranking, $stockCost);
+        return new Analysis($range, $current, $calendar, $units, $analysed, self::benchmarks($analysed), $ranking, $sleepingStock);
     }
 
     /**

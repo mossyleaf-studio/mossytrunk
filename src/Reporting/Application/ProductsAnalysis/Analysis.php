@@ -17,6 +17,7 @@ final readonly class Analysis
      * @param array<string, AnalysedProduct>                              $analysed
      * @param array<string, CategoryBenchmark>                            $benchmarks
      * @param array<string, array{class: MarginClass, cumulative: Money}> $ranking
+     * @param array{cost: int, stockCost: int}|null                       $sleepingStock
      */
     public function __construct(
         public DateRange $range,
@@ -26,7 +27,7 @@ final readonly class Analysis
         public array $analysed,
         public array $benchmarks,
         public array $ranking,
-        public ?Money $stockCost,
+        public ?array $sleepingStock,
     ) {
     }
 }

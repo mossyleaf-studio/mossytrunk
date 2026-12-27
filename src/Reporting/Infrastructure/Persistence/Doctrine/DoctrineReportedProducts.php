@@ -7,6 +7,7 @@ namespace App\Reporting\Infrastructure\Persistence\Doctrine;
 use App\Product\Domain\ProductKind;
 use App\Product\Infrastructure\Persistence\Doctrine\CurrentPrices;
 use App\Reporting\Application\ReportedProducts;
+use App\Reporting\Domain\ReportedLot;
 use App\Reporting\Domain\ReportedProduct;
 use App\Reporting\Domain\ReportedStock;
 use App\Shared\Application\WorkspaceContext;
@@ -29,10 +30,11 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
     {
         $parameters = ['workspace' => $this->workspace->current()->id()->toRfc4122(), 'article' => ProductKind::Article->value];
         $stocks = $this->stocks($parameters);
+        $lots = $this->lots($parameters);
 
         $prices = $this->prices->own();
 
-        return array_map(static fn (array $row): ReportedProduct => self::product($row, $stocks, $prices[SqlValue::string($row['id'])] ?? []), $this->products($parameters));
+        return array_map(static fn (array $row): ReportedProduct => self::product($row, $stocks, $lots, $prices[SqlValue::string($row['id'])] ?? []), $this->products($parameters));
     }
 
     /**
@@ -65,7 +67,7 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
     {
         $rows = $this->connection->fetchAllAssociative(
             <<<'SQL'
-                SELECT i.product_id, i.variant, i.on_hand, MIN(l.received_at) AS first_received_at,
+                SELECT i.id, i.product_id, i.variant, i.on_hand, MIN(l.received_at) AS first_received_at,
                     COALESCE(SUM(l.total_cost_cents - ROUND(l.total_cost_cents::numeric * (l.quantity - l.remaining) / l.quantity)), 0)::bigint AS remaining_value
                 FROM stock_item i
                 JOIN product p ON p.id = i.product_id
@@ -85,11 +87,45 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
     }
 
     /**
+     * @param array<string, string> $parameters
+     *
+     * @return array<string, list<ReportedLot>>
+     */
+    private function lots(array $parameters): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            <<<'SQL'
+                SELECT l.id, l.item_id, l.received_at, l.quantity, l.remaining, l.total_cost_cents
+                FROM stock_lot l
+                JOIN stock_item i ON i.id = l.item_id
+                JOIN product p ON p.id = i.product_id
+                WHERE p.workspace_id = :workspace AND p.kind = :article AND l.remaining > 0
+                ORDER BY l.received_at, l.id
+                SQL,
+            $parameters,
+        );
+
+        $byItem = [];
+        foreach ($rows as $row) {
+            $byItem[SqlValue::string($row['item_id'])][] = new ReportedLot(
+                SqlValue::string($row['id']),
+                new \DateTimeImmutable(SqlValue::string($row['received_at'])),
+                SqlValue::int($row['quantity']),
+                SqlValue::int($row['remaining']),
+                Money::cents(SqlValue::int($row['total_cost_cents'])),
+            );
+        }
+
+        return $byItem;
+    }
+
+    /**
      * @param array<string, mixed>                      $row
      * @param array<string, list<array<string, mixed>>> $stocks
+     * @param array<string, list<ReportedLot>>          $lots
      * @param array<string, int>                        $prices
      */
-    private static function product(array $row, array $stocks, array $prices): ReportedProduct
+    private static function product(array $row, array $stocks, array $lots, array $prices): ReportedProduct
     {
         $id = SqlValue::string($row['id']);
         $variants = self::labels($row['variants']);
@@ -103,11 +139,11 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
             SqlValue::string($row['category_name']),
             false,
             SqlValue::bool($row['archived']),
-            array_map(static function (array $stock) use ($variants, $formats, $prices, $headline): ReportedStock {
+            array_map(static function (array $stock) use ($variants, $formats, $lots, $prices, $headline): ReportedStock {
                 $variant = SqlValue::nullableString($stock['variant']);
                 $format = null === $variant ? '' : VariantLabel::split($variant, $formats)[0] ?? '';
 
-                return self::stock($stock, $variants, Money::cents($prices[mb_strtolower($format)] ?? $prices[''] ?? $headline));
+                return self::stock($stock, $variants, Money::cents($prices[mb_strtolower($format)] ?? $prices[''] ?? $headline), $lots[SqlValue::string($stock['id'])] ?? []);
             }, $stocks[$id] ?? []),
         );
     }
@@ -115,8 +151,9 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
     /**
      * @param array<string, mixed> $row
      * @param list<string>         $variants
+     * @param list<ReportedLot>    $lots
      */
-    private static function stock(array $row, array $variants, Money $price): ReportedStock
+    private static function stock(array $row, array $variants, Money $price, array $lots): ReportedStock
     {
         $firstReceivedAt = SqlValue::nullableString($row['first_received_at']);
 
@@ -126,6 +163,7 @@ final readonly class DoctrineReportedProducts implements ReportedProducts
             Money::cents(SqlValue::int($row['remaining_value'])),
             null === $firstReceivedAt ? null : new \DateTimeImmutable($firstReceivedAt),
             $price,
+            $lots,
         );
     }
 

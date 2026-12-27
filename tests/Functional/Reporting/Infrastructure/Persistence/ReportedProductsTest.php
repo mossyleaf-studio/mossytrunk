@@ -112,6 +112,8 @@ final class ReportedProductsTest extends KernelTestCase
         self::assertSame([1_500, 1_500], array_map(static fn ($stock): int => $stock->sellingPrice->amount(), $byName['Forêt']));
         self::assertSame([[true, 50_000, 50_000]], $values('Grand lot'));
         $several = array_values(array_filter($byName['Forêt'], static fn ($stock): bool => 5 === $stock->onHand));
+        self::assertSame([[10, 5, 1_000]], array_map(static fn ($lot): array => [$lot->quantity, $lot->remaining, $lot->totalCost->amount()], $several[0]->lots));
+        self::assertSame([], $byName['Mousse'][0]->lots);
         self::assertEquals(new \DateTimeImmutable('2026-05-01'), $several[0]->firstReceivedAt);
     }
 

@@ -8,9 +8,6 @@ use App\Reporting\Domain\Analysis\CategoryBenchmark;
 use App\Reporting\Domain\Analysis\Exposure;
 use App\Reporting\Domain\Analysis\MarginClass;
 use App\Reporting\Domain\Analysis\SoldEvent;
-use App\Reporting\Domain\Analysis\Verdict;
-use App\Reporting\Domain\StockPotential;
-use App\Shared\Domain\Money;
 
 final readonly class ProductsAnalysisView
 {
@@ -66,29 +63,9 @@ final readonly class ProductsAnalysisView
                 'revenue' => array_sum(array_column($rows, 'revenue')),
                 'margin' => array_sum(array_column($rows, 'margin')),
                 'onHand' => array_sum(array_column($rows, 'onHand')),
-                'sleepingStock' => self::sleepingStock($analysis, $rows),
+                'sleepingStock' => $analysis->sleepingStock,
             ],
         );
-    }
-
-    /**
-     * @param list<array{id: string, verdict: string|null}> $rows
-     *
-     * @return array{cost: int, stockCost: int}|null
-     */
-    private static function sleepingStock(Analysis $analysis, array $rows): ?array
-    {
-        if (null === $analysis->stockCost) {
-            return null;
-        }
-        $cost = Money::zero();
-        foreach ($rows as $row) {
-            if (Verdict::Discontinue->value === $row['verdict']) {
-                $cost = $cost->add(StockPotential::of($analysis->analysed[$row['id']]->product)->stockCost);
-            }
-        }
-
-        return ['cost' => $cost->amount(), 'stockCost' => $analysis->stockCost->amount()];
     }
 
     /**
