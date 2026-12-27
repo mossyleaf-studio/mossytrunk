@@ -43,7 +43,7 @@ OUTPUT_SYNC = $(if $(filter output-sync,$(.FEATURES)),--output-sync=target)
 BUILD = docker buildx build --platform $(PLATFORM) --target prod -t $(IMAGE):$(TAG) -t $(IMAGE):latest
 NEEDS_DEPLOY_TARGET = @test -n "$(DEPLOY_HOST)" -a -n "$(DEPLOY_DIR)" || { echo "Set DEPLOY_HOST and DEPLOY_DIR (e.g. in .deploy.env)"; exit 1; }
 
-.PHONY: rules up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-deps ci-node ci-lint ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
+.PHONY: rules up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-deps ci-node ci-assets ci-lint ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
 
 up: ## Start the dev stack (URLs at the top of the Makefile)
 	$(DC) up -d --wait $(UP_SERVICES)
@@ -157,10 +157,12 @@ ci-lint: ## One PHP linter from a fresh checkout, without the database (LINT=php
 	$(if $(filter phpstan,$(LINT)),$(RUN) --no-deps php php bin/console cache:warmup)
 	$(MAKE) $(LINT) EXEC='$(RUN) --no-deps'
 
-ci-build: ci-up ## Install PHP and JS dependencies (node_modules kept when the CI cache restored it) and build the production assets
+ci-assets: ## Build the production assets, unless the CI cache restored them (outside CI, public/build may be old: always built)
+	$(if $(CI),test -d public/build || )$(MAKE) assets
+
+ci-build: ci-up ## Install PHP and JS dependencies and build the production assets (node_modules and the assets kept when the CI cache restored them)
 	$(PHP) composer install --no-interaction --no-progress
-	$(MAKE) ci-node
-	$(MAKE) assets
+	$(MAKE) ci-node ci-assets
 
 ci-warmup: ci-up ## Start the dev stack and warm its cache (PHPStan reads the dev container)
 	$(CONSOLE) cache:warmup
