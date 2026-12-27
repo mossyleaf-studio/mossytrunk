@@ -244,7 +244,7 @@
         "tests/Functional/Order/Presentation/Api/OrderApiTest.php": 331,
         "tests/Functional/Planning/Application/PlanningUseCasesTest.php": 456,
         "tests/Functional/Planning/Application/RestockUseCasesTest.php": 418,
-        "tests/Functional/Shared/Presentation/Api/QueryCountTest.php": 386,
+        "tests/Functional/Shared/Presentation/Api/QueryCountTest.php": 377,
         "tests/Unit/Discount/Domain/DiscountRuleTest.php": 451,
         "tests/Unit/Order/Domain/OrderTest.php": 733,
         "tests/Unit/Purchasing/Domain/SupplierOrderTest.php": 532,

@@ -318,17 +318,8 @@ final class QueryCountTest extends WebTestCase
         $client->enableProfiler();
         $client->jsonRequest('POST', "/api/supplier-orders/$order/reception", ['lines' => $received]);
         self::assertResponseStatusCodeSame(204);
-        $collector = $this->databaseProfile($client);
 
-        $reads = 0;
-        foreach ($collector->getQueries() as $queries) {
-            foreach (\is_array($queries) ? $queries : [] as $query) {
-                $sql = \is_array($query) ? ($query['sql'] ?? null) : null;
-                $reads += \is_string($sql) && 1 === preg_match('/^\s*SELECT .* FROM (product|stock_item|"order") /is', $sql) ? 1 : 0;
-            }
-        }
-
-        return $reads;
+        return $this->readsOf($client, 'product|stock_item|"order"');
     }
 
     private function planCollections(KernelBrowser $client, int $collections, int $designs): void
