@@ -20,7 +20,7 @@
     "vueCompilerOptions": {
         "strictTemplates": true,
         "fallthroughAttributes": true,
-        "dataAttributes": ["data-*"]
+        "dataAttributes": ["data-*", "aria-*"]
     },
     "include": ["assets/**/*.ts", "assets/**/*.vue"]
 }

@@ -662,12 +662,14 @@ describe('components imported by a test', () => {
         writeFileSync(`${probe}/tsconfig.json`, JSON.stringify({ extends: '../../tsconfig.json', include: [...include.map((path) => `../../${path}`), '*.vue'] }));
         writeFileSync(`${probe}/Refused.vue`, [
             '<script setup lang="ts">',
+            "import { NumberFieldInput } from 'reka-ui';",
             badge,
             '</script>',
             '<template>',
             '    <StatusBadge tone="success" nickname="pink" />',
             '    <StatusBadge :tone="1" />',
             '    <StatusBadge tone="success" @closed="String" />',
+            '    <NumberFieldInput aria-label="a" nickname="pink" />',
             '</template>',
         ].join('\n'));
         writeFileSync(`${probe}/Accepted.vue`, [
@@ -684,9 +686,10 @@ describe('components imported by a test', () => {
         const { stdout } = spawnSync('node_modules/.bin/vue-tsc', ['--noEmit', '-p', `${probe}/tsconfig.json`], { encoding: 'utf8' });
 
         expect(stdout.match(/^\S+\(\d+,\d+\): error TS\d+/gm)?.map((error) => error.replace(/,\d+\)/, ')'))).toEqual([
-            `${probe}/Refused.vue(5): error TS2353`,
-            `${probe}/Refused.vue(6): error TS2322`,
-            `${probe}/Refused.vue(7): error TS2353`,
+            `${probe}/Refused.vue(6): error TS2353`,
+            `${probe}/Refused.vue(7): error TS2322`,
+            `${probe}/Refused.vue(8): error TS2353`,
+            `${probe}/Refused.vue(9): error TS2353`,
         ]);
     });
 });
