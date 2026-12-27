@@ -12,12 +12,16 @@ use App\Integration\Application\ListExternalItems\ExternalItemView;
 use App\Integration\Application\ListExternalItems\ListExternalItemsHandler;
 use App\Integration\Domain\UnknownItems;
 use App\Product\Application\CreateCategory\CreateCategoryHandler;
+use App\Product\Application\CreateProduct\CreateProduct;
+use App\Product\Application\CreateProduct\CreateProductHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
+use App\Product\Domain\ProductKind;
 use App\Product\Domain\ProductRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\ExternalSales;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Uid\Ulid;
@@ -59,6 +63,29 @@ final class ImportSumUpCatalogueTest extends KernelTestCase
         ], $this->links());
     }
 
+    public function testSearchesProductsByReferenceNoMoreForALargerFile(): void
+    {
+        $this->connect(UnknownItems::LinkByHand);
+        self::createProduct('Forêt', 1_500, variants: ['A4'], reference: 'FOR-1');
+
+        $small = $this->searchesByReference(['FOR-1', 'FOR-1-A4', 'NOPE-1']);
+        $large = $this->searchesByReference(['FOR-1', 'FOR-1-A4', 'NOPE-2-A4', 'NOPE-3-B-A4', 'NOPE-4']);
+
+        self::assertSame($small, $large);
+    }
+
+    public function testTheSkuOfASupplyMatchesNothing(): void
+    {
+        self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, variants: ['A4'], kind: ProductKind::Supply, reference: 'SUP-1'));
+        $this->connect(UnknownItems::LinkByHand);
+
+        $report = self::getContainer()->get(ImportCatalogueHandler::class)('sumup', self::HEADER
+            ."Un,,8.00,,No,,SUP-1,,\r\n"
+            ."Deux,,8.00,,No,,SUP-1-A4,,\r\n");
+
+        self::assertSame([2, 0, 2], [$report->itemsRead, $report->itemsLinked, $report->itemsToLink]);
+    }
+
     public function testItemsSeenAtTheSameMomentComeLastCreatedFirst(): void
     {
         self::mockTime('2026-07-01 10:00');
@@ -89,6 +116,23 @@ final class ImportSumUpCatalogueTest extends KernelTestCase
 
         $this->expectException(ServiceLacksCapability::class);
         self::getContainer()->get(ImportCatalogueHandler::class)('etsy', self::HEADER);
+    }
+
+    /**
+     * @param list<string> $skus
+     */
+    private function searchesByReference(array $skus): int
+    {
+        $queries = self::getContainer()->get('doctrine.debug_data_holder');
+        self::assertInstanceOf(DebugDataHolder::class, $queries);
+        $queries->reset();
+
+        self::getContainer()->get(ImportCatalogueHandler::class)('sumup', self::HEADER.implode('', array_map(static fn (string $sku): string => "Article $sku,,8.00,,No,,$sku,,\r\n", $skus)));
+
+        $sql = array_column($queries->getData()['default'] ?? [], 'sql');
+        self::assertNotEmpty($sql);
+
+        return \count(preg_grep('/FROM product .+\.reference = \?/s', $sql) ?: []);
     }
 
     private function connect(UnknownItems $unknownItems): void
