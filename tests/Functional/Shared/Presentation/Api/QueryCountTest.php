@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Shared\Presentation\Api;
 
 use App\Tests\Support\CategoriesApi;
+use App\Tests\Support\CountsQueries;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
-use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpKernel\Profiler\Profile;
 
 final class QueryCountTest extends WebTestCase
 {
+    use CountsQueries;
     use SignsInClient;
 
     private int $plannedEvents = 0;
@@ -382,36 +382,5 @@ final class QueryCountTest extends WebTestCase
         $client->jsonRequest('GET', '/api/sales-channels');
 
         return Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id');
-    }
-
-    private function managedEntitiesOf(KernelBrowser $client, string $url): int
-    {
-        $client->enableProfiler();
-        $client->jsonRequest('GET', $url);
-        self::assertResponseIsSuccessful();
-        $collector = $this->databaseProfile($client);
-
-        return $collector->getManagedEntityCount();
-    }
-
-    private function queriesOf(KernelBrowser $client, string $url): int
-    {
-        $client->enableProfiler();
-        $client->jsonRequest('GET', $url);
-        self::assertResponseIsSuccessful();
-        $collector = $this->databaseProfile($client);
-
-        return $collector->getQueryCount();
-    }
-
-    private function databaseProfile(KernelBrowser $client): DoctrineDataCollector
-    {
-        $profile = $client->getProfile();
-        self::assertInstanceOf(Profile::class, $profile);
-        $collector = $profile->getCollector('db');
-        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
-        self::assertGreaterThan(0, $collector->getQueryCount());
-
-        return $collector;
     }
 }
