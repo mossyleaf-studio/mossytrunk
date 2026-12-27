@@ -484,7 +484,6 @@ final class OrderTest extends TestCase
         [$into, $other] = $orders($this);
 
         (new OrderMerge())->absorb($into, $other, new NoChannelCharges());
-
         self::assertSame(2, $into->lines()[0]->quantity());
     }
 

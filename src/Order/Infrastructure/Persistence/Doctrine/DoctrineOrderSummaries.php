@@ -33,6 +33,7 @@ final readonly class DoctrineOrderSummaries implements OrderSummaries
         LEFT JOIN LATERAL (
             SELECT JSON_AGG(reference ORDER BY id) AS sale_references FROM order_imported_sale WHERE order_id = o.id
         ) s ON TRUE
+        WHERE o.workspace_id = :workspace
         SQL;
 
     public function __construct(
@@ -45,7 +46,7 @@ final readonly class DoctrineOrderSummaries implements OrderSummaries
     public function list(?Ulid $eventId = null): array
     {
         return $this->summaries(
-            'WHERE o.workspace_id = :workspace AND (CAST(:event AS uuid) IS NULL OR o.event_id = CAST(:event AS uuid))',
+            'AND (CAST(:event AS uuid) IS NULL OR o.event_id = CAST(:event AS uuid))',
             ['event' => $eventId?->toRfc4122()],
         );
     }
@@ -54,9 +55,11 @@ final readonly class DoctrineOrderSummaries implements OrderSummaries
     {
         return $this->summaries(
             <<<'SQL'
-                JOIN "order" m ON m.id = :order AND m.workspace_id = o.workspace_id
-                WHERE o.workspace_id = :workspace AND m.status = 'open' AND o.status = 'open' AND o.id <> m.id
-                    AND o.source = m.source AND o.event_id IS NOT DISTINCT FROM m.event_id AND o.channel_id IS NOT DISTINCT FROM m.channel_id
+                AND o.status = 'open' AND EXISTS (
+                    SELECT 1 FROM "order" m
+                    WHERE m.id = :order AND m.workspace_id = :workspace AND m.status = 'open' AND m.id <> o.id
+                        AND m.source = o.source AND m.event_id IS NOT DISTINCT FROM o.event_id AND m.channel_id IS NOT DISTINCT FROM o.channel_id
+                )
                 SQL,
             ['order' => $orderId->toRfc4122()],
         );

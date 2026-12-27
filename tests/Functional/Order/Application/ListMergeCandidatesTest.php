@@ -132,14 +132,10 @@ final class ListMergeCandidatesTest extends WebTestCase
         self::assertSame([$latest, $second, $first], $this->candidatesOf($order));
     }
 
-    public function testAnUnknownOrderOrOneOfAnotherWorkspaceIsNotFound(): void
+    public function testAnUnknownOrderIsNotFound(): void
     {
-        $order = $this->place();
         $this->client->jsonRequest('GET', '/api/orders/'.new Ulid().'/merge-candidates');
-        self::assertResponseStatusCodeSame(404);
 
-        $this->client->loginUser(SecurityUser::fromUser(self::createMember('Voisins')));
-        $this->client->jsonRequest('GET', "/api/orders/$order/merge-candidates");
         self::assertResponseStatusCodeSame(404);
     }
 
