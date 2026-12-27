@@ -18,7 +18,7 @@ describe('commit before click', () => {
     let clicked: Mock<() => void>;
 
     beforeEach(() => {
-        document.body.innerHTML = '<input role="spinbutton"><input type="text" id="text"><button>Save</button><button disabled>Off</button><a href="/x">Go</a><select></select>';
+        document.body.innerHTML = '<input role="spinbutton"><input type="text" id="text"><button>Save</button><button disabled>Off</button><a href="#x">Go</a><select></select>';
         field = document.querySelector('[role=spinbutton]') as HTMLInputElement;
         button = document.querySelector('button') as HTMLButtonElement;
         committed = vi.fn();

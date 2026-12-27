@@ -1,4 +1,4 @@
-import { createApp, h, nextTick } from 'vue';
+import { createApp, h, nextTick, type App } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { TooltipProvider } from 'reka-ui';
 import common from '../../../i18n/fr/common.json';
@@ -10,8 +10,10 @@ import { present } from '../../../domain/present.ts';
 import { find, findAll, textOf, withText } from '../../domHarness.ts';
 
 export let host: HTMLElement;
+let app: App;
 
 export const cleanup = () => {
+    app.unmount();
     host.remove();
     document.body.innerHTML = '';
 };
@@ -54,7 +56,8 @@ export async function mount(services: Service[], props: Props = {}) {
             (...args: unknown[]) => { (calls[name] ??= []).push(args); },
         ]),
     );
-    createApp({ render: () => h(TooltipProvider, null, () => h(ConnectedServices, { services, ...props, ...listeners })) }).use(i18n).mount(host);
+    app = createApp({ render: () => h(TooltipProvider, null, () => h(ConnectedServices, { services, ...props, ...listeners })) }).use(i18n);
+    app.mount(host);
     await settle();
     return calls;
 }
