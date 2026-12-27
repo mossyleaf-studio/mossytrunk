@@ -75,6 +75,7 @@ test('a menu closed and opened again while it moves stays usable, and Escape pre
 
     const { card, combobox } = await restDay(page);
     await expect(card).toBeVisible();
+    await page.addStyleTag({ content: ':root { --duration-180: 1s; }' });
     await combobox.press('Enter');
     const list = page.locator('.select__content');
     expect(await animationsOf(list)).toBeGreaterThan(0);
@@ -129,6 +130,7 @@ test('the background of a segmented choice slides to the chosen item, and jumps 
     expect(await animationsOf(kinds)).toBe(0);
 
     const items = kinds.locator('.segmented__item');
+    await page.addStyleTag({ content: ':root { --duration-180: 1s; }' });
     await items.nth(1).click();
     expect(await slidesOf(items.nth(1))).toBe(1);
     await items.nth(0).click();
