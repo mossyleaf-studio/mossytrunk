@@ -312,7 +312,6 @@
     },
     "spacingScale": {
         "assets/vue/presentation/components/dashboard/BestSellers.vue": 1,
-        "assets/vue/presentation/components/dashboard/MonthlyResultChart.vue": 2,
         "assets/vue/presentation/components/designs/DesignIndex.vue": 1,
         "assets/vue/presentation/components/events/OrderRecap.vue": 2,
         "assets/vue/presentation/components/planning/PlanningTimeline.vue": 1,
