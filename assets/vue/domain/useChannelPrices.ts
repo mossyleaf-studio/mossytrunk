@@ -17,7 +17,7 @@ export interface ChannelPriceChange {
     mode: string;
     price: Cents | null;
     source: string | null;
-    adjustment: number;
+    adjustment: number | undefined;
     unit: string;
 }
 
@@ -54,7 +54,7 @@ export const emptyChannelPriceChange = (): ChannelPriceChange => ({
     unit: ADJUSTMENT_UNITS.percent,
 });
 
-const adjustmentOf = (change: ChannelPriceChange): number => (Number.isFinite(change.adjustment) ? change.adjustment : 0);
+const adjustmentOf = (change: ChannelPriceChange): number => (typeof change.adjustment === 'number' && Number.isFinite(change.adjustment) ? change.adjustment : 0);
 
 export function channelPriceChangePayload(change: ChannelPriceChange) {
     if (change.target === UNCHANGED) return null;

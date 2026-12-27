@@ -47,7 +47,7 @@ export interface CountedLinePayload {
     counted: number;
 }
 
-export type StockCounts = Record<string, number | null>;
+export type StockCounts = Record<string, number | null | undefined>;
 
 export const countKey = (line: Pick<StockSheetLine, 'productId' | 'variant'>): string => `${line.productId}|${line.variant ?? ''}`;
 

@@ -28,7 +28,7 @@ const variantsOf = (supplyId: string) => props.supplies.find((supply) => supply.
 interface SupplyLineState {
     supplyId: string;
     variant: string | null;
-    quantity: number | null;
+    quantity: number | null | undefined;
 }
 
 const lineFor = (supplyId: string): SupplyLineState => ({ supplyId, variant: variantsOf(supplyId)[0] ?? null, quantity: 1 });

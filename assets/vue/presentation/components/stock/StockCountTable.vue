@@ -15,12 +15,12 @@ const props = withDefaults(defineProps<{
     keyOf: (line: StockSheetLine) => string;
     errors?: FieldErrors;
 }>(), { errors: () => ({}) });
-const emit = defineEmits<{ 'update-count': [key: string, count: number | null] }>();
+const emit = defineEmits<{ 'update-count': [key: string, count: number | null | undefined] }>();
 const { t } = useI18n();
 
 const difference = (line: StockSheetLine, count: number | null | undefined) => (count === null || count === undefined ? null : count - line.onHand);
 const countOf = (line: StockSheetLine) => props.counts[props.keyOf(line)];
-const updateCount = (line: StockSheetLine, value: number | null) => emit('update-count', props.keyOf(line), value);
+const updateCount = (line: StockSheetLine, value: number | null | undefined) => emit('update-count', props.keyOf(line), value);
 </script>
 
 <template>

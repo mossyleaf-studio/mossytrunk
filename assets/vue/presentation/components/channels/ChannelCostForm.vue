@@ -21,14 +21,14 @@ const props = withDefaults(defineProps<{ cost?: ChannelCost | null | undefined; 
 const emit = defineEmits<{ saved: [name: string]; cancel: [] }>();
 const { t } = useI18n();
 
-const form = reactive<{ label: string; kind: ChannelCost['kind']; cents: Cents | null; percent: number | null }>({
+const form = reactive<{ label: string; kind: ChannelCost['kind']; cents: Cents | null; percent: number | null | undefined }>({
     label: props.cost?.label ?? '',
     kind: props.cost?.kind ?? COST_KINDS.percent,
     cents: props.cost?.kind === COST_KINDS.fixed ? toCents(fromCents(props.cost.amount)) : null,
     percent: props.cost?.kind === COST_KINDS.percent ? props.cost.amount / 100 : null,
 });
 const { saving, errors, run } = useFormSubmit();
-const percentFormat = { style: 'unit', unit: 'percent', maximumFractionDigits: 2 };
+const percentFormat: Intl.NumberFormatOptions = { style: 'unit', unit: 'percent', maximumFractionDigits: 2 };
 const amount = computed(() => (form.kind === COST_KINDS.percent
     ? (typeof form.percent === 'number' && Number.isFinite(form.percent) ? toBasisPoints(form.percent) : null)
     : form.cents));

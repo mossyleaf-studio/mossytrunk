@@ -36,7 +36,7 @@ const { saving, errors, run } = useFormSubmit('form');
 
 const supplierId = ref(props.restock?.supplier.id ?? '');
 const note = ref(props.restock?.note ?? '');
-const leadDays = ref<number | null>(props.restock?.leadDays ?? null);
+const leadDays = ref<number | null | undefined>(props.restock?.leadDays ?? null);
 const eventId = ref(props.event?.id ?? props.restock?.event.id ?? '');
 const eventOptions = computed(() => restockEventOptions(props.events, props.restock?.event).map((event) => ({ value: event.id, label: event.name })));
 const supplierOf = (id: string) => props.suppliers.find((supplier) => supplier.id === id);

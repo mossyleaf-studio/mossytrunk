@@ -63,7 +63,7 @@ const current = computed({
                         :value="item.value"
                         class="table-pagination__button"
                     >{{ item.value }}</PaginationListItem>
-                    <PaginationEllipsis v-else :index="index" class="table-pagination__gap">…</PaginationEllipsis>
+                    <PaginationEllipsis v-else class="table-pagination__gap">…</PaginationEllipsis>
                 </template>
                 <PaginationNext class="table-pagination__button" :aria-label="t('ui.pagination.next')">
                     <ChevronRight size="1rem" aria-hidden="true" />

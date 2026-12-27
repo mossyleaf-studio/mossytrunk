@@ -6,7 +6,7 @@ const DRAFT_DELAY = 300;
 const DRAFT_VERSION = 1;
 const DRAFT_LIFETIME = 7 * 24 * 3600 * 1000;
 
-type Counts = Record<string, number | null>;
+type Counts = Record<string, number | null | undefined>;
 
 interface Draft {
     version: number;

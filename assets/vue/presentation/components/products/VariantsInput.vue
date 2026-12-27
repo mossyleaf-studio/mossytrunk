@@ -41,7 +41,7 @@ function addTyped({ target }: Event) {
                 <X size="0.75rem" aria-hidden="true" />
             </TagsInputItemDelete>
         </TagsInputItem>
-        <TagsInputInput class="variants-input__field" maxlength="100" :placeholder="placeholder ?? t('products.variantsInput.placeholder')" :aria-label="inputLabel ?? t('products.variantsInput.inputLabel')" @keypress.enter.prevent @keydown.esc="addTyped" @input="readPending($event.target)" @blur="readPending($event.target)" />
+        <TagsInputInput class="variants-input__field" :max-length="100" :placeholder="placeholder ?? t('products.variantsInput.placeholder')" :aria-label="inputLabel ?? t('products.variantsInput.inputLabel')" @keypress.enter.prevent @keydown.esc="addTyped" @input="readPending($event.target)" @blur="readPending($event.target)" />
     </TagsInputRoot>
 </template>
 

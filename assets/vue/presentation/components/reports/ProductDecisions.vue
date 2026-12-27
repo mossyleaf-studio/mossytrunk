@@ -47,7 +47,7 @@ function reset() {
             </ListToolbar>
 
             <ProductDecisionsTable :analysis="analysis" :products="sorted" :selected-id="selectedId" v-bind="{ ariaSort }" @sort="sortBy" @select="emit('select', $event)" />
-            <EmptyState v-if="sorted.length === 0" inline>
+            <EmptyState v-if="sorted.length === 0">
                 {{ t('reports-decisions.noMatch') }}
                 <BaseButton variant="ghost" @click="reset">{{ t('ui.filter.reset') }}</BaseButton>
             </EmptyState>

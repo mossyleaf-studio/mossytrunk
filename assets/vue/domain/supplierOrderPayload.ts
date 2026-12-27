@@ -14,7 +14,7 @@ export interface SupplierOrderForm {
     discount: Cents | null;
     deliveryFees: Cents | null;
     currency: Currency;
-    exchangeRate: number | null;
+    exchangeRate: number | null | undefined;
 }
 
 export function toPayload(form: SupplierOrderForm, { received, discount }: { received: boolean; discount: number }): SupplierOrderPayload {

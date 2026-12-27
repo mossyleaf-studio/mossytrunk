@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textOr } from '../../../domain/choices.ts';
 import { RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import RadioCard from '../ui/RadioCard.vue';
@@ -18,7 +19,7 @@ const describe = (option: ServiceOption) => (option.count === undefined ? t(opti
 </script>
 
 <template>
-    <RadioGroupRoot v-model="model" class="service-options" :aria-label="label" :disabled="disabled">
+    <RadioGroupRoot :model-value="model" @update:model-value="model = textOr($event, model)" class="service-options" :aria-label="label" :disabled="disabled">
         <RadioCard v-for="option in options" :key="option.value" :value="option.value">
             <span class="service-options__text">
                 <span class="service-options__name">{{ t(option.label) }}</span>

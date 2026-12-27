@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textsOr } from '../../../domain/choices.ts';
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SalesChannel } from '../../../domain/channel.ts';
@@ -110,7 +111,7 @@ const { settle } = useFormDirty(dirty, () => [draft.items.lines, draft.discountR
                     />
                 </FormField>
                 <FormField v-if="offeredDiscounts.length" as="group" :label="t('orders.form.manualDiscounts')">
-                    <ToggleGroupRoot v-model="draft.discountRuleIds.value" type="multiple" class="order-form__discounts" :aria-label="t('orders.form.manualDiscounts')">
+                    <ToggleGroupRoot :model-value="draft.discountRuleIds.value" @update:model-value="draft.discountRuleIds.value = textsOr($event, draft.discountRuleIds.value)" type="multiple" class="order-form__discounts" :aria-label="t('orders.form.manualDiscounts')">
                         <ToggleGroupItem v-for="rule in offeredDiscounts" :key="rule.id" :value="rule.id" class="chip chip--accent chip--name">{{ rule.name }}</ToggleGroupItem>
                     </ToggleGroupRoot>
                 </FormField>

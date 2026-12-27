@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textsOr } from '../../../domain/choices.ts';
 import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Check, Tag } from '@lucide/vue';
@@ -57,7 +58,7 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
 </script>
 
 <template>
-    <ComboboxRoot v-model="picked" :open="open" @update:open="setOpen" multiple ignore-filter open-on-focus open-on-click>
+    <ComboboxRoot :model-value="picked" @update:model-value="picked = textsOr($event, picked)" :open="open" @update:open="setOpen" multiple ignore-filter open-on-focus open-on-click>
         <ComboboxAnchor ref="anchor" class="control target-search">
             <TargetChip
                 v-for="(target, position) in targets"
@@ -69,7 +70,9 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
                 :invalid="invalidAt(position)"
                 @remove="remove(position)"
             />
-            <ComboboxInput v-model="search" @keydown.enter.prevent class="target-search__input" :placeholder="t('discounts.form.addTarget')" :aria-label="label" @input="type" />
+            <ComboboxInput v-model="search" as-child @keydown.enter.prevent :aria-label="label" @input="type">
+                <input class="target-search__input" :placeholder="t('discounts.form.addTarget')">
+            </ComboboxInput>
         </ComboboxAnchor>
         <ComboboxPortal>
             <ComboboxContent class="popover target-search__content" position="popper" :side-offset="4" aria-live="off">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textOr } from '../../../domain/choices.ts';
 import { computed, reactive } from 'vue';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -52,7 +53,7 @@ useFormDirty(dirty, () => form);
                     <input v-model="form.name" type="text" required maxlength="100" :placeholder="t('channels.namePlaceholder')">
                 </FormField>
                 <FormField as="group" :label="t('channels.kind')" :error="errors['kind']" :aside="channel?.main ? t('channels.mainKindHint') : t(`channels.kindHints.${form.kind}`)">
-                    <RadioGroupRoot v-model="form.kind" class="segmented" :aria-label="t('channels.kind')" :disabled="channel?.main === true">
+                    <RadioGroupRoot :model-value="form.kind" @update:model-value="form.kind = textOr($event, form.kind)" class="segmented" :aria-label="t('channels.kind')" :disabled="channel?.main === true">
                         <RadioGroupItem v-for="option in KINDS" :key="option" :value="option" class="segmented__item">{{ t(`channels.kinds.${option}`) }}</RadioGroupItem>
                     </RadioGroupRoot>
                 </FormField>

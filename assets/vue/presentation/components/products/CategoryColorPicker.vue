@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textOr } from '../../../domain/choices.ts';
 import { computed } from 'vue';
 import { Check } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
@@ -16,7 +17,7 @@ const colors = computed(() => availableCategoryColors(props.categories, color.va
 
 <template>
     <div class="category-color-picker">
-        <ColorSwatchPickerRoot v-model="color" selection-behavior="replace" class="category-color-picker__swatches" :aria-label="t('products.colors.label')">
+        <ColorSwatchPickerRoot :model-value="color" @update:model-value="color = textOr($event, color)" selection-behavior="replace" class="category-color-picker__swatches" :aria-label="t('products.colors.label')">
             <ColorSwatchPickerItem
                 v-for="option in colors"
                 :key="option.value"

@@ -27,8 +27,8 @@ const { t } = useI18n();
 const { preview, save } = useCommissionWork();
 const { saving, errors, run } = useFormSubmit('form', { byField: false });
 
-const days = ref<number>(props.work.plan?.days ?? 1);
-const margin = ref<number>(props.work.plan?.margin ?? props.work.defaultMargin);
+const days = ref<number | undefined>(props.work.plan?.days ?? 1);
+const margin = ref<number | undefined>(props.work.plan?.margin ?? props.work.defaultMargin);
 const startDay = ref(props.work.plan?.startDay ?? props.work.defaultStart);
 const deliveryDay = ref(props.work.plan?.deliveryDay ?? '');
 
@@ -70,7 +70,7 @@ const onSubmit = () => run(async () => {
                     <BaseNumberField v-model="margin" :min="0" :label="t('planning.commission.margin')" />
                 </FormField>
             </FormRow>
-            <p v-if="complete" class="commission-work-form__planned" role="status">
+            <p v-if="complete && days !== undefined && margin !== undefined" class="commission-work-form__planned" role="status">
                 {{ t('planning.commission.estimated', { n: formatDays(days) }, days) }},
                 {{ t('planning.commission.planned', { n: formatDays(plannedDays(days, margin)) }, plannedDays(days, margin)) }}
             </p>
