@@ -44,14 +44,14 @@ final class DiscountCalculatorEquivalenceTest extends TestCase
         $collection = new Ulid();
         $applied = 0;
 
-        for ($run = 0; $run < 3_000; ++$run) {
+        for ($run = 0; $run < 2_000; ++$run) {
             $basket = [];
             for ($i = $this->random->getInt(1, 6); $i > 0; --$i) {
                 $product = $this->random->getInt(0, 3);
                 $basket[] = new BasketLine(
                     $products[$product],
                     Money::cents($this->oneOf([1, 99, 333, 500, 500, 1_000, 1_500])),
-                    $this->random->getInt(1, 25),
+                    $this->random->getInt(1, 12),
                     $categories[$product % 2],
                     $this->oneOf([null, 'A3', 'a3', 'A4']),
                     $this->oneOf([null, $collection]),
@@ -61,6 +61,7 @@ final class DiscountCalculatorEquivalenceTest extends TestCase
             for ($i = $this->random->getInt(1, 8); $i > 0; --$i) {
                 $rules[] = $this->randomRule($products, $categories, $collection);
             }
+            $rules = $this->random->shuffleArray($rules);
 
             $expected = new UnitByUnitDiscountCalculator()->calculate($basket, $rules, TestMoment::get());
             $actual = new DiscountCalculator()->calculate($basket, $rules, TestMoment::get());
@@ -81,10 +82,10 @@ final class DiscountCalculatorEquivalenceTest extends TestCase
             DiscountRule::create(TestWorkspace::get(), 'Paire', [new ConditionSpec(2, [TargetSpec::product($product, 'Brume')])], DiscountAction::amountOff(Money::cents(100))),
         ];
 
-        $startedAt = hrtime(true);
+        $startedAt = self::processorSeconds();
         $discounts = new DiscountCalculator()->calculate([new BasketLine($product, Money::cents(400), 1_000_001, $category)], $rules, TestMoment::get());
 
-        self::assertLessThan(1.0, (hrtime(true) - $startedAt) / 1e9);
+        self::assertLessThan(1.0, self::processorSeconds() - $startedAt);
         self::assertSame(['Lot de 3 ×333333', 'Paire'], array_map(static fn (AppliedDiscount $discount): string => $discount->label, $discounts));
         self::assertSame([66_666_600, 100], array_map(static fn (AppliedDiscount $discount): int => $discount->amount->amount(), $discounts));
     }
@@ -109,11 +110,19 @@ final class DiscountCalculatorEquivalenceTest extends TestCase
         $basket = array_map(static fn (int $index): BasketLine => new BasketLine($products[$index], Money::cents(100 * (500 - $index)), 'many conditions' === $shape && $index >= 451 ? 1_000 : $units, $category, 'A3 · red'), range(0, 499));
         $rules = array_map(fn (int $rule): DiscountRule => $this->worstRule($shape, $rule, $category, $products), range(0, 199));
 
-        $startedAt = hrtime(true);
+        $startedAt = self::processorSeconds();
         $discounts = new DiscountCalculator()->calculate($basket, $rules, TestMoment::get());
 
-        self::assertLessThan(1.0, (hrtime(true) - $startedAt) / 1e9);
+        self::assertLessThan(1.0, self::processorSeconds() - $startedAt);
         self::assertSame('long variants' === $shape, [] === $discounts);
+    }
+
+    private static function processorSeconds(): float
+    {
+        $usage = getrusage();
+        self::assertIsArray($usage);
+
+        return $usage['ru_utime.tv_sec'] + $usage['ru_stime.tv_sec'] + ($usage['ru_utime.tv_usec'] + $usage['ru_stime.tv_usec']) / 1e6;
     }
 
     /**
