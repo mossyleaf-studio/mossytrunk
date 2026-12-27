@@ -33,9 +33,11 @@ final readonly class AddOrderSuppliesHandler
         $this->assertOneChannel($orders);
         $supplies = array_map(fn (RequestedLine $line): OrderedItem => new OrderedItem($this->products->get(Ulid::fromString($line->productId))->sellable($line->variant), $line->quantity), $command->supplies);
 
+        $checks = [];
         foreach ($orders as $order) {
+            $checks[(string) $order->eventId()] ??= $this->stock->checksAt($order->eventId());
             $channel = null === $order->channelId() ? null : $this->channels->get($order->channelId());
-            foreach ($this->stock->withdraw($order->eventId(), $supplies) as $used) {
+            foreach ($this->stock->withdraw($order->eventId(), $supplies, $checks[(string) $order->eventId()]) as $used) {
                 $productId = $used->item->productId;
                 if (null === $channel || null === $productId || !$channel->offers($productId)) {
                     throw new SupplyNotOnChannel($used->item->label(), $order->reference());

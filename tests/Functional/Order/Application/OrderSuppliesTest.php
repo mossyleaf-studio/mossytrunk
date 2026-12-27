@@ -36,6 +36,9 @@ use App\Sales\Domain\Exception\NotASupply;
 use App\Sales\Domain\SalesChannelRepository;
 use App\Stock\Application\Restock\Restock;
 use App\Stock\Application\Restock\RestockHandler;
+use App\Stock\Application\TakeStockCheck\CountedItem;
+use App\Stock\Application\TakeStockCheck\TakeStockCheck;
+use App\Stock\Application\TakeStockCheck\TakeStockCheckHandler;
 use App\Stock\Domain\StockRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
@@ -112,6 +115,29 @@ final class OrderSuppliesTest extends KernelTestCase
         $this->add([$this->placeOrder(), (string) $elsewhere->id()], 1);
     }
 
+    public function testEachOrderUsesTheStockChecksOfItsOwnEventAndExplainsEachUnitOnce(): void
+    {
+        $container = self::getContainer();
+        $channel = (string) $container->get(CreateChannelHandler::class)('Cadeaux', ChannelKind::Direct, null);
+        $container->get(OfferSuppliesHandler::class)($channel, [$this->sleeve]);
+        $other = (string) $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Marché', 'Lille', new \DateTimeImmutable('2030-04-14'), new \DateTimeImmutable('2030-04-14')));
+        $container->get(TakeStockCheckHandler::class)(new TakeStockCheck($this->event, [new CountedItem($this->sleeve, null, 97)]));
+        $container->get(TakeStockCheckHandler::class)(new TakeStockCheck($other, [new CountedItem($this->sleeve, null, 96)]));
+        $orders = [
+            $this->placeOrder($channel, $this->event),
+            $this->placeOrder($channel, $this->event),
+            $this->placeOrder($channel, $other, '2030-04-14'),
+            $this->placeOrder($channel),
+        ];
+
+        $this->add($orders, 2);
+
+        self::assertSame(92, $this->sleevesOnHand());
+        foreach ($orders as $order) {
+            self::assertSame(10, self::getContainer()->get(GetOrderHandler::class)($order)->suppliesCost);
+        }
+    }
+
     /**
      * @param list<string> $supplyIds
      */
@@ -132,9 +158,9 @@ final class OrderSuppliesTest extends KernelTestCase
         self::assertEqualsCanonicalizing([['Pochette', 2], ['Flyer', 1]], array_map(static fn (array $supply): array => [$supply['label'], $supply['quantity']], $supplies));
     }
 
-    private function placeOrder(): string
+    private function placeOrder(?string $channelId = null, ?string $eventId = null, string $day = '2030-03-14'): string
     {
-        return (string) self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 12:00'), [new RequestedLine($this->sticker, null, 1)]))->id();
+        return (string) self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable("$day 12:00"), [new RequestedLine($this->sticker, null, 1)], channelId: $channelId, eventId: $eventId))->id();
     }
 
     /**
