@@ -21,6 +21,8 @@ export default defineConfig({
                     name: 'dom',
                     environment: 'happy-dom',
                     include: ['assets/**/*.dom.test.{js,ts}'],
+                    isolate: false,
+                    sequence: { hooks: 'list' },
                 },
             },
         ],

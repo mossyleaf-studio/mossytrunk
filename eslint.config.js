@@ -115,6 +115,7 @@ const currentTime = {
 
 const rawStorage = {
     'assets/vue/infrastructure/storage.ts': 'the one place browser storage is read and written, keyed by workspace',
+    'assets/vitest.setup.ts': 'empties the storage of the fake browser the dom test files share',
 };
 
 export default [
