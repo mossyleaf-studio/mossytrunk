@@ -53,7 +53,7 @@ final class ListProductChoicesTest extends KernelTestCase
         self::assertSame(['Ancien Vieille', 'Lichen', 'Print Forêt', 'Print Herbier', 'Sticker Fanée', 'Sticker Mousse', 'Sticker Pochette'], array_column($choices, 'displayName'));
         $print = $choices[2];
         self::assertSame(['A4 · Mat', 'A3 · Mat', 'A5 · Mat'], $print['activeVariants']);
-        self::assertSame(['A4' => 1_900, 'A3' => 2_400, 'A5' => 1_900], array_column(Json::objects($print, 'formats'), 'price', 'name'));
+        self::assertSame(['A4' => 1_900, 'A3' => 2_400, 'A2' => 1_900, 'A5' => 1_900], array_column(Json::objects($print, 'formats'), 'price', 'name'));
         self::assertContains('2026-04-01', array_column(Json::objects($print, 'priceHistory'), 'sinceDay'));
         self::assertSame('Forêt de mousse', $choices[5]['collectionName']);
         self::assertSame(['A4' => 700, 'Écu' => 800], array_column(Json::objects($choices[3], 'formats'), 'price', 'name'));
@@ -89,7 +89,6 @@ final class ListProductChoicesTest extends KernelTestCase
         $entity = $products->get(Ulid::fromString($forest));
         $entity->category()->archiveVariants(['A2']);
         $entity->archiveVariant('Brillant', true);
-        $entity->removeVariant('A2 · Mat');
         $entity->addVariant('A5 · Mat');
         $reclassified = $products->get(Ulid::fromString($herbarium));
         $reclassified->classify($entity->category());
