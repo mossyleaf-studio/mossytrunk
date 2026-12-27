@@ -239,7 +239,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineCategoryRepository::codeExists' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineCategoryRepository::class)->codeExists($w('categoryCode'))];
         yield 'DoctrineReferenceFormatRepository::of' => ['owner', static fn (ContainerInterface $c): mixed => 'A-{number}' === $c->get(DoctrineReferenceFormatRepository::class)->of(ReferenceKind::Order)->template()->value];
         yield 'DoctrineReferenceFormatRepository::shown' => ['sql', static fn (ContainerInterface $c): mixed => 'A-{number}' === $c->get(DoctrineReferenceFormatRepository::class)->shown(ReferenceKind::Order)->template()->value];
-        yield 'DoctrineReferencedItems::holds' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderReferences::class)->holds($w('orderReference'))];
+        yield 'DoctrineReferencedItems::referencesStartingWith' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderReferences::class)->referencesStartingWith($w('orderReference'))];
         yield 'DoctrineReferencedItems::count' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineOrderReferences::class)->count()];
         yield 'DoctrineReferencedItems::oldestFirst' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineOrderReferences::class)->oldestFirst()];
         yield 'DoctrineSalesLedger::totalsOfEvent' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineSalesLedger::class)->totalsOfEvent(self::ulid($w('event')))->orderCount];

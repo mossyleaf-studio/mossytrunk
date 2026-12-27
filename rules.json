@@ -1378,7 +1378,6 @@
                 "src/Product/Domain/ProductRepository.php",
                 "src/Product/Domain/ProductVariants.php",
                 "src/Product/Domain/CategoryVariants.php",
-                "src/Reference/Domain/ReferencedItems.php",
                 "src/Sales/Domain/ChannelCost.php",
                 "src/Sales/Domain/SalesChannel.php"
             ],
@@ -1395,7 +1394,6 @@
                 "src/Product/Domain/ProductRepository.php": "a lookup, nothing is stored",
                 "src/Product/Domain/ProductVariants.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
                 "src/Product/Domain/CategoryVariants.php": "a variant label goes through VariantLabel, not through a reference or a cost label",
-                "src/Reference/Domain/ReferencedItems.php": "a lookup, nothing is stored",
                 "src/Sales/Domain/ChannelCost.php": "the cost name typed by the user, trimmed and measured by CostLabel::of inside",
                 "src/Sales/Domain/SalesChannel.php": "the cost name typed by the user, handed to ChannelCost which measures it with CostLabel::of"
             }
