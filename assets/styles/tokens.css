@@ -76,7 +76,6 @@
     --duration-200: 200ms;
     --duration-240: 240ms;
     --duration-280: 280ms;
-    --delay-20: 20ms;
     --focus-ring: 0 0 0 0.1875rem var(--color-accent-soft);
 
     --z-modal: 50;
