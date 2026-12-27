@@ -20,6 +20,6 @@ final readonly class ChannelDetailPageController
 
     public function __invoke(string $id): Response
     {
-        return $this->page->render('ChannelDetailPage', 'channel', ['channelId' => $id], preload: ["/api/sales-channels/$id", '/api/sales-channels', '/api/products', '/api/services']);
+        return $this->page->render('ChannelDetailPage', 'channel', ['channelId' => $id], preload: ["/api/sales-channels/$id", '/api/sales-channels', '/api/products/choices', '/api/services']);
     }
 }

@@ -19,6 +19,6 @@ final readonly class SupplierOrdersPageController
 
     public function __invoke(): Response
     {
-        return $this->page->render('SupplierOrdersPage', 'supplierOrders', preload: ['/api/supplier-orders', '/api/suppliers', '/api/products', '/api/categories']);
+        return $this->page->render('SupplierOrdersPage', 'supplierOrders', preload: ['/api/supplier-orders', '/api/suppliers', '/api/products/choices', '/api/categories']);
     }
 }

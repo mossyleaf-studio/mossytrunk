@@ -28,6 +28,16 @@ final class SqlValue
         return true === $value || 1 === $value || 't' === $value || '1' === $value;
     }
 
+    /**
+     * @return list<string>
+     */
+    public static function strings(mixed $json): array
+    {
+        $values = \is_string($json) ? json_decode($json, true) : [];
+
+        return \is_array($values) ? array_values(array_filter($values, is_string(...))) : [];
+    }
+
     public static function ulid(mixed $value): ?Ulid
     {
         return \is_string($value) ? Ulid::fromString($value) : null;

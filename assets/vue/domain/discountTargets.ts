@@ -1,4 +1,4 @@
-import type { Product } from './product.ts';
+import type { ProductChoice } from './product.ts';
 import type { DiscountTarget } from './discountRule.ts';
 import { isCombination, partsOf } from './variantLabel.ts';
 
@@ -24,9 +24,9 @@ export function pickTargets(targets: DiscountTarget[], keys: string[]): Discount
 }
 
 export const categoryOf = (target: Pick<DiscountTarget, 'id'>, categories: TargetCategory[]) => categories.find((category) => category.id === target.id);
-export const productOf = (target: Pick<DiscountTarget, 'id'>, products: Product[]) => products.find((product) => product.id === target.id);
+export const productOf = (target: Pick<DiscountTarget, 'id'>, products: ProductChoice[]) => products.find((product) => product.id === target.id);
 
-export function precisionOf(target: DiscountTarget, categories: TargetCategory[], products: Product[]) {
+export function precisionOf(target: DiscountTarget, categories: TargetCategory[], products: ProductChoice[]) {
     const chosen = target.variant ? [target.variant] : [];
     if (target.kind === 'product') {
         const active = productOf(target, products)?.activeVariants ?? [];

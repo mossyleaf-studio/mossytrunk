@@ -1,13 +1,14 @@
 import type { Ref } from 'vue';
-import type { Product, ProductDetail } from '../../domain/product.ts';
+import type { Product, ProductChoice, ProductDetail } from '../../domain/product.ts';
 import type { ChannelPricePayload, DesignChoice, MoveVariantPayload, ProductBatchPayload, ProductPayload, SellingPricePayload } from '../../domain/productPayload.ts';
-import { isProductDetail, isProducts } from '../payloadGuards.ts';
+import { isProductChoices, isProductDetail, isProducts } from '../payloadGuards.ts';
 import { useApi } from '../useApi.ts';
 
 const api = useApi();
 const url = '/api/products';
 
 export const loadProducts = (target: Ref<Product[]>, failure: Ref<Error | null>) => api.load(url, target, failure, isProducts);
+export const loadProductChoices = (target: Ref<ProductChoice[]>, failure: Ref<Error | null>) => api.load(`${url}/choices`, target, failure, isProductChoices);
 export const loadProduct = (id: string, target: Ref<ProductDetail | null>, failure: Ref<Error | null>) => api.load(`${url}/${id}`, target, failure, isProductDetail);
 export const createProduct = (payload: ProductPayload) => api.post<{ id: string }>(url, payload);
 export const updateProduct = (id: string, payload: ProductPayload) => api.put(`${url}/${id}`, payload);

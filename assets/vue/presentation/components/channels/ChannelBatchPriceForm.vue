@@ -10,14 +10,14 @@ import { NO_FORMAT, channelPriceChangePayload, concernedBy, emptyChannelPriceCha
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import type { SalesChannel } from '../../../domain/channel.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 import type { ProductBatchPayload } from '../../../domain/productPayload.ts';
 import type { ChannelPriceChange } from '../../../domain/useChannelPrices.ts';
 
 const props = defineProps<{
     channel: SalesChannel;
     channels: SalesChannel[];
-    products: Product[];
+    products: ProductChoice[];
     submit: (changes: ProductBatchPayload) => Promise<{ updated: number }>;
 }>();
 const emit = defineEmits<{ saved: [updated: number]; cancel: [] }>();

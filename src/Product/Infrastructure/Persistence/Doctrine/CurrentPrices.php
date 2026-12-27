@@ -50,6 +50,28 @@ final readonly class CurrentPrices
     }
 
     /**
+     * @return array<string, array<string, array<string, int>>> cents by channel id, by lowercase format ('' without formats), by product id
+     */
+    public function onEveryChannel(): array
+    {
+        $byProduct = [];
+        $rows = $this->connection->fetchAllAssociative(
+            <<<'SQL'
+                SELECT c.product_id, c.channel_id, LOWER(c.format) AS format, c.price_cents
+                FROM product_channel_price c
+                JOIN product p ON p.id = c.product_id
+                WHERE p.workspace_id = :workspace
+                SQL,
+            ['workspace' => $this->workspace->current()->id()->toRfc4122()],
+        );
+        foreach ($rows as $row) {
+            $byProduct[SqlValue::string($row['product_id'])][SqlValue::string($row['format'])][(string) Ulid::fromString(SqlValue::string($row['channel_id']))] = SqlValue::int($row['price_cents']);
+        }
+
+        return $byProduct;
+    }
+
+    /**
      * @param array<string, string> $parameters
      *
      * @return array<string, array<string, int>>

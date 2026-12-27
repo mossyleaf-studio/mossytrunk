@@ -25,12 +25,12 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import type { DiscountRule, DiscountRulePayload } from '../../../domain/discountRule.ts';
 import type { TargetCategory } from '../../../domain/discountTargets.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 import { present } from '../../../domain/present.ts';
 
 const props = withDefaults(defineProps<{
     rule?: DiscountRule | null | undefined;
-    products: Product[];
+    products: ProductChoice[];
     categories: TargetCategory[];
     submit: (payload: DiscountRulePayload) => Promise<unknown>;
 }>(), { rule: null });

@@ -114,10 +114,7 @@ final readonly class ProductVariants
      */
     public function activeIn(Category $category): array
     {
-        $formats = $category->variants();
-
-        return array_values(array_filter($this->labels, fn (string $label): bool => !$category->isVariantArchived($label)
-            && !array_any($this->archived, static fn (string $option): bool => VariantLabel::hasOption($label, $option, $formats))));
+        return VariantLabel::active($this->labels, $category->variants(), $category->archivedVariants(), $this->archived);
     }
 
     public function chosen(?string $choice, string $productName): ?string

@@ -2,7 +2,7 @@
 import { computed, nextTick, reactive, ref } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import type { Category, Product } from '../../../domain/product.ts';
+import type { Category, ProductChoice } from '../../../domain/product.ts';
 import type { SupplierOrder, SupplierOrderPayload } from '../../../domain/supplierOrder.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
@@ -35,7 +35,7 @@ const { t } = useI18n();
 
 const props = withDefaults(defineProps<{
     order?: SupplierOrder | undefined;
-    products: Product[];
+    products: ProductChoice[];
     categories: Category[];
     suppliers: Supplier[];
     supplierId?: string;

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Integration\Infrastructure\Persistence\Doctrine;
 
+use App\Design\Infrastructure\Persistence\Doctrine\CollectionsByProduct;
 use App\Integration\Application\StockedCatalogue;
 use App\Integration\Application\StockedCategory;
 use App\Integration\Application\StockedCollection;
 use App\Integration\Application\StockedItem;
 use App\Integration\Application\StockedProduct;
+use App\Product\Domain\Category;
 use App\Product\Domain\Sku;
 use App\Product\Infrastructure\Persistence\Doctrine\CurrentPrices;
 use App\Shared\Application\WorkspaceContext;
@@ -24,13 +26,14 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
         private Connection $connection,
         private WorkspaceContext $workspace,
         private CurrentPrices $prices,
+        private CollectionsByProduct $collections,
     ) {
     }
 
     public function pricedOn(?Ulid $channelId): array
     {
         $stock = $this->stockByProduct();
-        $collections = $this->collectionsByProduct();
+        $collections = array_map(static fn (array $collection): StockedCollection => new StockedCollection($collection['id'], $collection['name']), $this->collections->all());
         $own = $this->prices->own();
         $onChannel = null === $channelId ? [] : $this->prices->onChannel($channelId);
         $stocked = [];
@@ -39,7 +42,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
             $key = SqlValue::string($row['id']);
             $headline = SqlValue::int($row['selling_price_cents']);
             $price = static fn (string $format): Money => Money::cents($onChannel[$key][mb_strtolower($format)] ?? $own[$key][mb_strtolower($format)] ?? $own[$key][''] ?? $headline);
-            $items = self::items(SqlValue::string($row['reference']), self::labels($row['variants']), self::labels($row['category_variants']), self::labels($row['archived_variants']), self::labels($row['hidden_variants']), $stock[$id] ?? [], $price);
+            $items = self::items(SqlValue::string($row['reference']), SqlValue::strings($row['variants']), SqlValue::strings($row['category_variants']), SqlValue::strings($row['archived_variants']), SqlValue::strings($row['hidden_variants']), $stock[$id] ?? [], $price);
             if ([] !== $items) {
                 $stocked[] = new StockedProduct($id, SqlValue::string($row['reference']), SqlValue::string($row['name']), new StockedCategory(self::key($row['category_id']), SqlValue::string($row['category_name'])), self::displayName($row), self::lowest($items), $items, collection: $collections[$id] ?? null);
             }
@@ -79,29 +82,6 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
     }
 
     /**
-     * @return array<string, StockedCollection>
-     */
-    private function collectionsByProduct(): array
-    {
-        $byProduct = [];
-        $rows = $this->connection->fetchAllAssociative(
-            <<<'SQL'
-                SELECT x.product_id, c.id, c.name
-                FROM design d
-                JOIN design_rendition x ON x.design_id = d.id
-                JOIN design_collection c ON c.id = d.collection_id
-                WHERE d.workspace_id = :workspace AND c.workspace_id = :workspace AND x.product_id IS NOT NULL
-                SQL,
-            ['workspace' => $this->workspace->current()->id()->toRfc4122()],
-        );
-        foreach ($rows as $row) {
-            $byProduct[self::key($row['product_id'])] = new StockedCollection(self::key($row['id']), SqlValue::string($row['name']));
-        }
-
-        return $byProduct;
-    }
-
-    /**
      * @param list<string>                               $variants
      * @param list<string>                               $formats
      * @param list<string>                               $archived
@@ -113,9 +93,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
      */
     private static function items(string $reference, array $variants, array $formats, array $archived, array $hidden, array $stock, \Closure $price): array
     {
-        $active = array_values(array_filter($variants, static fn (string $label): bool => !array_any($archived, static fn (string $format): bool => VariantLabel::hasFormat($label, $format))
-            && !array_any($hidden, static fn (string $option): bool => VariantLabel::hasOption($label, $option, $formats))));
-        $offered = [] === $variants ? [null] : $active;
+        $offered = [] === $variants ? [null] : VariantLabel::active($variants, $formats, $archived, $hidden);
 
         return array_map(
             static function (?string $variant) use ($reference, $formats, $stock, $price): StockedItem {
@@ -150,19 +128,7 @@ final readonly class DbalStockedCatalogue implements StockedCatalogue
      */
     private static function displayName(array $row): string
     {
-        $name = SqlValue::string($row['name']);
-
-        return SqlValue::bool($row['prefixes_names']) ? \sprintf('%s %s', SqlValue::string($row['category_name']), $name) : $name;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private static function labels(mixed $json): array
-    {
-        $labels = \is_string($json) ? json_decode($json, true) : [];
-
-        return \is_array($labels) ? array_values(array_filter($labels, is_string(...))) : [];
+        return Category::productName(SqlValue::string($row['category_name']), SqlValue::bool($row['prefixes_names']), SqlValue::string($row['name']));
     }
 
     private static function key(mixed $id): string

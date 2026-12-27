@@ -6,9 +6,9 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import ProductPicker from '../products/ProductPicker.vue';
 import { MAX_QUANTITY } from '../../../domain/orderDraft.ts';
 import type { AddedLine } from '../../../domain/orderDraft.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
-withDefaults(defineProps<{ products: Product[]; preferredVariant?: string | null | undefined }>(), { preferredVariant: null });
+withDefaults(defineProps<{ products: ProductChoice[]; preferredVariant?: string | null | undefined }>(), { preferredVariant: null });
 const emit = defineEmits<{ add: [line: AddedLine] }>();
 const { t } = useI18n();
 

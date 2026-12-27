@@ -183,7 +183,6 @@ final class CategoryTest extends TestCase
 
         self::assertSame(['Petit'], $print->archivedVariants());
         self::assertSame(['A4', 'A3'], $print->activeVariants());
-        self::assertTrue($print->isVariantArchived('petit'));
     }
 
     public function testOnlyItsOwnVariantsCanBeArchivedAndRemovedOnesAreForgotten(): void

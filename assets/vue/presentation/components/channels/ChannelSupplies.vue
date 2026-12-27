@@ -3,9 +3,9 @@ import { computed } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import EmptyState from '../ui/EmptyState.vue';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
-const props = defineProps<{ supplies: Pick<Product, 'id' | 'displayName'>[]; offered: { id: string }[] }>();
+const props = defineProps<{ supplies: Pick<ProductChoice, 'id' | 'displayName'>[]; offered: { id: string }[] }>();
 const emit = defineEmits<{ change: [ids: string[]] }>();
 const { t } = useI18n();
 

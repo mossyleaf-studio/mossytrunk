@@ -6,12 +6,12 @@ import EmptyState from '../ui/EmptyState.vue';
 import ExternalItemRow from './ExternalItemRow.vue';
 import { isToLink } from '../../../domain/serviceImport.ts';
 import type { ExternalItem, LinkedLine } from '../../../domain/serviceImport.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
 const props = withDefaults(defineProps<{
     label: string;
     items: ExternalItem[];
-    products: Product[];
+    products: ProductChoice[];
     submit: (id: string, lines: LinkedLine[], outsideCatalogue: boolean) => Promise<unknown>;
     importing?: boolean | undefined;
     canImport?: boolean | undefined;

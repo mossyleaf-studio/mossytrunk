@@ -9,15 +9,15 @@ import IconButton from '../ui/IconButton.vue';
 import MoneyAmount from '../ui/MoneyAmount.vue';
 import { ownPriceOn, priceOn } from '../../../domain/useChannelPrices.ts';
 import type { SalesChannel } from '../../../domain/channel.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
-const props = defineProps<{ channel: SalesChannel; main: SalesChannel; products: Product[] }>();
-const emit = defineEmits<{ edit: [product: Product, format: string | null] }>();
+const props = defineProps<{ channel: SalesChannel; main: SalesChannel; products: ProductChoice[] }>();
+const emit = defineEmits<{ edit: [product: ProductChoice, format: string | null] }>();
 const { t } = useI18n();
 
 interface PriceRow {
     id: string;
-    product: Product;
+    product: ProductChoice;
     format: string | null;
 }
 

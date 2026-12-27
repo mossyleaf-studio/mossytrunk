@@ -16,6 +16,7 @@ use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCommissionSummari
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineCustomerRepository;
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineDocumentSettingsRepository;
 use App\Commission\Infrastructure\Persistence\Doctrine\DoctrineDocumentTemplateRepository;
+use App\Design\Infrastructure\Persistence\Doctrine\CollectionsByProduct;
 use App\Design\Infrastructure\Persistence\Doctrine\DoctrineDesignCollectionRepository;
 use App\Design\Infrastructure\Persistence\Doctrine\DoctrineDesignRepository;
 use App\Discount\Infrastructure\Persistence\Doctrine\DoctrineDiscountRuleRepository;
@@ -42,6 +43,7 @@ use App\Planning\Infrastructure\Persistence\Doctrine\DoctrineSyncedTaskRepositor
 use App\Product\Domain\Category;
 use App\Product\Domain\Product;
 use App\Product\Infrastructure\Persistence\Doctrine\CurrentPrices;
+use App\Product\Infrastructure\Persistence\Doctrine\DbalProductChoices;
 use App\Product\Infrastructure\Persistence\Doctrine\DoctrineCategoryRepository;
 use App\Product\Infrastructure\Persistence\Doctrine\DoctrineProductRepository;
 use App\Product\Infrastructure\Persistence\Doctrine\DoctrineVariantHistory;
@@ -195,6 +197,9 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineProductSalesLedger::ofEvent' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->ofEvent(self::ulid($w('event')))];
         yield 'DoctrineProductSalesLedger::within' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->within(DateRange::year(2030))];
         yield 'DoctrineProductSalesLedger::ofProduct' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->ofProduct(self::ulid($w('product')))];
+        yield 'DbalProductChoices::list' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DbalProductChoices::class)->list()];
+        yield 'CurrentPrices::onEveryChannel' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(CurrentPrices::class)->onEveryChannel()];
+        yield 'CollectionsByProduct::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(CollectionsByProduct::class)->all()];
         yield 'CurrentPrices::own' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(CurrentPrices::class)->own()];
         yield 'CurrentPrices::onChannel' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(CurrentPrices::class)->onChannel(self::ulid($w('channel')))];
         yield 'DoctrineReportedProducts::articles' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineReportedProducts::class)->articles()];
