@@ -15,6 +15,6 @@ final readonly class ListProductChoicesHandler
      */
     public function __invoke(): array
     {
-        return $this->choices->all();
+        return $this->choices->list();
     }
 }

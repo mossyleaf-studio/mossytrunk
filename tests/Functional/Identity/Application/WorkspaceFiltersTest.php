@@ -197,7 +197,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineProductSalesLedger::ofEvent' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->ofEvent(self::ulid($w('event')))];
         yield 'DoctrineProductSalesLedger::within' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->within(DateRange::year(2030))];
         yield 'DoctrineProductSalesLedger::ofProduct' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductSalesLedger::class)->ofProduct(self::ulid($w('product')))];
-        yield 'DbalProductChoices::all' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DbalProductChoices::class)->all()];
+        yield 'DbalProductChoices::list' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DbalProductChoices::class)->list()];
         yield 'CurrentPrices::onEveryChannel' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(CurrentPrices::class)->onEveryChannel()];
         yield 'CollectionsByProduct::all' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(CollectionsByProduct::class)->all()];
         yield 'CurrentPrices::own' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(CurrentPrices::class)->own()];

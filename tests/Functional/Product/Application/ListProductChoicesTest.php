@@ -101,7 +101,7 @@ final class ListProductChoicesTest extends KernelTestCase
      */
     private static function decoded(array $views): array
     {
-        return array_values(array_map(static fn (object $view): array => Json::decode(json_encode($view, \JSON_THROW_ON_ERROR)), $views));
+        return array_map(static fn (object $view): array => Json::decode(json_encode($view, \JSON_THROW_ON_ERROR)), $views);
     }
 
     /**

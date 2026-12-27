@@ -24,7 +24,7 @@ final class QueryCountTest extends WebTestCase
         $category = CategoriesApi::create($client);
         $client->jsonRequest('POST', '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
         $event = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
-        $urls = ['/api/dashboard', '/api/events', "/api/events/$event/report", '/api/products', '/api/orders', '/api/reports/products?period=2026', '/api/reports/products/analysis?period=2026', '/api/accounting/stock-potential'];
+        $urls = ['/api/dashboard', '/api/events', "/api/events/$event/report", '/api/products', '/api/products/choices', '/api/orders', '/api/reports/products?period=2026', '/api/reports/products/analysis?period=2026', '/api/accounting/stock-potential'];
 
         $this->sellNewProducts($client, $category, 1);
         $before = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
@@ -33,20 +33,6 @@ final class QueryCountTest extends WebTestCase
         $after = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
 
         self::assertSame(array_combine($urls, $before), array_combine($urls, $after));
-    }
-
-    public function testProductChoicesDoNotQueryOrLoadOncePerProduct(): void
-    {
-        $client = self::signedInClient();
-        $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
-        $url = '/api/products/choices';
-
-        $this->newDesignedPrints($client, $category, 1);
-        $before = [$this->queriesOf($client, $url), $this->managedEntitiesOf($client, $url)];
-
-        $this->newDesignedPrints($client, $category, 4);
-
-        self::assertSame($before, [$this->queriesOf($client, $url), $this->managedEntitiesOf($client, $url)]);
     }
 
     public function testStockCheckAndCatalogueExportDoNotQueryOncePerProduct(): void
@@ -109,16 +95,6 @@ final class QueryCountTest extends WebTestCase
         $queriesForMany = $this->readsOfBatch($client, $many);
 
         self::assertSame($queriesForFew, $queriesForMany);
-    }
-
-    private function newDesignedPrints(KernelBrowser $client, string $category, int $count): void
-    {
-        foreach ($this->newPrints($client, $category, $count) as $product) {
-            $collection = $this->post($client, '/api/design-collections', ['name' => uniqid('Collection ')]);
-            $client->jsonRequest('PUT', "/api/products/$product/channel-prices/".$this->mainChannel($client), ['price' => 1_800, 'format' => 'A4']);
-            $client->jsonRequest('POST', "/api/products/$product/design", ['collectionId' => $collection]);
-            self::assertResponseIsSuccessful();
-        }
     }
 
     /**

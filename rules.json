@@ -308,7 +308,7 @@
         }
     },
     "bareStrings": {
-        "variant": 42
+        "variant": 41
     },
     "spacingScale": {
         "assets/vue/presentation/components/dashboard/BestSellers.vue": 1,

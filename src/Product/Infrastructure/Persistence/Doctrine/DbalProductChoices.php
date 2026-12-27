@@ -25,7 +25,7 @@ final readonly class DbalProductChoices implements ProductChoices
     ) {
     }
 
-    public function all(): array
+    public function list(): array
     {
         $collections = $this->collections->all();
         $current = $this->prices->own();

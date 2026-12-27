@@ -9,5 +9,5 @@ interface ProductChoices
     /**
      * @return list<ProductChoice> sorted by category, then name
      */
-    public function all(): array;
+    public function list(): array;
 }

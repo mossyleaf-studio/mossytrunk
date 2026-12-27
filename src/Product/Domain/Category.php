@@ -150,11 +150,6 @@ class Category
         $this->archivedVariants = $archived->archivedLabels();
     }
 
-    public function isVariantArchived(string $variant): bool
-    {
-        return $this->variantSet()->isArchived($variant);
-    }
-
     public function archive(\DateTimeImmutable $at): void
     {
         $this->archivedAt ??= $at;
