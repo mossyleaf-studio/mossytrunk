@@ -21,7 +21,7 @@ const deferred = () => {
         resolve = done;
         reject = fail;
     });
-    put.mockImplementationOnce(() => answer);
+    request.mockImplementationOnce(() => answer);
     return { resolve: () => resolve(), reject: () => reject(new Error('down')) };
 };
 
@@ -32,7 +32,7 @@ const started = () => {
 };
 
 beforeEach(async () => {
-    put.mockReset();
+    request.mockReset();
     element = page(moss);
     vi.resetModules();
     ({ useTheme } = await import('./useTheme.ts'));
@@ -53,7 +53,7 @@ describe('useTheme', () => {
 
     it('brings back the theme saved last when a save fails', async () => {
         const { theme, choose } = started();
-        put.mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('down'));
+        request.mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('down'));
 
         await expect(choose(terracotta)).rejects.toThrow('down');
         expect(theme.value).toEqual(moss);
@@ -65,7 +65,7 @@ describe('useTheme', () => {
 
     it('keeps a saved theme on a page carrying an older session', async () => {
         const { theme, choose, startPage } = started();
-        put.mockResolvedValue(undefined);
+        request.mockResolvedValue(undefined);
         await choose(terracotta);
 
         element = page(moss);
