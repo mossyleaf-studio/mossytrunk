@@ -11,7 +11,7 @@ test('a failed orders load says so and offers a retry, instead of an empty list'
     await choose(page, page.getByRole('combobox', { name: 'Événement' }), event.name);
 
     await expect(page.getByRole('alert')).toContainText('Impossible de charger les données');
-    await expect(page.getByRole('alert')).toContainText('Base indisponible');
+    await expect(page.getByRole('alert')).toContainText('Une erreur est survenue.');
     await expect(page.getByText('Aucune commande.')).toHaveCount(0);
 
     await page.unroute('**/api/orders?*');
@@ -27,7 +27,7 @@ test('a failed events load says so and offers a retry, instead of an empty list'
 
     await page.goto('/events');
 
-    await expect(page.getByRole('alert')).toContainText('Base indisponible');
+    await expect(page.getByRole('alert')).toContainText('Une erreur est survenue.');
     await expect(page.getByText('Aucun événement à venir.')).toHaveCount(0);
 
     await page.unroute('**/api/events');
@@ -43,7 +43,7 @@ test('a failed discount rules load says so and offers a retry, instead of an emp
 
     await page.goto('/discounts');
 
-    await expect(page.getByRole('alert')).toContainText('Base indisponible');
+    await expect(page.getByRole('alert')).toContainText('Une erreur est survenue.');
 
     await page.unroute('**/api/discount-rules');
     await page.getByRole('button', { name: 'Réessayer' }).click();

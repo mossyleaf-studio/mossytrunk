@@ -45,7 +45,7 @@ async function failThenRetry(page: Page, path: string, api: string, absent: Abse
 
     await page.goto(path);
 
-    await expect(page.getByRole('alert')).toContainText('Base indisponible');
+    await expect(page.getByRole('alert')).toContainText('Une erreur est survenue.');
     for (const claim of absent(page)) await expect(claim).toHaveCount(0);
 
     await page.unroute(api);

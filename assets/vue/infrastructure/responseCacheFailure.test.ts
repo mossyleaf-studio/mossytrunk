@@ -11,7 +11,7 @@ describe('load failure', () => {
 
         await env.api.load('/a', target, failure);
 
-        expect(failure.value?.message).toBe('down');
+        expect(failure.value).toMatchObject({ message: '', status: 500, code: 'unknown' });
         expect(target.value).toEqual([]);
 
         await env.api.load('/a', target, failure);
@@ -27,7 +27,7 @@ describe('load failure', () => {
 
         const outdated = env.api.load('/b', target, failure);
         await env.api.load('/a', target, failure);
-        slowFailure.resolve(reply({ detail: 'down' }, { status: 500 }));
+        slowFailure.resolve(reply({ detail: 'down' }, { status: 422 }));
         await outdated;
 
         expect(failure.value).toBeNull();
@@ -35,7 +35,7 @@ describe('load failure', () => {
     });
 
     it('keeps the failure until the retry succeeds', async () => {
-        env.fetchMock.mockResolvedValueOnce(reply({ detail: 'down' }, { status: 500 }));
+        env.fetchMock.mockResolvedValueOnce(reply({ detail: 'down' }, { status: 422 }));
         const failure = { value: null as Error | null };
         await env.api.load('/a', { value: null }, failure);
         const retry = deferred();
@@ -51,7 +51,7 @@ describe('load failure', () => {
 
     it('keeps the shown data and still throws when a quiet refresh fails', async () => {
         await env.api.load('/a', { value: null });
-        env.fetchMock.mockResolvedValueOnce(reply({ detail: 'down' }, { status: 500 }));
+        env.fetchMock.mockResolvedValueOnce(reply({ detail: 'down' }, { status: 422 }));
         const target = { value: null };
         const failure = { value: null as Error | null };
 
