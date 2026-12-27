@@ -9,6 +9,7 @@ use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class StockApiTest extends WebTestCase
 {
@@ -61,6 +62,29 @@ final class StockApiTest extends WebTestCase
         $product = Json::array(self::body($client), 0);
         self::assertSame(8, $product['onHand']);
         self::assertSame(3, $product['lowStockThreshold']);
+    }
+
+    public function testAnInventoryOpensTheStockItemsItCountsOrWritesNothing(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
+        $print = self::created($client, '/api/products', ['name' => 'Print', 'sellingPrice' => 1_500, 'variants' => ['A4', 'A3'], 'categoryId' => $category]);
+        $event = self::created($client, '/api/events', ['name' => 'Salon', 'location' => 'Lille', 'startDate' => '2026-07-10', 'endDate' => '2026-07-10']);
+        $counted = ['productId' => $print, 'variant' => 'A4', 'counted' => 2];
+
+        foreach ([[[$counted, ['variant' => 'a4'] + $counted], 422], [[$counted, ['productId' => (string) new Ulid()] + $counted], 404], [[$counted, ['variant' => 'A5'] + $counted], 422]] as [$items, $status]) {
+            $client->jsonRequest('POST', "/api/events/$event/stock-checks", ['items' => $items]);
+            self::assertResponseStatusCodeSame($status);
+        }
+        $client->jsonRequest('GET', "/api/products/$print/stock");
+        self::assertSame([0, 0], array_column(Json::array(self::body($client)), 'onHand'));
+
+        self::created($client, "/api/events/$event/stock-checks", ['items' => [['variant' => 'a4'] + $counted]]);
+        $client->jsonRequest('GET', "/api/products/$print/stock");
+        self::assertSame('A4', Json::at(self::body($client), 0, 'variant'));
+        self::assertSame(2, Json::at(self::body($client), 0, 'onHand'));
+        $client->jsonRequest('GET', "/api/events/$event/stock-checks");
+        self::assertCount(1, Json::array(self::body($client), 0, 'lines'));
     }
 
     public function testInvalidRestockIsRejected(): void

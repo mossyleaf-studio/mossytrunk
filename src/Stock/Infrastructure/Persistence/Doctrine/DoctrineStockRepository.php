@@ -42,6 +42,29 @@ final readonly class DoctrineStockRepository implements StockRepository
         return $item;
     }
 
+    public function forEach(array $wanted): array
+    {
+        $known = [];
+        foreach ($this->ofProducts(array_map(static fn (array $pair): Ulid => $pair[0]->id(), $wanted)) as $ofProduct) {
+            foreach ($ofProduct as $item) {
+                $known[new ItemKey($item->product()->id(), $item->variant())->signature()] = $item;
+            }
+        }
+
+        $items = [];
+        foreach ($wanted as [$product, $variant]) {
+            $variant = $product->sellable($variant)->variant;
+            $key = new ItemKey($product->id(), $variant)->signature();
+            if (!isset($known[$key])) {
+                $known[$key] = StockItem::open($product, $variant);
+                $this->entityManager->persist($known[$key]);
+            }
+            $items[] = $known[$key];
+        }
+
+        return $items;
+    }
+
     public function find(Ulid $productId, ?string $variant): ?StockItem
     {
         $wanted = new ItemKey($productId, $variant);

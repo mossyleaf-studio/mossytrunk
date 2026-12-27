@@ -246,6 +246,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineSalesChannelRepository::linkedTo' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrineSalesChannelRepository::class)->linkedTo('etsy')];
         yield 'DoctrineSalesChannelRepository::main' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => self::ulid($w('mainChannel'))->equals($c->get(DoctrineSalesChannelRepository::class)->main()->id())];
         yield 'DoctrineStockRepository::for' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockRepository::class)->for(self::reference($c, Product::class, $w('product')), null)->onHand()];
+        yield 'DoctrineStockRepository::forEach' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineStockRepository::class)->forEach([[self::reference($c, Product::class, $w('product')), null]])[0]->onHand()];
         yield 'WorkspaceScope::restrict' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(WorkspaceScope::class)->restrict($c->get(EntityManagerInterface::class)->createQueryBuilder()->select('p')->from(Product::class, 'p'), 'p')->getQuery()->getResult()];
         yield 'WorkspaceScope::findBy' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(WorkspaceScope::class)->findBy(Product::class)];
         yield 'WorkspaceScope::findOneBy' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(WorkspaceScope::class)->findOneBy(Product::class, ['reference' => 'FOR'])];

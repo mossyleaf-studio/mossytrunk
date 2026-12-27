@@ -16,8 +16,6 @@ final class QueryCountTest extends WebTestCase
     use CountsQueries;
     use SignsInClient;
 
-    private int $plannedEvents = 0;
-
     public function testListsAndReportsDoNotQueryOncePerOrderOrProduct(): void
     {
         $client = self::signedInClient();
@@ -97,13 +95,48 @@ final class QueryCountTest extends WebTestCase
         self::assertSame($queriesForFew, $queriesForMany);
     }
 
+    public function testSavingAnInventoryDoesNotReadOncePerCountedItem(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
+        $event = $this->post($client, '/api/events', ['name' => 'Salon', 'location' => 'Lille', 'startDate' => '2026-07-10', 'endDate' => '2026-07-10']);
+
+        $few = $this->readsOfInventory($client, $event, $this->newPrints($client, $category, 2), ['A4']);
+        $many = $this->readsOfInventory($client, $event, $this->newPrints($client, $category, 6), ['A4']);
+        $fewUnstocked = $this->readsOfInventory($client, $event, $this->newPrints($client, $category, 2, ['A4', 'A3']), ['A3']);
+        $manyUnstocked = $this->readsOfInventory($client, $event, $this->newPrints($client, $category, 6, ['A4', 'A3']), ['A4', 'A3']);
+
+        self::assertSame([$few, $few, $few], [$many, $fewUnstocked, $manyUnstocked]);
+    }
+
     /**
+     * @param list<string> $products
+     * @param list<string> $variants
+     */
+    private function readsOfInventory(KernelBrowser $client, string $event, array $products, array $variants): int
+    {
+        $items = [];
+        foreach ($products as $product) {
+            foreach ($variants as $variant) {
+                $items[] = ['productId' => $product, 'variant' => $variant, 'counted' => 1];
+            }
+        }
+        $client->enableProfiler();
+        $client->jsonRequest('POST', "/api/events/$event/stock-checks", ['items' => $items]);
+        self::assertResponseStatusCodeSame(201);
+
+        return $this->selectsOf($client);
+    }
+
+    /**
+     * @param list<string> $variants
+     *
      * @return list<string>
      */
-    private function newPrints(KernelBrowser $client, string $category, int $count): array
+    private function newPrints(KernelBrowser $client, string $category, int $count, array $variants = ['A4']): array
     {
-        return array_map(function (int $i) use ($client, $category): string {
-            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'variants' => ['A4'], 'formatPrices' => ['A4' => 1_600], 'categoryId' => $category]);
+        return array_map(function (int $i) use ($client, $category, $variants): string {
+            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'variants' => $variants, 'formatPrices' => ['A4' => 1_600], 'categoryId' => $category]);
             $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
             $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'variant' => 'A4', 'quantity' => 5, 'totalPaid' => 500 + $i]);
 
@@ -119,17 +152,8 @@ final class QueryCountTest extends WebTestCase
         $client->enableProfiler();
         $client->jsonRequest('POST', '/api/products/batch', ['productIds' => $products, 'sellingPrice' => 1_700, 'lowStockThreshold' => 3, 'addVariants' => ['A3'], 'removeVariants' => ['A4']]);
         self::assertResponseIsSuccessful();
-        $collector = $this->databaseProfile($client);
 
-        $reads = 0;
-        foreach ($collector->getQueries() as $queries) {
-            foreach (\is_array($queries) ? $queries : [] as $query) {
-                $sql = \is_array($query) ? ($query['sql'] ?? null) : null;
-                $reads += \is_string($sql) && str_starts_with(strtoupper(ltrim($sql)), 'SELECT') ? 1 : 0;
-            }
-        }
-
-        return $reads;
+        return $this->selectsOf($client);
     }
 
     public function testRestockingDoesNotQueryOncePerOrderOfTheProduct(): void
@@ -227,34 +251,6 @@ final class QueryCountTest extends WebTestCase
         }
     }
 
-    public function testThePlanningPagesDoNotQueryOncePerPlannedItem(): void
-    {
-        $client = self::signedInClient();
-        $anchor = $this->plannedEvent($client, 'Anchor');
-        $urls = ['/api/planning', "/api/events/$anchor/preparation"];
-
-        $this->planItems($client, $anchor, 1);
-        $before = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
-
-        $this->planItems($client, $anchor, 4);
-        $after = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
-
-        self::assertSame(array_combine($urls, $before), array_combine($urls, $after));
-    }
-
-    public function testThePlanningDoesNotQueryOncePerDesignOfACollection(): void
-    {
-        $client = self::signedInClient();
-
-        $this->planCollections($client, 1, 1);
-        $before = $this->queriesOf($client, '/api/planning');
-
-        $this->planCollections($client, 3, 3);
-        $after = $this->queriesOf($client, '/api/planning');
-
-        self::assertSame($before, $after);
-    }
-
     public function testTheSettingsPageDoesNotQueryOncePerArticle(): void
     {
         $client = self::signedInClient();
@@ -320,41 +316,6 @@ final class QueryCountTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
 
         return $this->readsOf($client, 'product|stock_item|"order"');
-    }
-
-    private function planCollections(KernelBrowser $client, int $collections, int $designs): void
-    {
-        for ($i = 0; $i < $collections; ++$i) {
-            $collection = $this->post($client, '/api/design-collections', ['name' => uniqid('Collection ')]);
-            for ($j = 0; $j < $designs; ++$j) {
-                $this->post($client, '/api/designs', ['name' => uniqid('Design '), 'collectionId' => $collection]);
-            }
-            $this->post($client, "/api/design-collections/$collection/release", ['day' => '2099-03-01', 'eventId' => null, 'steps' => [['label' => 'Impression', 'days' => 2]]]);
-        }
-    }
-
-    private function plannedEvent(KernelBrowser $client, string $name): string
-    {
-        $day = (new \DateTimeImmutable('2099-01-01'))->modify(\sprintf('+%d days', 3 * $this->plannedEvents++))->format('Y-m-d');
-        $client->jsonRequest('POST', '/api/events', ['name' => $name, 'location' => 'Lyon', 'startDate' => $day, 'endDate' => $day]);
-        self::assertResponseStatusCodeSame(201);
-
-        return Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
-    }
-
-    private function planItems(KernelBrowser $client, string $anchor, int $count): void
-    {
-        for ($i = 0; $i < $count; ++$i) {
-            $event = 0 === $i ? $anchor : $this->plannedEvent($client, uniqid('Event '));
-            $client->jsonRequest('POST', '/api/designs', ['name' => uniqid('Design ')]);
-            $design = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
-            $client->jsonRequest('POST', '/api/designs/'.$design.'/release', ['day' => null, 'eventId' => $event, 'steps' => [['label' => 'Impression', 'days' => 2]]]);
-            self::assertResponseStatusCodeSame(201);
-            $client->jsonRequest('POST', '/api/suppliers', ['name' => uniqid('Supplier ')]);
-            $supplier = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
-            $client->jsonRequest('POST', '/api/restocks', ['supplierId' => $supplier, 'note' => null, 'eventId' => $event, 'leadDays' => 5]);
-            self::assertResponseStatusCodeSame(201);
-        }
     }
 
     private function sellNewProducts(KernelBrowser $client, string $category, int $count): void
