@@ -43,6 +43,19 @@ trait CountsQueries
         return $reads;
     }
 
+    private function selectsOf(KernelBrowser $client): int
+    {
+        $reads = 0;
+        foreach ($this->databaseProfile($client)->getQueries() as $queries) {
+            foreach (\is_array($queries) ? $queries : [] as $query) {
+                $sql = \is_array($query) ? ($query['sql'] ?? null) : null;
+                $reads += \is_string($sql) && str_starts_with(strtoupper(ltrim($sql)), 'SELECT') ? 1 : 0;
+            }
+        }
+
+        return $reads;
+    }
+
     private function databaseProfile(KernelBrowser $client): DoctrineDataCollector
     {
         $profile = $client->getProfile();

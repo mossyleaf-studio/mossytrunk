@@ -13,6 +13,13 @@ interface StockRepository
 
     public function for(Product $product, ?string $variant): StockItem;
 
+    /**
+     * @param list<array{Product, ?string}> $wanted
+     *
+     * @return list<StockItem>
+     */
+    public function forEach(array $wanted): array;
+
     public function find(Ulid $productId, ?string $variant): ?StockItem;
 
     /**
