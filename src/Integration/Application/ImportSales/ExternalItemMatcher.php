@@ -83,10 +83,10 @@ final readonly class ExternalItemMatcher
     private static function splitVariant(string $name): iterable
     {
         if (preg_match('/^(.+?)\s+-\s+(.+)$/u', $name, $matches)) {
-            yield [trim($matches[1]), trim($matches[2])];
+            yield [$matches[1], $matches[2]];
         }
         if (preg_match('/^(.+?)\s*\((.+)\)$/u', $name, $matches)) {
-            yield [trim($matches[1]), trim($matches[2])];
+            yield [$matches[1], $matches[2]];
         }
         $words = preg_split('/\s+/u', $name) ?: [];
         for ($cut = \count($words) - 1; $cut > 0; --$cut) {

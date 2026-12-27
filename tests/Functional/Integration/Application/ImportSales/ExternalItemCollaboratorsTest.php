@@ -171,6 +171,17 @@ final class ExternalItemCollaboratorsTest extends KernelTestCase
         self::assertNull($lookup->resolve($context, ExternalItem::seen($this->workspace, 'sumup', ExternalItem::keyOf('x', null), 'x', 'X', null, new \DateTimeImmutable()), $this->line('X', 100)));
     }
 
+    public function testAnItemOutsideTheCatalogueKeepsAVariantCutToItsColumnByCharacters(): void
+    {
+        $item = ExternalItem::seen($this->workspace, 'sumup', ExternalItem::keyOf('x', null), 'x', 'X', null, new \DateTimeImmutable());
+        $item->markOutsideCatalogue();
+        $lookup = new ExternalItemLinkLookup(new ExternalItemVariantResolver(new MockClock()));
+
+        $items = $lookup->resolve($this->context(), $item, $this->line('X', 100, str_repeat('é', 300)));
+
+        self::assertSame(str_repeat('é', 255), $items[0]->item->variant ?? null);
+    }
+
     public function testTheMemoryRemembersASeenItemOnceAndCountsTheOnesStillToLink(): void
     {
         $now = new \DateTimeImmutable('2030-01-01');
