@@ -3,10 +3,10 @@ import 'vue';
 import type { Theme } from '../domain/theme.ts';
 import { coloursOf } from '../domain/themeHarness.ts';
 
-const put = vi.fn();
+const request = vi.fn();
 let element: { textContent: string };
 
-vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({ put }) }));
+vi.mock('../infrastructure/http.ts', () => ({ request }));
 vi.stubGlobal('document', { getElementById: () => element });
 
 const [moss, terracotta, fjord, plum] = [coloursOf('moss'), coloursOf('terracotta'), coloursOf('fjord'), coloursOf('plum')];
@@ -21,7 +21,7 @@ const deferred = () => {
         resolve = done;
         reject = fail;
     });
-    put.mockImplementationOnce(() => answer);
+    request.mockImplementationOnce(() => answer);
     return { resolve: () => resolve(), reject: () => reject(new Error('down')) };
 };
 
@@ -32,7 +32,7 @@ const started = () => {
 };
 
 beforeEach(async () => {
-    put.mockReset();
+    request.mockReset();
     element = page(moss);
     vi.resetModules();
     ({ useTheme } = await import('./useTheme.ts'));
@@ -48,12 +48,12 @@ describe('useTheme', () => {
         expect(choose(moss)).toBeNull();
 
         expect(theme.value).toEqual(moss);
-        expect(put).not.toHaveBeenCalled();
+        expect(request).not.toHaveBeenCalled();
     });
 
     it('brings back the theme saved last when a save fails', async () => {
         const { theme, choose } = started();
-        put.mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('down'));
+        request.mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('down'));
 
         await expect(choose(terracotta)).rejects.toThrow('down');
         expect(theme.value).toEqual(moss);
@@ -65,7 +65,7 @@ describe('useTheme', () => {
 
     it('keeps a saved theme on a page carrying an older session', async () => {
         const { theme, choose, startPage } = started();
-        put.mockResolvedValue(undefined);
+        request.mockResolvedValue(undefined);
         await choose(terracotta);
 
         element = page(moss);
@@ -102,7 +102,7 @@ describe('useTheme', () => {
         await secondSaving;
 
         expect(theme.value).toEqual(moss);
-        expect(put).toHaveBeenCalledTimes(2);
+        expect(request).toHaveBeenCalledTimes(2);
     });
 
     it('is not shown an older save while the same theme is chosen again', async () => {

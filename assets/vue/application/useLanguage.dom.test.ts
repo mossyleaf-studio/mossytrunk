@@ -23,7 +23,7 @@ describe('useLanguage', () => {
         await useLanguage().choose('fr');
 
         expect(cookie).toHaveBeenCalledExactlyOnceWith('locale=fr; path=/; max-age=31536000; SameSite=Lax');
-        expect(put).toHaveBeenCalledExactlyOnceWith('/api/me/language', { language: 'fr' });
+        expect(put).toHaveBeenCalledExactlyOnceWith('/api/me/language', { language: 'fr' }, []);
         expect(visit).toHaveBeenCalledExactlyOnceWith('/orders?search=a');
     });
 
