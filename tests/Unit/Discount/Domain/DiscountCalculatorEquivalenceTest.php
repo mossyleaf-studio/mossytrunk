@@ -121,8 +121,13 @@ final class DiscountCalculatorEquivalenceTest extends TestCase
     {
         $usage = getrusage();
         self::assertIsArray($usage);
+        ['ru_utime.tv_sec' => $user, 'ru_utime.tv_usec' => $userMicro, 'ru_stime.tv_sec' => $system, 'ru_stime.tv_usec' => $systemMicro] = $usage;
+        self::assertIsInt($user);
+        self::assertIsInt($userMicro);
+        self::assertIsInt($system);
+        self::assertIsInt($systemMicro);
 
-        return $usage['ru_utime.tv_sec'] + $usage['ru_stime.tv_sec'] + ($usage['ru_utime.tv_usec'] + $usage['ru_stime.tv_usec']) / 1e6;
+        return $user + $system + ($userMicro + $systemMicro) / 1e6;
     }
 
     /**
