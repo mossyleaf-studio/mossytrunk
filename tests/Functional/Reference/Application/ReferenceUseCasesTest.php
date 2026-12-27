@@ -156,6 +156,15 @@ final class ReferenceUseCasesTest extends KernelTestCase
         self::assertSame(['PRI-FOR', 'PRI-FOR-2'], [$references->generate($category, 'Forêt'), $references->generate($category, 'Forêt')]);
     }
 
+    public function testAUsedNumberOutsideTheStartAlreadyReadIsSkipped(): void
+    {
+        $this->change(ReferenceKind::Product, 'P{number:3}', applyToExisting: false);
+        self::createProduct('First', 100, reference: 'P001');
+        self::createProduct('Second', 100, reference: 'P002');
+
+        self::assertSame('P003', self::getContainer()->get(SuggestProductReferenceHandler::class)(null, 'Forêt'));
+    }
+
     public function testThePreviewShowsTheNextReferenceAndRejectsAnInvalidTemplate(): void
     {
         $preview = self::getContainer()->get(PreviewReferenceFormatHandler::class);
