@@ -14,7 +14,9 @@ use App\Order\Domain\Order;
 use App\Order\Domain\OrderRepository;
 use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
+use App\Product\Application\ProductReferenceGenerator;
 use App\Product\Application\SuggestProductReference\SuggestProductReferenceHandler;
+use App\Product\Domain\CategoryRepository;
 use App\Purchasing\Application\CreateSupplier\CreateSupplier;
 use App\Purchasing\Application\CreateSupplier\CreateSupplierHandler;
 use App\Purchasing\Application\PlaceSupplierOrder\PlaceSupplierOrderHandler;
@@ -31,6 +33,7 @@ use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DomainExceptions;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -107,6 +110,40 @@ final class ReferenceUseCasesTest extends KernelTestCase
         $this->change(ReferenceKind::Product, 'P{number:3}-{name}', applyToExisting: true);
         self::assertEqualsCanonicalizing(['P001-STI', 'P002-FOR'], array_column(self::getContainer()->get(ListProductsHandler::class)(), 'reference'));
         self::assertSame('P003-RIV', self::getContainer()->get(SuggestProductReferenceHandler::class)(null, 'Rivière'));
+    }
+
+    /**
+     * @param list<string> $used
+     */
+    #[DataProvider('usedReferences')]
+    public function testTheFirstFreeReferenceIsGiven(array $used, string $expected): void
+    {
+        $print = (string) self::getContainer()->get(CreateCategoryHandler::class)('Print')->id();
+        foreach ($used as $index => $reference) {
+            self::createProduct("Article $index", 100, categoryId: $print, reference: $reference);
+        }
+
+        self::assertSame($expected, self::getContainer()->get(SuggestProductReferenceHandler::class)(Ulid::fromString($print), 'Forêt'));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, string}>
+     */
+    public static function usedReferences(): iterable
+    {
+        yield 'nothing used' => [[], 'PRI-FOR'];
+        yield 'base used' => [['PRI-FOR'], 'PRI-FOR-2'];
+        yield 'gap filled' => [['PRI-FOR', 'PRI-FOR-3'], 'PRI-FOR-2'];
+        yield 'only a suffix used' => [['PRI-FOR-2'], 'PRI-FOR'];
+        yield 'same start or other case' => [['PRI-FORET', 'PRI-FOR-2-BIS', 'PRI-FOR-02', 'pri-for'], 'PRI-FOR'];
+    }
+
+    public function testTwoReferencesIssuedBeforeSavingAreDifferent(): void
+    {
+        $category = self::getContainer()->get(CategoryRepository::class)->get(self::getContainer()->get(CreateCategoryHandler::class)('Print')->id());
+        $references = self::getContainer()->get(ProductReferenceGenerator::class);
+
+        self::assertSame(['PRI-FOR', 'PRI-FOR-2'], [$references->generate($category, 'Forêt'), $references->generate($category, 'Forêt')]);
     }
 
     public function testThePreviewShowsTheNextReferenceAndRejectsAnInvalidTemplate(): void

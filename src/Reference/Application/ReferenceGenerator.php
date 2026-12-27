@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reference\Application;
 
+use App\Reference\Domain\ReferencedItems;
 use App\Reference\Domain\ReferenceFormatRepository;
 use App\Reference\Domain\ReferenceKind;
 use App\Reference\Domain\ReferenceSubject;
@@ -22,10 +23,10 @@ final class ReferenceGenerator implements ForgottenWithRefusal
 
     public function next(ReferenceKind $kind, ReferenceSubject $subject): string
     {
-        $items = $this->book->of($kind);
+        $used = self::used($this->book->of($kind));
         $reference = $this->formats->of($kind)->issue(
             $subject,
-            fn (string $candidate): bool => isset($this->issued[$kind->value][$candidate]) || $items->holds($candidate),
+            fn (string $candidate): bool => $used($candidate) || isset($this->issued[$kind->value][$candidate]),
         );
         $this->issued[$kind->value][$reference] = true;
 
@@ -34,13 +35,29 @@ final class ReferenceGenerator implements ForgottenWithRefusal
 
     public function suggestion(ReferenceKind $kind, ReferenceSubject $subject): string
     {
-        $items = $this->book->of($kind);
-
-        return $this->formats->shown($kind)->suggest($subject, fn (string $candidate): bool => $items->holds($candidate));
+        return $this->formats->shown($kind)->suggest($subject, self::used($this->book->of($kind)));
     }
 
     public function reset(): void
     {
         $this->issued = [];
+    }
+
+    /**
+     * @return \Closure(string): bool
+     */
+    private static function used(ReferencedItems $items): \Closure
+    {
+        $start = null;
+        $references = [];
+
+        return static function (string $candidate) use ($items, &$start, &$references): bool {
+            if (null === $start || !str_starts_with($candidate, $start)) {
+                $start = $candidate;
+                $references = $items->referencesStartingWith($candidate);
+            }
+
+            return \in_array($candidate, $references, true);
+        };
     }
 }

@@ -25,15 +25,16 @@ abstract readonly class DoctrineReferencedItems implements ReferencedItems
 
     abstract protected function momentField(): string;
 
-    public function holds(string $reference): bool
+    public function referencesStartingWith(string $start): array
     {
-        return null !== $this->items()
-            ->select('i.id')
-            ->andWhere('i.reference = :reference')
-            ->setParameter('reference', $reference)
-            ->setMaxResults(1)
+        $references = $this->items()
+            ->select('i.reference')
+            ->andWhere('i.reference LIKE :start')
+            ->setParameter('start', addcslashes($start, '%_\\').'%')
             ->getQuery()
-            ->getOneOrNullResult();
+            ->getSingleColumnResult();
+
+        return array_values(array_filter($references, is_string(...)));
     }
 
     public function count(): int

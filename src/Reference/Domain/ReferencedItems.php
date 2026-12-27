@@ -8,7 +8,10 @@ interface ReferencedItems
 {
     public function kind(): ReferenceKind;
 
-    public function holds(string $reference): bool;
+    /**
+     * @return list<string>
+     */
+    public function referencesStartingWith(string $start): array;
 
     public function count(): int;
 
