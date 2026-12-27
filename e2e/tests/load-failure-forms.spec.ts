@@ -9,7 +9,7 @@ import { withoutPreload } from './support/preload.ts';
 const failure = { status: 500, json: { detail: 'Base indisponible' } };
 
 async function failThenRetry(page: Page, scope: Locator, api: string) {
-    await expect(scope.getByRole('alert')).toContainText('Base indisponible');
+    await expect(scope.getByRole('alert')).toContainText('Une erreur est survenue.');
     await page.unroute(api);
     await scope.getByRole('button', { name: 'Réessayer' }).click();
     await expect(scope.getByRole('alert')).toHaveCount(0);
@@ -55,7 +55,7 @@ test('the order drawer says so and offers a retry when its products fail to load
 
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
 
-    const failureNotice = page.getByRole('dialog').getByRole('alert').filter({ hasText: 'Base indisponible' });
+    const failureNotice = page.getByRole('dialog').getByRole('alert').filter({ hasText: 'Une erreur est survenue.' });
     await expect(failureNotice).toBeVisible();
     await page.unroute('**/api/products/choices');
     await failureNotice.getByRole('button', { name: 'Réessayer' }).click();

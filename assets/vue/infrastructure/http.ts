@@ -85,6 +85,10 @@ export async function send(method: 'GET' | WriteMethod, url: string, body?: unkn
         return new Promise(() => {});
     }
 
+    if (response.status >= 500) {
+        throw new ApiError('', response.status, [], 'unknown');
+    }
+
     let payload: unknown = null;
     if (response.status !== 204) {
         try {

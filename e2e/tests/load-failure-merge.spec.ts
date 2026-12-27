@@ -19,7 +19,7 @@ test('a failed list of orders to merge says so, keeps the merge disabled and off
     await page.getByRole('button', { name: 'Fusionner avec…' }).click();
     const merge = page.getByRole('dialog', { name: 'Fusionner deux commandes' });
 
-    await expect(merge.getByRole('alert')).toContainText('Base indisponible');
+    await expect(merge.getByRole('alert')).toContainText('Une erreur est survenue.');
     await expect(merge.getByRole('button', { name: 'Fusionner les commandes', exact: true })).toBeDisabled();
 
     await page.unroute('**/api/orders/*/merge-candidates');
@@ -39,7 +39,7 @@ test('a failed list of supplier orders to merge says so, keeps the merge disable
     await page.getByRole('button', { name: 'Fusionner' }).click();
     const merge = page.getByRole('dialog', { name: 'Fusionner avec une autre commande' });
 
-    await expect(merge.getByRole('alert')).toContainText('Base indisponible');
+    await expect(merge.getByRole('alert')).toContainText('Une erreur est survenue.');
     await expect(merge.getByRole('button', { name: 'Fusionner' })).toBeDisabled();
 
     await page.unroute('**/api/supplier-orders');

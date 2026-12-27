@@ -140,7 +140,7 @@ test('a variant typed in a new product is kept by a click beside the dialog', as
 
 async function failToArchiveOverCategories(page: Page, request: APIRequestContext) {
     const category = await createCategory(request);
-    await page.route('**/api/categories/**', (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ status: 500, json: { detail: 'Archivage refusé' } })));
+    await page.route('**/api/categories/**', (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ status: 422, json: { detail: 'Archivage refusé' } })));
     await page.goto('/products');
     await page.getByRole('button', { name: 'Catégories' }).click();
     const dialog = page.getByRole('dialog', { name: 'Catégories' });
