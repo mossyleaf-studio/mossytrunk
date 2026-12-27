@@ -44,7 +44,7 @@
         "watch": "encore dev --watch",
         "build": "encore production --progress --fail-on-warnings",
         "typecheck": "vue-tsc --noEmit && vue-tsc --noEmit -p e2e/tsconfig.json",
-        "lint": "eslint --max-warnings 0 assets webpack.config.js && npm run typecheck"
+        "lint": "eslint --max-warnings 0 assets e2e webpack.config.js && npm run typecheck"
     },
     "type": "module",
     "dependencies": {

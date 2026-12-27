@@ -9,7 +9,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.
 vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => api }));
 vi.mock('../i18n/useDate.ts', () => ({ formatDate: (value: string) => value }));
 vi.mock('./useToast.ts', () => ({ useToast: () => toast }));
-vi.mock('../i18n/index.ts', () => ({ t: (key: string, value: unknown) => `${key}:${typeof value === 'object' ? (value as { parts: string }).parts : value}` }));
+vi.mock('../i18n/index.ts', () => ({ t: (key: string, value: string | number | { parts: string }) => `${key}:${typeof value === 'object' ? value.parts : value}` }));
 
 beforeEach(() => vi.resetAllMocks());
 
@@ -94,8 +94,8 @@ describe('createImporter', () => {
         const item = { id: 'a', externalRef: 'a', label: 'Mug', variation: null, components: [], outsideCatalogue: false, seenAt: '' };
         const importer = createImporter({ key: 'etsy' }, { items: ref([item, { ...item, id: 'b', outsideCatalogue: true }]) });
 
-        importer.link('a', [], true);
-        importer.link('b', [{ productId: 'p', variant: null, quantity: 1 }]);
+        void importer.link('a', [], true);
+        void importer.link('b', [{ productId: 'p', variant: null, quantity: 1 }]);
 
         expect(api.put.mock.calls).toEqual([
             ['/api/services/etsy/items/a/outside-catalogue', undefined],

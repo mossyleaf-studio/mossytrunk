@@ -38,7 +38,7 @@ describe('saved theme', () => {
         await saveTheme(fjord);
 
         expect(request).toHaveBeenCalledWith('PUT', '/api/me/theme', fjord);
-        expect(JSON.parse(element.textContent).theme).toEqual(fjord);
+        expect(JSON.parse(element.textContent)).toHaveProperty('theme', fjord);
         element = page(terracotta);
         readSavedTheme();
         expect(savedTheme.value).toEqual(fjord);

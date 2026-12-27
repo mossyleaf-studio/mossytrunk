@@ -5,7 +5,7 @@ export type Guard<T> = (value: unknown, wrong?: string[]) => value is T;
 export const isText: Guard<string> = (value): value is string => typeof value === 'string';
 export const isNumber: Guard<number> = (value): value is number => typeof value === 'number';
 export const isBoolean: Guard<boolean> = (value): value is boolean => typeof value === 'boolean';
-export const isAnything: Guard<unknown> = (value): value is unknown => true;
+export const isAnything: Guard<unknown> = (_value): _value is unknown => true;
 export const isRecord: Guard<Record<string, unknown>> = (value): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const nullable = <T>(guard: Guard<T>): Guard<T | null> => (value, wrong): value is T | null => value === null || guard(value, wrong);

@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 async function closeWithKeyboard(message: string) {
-    const close = [...document.querySelectorAll('.callout')].find((callout) => callout.textContent?.includes(message))?.querySelector('button') as HTMLButtonElement;
+    const close = [...document.querySelectorAll('.callout')].find((callout) => callout.textContent.includes(message))?.querySelector('button') as HTMLButtonElement;
     close.focus();
     close.click();
     await nextTick();

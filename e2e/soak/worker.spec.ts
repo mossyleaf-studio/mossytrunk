@@ -18,7 +18,7 @@ let requests = 0;
 
 const counted = (context: APIRequestContext) =>
     new Proxy(context, {
-        get(target, property) {
+        get(target, property): unknown {
             if (COUNTED.has(property)) requests += 1;
             const value: unknown = Reflect.get(target, property);
             return typeof value === 'function' ? value.bind(target) : value;

@@ -37,7 +37,7 @@ async function typeNewName(rename: (from: string, to: string) => Promise<unknown
     input.scrollIntoView = vi.fn();
     input.value = to;
     input.dispatchEvent(new Event('input'));
-    const commit = () => present(editor.value ?? undefined).commit();
+    const commit = (): unknown => present(editor.value ?? undefined).commit();
 
     return { host, commit, variants, input };
 }
@@ -51,7 +51,7 @@ describe('CategoryVariantsEditor, rename pending at submit', () => {
 
         const committed = Promise.resolve(commit());
         const settled = vi.fn();
-        committed.then(settled);
+        void committed.then(settled);
         await new Promise((resolve) => setTimeout(resolve));
         expect(settled).not.toHaveBeenCalled();
         present(done)(undefined);

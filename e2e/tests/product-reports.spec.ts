@@ -7,7 +7,7 @@ import { load } from './support/layout.ts';
 import { unique } from './support/unique.ts';
 import { choose } from './support/select.ts';
 import { arrangeSeason, PAST_YEAR, YEAR } from './support/season.ts';
-import { createDiscountRule, createEvent, createProduct, createCategory, placeOrder, restock } from './support/api.ts';
+import { createDiscountRule, createEvent, createProduct, placeOrder, restock } from './support/api.ts';
 
 test('the product report ranks what sold and opens its decision sheet', async ({ page, request }) => {
     const event = await createEvent(request);
@@ -70,7 +70,7 @@ for (const width of [1440, 1280, 1024, 390]) {
         expect(units).toBeLessThan(rate);
         const rowUnits = await palmares.locator('.palmares__row .palmares__units').first().evaluate((span) => span.getBoundingClientRect().left);
         expect(Math.abs(rowUnits - units)).toBeLessThan(2);
-        const brokenWords = await name.evaluate((button) => [...(button.textContent ?? '').matchAll(/\S+/g)].filter((word) => {
+        const brokenWords = await name.evaluate((button) => [...button.textContent.matchAll(/\S+/g)].filter((word) => {
             const range = document.createRange();
             const label = button.firstChild;
                 if (!label) throw new Error('The button has no text');

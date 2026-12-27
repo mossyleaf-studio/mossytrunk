@@ -33,7 +33,7 @@ test('the page stays on screen until the code of the next one has arrived', asyn
     await page.evaluate(() => {
         window.__titles = new Set();
         const look = () => {
-            window.__titles?.add(document.querySelector('h1')?.textContent?.trim() ?? 'blank page');
+            window.__titles?.add(document.querySelector('h1')?.textContent.trim() ?? 'blank page');
             requestAnimationFrame(look);
         };
         look();

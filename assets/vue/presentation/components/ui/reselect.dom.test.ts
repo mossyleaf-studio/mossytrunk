@@ -22,7 +22,7 @@ const press = async (element: Element | null | undefined, key: string) => {
     await settle();
 };
 
-const item = (label: string) => [...document.querySelectorAll('[role="option"]')].find((option) => option.textContent?.trim() === label);
+const item = (label: string) => [...document.querySelectorAll('[role="option"]')].find((option) => option.textContent.trim() === label);
 
 function mount(component: Component) {
     const emitted: string[] = [];
