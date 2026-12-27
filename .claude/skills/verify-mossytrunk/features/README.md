@@ -53,10 +53,6 @@ Each feature file starts with an H1 and one paragraph on what the user sees. The
 - [settings.md](settings.md): Paramètres, connected services (SumUp, Etsy, website), service form, items linker, connect callback, reference formats, planning defaults, appearance themes. Journey: `steps/settings.mjs`.
 - [console-commands.md](console-commands.md): encryption key generator, cover rule discounts, SumUp transaction and Etsy receipt debug. Not driven.
 
-## Tour
-
-`.claude/skills/verify-mossytrunk/verify run .claude/skills/verify-mossytrunk/steps/tour.mjs` walks every page of the menu, opens the dialogs and menus reachable from them, asserts a handle on each and saves a screenshot. It confirms nothing that deletes or sends; it only changes the appearance theme and the URSSAF periodicity, and puts both back. Run `verify reset` first if earlier journeys mutated data, and expect one console error: the 404 of the deliberate unknown-page step. It takes about 3 minutes.
-
 ## Not driven
 
 Each feature file lists what its journey leaves out, with the reason, under "Not driven". Across the map:

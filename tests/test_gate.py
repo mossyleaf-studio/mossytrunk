@@ -114,9 +114,9 @@ class GateTest(unittest.TestCase):
         self.assertNotIn("e2e", self.commands("e2e/tests/support/api.ts"))
 
     def test_only_the_changed_specs_and_journeys_run(self):
-        commands = self.commands("e2e/tests/orders.spec.ts", "e2e/tests/stock.spec.ts", "e2e/tests/support/api.ts", STEPS + "orders.mjs", STEPS + "tour.mjs")
+        commands = self.commands("e2e/tests/orders.spec.ts", "e2e/tests/stock.spec.ts", "e2e/tests/support/api.ts", STEPS + "orders.mjs", STEPS + "planning.mjs")
         self.assertEqual("PLAYWRIGHT_ARGS=tests/orders.spec.ts tests/stock.spec.ts", commands["e2e"][-1])
-        self.assertEqual(["JOURNEYS=%sorders.mjs %stour.mjs" % (STEPS, STEPS), "STOP=var/check/stop"], commands["journeys"][-2:])
+        self.assertEqual(["JOURNEYS=%sorders.mjs %splanning.mjs" % (STEPS, STEPS), "STOP=var/check/stop"], commands["journeys"][-2:])
         self.assertEqual(["rules", "typecheck"], list(self.commands("e2e/tests/support/api.ts", ".claude/skills/verify-mossytrunk/drive.mjs")))
         self.assertEqual(["rules"], list(self.commands(".claude/skills/verify-mossytrunk/drive.mjs")))
 

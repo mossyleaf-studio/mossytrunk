@@ -66,7 +66,7 @@ export default async ({ page, shot }) => {
 - `data-test` is the test id attribute (`page.getByTestId('toast')`). Prefer roles and French labels, as `e2e/tests`.
 - A failed step saves `NN-failure.png`, prints the error and exits 1. Browser console errors and HTTP 4xx/5xx are listed at the end (`browser log: clean` means none).
 
-Every feature and how to reach it: [features/README.md](features/README.md). `steps/tour.mjs` visits every page and opens every dialog reachable from it; the other files in `steps/` are single journeys.
+Every feature and how to reach it: [features/README.md](features/README.md). Each file in `steps/` is the journey of one feature: replay those of the features a change touches.
 
 ## Helpers
 
@@ -82,7 +82,7 @@ Every helper is executable and runs from anywhere in the repo:
 | `verify down` | remove the stack and its database (for a ticket: your database only); keeps the evidence |
 | `drive.mjs` | what `verify run` executes: sign-in, `shot`, `widths`, `fillDate`, `choose`, the browser log |
 | `widths.mjs` | the layout check behind `widths(name)` |
-| `steps/<feature>.mjs` | one journey per feature file, the recipe of its "Driving it with verify" section; `steps/tour.mjs` opens every page and dialog |
+| `steps/<feature>.mjs` | one journey per feature file, the recipe of its "Driving it with verify" section |
 
 With no ticket given, only one verify stack runs at a time: the project name and the ports are fixed. `verify up` takes that stack over for your worktree; when it serves another worktree, `run`, `reset`, `sql`, `doctor` and `down` refuse and name both folders. To work next to another reviewer, see "Verify a ticket".
 
