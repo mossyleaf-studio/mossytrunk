@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, vi } from 'vitest';
 
 declare global {
     var __mountedApps: Set<() => void> | undefined;
+    var Turbo: { session: { stop(): void } } | undefined;
     var __VUE_DEVTOOLS_GLOBAL_HOOK__: { emit: (event: string, app: { unmount: () => void }) => void } | undefined;
 }
 
@@ -10,6 +11,7 @@ vi.unstubAllGlobals();
 vi.restoreAllMocks();
 vi.useRealTimers();
 vi.resetModules();
+globalThis.Turbo?.session.stop();
 
 const mountedApps = (globalThis.__mountedApps ??= new Set<() => void>());
 
