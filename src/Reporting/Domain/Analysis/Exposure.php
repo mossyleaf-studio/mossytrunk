@@ -53,7 +53,7 @@ final readonly class Exposure
 
     public function surplus(int $onHand): int
     {
-        return $this->tooEarly() ? 0 : intdiv(max(0, $onHand * $this->orders - $this->units * $this->periodOrders), $this->orders);
+        return $this->tooEarly() ? 0 : (int) max(0, floor($onHand - $this->units * $this->periodOrders / $this->orders));
     }
 
     public function onSaleDuring(SoldEvent $event): bool

@@ -41,7 +41,7 @@ final readonly class SleepingStockOfTheYear
         foreach ($articles as $product) {
             $arrival = Arrival::of($product, $units->firstSale($product->id));
             if (null !== $arrival) {
-                $cost = $cost->add(SleepingStock::costOf($product, Exposure::of($calendar, $arrival->day, $sold[(string) $product->id] ?? 0)));
+                $cost = $cost->add(SleepingStock::costOf($product, Exposure::of($calendar, $arrival->day, (int) ($sold[(string) $product->id] ?? null))));
             }
         }
 

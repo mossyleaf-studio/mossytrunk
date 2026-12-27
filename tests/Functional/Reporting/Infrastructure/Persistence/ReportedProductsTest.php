@@ -8,6 +8,7 @@ use App\Identity\Domain\Workspace;
 use App\Product\Domain\Category;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
+use App\Product\Domain\SellingPriceChange;
 use App\Reporting\Application\ReportedProducts;
 use App\Reporting\Domain\ReportedProduct;
 use App\Reporting\Domain\StockPotential;
@@ -121,14 +122,14 @@ final class ReportedProductsTest extends KernelTestCase
     {
         $category = Category::create($this->workspace, 'Affiche', 'AFF');
         $category->prefixNames(false);
-        $category->defineVariants(['A5', 'A4']);
-        $print = Product::create($this->workspace, 'AFF-1', 'Forêt', Money::cents(1_500), $category, TestMoment::get(), ['A5 · vert', 'A4 · vert']);
-        $print->prices()->byFormat()->start(['A5' => 900]);
-        $small = StockItem::open($print, 'A5 · vert');
+        $category->defineVariants(['É5', 'A4']);
+        $print = Product::create($this->workspace, 'AFF-1', 'Forêt', Money::cents(1_500), $category, TestMoment::get(), ['É5 · vert', 'A4 · vert']);
+        $print->prices()->byFormat()->start(['É5' => 900]);
+        $small = StockItem::open($print, 'É5 · vert');
         $small->receive(2, Money::cents(100), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
         $large = StockItem::open($print, 'A4 · vert');
         $large->receive(1, Money::cents(100), LotOrigin::Purchase, new \DateTimeImmutable('2026-07-01'));
-        $this->persist($category, $print, $small, $large);
+        $this->persist($category, $print, $small, $large, new SellingPriceChange($print, Money::cents(700), TestMoment::get()));
 
         $stock = self::getContainer()->get(ReportedProducts::class)->articles()[0]->stock;
 
