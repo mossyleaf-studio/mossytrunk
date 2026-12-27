@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Shared\Presentation\Api;
 
 use App\Tests\Support\CategoriesApi;
+use App\Tests\Support\CountsQueries;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
-use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpKernel\Profiler\Profile;
 
 final class QueryCountTest extends WebTestCase
 {
+    use CountsQueries;
     use SignsInClient;
 
     private int $plannedEvents = 0;
@@ -30,6 +30,22 @@ final class QueryCountTest extends WebTestCase
         $before = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
 
         $this->sellNewProducts($client, $category, 4);
+        $after = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
+
+        self::assertSame(array_combine($urls, $before), array_combine($urls, $after));
+    }
+
+    public function testStockCheckAndCatalogueExportDoNotQueryOncePerProduct(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
+        $event = $this->post($client, '/api/events', ['name' => 'Salon', 'location' => 'Lille', 'startDate' => '2026-07-10', 'endDate' => '2026-07-10']);
+        $urls = ["/api/events/$event/stock-sheet", "/events/$event/stock-check", '/api/services/sumup/catalogue.csv'];
+
+        $this->newPrints($client, $category, 1);
+        $before = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
+
+        $this->newPrints($client, $category, 4);
         $after = array_map(fn (string $url): int => $this->queriesOf($client, $url), $urls);
 
         self::assertSame(array_combine($urls, $before), array_combine($urls, $after));
@@ -87,7 +103,7 @@ final class QueryCountTest extends WebTestCase
     private function newPrints(KernelBrowser $client, string $category, int $count): array
     {
         return array_map(function (int $i) use ($client, $category): string {
-            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'variants' => ['A4'], 'categoryId' => $category]);
+            $client->jsonRequest('POST', '/api/products', ['name' => uniqid('Print '), 'sellingPrice' => 1_500, 'variants' => ['A4'], 'formatPrices' => ['A4' => 1_600], 'categoryId' => $category]);
             $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
             $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'variant' => 'A4', 'quantity' => 5, 'totalPaid' => 500 + $i]);
 
@@ -366,36 +382,5 @@ final class QueryCountTest extends WebTestCase
         $client->jsonRequest('GET', '/api/sales-channels');
 
         return Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id');
-    }
-
-    private function managedEntitiesOf(KernelBrowser $client, string $url): int
-    {
-        $client->enableProfiler();
-        $client->jsonRequest('GET', $url);
-        self::assertResponseIsSuccessful();
-        $collector = $this->databaseProfile($client);
-
-        return $collector->getManagedEntityCount();
-    }
-
-    private function queriesOf(KernelBrowser $client, string $url): int
-    {
-        $client->enableProfiler();
-        $client->jsonRequest('GET', $url);
-        self::assertResponseIsSuccessful();
-        $collector = $this->databaseProfile($client);
-
-        return $collector->getQueryCount();
-    }
-
-    private function databaseProfile(KernelBrowser $client): DoctrineDataCollector
-    {
-        $profile = $client->getProfile();
-        self::assertInstanceOf(Profile::class, $profile);
-        $collector = $profile->getCollector('db');
-        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
-        self::assertGreaterThan(0, $collector->getQueryCount());
-
-        return $collector;
     }
 }

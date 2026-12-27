@@ -104,6 +104,6 @@ final class StockCheckUseCasesTest extends KernelTestCase
         $small = array_values(array_filter($sheet, static fn ($line): bool => 'S' === $line->variant))[0];
         self::assertSame(3, $small->onHand);
         self::assertSame(1, $small->soldAtEvent);
-        self::assertCount(3, $sheet);
+        self::assertSame(['Sticker', 'T-shirt — S', 'T-shirt — M'], array_map(static fn ($line): string => $line->label, $sheet));
     }
 }
