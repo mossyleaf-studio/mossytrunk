@@ -195,7 +195,8 @@ test('the messages left slide into the place of a closed one, and do not move wi
     await expect(toasts).toHaveCount(1);
     expect(await translationsOf(older)).toBe(1);
     const lowest = async () => Math.round((await boxOf(older)).y + above.height);
-    await expect.poll(lowest).toBe(Math.round(below.y + below.height));
+    await older.evaluate((element) => element.getAnimations().forEach((animation) => animation.finish()));
+    expect(await lowest()).toBe(Math.round(below.y + below.height));
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.reload();
