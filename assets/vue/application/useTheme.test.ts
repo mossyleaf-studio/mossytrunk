@@ -3,10 +3,10 @@ import 'vue';
 import type { Theme } from '../domain/theme.ts';
 import { coloursOf } from '../domain/themeHarness.ts';
 
-const put = vi.fn();
+const request = vi.fn();
 let element: { textContent: string };
 
-vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({ put }) }));
+vi.mock('../infrastructure/http.ts', () => ({ request }));
 vi.stubGlobal('document', { getElementById: () => element });
 
 const [moss, terracotta, fjord, plum] = [coloursOf('moss'), coloursOf('terracotta'), coloursOf('fjord'), coloursOf('plum')];
@@ -48,7 +48,7 @@ describe('useTheme', () => {
         expect(choose(moss)).toBeNull();
 
         expect(theme.value).toEqual(moss);
-        expect(put).not.toHaveBeenCalled();
+        expect(request).not.toHaveBeenCalled();
     });
 
     it('brings back the theme saved last when a save fails', async () => {
@@ -102,7 +102,7 @@ describe('useTheme', () => {
         await secondSaving;
 
         expect(theme.value).toEqual(moss);
-        expect(put).toHaveBeenCalledTimes(2);
+        expect(request).toHaveBeenCalledTimes(2);
     });
 
     it('is not shown an older save while the same theme is chosen again', async () => {
