@@ -4,7 +4,7 @@ type Loss = { description: string; what: string; url: string; age: number };
 declare global {
     interface Window {
         __focusLost: (loss: string) => Promise<void>;
-        __focusSettled?: (timeout: number) => Promise<void>;
+        __focusSettled?: (timeout: number) => Promise<boolean>;
     }
 }
 
@@ -136,14 +136,15 @@ export function watchFocusInPage() {
 
     window.__focusSettled = async (timeout: number) => {
         stir();
-        await new Promise<void>((resolve) => {
+        const settled = await new Promise<boolean>((resolve) => {
             const timer = later(() => {
                 sample();
                 if (pending) report(pending);
-                resolve();
+                resolve(false);
             }, timeout);
-            waiting.push(() => { clearLater(timer); resolve(); });
+            waiting.push(() => { clearLater(timer); resolve(true); });
         });
         await Promise.all(sent.splice(0));
+        return settled;
     };
 }

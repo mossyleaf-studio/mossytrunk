@@ -3,6 +3,7 @@ import { isNumber, isText, listOf, nullable, present, readJson, shaped } from '.
 import { boxOf } from './support/box.ts';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from './support/test.ts';
+import { load } from './support/layout.ts';
 import { unique } from './support/unique.ts';
 import { choose } from './support/select.ts';
 import { arrangeSeason, PAST_YEAR, YEAR } from './support/season.ts';
@@ -481,53 +482,54 @@ test('the overview gives the figures of the period against the previous one, rea
     }
 });
 
-for (const width of [390, 1280]) {
-    test(`the first column of a report table stays put under its header at ${width} wide`, async ({ page, request }) => {
-        test.slow();
-        const { star } = await arrangeSeason(request);
-        for (let day = 1; day <= 8; day++) {
-            const event = await createEvent(request, { startDate: `${YEAR}-09-0${day}` });
-            await placeOrder(request, `${event.startDate}T10:00`, [{ product: star }]);
-        }
-        await page.setViewportSize({ width, height: 900 });
+test('the first column of a report table stays put under its header at 390 and 1280 wide', async ({ page, request }) => {
+    test.slow();
+    const { star } = await arrangeSeason(request);
+    for (let day = 1; day <= 8; day++) {
+        const event = await createEvent(request, { startDate: `${YEAR}-09-0${day}` });
+        await placeOrder(request, `${event.startDate}T10:00`, [{ product: star }]);
+    }
 
+    for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
         for (const view of width === 390 ? ['events', 'decisions'] : ['events']) {
-            await page.goto(`/reports/products?period=${YEAR}&view=${view}`);
+            await load(page, `/reports/products?period=${YEAR}&view=${view}`);
+            const at = `${view} view at ${width} px`;
             const scroller = page.locator('.product-reports__wide .data-table__scroll--wide');
             const header = scroller.locator('thead tr > :first-child');
             const cell = scroller.locator('tbody tr > :first-child').first();
             await header.evaluate((corner: HTMLElement) => corner.scrollIntoView({ block: 'center' }));
             await scroller.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
-            expect(await scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+            expect(await scroller.evaluate((element) => element.scrollLeft), at).toBeGreaterThan(0);
 
             const left = await scroller.evaluate((element) => element.getBoundingClientRect().left);
             for (const pinned of [header, cell]) {
-                expect(Math.abs(await pinned.evaluate((element) => element.getBoundingClientRect().left) - left)).toBeLessThan(2);
+                expect(Math.abs(await pinned.evaluate((element) => element.getBoundingClientRect().left) - left), at).toBeLessThan(2);
                 expect(await pinned.evaluate((element) => {
                     const box = element.getBoundingClientRect();
                     return [box.left + 2, box.left + box.width / 2, box.right - 2]
                         .every((x) => element.contains(document.elementFromPoint(x, box.top + box.height / 2)));
-                })).toBe(true);
+                }), at).toBe(true);
             }
 
-            expect(await header.evaluate((corner: HTMLElement) => (corner.closest('.data-table__scroll')?.clientWidth ?? NaN) - corner.offsetWidth - (corner.nextElementSibling instanceof HTMLElement ? corner.nextElementSibling.offsetWidth : NaN))).toBeGreaterThanOrEqual(0);
+            expect(await header.evaluate((corner: HTMLElement) => (corner.closest('.data-table__scroll')?.clientWidth ?? NaN) - corner.offsetWidth - (corner.nextElementSibling instanceof HTMLElement ? corner.nextElementSibling.offsetWidth : NaN)), at).toBeGreaterThanOrEqual(0);
             if (width === 390) {
-                expect(await cell.locator('button').evaluate((button: HTMLElement) => button.offsetWidth)).toBeGreaterThanOrEqual(96);
+                expect(await cell.locator('button').evaluate((button: HTMLElement) => button.offsetWidth), at).toBeGreaterThanOrEqual(96);
             }
 
             const control = scroller.locator('tbody tr > :nth-child(2) [tabindex]').first();
             await control.focus();
             const edge = await header.evaluate((corner: HTMLElement) => corner.getBoundingClientRect().right);
-            expect(await control.evaluate((element) => element.getBoundingClientRect().left)).toBeGreaterThanOrEqual(edge - 1);
+            expect(await control.evaluate((element) => element.getBoundingClientRect().left), at).toBeGreaterThanOrEqual(edge - 1);
             await scroller.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
             await cell.locator('button').focus();
-            expect(await scroller.evaluate((element) => element.scrollWidth - element.clientWidth - element.scrollLeft)).toBeLessThan(2);
+            expect(await scroller.evaluate((element) => element.scrollWidth - element.clientWidth - element.scrollLeft), at).toBeLessThan(2);
 
             await cell.hover();
-            await expect.poll(() => cell.evaluate((element) => element.parentElement !== null && getComputedStyle(element).backgroundColor === getComputedStyle(element.parentElement).backgroundColor)).toBe(true);
+            await expect.poll(() => cell.evaluate((element) => element.parentElement !== null && getComputedStyle(element).backgroundColor === getComputedStyle(element.parentElement).backgroundColor), { message: at }).toBe(true);
         }
-    });
-}
+    }
+});
 
 test('a long event name leaves a phone room for a whole event column beside the products', async ({ page, request }) => {
     const { star } = await arrangeSeason(request);

@@ -27,10 +27,23 @@ const describe = (fault: Fault, path: string, width: number) => `${path} at ${wi
 
 const knownOn = (path: string): Allowed[] => known[path.replace(/[0-9A-HJKMNP-TV-Z]{26}/g, ':id')] ?? [];
 
-export async function expectCleanLayout(page: Page, path: string, allowed = knownOn(path)) {
+export async function ready(page: Page) {
+    const settled = await page.evaluate(async () => {
+        await document.fonts.ready;
+        return window.__focusSettled?.(5000);
+    });
+    expect(settled, `${page.url()} never became ready`).toBe(true);
+}
+
+export async function load(page: Page, path: string) {
     await page.goto(path);
-    await expect(page).toHaveURL((url) => url.pathname === path);
-    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('heading', { level: 1 }).first(), `${path} never became ready`).toBeVisible();
+    await ready(page);
+}
+
+export async function expectCleanLayout(page: Page, path: string, allowed = knownOn(path)) {
+    await load(page, path);
+    await expect(page, path).toHaveURL((url) => url.pathname === path);
     await expectCleanWidths(page, path, allowed);
 }
 
