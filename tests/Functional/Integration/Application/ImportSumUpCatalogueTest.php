@@ -21,7 +21,6 @@ use App\Product\Domain\ProductRepository;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\ExternalSales;
-use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Uid\Ulid;
@@ -124,7 +123,6 @@ final class ImportSumUpCatalogueTest extends KernelTestCase
     private function searchesByReference(array $skus): int
     {
         $queries = self::getContainer()->get('doctrine.debug_data_holder');
-        self::assertInstanceOf(DebugDataHolder::class, $queries);
         $queries->reset();
 
         self::getContainer()->get(ImportCatalogueHandler::class)('sumup', self::HEADER.implode('', array_map(static fn (string $sku): string => "Article $sku,,8.00,,No,,$sku,,\r\n", $skus)));
