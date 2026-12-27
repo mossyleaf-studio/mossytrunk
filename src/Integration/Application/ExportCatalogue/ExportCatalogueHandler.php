@@ -38,7 +38,7 @@ final readonly class ExportCatalogueHandler
 
                 return new CatalogueItem($product->displayName(), $product->category()->name(), $product->reference(), $product->prices()->on($channel?->id()), $product->activeVariants(), $prices);
             },
-            array_values(array_filter($this->products->articles(), static fn (Product $product): bool => !$product->isArchived())),
+            array_values(array_filter($this->products->catalogue(), static fn (Product $product): bool => !$product->isArchived() && !$product->isSupply())),
         );
 
         return new CatalogueFile(

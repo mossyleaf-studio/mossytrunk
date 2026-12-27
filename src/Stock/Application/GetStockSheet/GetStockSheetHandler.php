@@ -7,6 +7,7 @@ namespace App\Stock\Application\GetStockSheet;
 use App\Event\Domain\EventRepository;
 use App\Product\Domain\ProductRepository;
 use App\Reporting\Application\ProductSalesLedger;
+use App\Shared\Domain\VariantLabel;
 use App\Stock\Domain\StockRepository;
 use Symfony\Component\Uid\Ulid;
 
@@ -44,7 +45,7 @@ final readonly class GetStockSheetHandler
                 $lines[] = new StockSheetLine(
                     (string) $product->id(),
                     $variant,
-                    $product->sellable($variant)->label(),
+                    VariantLabel::display($product->displayName(), $variant),
                     $product->category()->name(),
                     $onHand[$key] ?? 0,
                     $sold[$key] ?? 0,
