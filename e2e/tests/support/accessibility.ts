@@ -21,7 +21,7 @@ export const settle = async (page: Page) => {
 
 export async function expectAccessible(page: Page, scan: string) {
     await settle(page);
-    const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    const { violations } = await new AxeBuilder({ page }).setLegacyMode().withTags(TAGS).analyze();
     const found = violations.filter((violation) => IMPACTS.includes(violation.impact ?? ''));
     const allowed = known[scan] ?? [];
     const unexpected = found

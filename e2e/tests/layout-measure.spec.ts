@@ -61,8 +61,15 @@ test('the layout check reads the pop-in and not the page behind it', async ({ pa
 });
 
 test('a known exception silences its fault, and fails once nothing matches it', async ({ page }) => {
-    await page.route('**/sample', (route) => route.fulfill({ contentType: 'text/html', body: sample('<div class="deliberate" style="width: 100px; border: 1px solid">Anticonstitutionnellement</div>') }));
+    await page.route('**/sample', (route) => route.fulfill({ contentType: 'text/html', body: sample('<h1>Page</h1><div class="deliberate" style="width: 100px; border: 1px solid">Anticonstitutionnellement</div>') }));
     const exception = { element: 'div.deliberate', kind: 'spills', reason: 'sample' };
     await expectCleanLayout(page, '/sample', [exception]);
     await expect(expectCleanLayout(page, '/sample', [exception, { ...exception, element: 'div.gone' }])).rejects.toThrow('spills div.gone is no longer found on /sample: remove it from layout-known.json');
+});
+
+test('a page that never stops loading fails by name and is not measured', async ({ page }) => {
+    await page.route('**/never', () => {});
+    await page.route('**/sample', (route) => route.fulfill({ contentType: 'text/html', body: sample(`<h1>Page</h1><p style="margin-top: -20px">Par-dessus</p><script>fetch('/never')</script>`) }));
+    await expect(expectCleanLayout(page, '/sample', [])).rejects.toThrow('/sample never became ready');
+    await page.goto('about:blank');
 });
