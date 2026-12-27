@@ -279,7 +279,7 @@ export default [
         files: ['e2e/**/*.ts'],
         plugins: { local: { rules: { 'no-unawaited-expect': awaitedExpect } } },
         rules: {
-            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_', ignoreRestSiblings: true }],
+            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
             '@typescript-eslint/no-invalid-void-type': 'off',
             'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
             'local/no-unawaited-expect': 'error',

@@ -71,7 +71,7 @@ PHP-CS-Fixer and Deptrac have no such option. The exceptions, each with its reas
 - `restrict-template-expressions` allows numbers in the typed files (`allowNumber`): a number reads the same in a URL or a selector.
 - `require-await` is off for the tests and test helpers of `assets/`: a stub is `async` to have the type of what it replaces.
 - `no-invalid-void-type` is off in `e2e/`: a Playwright fixture and `Promise.withResolvers<void>()` carry no value.
-- `no-unused-vars` ignores rest siblings in `e2e/`: a destructuring names a key to leave it out of the rest.
+- `no-unused-vars` ignores rest siblings in `e2e/`: a destructuring names a key to leave it out of the rest; and arguments named `_…`: a type guard that accepts everything must name the argument it does not read.
 - `no-empty-pattern` allows `{}` as a parameter in `e2e/`: Playwright requires a destructured first argument, even for a fixture that needs none.
 - `unbound-method` is off for `e2e/tests/support/focus-watch.ts`: it wraps `fetch` and `XMLHttpRequest.send` in the page and calls them with their own `this`.
 
