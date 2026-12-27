@@ -95,20 +95,21 @@ final class OrderLineTest extends TestCase
         $sticker = $this->sticker();
         $order = $this->orderOf($sticker, SellableItem::unknown('Mug', Money::cents(250)));
         $line = $order->lines()[1];
-        self::assertSame(1, $order->lineSet()->unidentified());
+        self::assertCount(1, array_filter($order->lines(), static fn ($line): bool => null === $line->productId() && !$line->isOutsideCatalogue()));
 
         $order->lineSet()->markOutsideCatalogue($line->id());
         $order->lineSet()->markOutsideCatalogue($line->id());
 
         self::assertSame([true, 'Mug', 1, 250, 0, false], [$line->isOutsideCatalogue(), $line->label(), $line->quantity(), $line->unitPrice()->amount(), $line->knownCost()?->amount(), $line->hasUnknownCost()]);
-        self::assertSame([0, 650], [$order->lineSet()->unidentified(), $order->figures()->total()->amount()]);
+        self::assertCount(0, array_filter($order->lines(), static fn ($line): bool => null === $line->productId() && !$line->isOutsideCatalogue()));
+        self::assertSame(650, $order->figures()->total()->amount());
     }
 
     public function testALineSoldOutsideTheCatalogueFromTheStartIsNotUnidentified(): void
     {
         $line = $this->orderOf($this->sticker(), SellableItem::outsideCatalogue('Mug', 'Bleu', Money::cents(250)))->lines()[1];
 
-        self::assertSame([true, false, 'Mug — Bleu'], [$line->isOutsideCatalogue(), $line->sellsUnknownProduct(), $line->label()]);
+        self::assertSame([true, null, 'Mug — Bleu'], [$line->isOutsideCatalogue(), $line->productId(), $line->label()]);
     }
 
     public function testALineWithAProductIsNotMarkedOutsideTheCatalogue(): void

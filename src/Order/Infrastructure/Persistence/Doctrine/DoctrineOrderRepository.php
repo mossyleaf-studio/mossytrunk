@@ -61,22 +61,6 @@ final readonly class DoctrineOrderRepository implements OrderRepository
         return array_map(static fn (Ulid $id): Order => $found[(string) $id] ?? throw new NotFound('order', (string) $id), $ids);
     }
 
-    public function mergeCandidatesOf(Order $order): array
-    {
-        $query = $this->orders($order->eventId())
-            ->andWhere("o.lifecycle.status = 'open'")
-            ->andWhere('o.source = :source')
-            ->andWhere('o.id != :order')
-            ->setParameter('source', $order->source())
-            ->setParameter('order', $order->id(), UlidType::NAME);
-
-        if (null === $order->eventId()) {
-            $query->andWhere('o.eventId IS NULL');
-        }
-
-        return $this->loaded($query->getQuery(), 'lines', 'importedSales');
-    }
-
     public function selling(Ulid $productId): array
     {
         return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o', 'l')->from(Order::class, 'o'), 'o')
@@ -139,17 +123,13 @@ final readonly class DoctrineOrderRepository implements OrderRepository
         return [] === $ids ? [] : $this->getMany(array_map(static fn (mixed $id): Ulid => Ulid::fromString(\is_string($id) ? $id : ''), $ids));
     }
 
-    private function orders(?Ulid $eventId): QueryBuilder
+    private function orders(Ulid $eventId): QueryBuilder
     {
-        $query = $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o')->from(Order::class, 'o'), 'o')
+        return $this->scope->restrict($this->entityManager->createQueryBuilder()->select('o')->from(Order::class, 'o'), 'o')
+            ->andWhere('o.eventId = :event')
+            ->setParameter('event', $eventId, UlidType::NAME)
             ->orderBy('o.placedAt', \SortDirection::Descending)
             ->addOrderBy('o.id', \SortDirection::Descending);
-
-        if (null !== $eventId) {
-            $query->andWhere('o.eventId = :event')->setParameter('event', $eventId, UlidType::NAME);
-        }
-
-        return $query;
     }
 
     /**

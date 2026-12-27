@@ -15,6 +15,26 @@ use Symfony\Component\Uid\Ulid;
 
 final readonly class DoctrineOrderSummaries implements OrderSummaries
 {
+    private const string SELECT = <<<'SQL'
+        SELECT o.id, o.reference, o.placed_at, o.refunded_at, o.status, o.source, o.payment_method, o.note,
+            o.event_id, e.name AS event_name, o.channel_id, c.name AS channel_name,
+            o.subtotal_cents, o.discount_total_cents, o.total_cents,
+            o.total_cents::bigint - o.cost_of_goods_cents - o.supplies_cost_cents - o.channel_costs_cents AS profit,
+            l.items, l.unidentified, l.unknown_costs, s.sale_references
+        FROM "order" o
+        LEFT JOIN event e ON e.id = o.event_id
+        LEFT JOIN sales_channel c ON c.id = o.channel_id
+        LEFT JOIN LATERAL (
+            SELECT SUM(quantity) AS items,
+                COUNT(*) FILTER (WHERE product_id IS NULL AND NOT outside_catalogue) AS unidentified,
+                COUNT(*) FILTER (WHERE product_id IS NOT NULL AND cost_cents IS NULL) AS unknown_costs
+            FROM order_line WHERE order_id = o.id
+        ) l ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT JSON_AGG(reference ORDER BY id) AS sale_references FROM order_imported_sale WHERE order_id = o.id
+        ) s ON TRUE
+        SQL;
+
     public function __construct(
         private Connection $connection,
         private WorkspaceContext $workspace,
@@ -24,29 +44,34 @@ final readonly class DoctrineOrderSummaries implements OrderSummaries
 
     public function list(?Ulid $eventId = null): array
     {
-        $rows = $this->connection->fetchAllAssociative(
+        return $this->summaries(
+            'WHERE o.workspace_id = :workspace AND (CAST(:event AS uuid) IS NULL OR o.event_id = CAST(:event AS uuid))',
+            ['event' => $eventId?->toRfc4122()],
+        );
+    }
+
+    public function mergeCandidatesOf(Ulid $orderId): array
+    {
+        return $this->summaries(
             <<<'SQL'
-                SELECT o.id, o.reference, o.placed_at, o.refunded_at, o.status, o.source, o.payment_method, o.note,
-                    o.event_id, e.name AS event_name, o.channel_id, c.name AS channel_name,
-                    o.subtotal_cents, o.discount_total_cents, o.total_cents,
-                    o.total_cents::bigint - o.cost_of_goods_cents - o.supplies_cost_cents - o.channel_costs_cents AS profit,
-                    l.items, l.unidentified, l.unknown_costs, s.sale_references
-                FROM "order" o
-                LEFT JOIN event e ON e.id = o.event_id
-                LEFT JOIN sales_channel c ON c.id = o.channel_id
-                LEFT JOIN LATERAL (
-                    SELECT SUM(quantity) AS items,
-                        COUNT(*) FILTER (WHERE product_id IS NULL AND NOT outside_catalogue) AS unidentified,
-                        COUNT(*) FILTER (WHERE product_id IS NOT NULL AND cost_cents IS NULL) AS unknown_costs
-                    FROM order_line WHERE order_id = o.id
-                ) l ON TRUE
-                LEFT JOIN LATERAL (
-                    SELECT JSON_AGG(reference ORDER BY id) AS sale_references FROM order_imported_sale WHERE order_id = o.id
-                ) s ON TRUE
-                WHERE o.workspace_id = :workspace AND (CAST(:event AS uuid) IS NULL OR o.event_id = CAST(:event AS uuid))
-                ORDER BY o.placed_at DESC, o.id DESC
+                JOIN "order" m ON m.id = :order AND m.workspace_id = o.workspace_id
+                WHERE o.workspace_id = :workspace AND m.status = 'open' AND o.status = 'open' AND o.id <> m.id
+                    AND o.source = m.source AND o.event_id IS NOT DISTINCT FROM m.event_id AND o.channel_id IS NOT DISTINCT FROM m.channel_id
                 SQL,
-            ['workspace' => $this->workspace->current()->id()->toRfc4122(), 'event' => $eventId?->toRfc4122()],
+            ['order' => $orderId->toRfc4122()],
+        );
+    }
+
+    /**
+     * @param array<string, ?string> $parameters
+     *
+     * @return list<OrderSummaryView>
+     */
+    private function summaries(string $filter, array $parameters): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            self::SELECT.' '.$filter.' ORDER BY o.placed_at DESC, o.id DESC',
+            ['workspace' => $this->workspace->current()->id()->toRfc4122(), ...$parameters],
         );
 
         return array_map($this->view(...), $rows);

@@ -120,7 +120,7 @@ And what serializes them, in `src/Shared/Infrastructure/Persistence/Doctrine/`: 
 **OrderFiguresTest** (`history/Till.php`): the real classes.
 
 - `src/Order/Domain/Order.php`: every public method, sorted in `OrderFiguresTest` into changes, changes with no figure, and reads; those in `CHANGES_IN_THE_HISTORIES` run in `Till::apply()`.
-- `src/Order/Domain/OrderLine.php`, `OrderSupply.php`, `OrderMerge.php` (`canAbsorb`, `absorb`), `DiscountShares.php`, `Basket.php`, `ImportedReceipt.php`, `ImportedSales.php`.
+- `src/Order/Domain/OrderLine.php`, `OrderSupply.php`, `OrderMerge.php` (`absorb`), `DiscountShares.php`, `Basket.php`, `ImportedReceipt.php`, `ImportedSales.php`.
 - `src/Shared/Domain/CostAllocation.php`, `AppliedDiscount.php`, `Money.php`; `src/Stock/Domain/LotRevision.php` (`newCostOf`).
 
 **edits** (`edits/`): checked at **`9df3657a`** (main, 2026-12-24), with its fixes below. `src/Product/Application/Variants/`, `UpdateCategory/`, `UpdateProduct/`, `BatchUpdateProducts/`, `OfferedVariants.php`, `CategoryFormats.php`; `src/Product/Domain/` (`VariantCombinations`, `ProductVariants`, `Category`, `ProductPrices`, `FormatPrices`, `PriceHistory`); `DoctrineVariantRelabelling.php`; `src/Shared/Domain/VariantLabel.php` and `VariantRenaming.php`; `AddDesignVariant/`, `RenameDesignVariant/`, `RemoveDesignVariant/` of `src/Design/Application/`; `src/Stock/Application/VariantStock.php::followVariants`; `RequestTransaction`.

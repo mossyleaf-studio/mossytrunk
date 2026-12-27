@@ -13,6 +13,7 @@ use App\Order\Domain\ImportedReceipt;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderLine;
+use App\Order\Domain\Exception\OrdersNotMergeable;
 use App\Order\Domain\OrderMerge;
 use App\Order\Domain\OrderSupply;
 use App\Product\Domain\Category;
@@ -273,21 +274,30 @@ final class Till
     {
         $kept = $this->orders[$number];
         $absorbed = $this->orders[$other] ?? null;
-        if (null === $absorbed || !(new OrderMerge())->canAbsorb($kept, $absorbed)) {
+        if (null === $absorbed) {
             return null;
         }
-        $both = static fn (): array => [$kept->figures()->total()->add($absorbed->figures()->total())->amount(), $kept->figures()->costOfGoods()->add($absorbed->figures()->costOfGoods())->amount(), $kept->figures()->suppliesCost()->add($absorbed->figures()->suppliesCost())->amount(), $kept->lineSet()->itemCount() + $absorbed->lineSet()->itemCount()];
+        $both = fn (): array => [$kept->figures()->total()->add($absorbed->figures()->total())->amount(), $kept->figures()->costOfGoods()->add($absorbed->figures()->costOfGoods())->amount(), $kept->figures()->suppliesCost()->add($absorbed->figures()->suppliesCost())->amount(), $this->units($kept) + $this->units($absorbed)];
         $before = $both();
-        (new OrderMerge())->absorb($kept, $absorbed, $this->charges());
+        try {
+            (new OrderMerge())->absorb($kept, $absorbed, $this->charges());
+        } catch (OrdersNotMergeable) {
+            return null;
+        }
         unset($this->orders[$other]);
-        $after = [$kept->figures()->total()->amount(), $kept->figures()->costOfGoods()->amount(), $kept->figures()->suppliesCost()->amount(), $kept->lineSet()->itemCount()];
+        $after = [$kept->figures()->total()->amount(), $kept->figures()->costOfGoods()->amount(), $kept->figures()->suppliesCost()->amount(), $this->units($kept)];
 
         return $before === $after ? null : 'merging changed [total, cost of goods, supplies, units] from '.json_encode($before).' to '.json_encode($after);
     }
 
+    private function units(Order $order): int
+    {
+        return array_sum(array_map(static fn (OrderLine $line): int => $line->quantity(), $order->lines()));
+    }
+
     private function unknownLine(Order $order): ?OrderLine
     {
-        return array_find($order->lines(), static fn (OrderLine $line): bool => $line->sellsUnknownProduct());
+        return array_find($order->lines(), static fn (OrderLine $line): bool => null === $line->productId() && !$line->isOutsideCatalogue());
     }
 
     private function automatic(Money $amount, string $covered, int $units = 1): AppliedDiscount

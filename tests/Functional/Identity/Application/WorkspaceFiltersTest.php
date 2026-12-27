@@ -25,7 +25,6 @@ use App\Integration\Infrastructure\Persistence\Doctrine\DbalArticleNames;
 use App\Integration\Infrastructure\Persistence\Doctrine\DbalStockedCatalogue;
 use App\Integration\Infrastructure\Persistence\Doctrine\DoctrineExternalItemRepository;
 use App\Integration\Infrastructure\Persistence\Doctrine\DoctrineServiceConnectionRepository;
-use App\Order\Domain\Order;
 use App\Order\Infrastructure\Persistence\Doctrine\DoctrineImportedOrders;
 use App\Order\Infrastructure\Persistence\Doctrine\DoctrineOrderCounts;
 use App\Order\Infrastructure\Persistence\Doctrine\DoctrineOrderRepository;
@@ -227,7 +226,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineDesignRepository::usingCategory' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineDesignRepository::class)->usingCategory(self::reference($c, Category::class, $w('category')))];
         yield 'DoctrineServiceConnectionRepository::storedTokenExpiry' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineServiceConnectionRepository::class)->storedTokenExpiry(self::reference($c, ServiceConnection::class, $w('connection')))];
         yield 'DoctrineOrderRepository::getByReference' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->getByReference($w('orderReference'))];
-        yield 'DoctrineOrderRepository::mergeCandidatesOf' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->mergeCandidatesOf(self::reference($c, Order::class, $w('order')))];
+        yield 'DoctrineOrderSummaries::mergeCandidatesOf' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderSummaries::class)->mergeCandidatesOf(self::ulid($w('order')))];
         yield 'DoctrinePlanningSettingsRepository::current' => ['sql', static fn (ContainerInterface $c): mixed => $c->get(DoctrinePlanningSettingsRepository::class)->current()];
         yield 'DoctrineReleaseRepository::ofDesign' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineReleaseRepository::class)->ofDesign(self::ulid($w('design')))];
         yield 'DoctrineProductRepository::ofCategory' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineProductRepository::class)->ofCategory(self::reference($c, Category::class, $w('category')))];

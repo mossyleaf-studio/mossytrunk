@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Order\Application\ListOrders;
 
-use App\Order\Domain\ImportedSale;
-use App\Order\Domain\Order;
-use App\Shared\Domain\BusinessTime;
-
 final readonly class OrderSummaryView
 {
     /**
@@ -36,32 +32,5 @@ final readonly class OrderSummaryView
         public ?string $note,
         public bool $cancelled = false,
     ) {
-    }
-
-    public static function fromOrder(Order $order, string $sourceLabel, ?string $channelName = null, ?string $eventName = null): self
-    {
-        return new self(
-            (string) $order->id(),
-            $order->reference(),
-            BusinessTime::atom($order->placedAt()),
-            null === $order->eventId() ? null : (string) $order->eventId(),
-            $eventName,
-            $order->lineSet()->itemCount(),
-            $order->figures()->subtotal()->amount(),
-            $order->figures()->discountTotal()->amount(),
-            $order->figures()->total()->amount(),
-            $order->source(),
-            $sourceLabel,
-            $order->paymentMethod()?->value,
-            array_map(static fn (ImportedSale $sale): string => $sale->reference(), $order->importedSet()->items()),
-            null === $order->lifecycle()->refundedAt() ? null : BusinessTime::atom($order->lifecycle()->refundedAt()),
-            $order->lineSet()->unidentified(),
-            null === $order->channelId() ? null : (string) $order->channelId(),
-            $channelName,
-            $order->figures()->profit()->amount(),
-            $order->lineSet()->unknownCosts(),
-            $order->note(),
-            $order->lifecycle()->isCancelled(),
-        );
     }
 }

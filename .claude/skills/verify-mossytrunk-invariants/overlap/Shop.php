@@ -117,7 +117,7 @@ final class Shop
         $c->get(AddConnectionHandler::class)(new ConnectionSettings('website', ['address' => 'https://shop.example', 'token' => 'integration-token-0123456789abcdef']));
         $shop->import($c, [$shop->sale('W-1'), $shop->unknownSale('W-2')]);
         foreach ($c->get(EntityManagerInterface::class)->getRepository(Order::class)->findAll() as $order) {
-            if ($order->lineSet()->unidentified() > 0) {
+            if (array_any($order->lines(), static fn ($line): bool => null === $line->productId() && !$line->isOutsideCatalogue())) {
                 $shop->unknownOrder = (string) $order->id();
                 $shop->unknownLine = (string) $order->lines()[0]->id();
             }
