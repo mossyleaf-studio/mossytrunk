@@ -53,6 +53,7 @@ final class HeavyPagesBudgetTest extends WebTestCase
             $collector = $profile->getCollector('db');
             self::assertInstanceOf(DoctrineDataCollector::class, $collector);
 
+            self::assertGreaterThan(0, $collector->getQueryCount());
             self::assertLessThanOrEqual(
                 self::QUERY_BUDGETS[$page],
                 $collector->getQueryCount(),

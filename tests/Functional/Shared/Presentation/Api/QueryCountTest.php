@@ -103,10 +103,7 @@ final class QueryCountTest extends WebTestCase
         $client->enableProfiler();
         $client->jsonRequest('POST', '/api/products/batch', ['productIds' => $products, 'sellingPrice' => 1_700, 'lowStockThreshold' => 3, 'addVariants' => ['A3'], 'removeVariants' => ['A4']]);
         self::assertResponseIsSuccessful();
-        $profile = $client->getProfile();
-        self::assertInstanceOf(Profile::class, $profile);
-        $collector = $profile->getCollector('db');
-        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+        $collector = $this->databaseProfile($client);
 
         $reads = 0;
         foreach ($collector->getQueries() as $queries) {
@@ -149,10 +146,7 @@ final class QueryCountTest extends WebTestCase
         $client->enableProfiler();
         $client->jsonRequest('POST', '/api/stock/restock', ['productId' => $product, 'quantity' => 10, 'totalPaid' => 1_000]);
         self::assertResponseIsSuccessful();
-        $profile = $client->getProfile();
-        self::assertInstanceOf(Profile::class, $profile);
-        $collector = $profile->getCollector('db');
-        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+        $collector = $this->databaseProfile($client);
 
         return $collector->getQueryCount();
     }
@@ -308,10 +302,7 @@ final class QueryCountTest extends WebTestCase
         $client->enableProfiler();
         $client->jsonRequest('POST', "/api/supplier-orders/$order/reception", ['lines' => $received]);
         self::assertResponseStatusCodeSame(204);
-        $profile = $client->getProfile();
-        self::assertInstanceOf(Profile::class, $profile);
-        $collector = $profile->getCollector('db');
-        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+        $collector = $this->databaseProfile($client);
 
         $reads = 0;
         foreach ($collector->getQueries() as $queries) {
@@ -382,10 +373,7 @@ final class QueryCountTest extends WebTestCase
         $client->enableProfiler();
         $client->jsonRequest('GET', $url);
         self::assertResponseIsSuccessful();
-        $profile = $client->getProfile();
-        self::assertInstanceOf(Profile::class, $profile);
-        $collector = $profile->getCollector('db');
-        self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+        $collector = $this->databaseProfile($client);
 
         return $collector->getManagedEntityCount();
     }
@@ -395,11 +383,19 @@ final class QueryCountTest extends WebTestCase
         $client->enableProfiler();
         $client->jsonRequest('GET', $url);
         self::assertResponseIsSuccessful();
+        $collector = $this->databaseProfile($client);
+
+        return $collector->getQueryCount();
+    }
+
+    private function databaseProfile(KernelBrowser $client): DoctrineDataCollector
+    {
         $profile = $client->getProfile();
         self::assertInstanceOf(Profile::class, $profile);
         $collector = $profile->getCollector('db');
         self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+        self::assertGreaterThan(0, $collector->getQueryCount());
 
-        return $collector->getQueryCount();
+        return $collector;
     }
 }
