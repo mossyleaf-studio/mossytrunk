@@ -78,22 +78,19 @@ final readonly class ExternalItemMatcher
     }
 
     /**
-     * @return list<array{string, string}>
+     * @return iterable<array{string, string}>
      */
-    private static function splitVariant(string $name): array
+    private static function splitVariant(string $name): iterable
     {
-        $candidates = [];
         if (preg_match('/^(.+?)\s+-\s+(.+)$/u', $name, $matches)) {
-            $candidates[] = [trim($matches[1]), trim($matches[2])];
+            yield [trim($matches[1]), trim($matches[2])];
         }
         if (preg_match('/^(.+?)\s*\((.+)\)$/u', $name, $matches)) {
-            $candidates[] = [trim($matches[1]), trim($matches[2])];
+            yield [trim($matches[1]), trim($matches[2])];
         }
         $words = preg_split('/\s+/u', $name) ?: [];
         for ($cut = \count($words) - 1; $cut > 0; --$cut) {
-            $candidates[] = [implode(' ', \array_slice($words, 0, $cut)), implode(' ', \array_slice($words, $cut))];
+            yield [implode(' ', \array_slice($words, 0, $cut)), implode(' ', \array_slice($words, $cut))];
         }
-
-        return $candidates;
     }
 }

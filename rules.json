@@ -234,7 +234,7 @@
         }
     ],
     "fileLimits": {
-        "src/Integration/Application/ImportSales/ExternalItemResolver.php": 60,
+        "src/Integration/Application/ImportSales/ExternalItemResolver.php": 59,
         "src/Discount/Domain/DiscountRule.php": 231,
         "src/Order/Domain/Order.php": 338,
         "src/Integration/Application/ImportSales/ImportSalesHandler.php": 42,
