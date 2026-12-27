@@ -93,6 +93,18 @@ final class ErrorEventFilterTest extends TestCase
         self::assertSame(['monolog.channel' => 'app', 'monolog.message' => 'Sync failed'], $event->getExtra());
     }
 
+    public function testItSendsACommandFailureWithoutItsArguments(): void
+    {
+        $event = Event::createEvent();
+        $event->setTags(['console.command' => 'app:orders:cover-rule-discounts']);
+        $event->setExtra(['Full command' => "'app:orders:cover-rule-discounts' someone@example.com", 'monolog.channel' => 'console']);
+
+        (new ErrorEventFilter())($event);
+
+        self::assertSame(['monolog.channel' => 'console'], $event->getExtra());
+        self::assertSame(['console.command' => 'app:orders:cover-rule-discounts'], $event->getTags());
+    }
+
     public function testItKeepsAnEventWithoutException(): void
     {
         $event = Event::createEvent();
