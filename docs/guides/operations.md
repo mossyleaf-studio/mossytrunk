@@ -63,7 +63,7 @@ GitHub Actions has one workflow per event, synced with the other apps from `~/Si
 | `.github/workflows/` | Runs on | Does |
 |---|---|---|
 | `pr.yml` | pull request, or by hand | the checks the change needs, one job per tool, in two stages (below), then `gate`, which sums every job's result: a skipped job counts as passed, a failed or cancelled one does not (`make ci` runs everything locally in one go) |
-| `main.yml` | push to `main` | fills the caches the other two read: the dev image, vendor and node_modules (`warm`), the `prod` image built without being pushed (`image`) |
+| `main.yml` | push to `main` | fills the caches the other two read: the dev image, vendor, node_modules and the built front end (`warm`), the `prod` image built without being pushed (`image`) |
 | `release.yml` | `v*` tag | builds the `prod` image and pushes it by digest, tags it on Docker Hub (`publish`: `docker.io/injust/mossytrunk:<tag>` + `:latest`, public), then publishes the tag's changelog as its GitHub release (`release-notes`: git-cliff with the synced `cliff.toml`, Angular sections Features, Bug Fixes, Performance Improvements… built from the conventional PR titles since the previous `v*` tag) |
 | `audit.yml` | every day at 05:23 UTC, or by hand | audits the locked dependencies ([known vulnerabilities](#known-vulnerabilities)) |
 
@@ -73,6 +73,7 @@ A pull request runs only the tools that read what it changed:
 |---|---|
 | Always | `Attribution`, `House rules` |
 | `Prepare` | `bin/ci_plan.py` reads the changed files and the app's `CHECKS` (`make -s print-CHECKS`) and picks the jobs; the dev image and the dependencies are built here, once, when the cache does not have them |
+| `Assets`, during linting | the front end, built once for the jobs that need `public/build` (PHPUnit and e2e), and not at all when the cache holds it: its key covers everything the build reads (`.github/actions/dev-stack`), so a new file the build reads outside `assets/` is added there |
 | `lint` | PHP-CS-Fixer, PHPStan, Deptrac (PHP), ESLint and typecheck (JS, TS, Vue), PHP audit (`composer.lock`), JS audit (`package-lock.json`) |
 | `test` and `e2e`, once linting has passed | PHPUnit with the CRAP limits (its coverage is kept as the `coverage` artifact), Vitest, e2e in 3 shards |
 | `Mutation`, once the tests have passed | Infection on the lines of `src` the pull request changes, with the `coverage` artifact; only when a PHP file of `src` changed, and only in an app whose `Makefile` names its target in `MUTATION` |

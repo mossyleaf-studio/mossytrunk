@@ -9,8 +9,9 @@ from pathlib import Path
 
 import check
 
-COVERAGE = "--coverage-crap4j var/coverage/crap4j.xml --coverage-xml var/coverage/coverage-xml --log-junit var/coverage/junit.xml --exclude-group timing"
-PHPUNIT = "env APP_DEBUG=0 php -d pcov.enabled=1 vendor/bin/paratest --functional --processes=6 --configuration=%s --passthru-php='-d pcov.enabled=1'" % check.CONFIG
+COVERAGE = "--coverage-crap4j var/coverage/crap4j.xml --coverage-xml var/coverage/coverage-xml --log-junit var/coverage/junit.xml"
+PHPUNIT = "env APP_DEBUG=0 php vendor/bin/paratest --functional --processes=6 --configuration=%s" % check.CONFIG
+COVERED_PHPUNIT = PHPUNIT.replace(" php ", " php -d pcov.enabled=1 ") + " --passthru-php='-d pcov.enabled=1'"
 LOCKS = ("composer.lock", "package-lock.json")
 ASSETS = ("assets/", "webpack.config.js", "package.json", "package-lock.json")
 STOP = Path("var/check/stop")
@@ -127,7 +128,8 @@ def steps(changed, tests):
     if check.analysed(changed):
         planned.append(("phpstan", ["make", "phpstan"], ()))
     if tests:
-        planned.append(("phpunit", ["make", "test", "PHPUNIT=" + PHPUNIT, "PHPUNIT_ARGS=" + COVERAGE], ()))
+        command, reports = (COVERED_PHPUNIT, COVERAGE + " ") if sources else (PHPUNIT, "")
+        planned.append(("phpunit", ["make", "test", "PHPUNIT=" + command, "PHPUNIT_ARGS=" + reports + "--exclude-group timing"], ()))
     if sources:
         planned.append(("crap", ["python3", "bin/crap_changed.py", *sources], ("phpunit",)))
         planned.append(("mutants", ["make", "mutation-changed", "COVERED=1"], ("phpunit", "phpstan")))
