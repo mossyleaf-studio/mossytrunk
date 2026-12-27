@@ -6,10 +6,13 @@ const store = (kind: StorageKind): Storage => (kind === 'sessionStorage' ? sessi
 
 const scoped = (key: string): string => `${useSession()?.workspace ?? ''}:${key}`;
 
-export function readStored<T>(kind: StorageKind, key: string, fallback: T): T {
+const sameKindAs = <T>(fallback: T) => (value: unknown): value is T => fallback === null || typeof value === typeof fallback;
+
+export function readStored<T>(kind: StorageKind, key: string, fallback: T, accepts: (value: unknown) => value is T = sameKindAs(fallback)): T {
     try {
         const raw = store(kind).getItem(scoped(key));
-        return raw === null ? fallback : JSON.parse(raw);
+        const value: unknown = raw === null ? fallback : JSON.parse(raw);
+        return accepts(value) ? value : fallback;
     } catch {
         return fallback;
     }

@@ -5,7 +5,7 @@ import { Check, Circle, Clock, TriangleAlert } from '@lucide/vue';
 const props = withDefaults(defineProps<{ tone?: 'neutral' | 'warning' | 'danger' | 'success'; icon?: Component | null | undefined }>(), { tone: 'neutral', icon: null });
 
 const DEFAULT_ICONS = { neutral: Circle, warning: Clock, danger: TriangleAlert, success: Check };
-const drawn = computed(() => props.icon ?? DEFAULT_ICONS[props.tone] ?? Circle);
+const drawn = computed(() => props.icon ?? DEFAULT_ICONS[props.tone]);
 </script>
 
 <template>

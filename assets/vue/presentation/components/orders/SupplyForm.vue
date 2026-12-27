@@ -52,7 +52,7 @@ function addLine() {
 async function onSubmit() {
     await run(async () => {
         const result = await props.submit({ supplies: lines.map((line) => ({ supplyId: line.supplyId, variant: line.variant, quantity: line.quantity ?? 0 })) });
-        emit('saved', result?.updated ?? 1);
+        emit('saved', result.updated);
     });
 }
 

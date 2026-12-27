@@ -38,7 +38,7 @@ async function loadCandidates() {
         loadError.value = error instanceof Error ? error : new Error(String(error));
         return;
     }
-    chosen.value = candidates.value?.[0]?.id ?? '';
+    chosen.value = candidates.value[0]?.id ?? '';
     settle();
 }
 

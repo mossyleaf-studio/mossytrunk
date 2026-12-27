@@ -3,7 +3,7 @@ import { createI18n } from 'vue-i18n';
 import { TooltipProvider } from 'reka-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import SupplierOrderReception from './SupplierOrderReception.vue';
-import { withText } from '../../domHarness.ts';
+import { field, find, withText } from '../../domHarness.ts';
 import { aSupplierOrder, aSupplierOrderLine } from '../../recordsHarness.ts';
 import { present } from '../../../domain/present.ts';
 
@@ -72,5 +72,24 @@ describe('SupplierOrderReception refusal', () => {
         const rows = [...host.querySelectorAll('tbody tr')];
         expect(rows.map((row) => row.querySelector('[role="alert"]')?.textContent ?? null)).toEqual([null, 'Trop grand']);
         expect(present(present(rows[1]).children[2]).textContent).toContain('7');
+    });
+});
+
+describe('SupplierOrderReception cleared quantity', () => {
+    it('counts the line as not counted', async () => {
+        await mount(async () => undefined);
+        await press('purchasing.reception.allArrived');
+        await press('purchasing.reception.previous');
+        const next = () => find('.reception__panel--current [data-focus="next"]', host);
+        expect(next().getAttribute('aria-disabled')).toBeNull();
+
+        const input = field('.reception__panel--current input', host);
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await nextTick();
+        await nextTick();
+
+        expect(next().getAttribute('aria-disabled')).toBe('true');
     });
 });

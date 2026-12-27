@@ -8,7 +8,7 @@ import StatusBadge from '../ui/StatusBadge.vue';
 
 const props = defineProps<{ ordered: number }>();
 const emit = defineEmits<{ conform: []; next: [] }>();
-const count = defineModel<number | null>({ required: true });
+const count = defineModel<number | null | undefined>({ required: true });
 const { t } = useI18n();
 
 const delta = computed(() => (count.value === null || count.value === undefined ? null : count.value - props.ordered));

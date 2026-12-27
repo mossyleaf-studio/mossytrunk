@@ -54,7 +54,7 @@ interface ProductFormState extends PricedForm {
 const emptyForm = (): ProductFormState => ({ kind: props.kind, categoryId: '', name: '', reference: '', sellingPrice: undefined, formatPrices: {}, variants: [], lowStockThreshold: 10, channelPrices: {} });
 const fromProduct = (product: Product): ProductFormState => ({
     kind: product.kind,
-    categoryId: product.categoryId ?? '',
+    categoryId: product.categoryId,
     name: product.name,
     reference: product.reference,
     sellingPrice: product.sellingPrice,

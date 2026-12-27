@@ -30,7 +30,7 @@ function dismiss(id: number): void {
     }
 }
 
-async function attempt(action: () => Promise<unknown> | unknown, successMessage = ''): Promise<boolean> {
+async function attempt(action: () => unknown, successMessage = ''): Promise<boolean> {
     try {
         await action();
         if (successMessage) push('success', successMessage);

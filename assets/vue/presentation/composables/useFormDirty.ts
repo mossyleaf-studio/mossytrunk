@@ -3,7 +3,7 @@ import { useDirtyReport } from '../../application/dirtyForms.ts';
 
 export function useFormDirty(dirty: Ref<boolean>, source: () => unknown, { tracked = true } = {}) {
     const report = useDirtyReport();
-    const serialize = (state: unknown) => JSON.stringify(state, (_key, value) => value === undefined ? null : value);
+    const serialize = (state: unknown) => JSON.stringify(state, (_key, value: unknown) => value === undefined ? null : value);
     const snapshot = () => serialize(source());
     let baseline = snapshot();
 

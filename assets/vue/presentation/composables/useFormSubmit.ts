@@ -28,7 +28,7 @@ export function useFormSubmit(fallbackField = 'form', { byField = true }: { byFi
 
     if (getCurrentScope()) onScopeDispose(forgetSaved);
 
-    async function run(action: () => Promise<unknown> | unknown): Promise<boolean> {
+    async function run(action: () => unknown): Promise<boolean> {
         if (saving.value) return false;
         const giveBack = holdActive();
         saving.value = true;

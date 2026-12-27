@@ -3,12 +3,35 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
+const standIns = {
+    'assets/vue/presentation/pages/Some.vue': 'assets/vue/presentation/pages/DesignsPage.vue',
+    'assets/vue/presentation/pages/Some.ts': 'assets/vue/presentation/pages/StockCheckPage.dom.test.ts',
+    'assets/vue/presentation/components/Some.vue': 'assets/vue/presentation/components/ui/StatusBadge.vue',
+    'assets/vue/presentation/components/some/Some.vue': 'assets/vue/presentation/components/ui/StatusBadge.vue',
+    'assets/vue/presentation/components/ui/Some.vue': 'assets/vue/presentation/components/ui/StatusBadge.vue',
+    'assets/vue/presentation/components/products/Some.vue': 'assets/vue/presentation/components/products/CategoryForm.vue',
+    'assets/vue/presentation/components/reports/Some.vue': 'assets/vue/presentation/components/reports/EventHeat.vue',
+    'assets/vue/presentation/components/designs/Some.vue': 'assets/vue/presentation/components/designs/DesignForm.vue',
+    'assets/vue/presentation/layouts/Typed.vue': 'assets/vue/presentation/layouts/AppLayout.vue',
+    'assets/vue/presentation/composables/some.ts': 'assets/vue/presentation/composables/useSort.ts',
+    'assets/vue/presentation/composables/useThing.ts': 'assets/vue/presentation/composables/useSort.ts',
+    'assets/vue/application/some.ts': 'assets/vue/application/useToast.ts',
+    'assets/vue/application/useThing.ts': 'assets/vue/application/useToast.ts',
+    'assets/vue/infrastructure/some.ts': 'assets/vue/infrastructure/theme.ts',
+    'assets/vue/infrastructure/useThing.ts': 'assets/vue/infrastructure/theme.ts',
+    'assets/vue/infrastructure/api/some.ts': 'assets/vue/infrastructure/api/orders.ts',
+    'assets/vue/domain/some.ts': 'assets/vue/domain/cents.ts',
+    'assets/vue/i18n/some.ts': 'assets/vue/i18n/locale.ts',
+};
+
 const lintResults = async (code, filePath) => {
-    const results = await new ESLint().lintText(code, { filePath });
+    const results = await new ESLint().lintText(code, { filePath: standIns[filePath] ?? filePath });
     const fatal = results[0].messages.find((message) => message.fatal);
     if (fatal) throw new Error(`${filePath} was not parsed: ${fatal.message}`);
     return results;
 };
+
+const messagesOf = async (code, filePath) => (await lintResults(code, filePath))[0].messages;
 
 const lint = async (code, filePath) => {
     const [result] = await lintResults(code, filePath);
@@ -503,11 +526,45 @@ describe.each(['application', 'presentation/composables', 'infrastructure'])('co
     });
 });
 
+describe('strict typed lint', { timeout: 60000 }, () => {
+    const module = 'assets/vue/application/some.ts';
+    const component = 'assets/vue/presentation/components/Some.vue';
+    const script = (body, template = '<p />') => `<script setup lang="ts">\n${body}\n</script>\n<template>${template}</template>\n`;
+    const bad = [
+        ['any', 'export const f = (x: any) => x;', '@typescript-eslint/no-explicit-any'],
+        ['unreachable code', 'export function f() {\n    return 1;\n    f();\n}', 'no-unreachable'],
+        ['an unsafe any', 'export const f = (text: string): string => JSON.parse(text);', '@typescript-eslint/no-unsafe-return'],
+        ['a floating promise', 'const save = async () => {};\nexport function go() { save(); }', '@typescript-eslint/no-floating-promises'],
+        ['a non-null assertion', 'export const f = (x?: string) => x!;', '@typescript-eslint/no-non-null-assertion'],
+        ['as unknown as', 'export const f = (x: string) => x as unknown as number;', 'app/no-double-assertion'],
+        ['@ts-ignore', 'export const f = (x: number) => {\n    // @ts-ignore\n    return x.trim();\n};', '@typescript-eslint/ban-ts-comment'],
+        ['a described @ts-expect-error', 'export const f = (x: number) => {\n    // @ts-expect-error: a long enough description\n    return x.trim();\n};', '@typescript-eslint/ban-ts-comment'],
+    ];
+
+    it.each(bad)('refuses %s in a module', async (_, code, rule) => {
+        expect(await rulesOf(`${code}\n`, module)).toContain(rule);
+    });
+
+    it.each(bad.filter(([name]) => name !== 'an unsafe any'))('refuses %s in the script of a component', async (_, code, rule) => {
+        expect(await rulesOf(script(code.replaceAll('export ', '')), component)).toContain(rule);
+    });
+
+    it('refuses an unsafe any in the script of a component', async () => {
+        expect(await rulesOf(script('const read = (text: string): string => JSON.parse(text);'), component)).toContain('@typescript-eslint/no-unsafe-return');
+    });
+
+    it.each(['{{ (name as any).length }}', '{{ name!.length }}'])('refuses %s in a template', async (expression) => {
+        const [result] = await new ESLint().lintText(script('const name = "a";', `<p>${expression}</p>`), { filePath: standIns[component] });
+
+        expect(result.messages.map(({ ruleId }) => ruleId)).toContain('vue/no-parsing-error');
+    });
+});
+
 describe('paths of the configuration', () => {
     it('all exist', () => {
         const named = readFileSync('eslint.config.js', 'utf8').match(/(?<=')(?:assets|e2e)\/[\w./-]+\.(?:js|ts|vue)(?=')/g);
 
-        expect(named.filter((path) => !/\/x\.test\.ts$/.test(path) && !existsSync(path))).toEqual([]);
+        expect([...named, ...Object.values(standIns)].filter((path) => !/\/x\.test\.ts$/.test(path) && !existsSync(path))).toEqual([]);
     });
 });
 

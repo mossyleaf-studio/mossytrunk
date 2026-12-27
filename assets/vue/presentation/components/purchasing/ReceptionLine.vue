@@ -8,7 +8,7 @@ import ReceptionCount from './ReceptionCount.vue';
 
 const props = defineProps<{ line: SupplierOrderLine; position: number; total: number; currency: SupplierOrder['currency']; unitCost: number | null }>();
 const emit = defineEmits<{ conform: []; enter: []; next: []; previous: [] }>();
-const count = defineModel<number | null>({ required: true });
+const count = defineModel<number | null | undefined>({ required: true });
 const { t } = useI18n();
 
 const counted = computed(() => count.value !== null && count.value !== undefined);

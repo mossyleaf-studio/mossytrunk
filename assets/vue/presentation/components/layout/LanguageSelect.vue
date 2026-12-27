@@ -11,7 +11,7 @@ const language = ref(currentLanguage());
 const options = LANGUAGES.map(({ value, label }) => ({ value, label }));
 
 function onChange(value: string) {
-    if (value !== currentLanguage()) choose(value);
+    if (value !== currentLanguage()) void choose(value);
 }
 </script>
 

@@ -48,7 +48,7 @@ const eventOptions = computed(() => [...props.events]
     .sort((a, b) => b.startDate.localeCompare(a.startDate))
     .map((event) => ({ value: event.id, label: event.name })));
 const suggestEvent = () => {
-    draft.eventId.value = needsEvent.value ? eventOn(props.events, draft.placedAt.value?.slice(0, 10) ?? '') : '';
+    draft.eventId.value = needsEvent.value ? eventOn(props.events, draft.placedAt.value.slice(0, 10)) : '';
 };
 watch([() => draft.placedAt.value, needsEvent], suggestEvent, { immediate: true });
 watch(() => props.events, () => {
@@ -56,7 +56,7 @@ watch(() => props.events, () => {
 });
 const unitCount = computed(() => unitsOf(draft.items.lines));
 const itemsAside = computed(() => (draft.items.lines.length ? `${t('orders.form.itemsCount', draft.items.lines.length)} · ${t('orders.form.unitsCount', unitCount.value)}` : undefined));
-const offeredDiscounts = computed(() => manualRulesOn(props.discountRules, draft.placedAt.value?.slice(0, 10) ?? ''));
+const offeredDiscounts = computed(() => manualRulesOn(props.discountRules, draft.placedAt.value.slice(0, 10)));
 
 watch(() => draft.preview.value, (preview) => {
     if (preview) delete errors.value['lines'];

@@ -38,4 +38,4 @@ export function stillSliding(elements: Iterable<HTMLElement>) {
     }
 }
 
-export const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

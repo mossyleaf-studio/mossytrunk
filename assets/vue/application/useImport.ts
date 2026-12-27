@@ -39,7 +39,7 @@ export function createImporter<S extends ImportService>(service: S, { importing 
 
     async function post(): Promise<ImportReport | null> {
         try {
-            return (await importSales(service.key)) ?? null;
+            return await importSales(service.key);
         } catch (caught) {
             const { message, link } = describeError(caught);
             if (link) toast.error(message, link);

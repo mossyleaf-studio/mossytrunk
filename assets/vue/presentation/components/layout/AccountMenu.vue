@@ -26,7 +26,7 @@ const { choose } = useLanguage();
 const avatar = computed(() => initials(session?.workspace ?? ''));
 
 function onLanguage(value: AcceptableValue) {
-    if (typeof value === 'string' && value !== currentLanguage()) choose(value);
+    if (typeof value === 'string' && value !== currentLanguage()) void choose(value);
 }
 
 const logoutForm = ref<HTMLFormElement | null>(null);

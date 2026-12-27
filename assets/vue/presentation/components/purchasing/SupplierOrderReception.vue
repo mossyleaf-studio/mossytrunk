@@ -17,7 +17,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ received: []; cancel: [] }>();
 
-const counts = reactive<Record<string, number | null>>(Object.fromEntries(props.order.lines.map((line) => [line.id, null])));
+const counts = reactive<Record<string, number | null | undefined>>(Object.fromEntries(props.order.lines.map((line) => [line.id, null])));
 const step = ref(0);
 const direction = ref<'forward' | 'back' | null>(null);
 const stage = useTemplateRef<HTMLElement>('stage');

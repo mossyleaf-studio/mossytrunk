@@ -4,11 +4,13 @@ import { currentLanguage } from './locale.ts';
 
 const files = import.meta.webpackContext('./', { recursive: true, regExp: /^\.\/[a-z]{2}\/[a-z-]+\.json$/ });
 
-const messages: Record<string, Record<string, string>> = {};
+const messages: Record<string, Record<string, object>> = {};
 for (const path of files.keys()) {
     const match = path.match(/^\.\/([a-z]{2})\/([a-z-]+)\.json$/);
     const language = present(match?.[1]);
-    messages[language] = { ...messages[language], [present(match?.[2])]: files(path) };
+    const content: unknown = files(path);
+    if (typeof content !== 'object' || content === null) throw new TypeError(path);
+    messages[language] = { ...messages[language], [present(match?.[2])]: content };
 }
 
 const twoFormsCountingZeroAsOne = (choice: number, choicesLength: number): number => {

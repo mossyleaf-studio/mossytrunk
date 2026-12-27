@@ -1,7 +1,7 @@
 import { reloadAfterWrite } from './reloadAfterWrite.ts';
 import { useToast } from './useToast.ts';
 
-type Reload = () => Promise<unknown> | unknown;
+type Reload = () => unknown;
 
 export function useSaved({ reload }: { reload?: Reload } = {}) {
     const toast = useToast();

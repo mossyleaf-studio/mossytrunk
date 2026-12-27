@@ -3,11 +3,14 @@ import type { Commission, CommissionSummary } from '../domain/commission.ts';
 import type { Order, OrderSummary } from '../domain/order.ts';
 import type { Product, ProductChoice, ProductDetail, StockHistoryItem } from '../domain/product.ts';
 import type { SupplierOrder } from '../domain/supplierOrder.ts';
+import type { ApiError } from './http.ts';
 
 type Guard<T> = (data: unknown) => data is T;
 type Fields = Record<string, unknown>;
 
-const isFields = (data: unknown): data is Fields => typeof data === 'object' && data !== null && !Array.isArray(data);
+export const isFields = (data: unknown): data is Fields => typeof data === 'object' && data !== null && !Array.isArray(data);
+
+export const hasFieldErrors = (error: unknown): error is ApiError => isFields(error) && isFields(error['fieldErrors']);
 
 const hasAmounts = (data: Fields, keys: string[]): boolean => keys.every((key) => Number.isInteger(data[key]));
 

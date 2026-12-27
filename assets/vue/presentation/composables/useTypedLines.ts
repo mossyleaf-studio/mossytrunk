@@ -9,7 +9,7 @@ export function useTypedLines(lines: Ref<DraftLine[]>) {
     const stopTyping = () => { typed.value = undefined; };
     watch(lines, stopTyping, { deep: true });
     const shown = computed(() => lines.value.map((line) => (typed.value?.line === line ? { ...line, ...typed.value.value } : line)));
-    const read = (event: Event) => typedNumber((event.target as HTMLInputElement).value, intlLocale() ?? undefined);
+    const read = (event: Event) => typedNumber((event.target as HTMLInputElement).value, intlLocale());
     const typeQuantity = (line: DraftLine, event: Event) => { typed.value = { line, value: { quantity: read(event) } }; };
     const typePrice = (line: DraftLine, event: Event) => { typed.value = { line, value: { unitPrice: toCents(read(event)) } }; };
 

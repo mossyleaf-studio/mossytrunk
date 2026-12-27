@@ -65,7 +65,7 @@ function restoreTrigger(event: Event) {
 }
 
 function closeIfFieldKeptEscape(event: KeyboardEvent) {
-    if (event.defaultPrevented) requestOpen(false);
+    if (event.defaultPrevented) void requestOpen(false);
 }
 
 function keepWhenDirtyOrOnMessage(event: CustomEvent<{ originalEvent: Event }>) {

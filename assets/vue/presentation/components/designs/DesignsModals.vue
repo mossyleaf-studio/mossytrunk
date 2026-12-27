@@ -45,7 +45,7 @@ function openCollection(target: DesignCollection | null = null) {
 
 function onDesignSaved({ name, id }: { name: string; id: string }) {
     designOpen.value = false;
-    announced(t('designs.page.started', { name }));
+    void announced(t('designs.page.started', { name }));
     leaveAfterSave(`/designs/${id}`);
 }
 

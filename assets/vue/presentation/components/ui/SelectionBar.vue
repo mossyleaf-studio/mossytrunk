@@ -47,7 +47,7 @@ async function leave() {
     const restore = bar.contains(document.activeElement) ? holdActive() : null;
     await nextTick();
     restore?.();
-    await Promise.allSettled((bar.getAnimations?.() ?? []).map((animation) => animation.finished));
+    await Promise.allSettled(bar.getAnimations().map((animation) => animation.finished));
     if (props.open || root.value !== bar) return;
     const movers = moversAround(bar);
     await slideThrough(null, () => {

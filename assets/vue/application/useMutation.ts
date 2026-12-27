@@ -6,7 +6,7 @@ const BUSY = Symbol('mutationBusy');
 
 export const useMutationBusy = () => inject(BUSY, ref(false));
 
-export function useMutation({ reload, busy = ref(false) }: { reload?: () => Promise<unknown> | unknown; busy?: Ref<boolean> | undefined } = {}) {
+export function useMutation({ reload, busy = ref(false) }: { reload?: () => unknown; busy?: Ref<boolean> | undefined } = {}) {
     const toast = useToast();
     if (getCurrentInstance()) provide(BUSY, busy);
 

@@ -29,7 +29,8 @@ const { settle } = useFormDirty(dirty, () => Object.values(choices.value));
 async function load() {
     loadError.value = undefined;
     try {
-        result.value = (await preview(props.releaseIds.map((id) => ({ id, choice: null })))) ?? undefined;
+        const found = await preview(props.releaseIds.map((id) => ({ id, choice: null })));
+        result.value = found;
     } catch (error) {
         loadError.value = error as Error;
     }

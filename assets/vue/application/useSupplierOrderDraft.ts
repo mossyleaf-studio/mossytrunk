@@ -1,5 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import type { Cents } from '../domain/cents.ts';
+import { isFields } from '../infrastructure/payloadGuards.ts';
 import { readStored, writeStored } from '../infrastructure/storage.ts';
 import type { SupplierOrderForm } from '../domain/supplierOrderPayload.ts';
 import type { SupplierOrderFormLine } from '../domain/supplierOrder.ts';
@@ -58,7 +59,7 @@ export function useSupplierOrderDraft({ form, adjustBy, paid, blank, supplierId,
 
     onMounted(() => {
         if (!enabled) return;
-        const draft = readStored<StoredDraft | null>('localStorage', DRAFT_KEY, null);
+        const draft = readStored<StoredDraft | null>('localStorage', DRAFT_KEY, null, (value): value is StoredDraft => isFields(value));
         if (!draft?.form?.lines?.length && !draft?.form?.supplierId) return;
         if (supplierId && draft.form.supplierId && draft.form.supplierId !== supplierId) {
             otherKept.value = true;

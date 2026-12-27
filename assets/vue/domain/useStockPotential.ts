@@ -1,5 +1,13 @@
+import { sumCents, type Cents } from './cents.ts';
 import type { Product, ProductPotential } from './product.ts';
 
-const FIGURES = ['units', 'turnover', 'stockCost', 'urssaf', 'revenue'] as const;
-
-export const sumPotential = (products: Pick<Product, 'potential'>[]): ProductPotential => Object.fromEntries(FIGURES.map((figure) => [figure, products.reduce((sum, product) => sum + (product.potential?.[figure] ?? 0), 0)])) as unknown as ProductPotential;
+export function sumPotential(products: Pick<Product, 'potential'>[]): ProductPotential {
+    const amounts = (figure: keyof Omit<ProductPotential, 'units'>): Cents => sumCents(products.map((product) => product.potential[figure]));
+    return {
+        units: products.reduce((total, product) => total + product.potential.units, 0),
+        turnover: amounts('turnover'),
+        stockCost: amounts('stockCost'),
+        urssaf: amounts('urssaf'),
+        revenue: amounts('revenue'),
+    };
+}

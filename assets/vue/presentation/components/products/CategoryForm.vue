@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Committed } from '../exposed.ts';
 import { computed, reactive, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -48,7 +49,7 @@ const { rebase } = useFormDirty(dirty, () => form);
 const savedVariants = ref([...(props.category?.variants ?? [])]);
 const toast = useToast();
 const moreOpen = ref(false);
-const variantsEditor = ref<InstanceType<typeof CategoryVariantsEditor> | null>(null);
+const variantsEditor = ref<Committed | null>(null);
 
 const codeSuggestion = useSuggestion(toRef(form, 'code'), () => form.name, props.suggestCode, { follow: !props.category });
 

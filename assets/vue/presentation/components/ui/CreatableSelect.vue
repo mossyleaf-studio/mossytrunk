@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="Value extends string">
+import type { OrNone } from '../../../domain/orNone.ts';
 import { nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Plus } from '@lucide/vue';
@@ -10,7 +11,7 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 
 const props = withDefaults(defineProps<{
     options: { value: Value; label: string; disabled?: boolean }[];
-    modelValue?: Value | '' | undefined;
+    modelValue?: OrNone<Value> | undefined;
     create: (name: string) => Promise<{ id: Value }>;
     label: string;
     placeholder: string;

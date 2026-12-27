@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{
     collections: DesignCollection[];
     categories?: Category[] | undefined;
     collectionId?: string | undefined;
-    submit: (payload: DesignPayload) => Promise<{ id: string } | null | undefined | void>;
+    submit: (payload: DesignPayload) => Promise<{ id: string } | null | undefined> | Promise<void>;
     createCollection: (name: string) => Promise<{ id: string }>;
 }>(), { design: null, categories: () => [], collectionId: '' });
 const emit = defineEmits<{ saved: [design: { name: string; id: string }]; cancel: [] }>();
