@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { CalendarPart } from './calendarPart.ts';
 import { computed } from 'vue';
 import { parseDate } from '@internationalized/date';
 import { CalendarDays, ChevronLeft, ChevronRight } from '@lucide/vue';
@@ -27,6 +28,7 @@ import { useI18n } from 'vue-i18n';
 import { useDateSegmentAria } from '../../composables/useDateSegmentAria.ts';
 
 const { t } = useI18n();
+const LabelledDateRangePickerCalendar: CalendarPart<typeof DateRangePickerCalendar> = DateRangePickerCalendar;
 const segmentAria = useDateSegmentAria();
 
 withDefaults(defineProps<{ invalid?: boolean }>(), { invalid: false });
@@ -62,7 +64,7 @@ const range = computed({
         </DateRangePickerField>
 
         <DateRangePickerContent class="popover date-picker__content" :side-offset="4" align="start">
-            <DateRangePickerCalendar v-slot="{ weekDays, grid }" :calendar-label="t('ui.datePicker.calendar')">
+            <LabelledDateRangePickerCalendar v-slot="{ weekDays, grid }" :calendar-label="t('ui.datePicker.calendar')">
                 <DateRangePickerHeader class="date-picker__header">
                     <DateRangePickerPrev class="date-picker__nav" :aria-label="t('ui.datePicker.previousMonth')"><ChevronLeft size="1rem" aria-hidden="true" /></DateRangePickerPrev>
                     <DateRangePickerHeading class="date-picker__heading" />
@@ -82,7 +84,7 @@ const range = computed({
                         </DateRangePickerGridRow>
                     </DateRangePickerGridBody>
                 </DateRangePickerGrid>
-            </DateRangePickerCalendar>
+            </LabelledDateRangePickerCalendar>
             <DateRangePickerArrow :width="0" :height="0" />
         </DateRangePickerContent>
     </DateRangePickerRoot>

@@ -35,7 +35,7 @@ export interface RuleAction {
 }
 
 export interface DiscountCondition {
-    quantity: number | string | null;
+    quantity: number | null | undefined;
     targets: DiscountTarget[];
 }
 

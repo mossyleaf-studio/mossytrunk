@@ -116,7 +116,7 @@ export const targetPayload = (moment: TargetMoment, day: string, eventId: string
 
 export interface PlanningStepSetting {
     label: string;
-    days: number;
+    days: number | undefined;
     perDesign: boolean;
     waiting: boolean;
 }

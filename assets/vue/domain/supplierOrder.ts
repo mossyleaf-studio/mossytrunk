@@ -44,7 +44,7 @@ export interface SupplierOrderLinePayload {
     variant: string | null;
     quantity: number;
     totalPrice: number;
-    received: number | null;
+    received: number | null | undefined;
     group: string | null;
 }
 
@@ -64,15 +64,15 @@ export type PlacedOrderPayload = SupplierOrderPayload & { restockId?: string | n
 
 export interface ReceivedLinePayload {
     lineId: string;
-    received: number | null;
+    received: number | null | undefined;
 }
 
 export interface SupplierOrderFormLine {
     productId: string;
     variant: string | null;
     label: string;
-    quantity: number | null;
+    quantity: number | null | undefined;
     totalPrice: Cents | null;
-    received: number | null;
+    received: number | null | undefined;
     group: string | null;
 }

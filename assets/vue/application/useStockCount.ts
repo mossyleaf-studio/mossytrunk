@@ -19,7 +19,7 @@ export function useStockCount(eventId: string) {
     const history = useStockChecks(eventId);
     const draft = useStockCountDraft(eventId, counts);
     const counted = computed(() => countedLines(sheet.value, counts));
-    const updateCount = (key: string, value: number | null) => {
+    const updateCount = (key: string, value: number | null | undefined) => {
         counts[key] = value;
     };
 

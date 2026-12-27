@@ -10,10 +10,10 @@ export const BY_PAID = 'paid';
 interface PricingForm {
     lines: GroupedLine[];
     groups?: PriceGroup[];
-    deliveryFees?: number | null;
+    deliveryFees?: number | null | undefined;
     discount?: number | null;
     currency?: string;
-    exchangeRate?: number | null;
+    exchangeRate?: number | null | undefined;
 }
 
 export function useSupplierOrderPricing(form: PricingForm) {

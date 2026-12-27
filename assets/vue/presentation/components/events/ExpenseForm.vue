@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ saved: [label: string]; cancel: [] }>();
 const { t } = useI18n();
 
-interface ExpenseDraft { label: string; amount: Cents | null; shared: boolean; sharedOverEvents: number | null; sharedUntil: string }
+interface ExpenseDraft { label: string; amount: Cents | null; shared: boolean; sharedOverEvents: number | null | undefined; sharedUntil: string }
 
 const blank = (): ExpenseDraft => ({ label: '', amount: null, shared: false, sharedOverEvents: null, sharedUntil: '' });
 const fromExpense = (expense: EventExpense): ExpenseDraft => ({

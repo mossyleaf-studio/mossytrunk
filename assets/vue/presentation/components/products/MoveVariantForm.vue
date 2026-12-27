@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textOr } from '../../../domain/choices.ts';
 import { computed, reactive, watch } from 'vue';
 import { RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -88,7 +89,7 @@ useFormDirty(dirty, () => form);
                     <VariantChoice v-model="form.variant" :options="product.variants" />
                 </FormField>
                 <FormField as="group" :label="t('products.move.destination')">
-                    <RadioGroupRoot v-model="form.mode" class="move-variant-form__modes" :aria-label="t('products.move.destination')">
+                    <RadioGroupRoot :model-value="form.mode" @update:model-value="form.mode = textOr($event, form.mode)" class="move-variant-form__modes" :aria-label="t('products.move.destination')">
                         <RadioCard v-for="mode in modes" :key="mode" :value="mode">
                             <span class="move-variant-form__choice">
                                 <span class="move-variant-form__name">{{ t(`products.move.modes.${mode}.label`) }}</span>

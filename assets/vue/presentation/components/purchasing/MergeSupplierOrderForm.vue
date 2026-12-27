@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textOr } from '../../../domain/choices.ts';
 import { onMounted, ref } from 'vue';
 import { RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -61,7 +62,7 @@ const { settle } = useFormDirty(dirty, () => chosen.value);
         <FormErrors :errors="errors" />
         <LoadFailure v-if="loadError" :error="loadError" @retry="loadCandidates" />
         <EmptyState v-if="candidates && candidates.length === 0">{{ t('purchasing.merge.none') }}</EmptyState>
-        <RadioGroupRoot v-else-if="candidates" v-model="chosen" class="merge-supplier-order-form__orders" :aria-label="t('purchasing.merge.choose')">
+        <RadioGroupRoot v-else-if="candidates" :model-value="chosen" @update:model-value="chosen = textOr($event, chosen)" class="merge-supplier-order-form__orders" :aria-label="t('purchasing.merge.choose')">
             <RadioCard v-for="other in candidates" :key="other.id" :value="other.id" class="merge-supplier-order-form__order">
                 <span class="merge-supplier-order-form__summary">
                     <span class="merge-supplier-order-form__reference">{{ other.reference }}</span>

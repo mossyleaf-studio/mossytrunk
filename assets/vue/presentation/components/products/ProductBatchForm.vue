@@ -51,7 +51,7 @@ interface BatchFormState {
     addFormats: string[];
     addVariants: string[];
     removeVariants: string[];
-    lowStockThreshold: number | null;
+    lowStockThreshold: number | null | undefined;
     channelPrice: ChannelPriceChange;
     priceSince: string | null;
     priceFormat: string;

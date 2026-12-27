@@ -8,7 +8,7 @@ export interface PriceGroup {
 }
 
 export interface GroupedLine {
-    quantity: number | null;
+    quantity: number | null | undefined;
     totalPrice: Cents | null;
     group: string | null;
 }

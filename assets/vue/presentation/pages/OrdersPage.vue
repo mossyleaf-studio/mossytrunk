@@ -148,7 +148,7 @@ onMounted(async () => {
             <OrderList v-model:checked-ids="checkedIds" :orders="visible" :filtered="filtering" :highlight-id="lastPlacedId" :change="change" :error="listError" @retry="reloadList" @reset="reset" />
             <SelectionBar :open="checkedIds.length > 0 && !settling" :summary="selectionSummary" @clear="clearChecked">
                 <BaseButton variant="secondary" @click="recomputeChecked">{{ t('orders.selection.recompute') }}</BaseButton>
-                <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlockerText" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>
+                <BaseButton variant="secondary" :disabled="supplyBlocker !== null" :title="supplyBlockerText ?? undefined" @click="supplyOpen = true">{{ t('orders.selection.addSupply') }}</BaseButton>
                 <ConfirmButton
                     variant="danger"
                     destructive

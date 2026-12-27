@@ -17,8 +17,8 @@ export interface CommissionWork {
 }
 
 export interface CommissionWorkPayload {
-    days: number;
-    margin: number;
+    days: number | undefined;
+    margin: number | undefined;
     startDay: string;
     deliveryDay: string | null;
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { oneOf } from '../../../domain/choices.ts';
 import { computed } from 'vue';
 import { RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -24,13 +25,14 @@ const moment = defineModel<TargetMoment>('moment', { required: true });
 const day = defineModel<string>('day', { default: '' });
 const eventId = defineModel<string>('eventId', { default: '' });
 const { t } = useI18n();
+const MOMENTS = ['day', 'event'] as const;
 
 const eventOptions = computed(() => releaseEventOptions(props.events, props.event).map((event) => ({ value: event.id, label: event.name })));
 </script>
 
 <template>
     <LoadFailure v-if="loadError" :error="loadError" @retry="emit('retry')" />
-    <RadioGroupRoot v-model="moment" class="target-picker" :aria-label="label">
+    <RadioGroupRoot :model-value="moment" @update:model-value="moment = oneOf(MOMENTS, $event, moment)" class="target-picker" :aria-label="label">
         <RadioCard value="day">{{ t('planning.form.onDay') }}</RadioCard>
         <RadioCard value="event">{{ t('planning.form.onEvent') }}</RadioCard>
     </RadioGroupRoot>

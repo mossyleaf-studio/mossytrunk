@@ -17,7 +17,7 @@ const euros = computed({
 
 <template>
     <NumberFieldRoot v-bind="euros === undefined ? {} : { modelValue: euros }" @update:model-value="euros = $event" :min="0" :step="0.01" :format-options="format" :locale="intlLocale()" class="money-field">
-        <NumberFieldInput class="control money-field__input" :placeholder="placeholder" />
+        <NumberFieldInput as-child><input class="control money-field__input" :placeholder="placeholder"></NumberFieldInput>
     </NumberFieldRoot>
 </template>
 

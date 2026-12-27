@@ -653,4 +653,43 @@ describe('components imported by a test', () => {
             `${probe}/probe.ts(3): error TS2322`,
         ]);
     });
+
+    it('refuses an unknown prop, a wrong type and an unknown event in a template, and takes the ordinary attributes', { timeout: 180000 }, () => {
+        const probe = 'var/vue-tsc-template-probe';
+        const badge = "import StatusBadge from '../../assets/vue/presentation/components/ui/StatusBadge.vue';";
+        const { include } = JSON.parse(readFileSync('tsconfig.json', 'utf8'));
+        mkdirSync(probe, { recursive: true });
+        writeFileSync(`${probe}/tsconfig.json`, JSON.stringify({ extends: '../../tsconfig.json', include: [...include.map((path) => `../../${path}`), '*.vue'] }));
+        writeFileSync(`${probe}/Refused.vue`, [
+            '<script setup lang="ts">',
+            "import { NumberFieldInput } from 'reka-ui';",
+            badge,
+            '</script>',
+            '<template>',
+            '    <StatusBadge tone="success" nickname="pink" />',
+            '    <StatusBadge :tone="1" />',
+            '    <StatusBadge tone="success" @closed="String" />',
+            '    <NumberFieldInput aria-label="a" nickname="pink" />',
+            '</template>',
+        ].join('\n'));
+        writeFileSync(`${probe}/Accepted.vue`, [
+            '<script setup lang="ts">',
+            "import { SwitchRoot } from 'reka-ui';",
+            badge,
+            '</script>',
+            '<template>',
+            '    <StatusBadge tone="success" class="a" data-test="b" aria-label="c" title="d" @click="String" />',
+            '    <SwitchRoot id="a" class="b" data-test="c" aria-label="d" @keydown="String" />',
+            '</template>',
+        ].join('\n'));
+
+        const { stdout } = spawnSync('node_modules/.bin/vue-tsc', ['--noEmit', '-p', `${probe}/tsconfig.json`], { encoding: 'utf8' });
+
+        expect(stdout.match(/^\S+\(\d+,\d+\): error TS\d+/gm)?.map((error) => error.replace(/,\d+\)/, ')'))).toEqual([
+            `${probe}/Refused.vue(6): error TS2353`,
+            `${probe}/Refused.vue(7): error TS2322`,
+            `${probe}/Refused.vue(8): error TS2353`,
+            `${probe}/Refused.vue(9): error TS2353`,
+        ]);
+    });
 });

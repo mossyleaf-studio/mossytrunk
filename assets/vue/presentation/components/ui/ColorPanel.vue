@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textOr } from '../../../domain/choices.ts';
 import { ColorAreaArea, ColorAreaRoot, ColorAreaThumb, ColorFieldInput, ColorFieldRoot, ColorSliderRoot, ColorSliderThumb, ColorSliderTrack } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 
@@ -13,7 +14,7 @@ const { t } = useI18n();
                 <ColorAreaThumb class="color-panel__thumb" :aria-label="t('ui.color.area')" />
             </ColorAreaArea>
         </ColorAreaRoot>
-        <ColorSliderRoot v-model="color" channel="hue" color-space="hsb" class="color-panel__slider">
+        <ColorSliderRoot :model-value="color" @update:model-value="color = textOr($event, color)" channel="hue" color-space="hsb" class="color-panel__slider">
             <ColorSliderTrack class="color-panel__track" />
             <ColorSliderThumb class="color-panel__thumb" :aria-label="t('ui.color.hue')" />
         </ColorSliderRoot>

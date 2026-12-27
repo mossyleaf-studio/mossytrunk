@@ -7,7 +7,7 @@ export interface RuleForm {
     conditions: DiscountCondition[];
     actionKind: string;
     amount: Cents | null;
-    percent: number | null;
+    percent: number | null | undefined;
     startsOn: string;
     endsOn: string;
 }

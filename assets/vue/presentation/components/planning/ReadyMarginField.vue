@@ -5,7 +5,7 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 const props = withDefaults(defineProps<{
     placeholder?: number | null | undefined;
 }>(), { placeholder: null });
-const days = defineModel<number | null>({ default: null });
+const days = defineModel<number | null | undefined>({ default: null });
 const { t } = useI18n();
 </script>
 

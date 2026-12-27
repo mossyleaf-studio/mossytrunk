@@ -17,5 +17,10 @@
         "isolatedModules": true,
         "skipLibCheck": true
     },
+    "vueCompilerOptions": {
+        "strictTemplates": true,
+        "fallthroughAttributes": true,
+        "dataAttributes": ["data-*", "aria-*"]
+    },
     "include": ["assets/**/*.ts", "assets/**/*.vue"]
 }

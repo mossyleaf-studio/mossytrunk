@@ -5,10 +5,11 @@ import { vKeepFocus } from '../../composables/holdFocus.ts';
 import { ignoreWhenUnavailable } from '../../composables/unavailableClick.ts';
 
 withDefaults(defineProps<{ unavailable?: boolean; drawn?: boolean }>(), { unavailable: false, drawn: false });
+const emit = defineEmits<{ 'update:modelValue': [checked: boolean] }>();
 </script>
 
 <template>
-    <CheckboxRoot as-child>
+    <CheckboxRoot as-child @update:model-value="emit('update:modelValue', $event === true)">
         <button v-keep-focus type="button" :class="['checkbox', { 'checkbox--drawn': drawn }]" :aria-disabled="unavailable || undefined" @click.capture="ignoreWhenUnavailable">
             <CheckboxIndicator class="checkbox__indicator" :force-mount="drawn">
                 <Check size="0.75rem" :stroke-width="3" aria-hidden="true" />

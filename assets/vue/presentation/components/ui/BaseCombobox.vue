@@ -40,7 +40,9 @@ function choose(value: unknown) {
 <template>
     <ComboboxRoot :model-value="modelValue" @update:model-value="choose" :open="open" @update:open="setOpen" ignore-filter open-on-click reset-search-term-on-select>
         <ComboboxAnchor class="control combobox">
-            <ComboboxInput class="combobox__input" :display-value="labelOf" :placeholder="placeholder ?? t('ui.combobox.placeholder')" v-bind="$attrs" @input="type" @keydown.enter.prevent />
+            <ComboboxInput as-child :display-value="labelOf" v-bind="$attrs" @input="type" @keydown.enter.prevent>
+                <input class="combobox__input" :placeholder="placeholder ?? t('ui.combobox.placeholder')">
+            </ComboboxInput>
             <ComboboxTrigger class="combobox__trigger" :aria-label="t('ui.combobox.showChoices')">
                 <ChevronDown size="1rem" aria-hidden="true" />
             </ComboboxTrigger>

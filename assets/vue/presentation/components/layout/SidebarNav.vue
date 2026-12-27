@@ -77,13 +77,11 @@ onMounted(revealActiveLink);
                 <span v-if="group.label" :id="`nav-group-${index}`" class="sidebar-nav__group-label">{{ t(group.label) }}</span>
                 <ul class="sidebar-nav__group-links" :aria-labelledby="group.label ? `nav-group-${index}` : undefined">
                     <li v-for="link in group.links" :key="link.href">
-                        <NavigationMenuLink
-                            :href="link.href"
-                            :active="isActive(link.href)"
-                            :class="['sidebar-nav__link', { 'sidebar-nav__link--active': isActive(link.href) }]"
-                        >
-                            <component :is="link.icon" class="sidebar-nav__icon" size="1.125rem" :stroke-width="1.75" aria-hidden="true" />
-                            {{ t(link.label) }}
+                        <NavigationMenuLink as-child :active="isActive(link.href)">
+                            <a :href="link.href" :class="['sidebar-nav__link', { 'sidebar-nav__link--active': isActive(link.href) }]">
+                                <component :is="link.icon" class="sidebar-nav__icon" size="1.125rem" :stroke-width="1.75" aria-hidden="true" />
+                                {{ t(link.label) }}
+                            </a>
                         </NavigationMenuLink>
                     </li>
                 </ul>

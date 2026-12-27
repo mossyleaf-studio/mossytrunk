@@ -26,11 +26,11 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ saved: [entry: { quantity: number; variant: string | null }]; cancel: [] }>();
 const { t } = useI18n();
 
-const form = reactive<{ variant: string; quantity: number | null; totalPaid: Cents | null }>({ variant: props.variant ?? props.product.variants[0] ?? '', quantity: 1, totalPaid: null });
+const form = reactive<{ variant: string; quantity: number | null | undefined; totalPaid: Cents | null }>({ variant: props.variant ?? props.product.variants[0] ?? '', quantity: 1, totalPaid: null });
 const { saving, errors, run } = useFormSubmit();
 
 const variantOptions = computed(() => props.product.variants.map((variant) => ({ value: variant, label: variant })));
-const unitCost = computed(() => (form.quantity !== null && form.quantity > 0 && form.totalPaid !== null ? prorate(form.totalPaid, 1, form.quantity) : null));
+const unitCost = computed(() => (typeof form.quantity === 'number' && form.quantity > 0 && form.totalPaid !== null ? prorate(form.totalPaid, 1, form.quantity) : null));
 
 function onSubmit() {
     return run(async () => {

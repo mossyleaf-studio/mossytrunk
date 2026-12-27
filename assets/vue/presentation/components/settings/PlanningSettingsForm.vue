@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isWhole } from '../../../domain/choices.ts';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -22,9 +23,9 @@ const emit = defineEmits<{ saved: [] }>();
 const { t } = useI18n();
 
 const steps = ref(props.settings.steps.map((step) => ({ ...step })));
-const readyDaysBefore = ref(props.settings.readyDaysBefore);
+const readyDaysBefore = ref<number | null | undefined>(props.settings.readyDaysBefore);
 const restDay = ref<string | number>(props.settings.restDay ?? '');
-const commissionMargin = ref(props.settings.commissionMargin);
+const commissionMargin = ref<number | undefined>(props.settings.commissionMargin);
 const weekday = new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', timeZone: 'UTC' });
 const restDays = computed(() => [
     { value: '', label: t('settings.planning.noRestDay') },
@@ -35,13 +36,15 @@ const dirty = ref(false);
 const { settle } = useFormDirty(dirty, () => [steps.value, readyDaysBefore.value, restDay.value, commissionMargin.value]);
 
 const onSubmit = () => run(async () => {
-    if (!Number.isInteger(readyDaysBefore.value)) {
+    const margin = readyDaysBefore.value;
+    const commission = commissionMargin.value;
+    if (!isWhole(margin)) {
         throw new Error(t('settings.planning.marginRequired'));
     }
-    if (!Number.isInteger(commissionMargin.value)) {
+    if (!isWhole(commission)) {
         throw new Error(t('settings.planning.commissionMarginRequired'));
     }
-    await props.submit({ commissionMargin: commissionMargin.value, steps: steps.value, readyDaysBefore: readyDaysBefore.value, restDay: restDay.value === '' ? null : Number(restDay.value) });
+    await props.submit({ commissionMargin: commission, steps: steps.value, readyDaysBefore: margin, restDay: restDay.value === '' ? null : Number(restDay.value) });
     settle();
     emit('saved');
 });

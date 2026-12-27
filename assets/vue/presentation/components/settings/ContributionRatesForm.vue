@@ -15,17 +15,20 @@ const emit = defineEmits<{ saved: [] }>();
 const { t } = useI18n();
 
 const KINDS = ['sales', 'commissions'] as const;
-const percentFormat = { style: 'unit', unit: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 };
-const rows = ref(props.years.map(({ year, sales, commissions }) => ({ year, sales: sales / 100, commissions: commissions / 100 })));
+const percentFormat: Intl.NumberFormatOptions = { style: 'unit', unit: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 };
+interface Row { year: number; sales: number | undefined; commissions: number | undefined }
+const isFilled = (row: Row): row is Row & Record<(typeof KINDS)[number], number> => KINDS.every((kind) => Number.isFinite(row[kind]));
+const rows = ref<Row[]>(props.years.map(({ year, sales, commissions }) => ({ year, sales: sales / 100, commissions: commissions / 100 })));
 const { saving, errors, saved, run } = useFormSubmit('form', { byField: false });
 const dirty = ref(false);
 const { settle } = useFormDirty(dirty, () => rows.value);
 
 const onSubmit = () => run(async () => {
-    if (!rows.value.every((row) => KINDS.every((kind) => Number.isFinite(row[kind])))) {
+    const filled = rows.value;
+    if (!filled.every(isFilled)) {
         throw new Error(t('settings.contributions.required'));
     }
-    await props.submit(rows.value.map(({ year, sales, commissions }) => ({ year, sales: toBasisPoints(sales), commissions: toBasisPoints(commissions) })));
+    await props.submit(filled.map(({ year, sales, commissions }) => ({ year, sales: toBasisPoints(sales), commissions: toBasisPoints(commissions) })));
     settle();
     emit('saved');
 });

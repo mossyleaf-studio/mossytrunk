@@ -34,7 +34,7 @@ export interface ProductBatchPayload {
     categoryId?: string | null;
     addVariants?: string[];
     removeVariants?: string[];
-    lowStockThreshold?: number | null;
+    lowStockThreshold?: number | null | undefined;
     channelPrice?: BatchChannelPricePayload | null;
     priceSince?: string | null;
     priceFormat?: string | null;

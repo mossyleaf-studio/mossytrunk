@@ -3,7 +3,7 @@ import { computed, nextTick, reactive, ref } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import type { Category, ProductChoice } from '../../../domain/product.ts';
-import type { SupplierOrder, SupplierOrderPayload } from '../../../domain/supplierOrder.ts';
+import type { Currency, SupplierOrder, SupplierOrderPayload } from '../../../domain/supplierOrder.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
@@ -75,7 +75,8 @@ function onProductCreated(id: string) {
     pickedProductId.value = id;
 }
 
-const currencyOptions = computed(() => ['EUR', 'USD'].map((code) => ({ value: code, label: t(`purchasing.form.currencies.${code}`) })));
+const CURRENCIES: Currency[] = ['EUR', 'USD'];
+const currencyOptions = computed(() => CURRENCIES.map((code) => ({ value: code, label: t(`purchasing.form.currencies.${code}`) })));
 const rateFormat = { maximumFractionDigits: 6 };
 
 const onAdd = ({ lines, grouped }: { lines: AddedLine[]; grouped: boolean }) => addLines(form, lines, grouped, received.value);

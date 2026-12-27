@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textOr } from '../../../domain/choices.ts';
 import { computed, reactive, ref, toRef, watch } from 'vue';
 import { RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -48,7 +49,7 @@ interface ProductFormState extends PricedForm {
     categoryId: string;
     name: string;
     reference: string;
-    lowStockThreshold: number | null;
+    lowStockThreshold: number | null | undefined;
 }
 
 const emptyForm = (): ProductFormState => ({ kind: props.kind, categoryId: '', name: '', reference: '', sellingPrice: undefined, formatPrices: {}, variants: [], lowStockThreshold: 10, channelPrices: {} });
@@ -161,7 +162,7 @@ watch(category, (loaded) => {
 
             <FormSection>
                 <FormField v-if="!isEditing" as="group" :label="t('products.form.kind')" :error="errors['kind']" :aside="t(`products.form.kindHints.${form.kind}`)">
-                    <RadioGroupRoot v-model="form.kind" class="segmented" :aria-label="t('products.form.kind')">
+                    <RadioGroupRoot :model-value="form.kind" @update:model-value="form.kind = textOr($event, form.kind)" class="segmented" :aria-label="t('products.form.kind')">
                         <RadioGroupItem v-for="option in KINDS" :key="option" :value="option" class="segmented__item">{{ t(`products.form.kinds.${option}`) }}</RadioGroupItem>
                     </RadioGroupRoot>
                 </FormField>

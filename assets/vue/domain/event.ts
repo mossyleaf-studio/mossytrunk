@@ -76,7 +76,7 @@ export interface EventPayload {
     location: string;
     startDate: string;
     endDate: string;
-    readyDaysBefore: number | null;
+    readyDaysBefore: number | null | undefined;
 }
 
 export interface ExpensePayload {

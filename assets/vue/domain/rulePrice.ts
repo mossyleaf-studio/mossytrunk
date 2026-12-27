@@ -6,7 +6,7 @@ import { hasFormat, sameVariant } from './variantLabel.ts';
 
 type PricedProduct = Pick<ProductChoice, 'id' | 'categoryId' | 'collectionId' | 'variants'> & { sellingPrice: number; priceHistory?: { price: number; sinceDay: string; format?: string | null }[]; formats?: ProductFormat[] };
 type PricedTarget = { kind: string; id: string; variant?: string | null; collectionId?: string | null };
-type PricedCondition = { quantity: number | string | null; targets: PricedTarget[] };
+type PricedCondition = { quantity: number | string | null | undefined; targets: PricedTarget[] };
 
 const offers = (product: PricedProduct, variant?: string | null) => !variant || product.variants.some((candidate) => hasFormat(candidate, variant));
 const targets = (product: PricedProduct, target: PricedTarget) => (target.kind === 'category'

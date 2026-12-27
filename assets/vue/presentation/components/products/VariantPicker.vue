@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { textsOr } from '../../../domain/choices.ts';
 import { computed, watch } from 'vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
@@ -34,7 +35,7 @@ watch(() => [props.required, props.options], () => {
 </script>
 
 <template>
-    <ToggleGroupRoot v-if="choices.length" v-model="ordered" type="multiple" class="variant-picker" :aria-label="t('products.variantPicker.label')">
+    <ToggleGroupRoot v-if="choices.length" :model-value="ordered" @update:model-value="ordered = textsOr($event, ordered)" type="multiple" class="variant-picker" :aria-label="t('products.variantPicker.label')">
         <ToggleGroupItem v-for="choice in choices" :key="choice" :value="choice" class="chip chip--accent variant-picker__chip">{{ choice }}</ToggleGroupItem>
     </ToggleGroupRoot>
     <EmptyState v-else>{{ empty ?? t('products.variantPicker.empty') }}</EmptyState>
