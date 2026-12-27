@@ -69,7 +69,7 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
                 :invalid="invalidAt(position)"
                 @remove="remove(position)"
             />
-            <ComboboxInput v-model="search" class="target-search__input" :placeholder="t('discounts.form.addTarget')" :aria-label="label" @input="type" />
+            <ComboboxInput v-model="search" @keydown.enter.prevent class="target-search__input" :placeholder="t('discounts.form.addTarget')" :aria-label="label" @input="type" />
         </ComboboxAnchor>
         <ComboboxPortal>
             <ComboboxContent class="popover target-search__content" position="popper" :side-offset="4" aria-live="off">
