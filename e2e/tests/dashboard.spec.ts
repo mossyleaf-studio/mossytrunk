@@ -43,9 +43,11 @@ async function twoYears(request: APIRequestContext) {
     };
     await sell('2034-03-10', 10);
     await spend('2034-04-10', 2_000);
+    await sell('2034-05-10', 12);
+    await spend('2034-06-10', 2_000);
     await spend('2035-03-10', 5_000);
     await sell('2035-04-10', 8);
-    await sell('2035-05-10', 4);
+    await sell('2035-07-10', 4);
 }
 
 async function atRest(request: APIRequestContext, year: number) {
@@ -94,7 +96,7 @@ test('the monthly bars move from one year to the other, and the last year chosen
     await finish(figure);
     expect(await drawn(figure)).toEqual(before);
 
-    await page.addStyleTag({ content: ':root { --duration-280: 20s; }' });
+    await page.addStyleTag({ content: ':root { --duration-280: 20s; --delay-20: 4s; }' });
     await showYear(page, 2035);
     await figure.evaluate((element) => element.getAnimations({ subtree: true }).forEach((animation) => {
         animation.pause();
@@ -106,10 +108,16 @@ test('the monthly bars move from one year to the other, and the last year chosen
     expect(march.zero).not.toBe(present(after[0], 'March after').zero);
     expect(march.gain).toBeGreaterThan(0);
     expect(march.gain).toBeLessThan(present(before[0], 'March before').gain);
-    expect(present(midway[2], 'May midway').gain).toBeLessThan(present(after[2], 'May after').gain);
+    expect(present(midway[4], 'July midway').gain).toBeLessThan(present(after[4], 'July after').gain);
+    for (const month of midway) {
+        expect(month.gain).toBeLessThanOrEqual(month.zero);
+        expect(month.loss).toBeLessThanOrEqual(TRACK - month.zero);
+    }
 
     await showYear(page, 2034);
-    expect(present((await drawn(figure))[0], 'March when interrupted').gain).toBeCloseTo(march.gain, -1);
+    const interrupted = await drawn(figure);
+    expect(present(interrupted[0], 'March when interrupted').gain).toBeCloseTo(march.gain, -1);
+    expect([present(interrupted[2], 'May when interrupted').gap, present(interrupted[3], 'June when interrupted').gap]).toEqual([4, 4]);
     await showYear(page, 2035);
     await showYear(page, 2034);
     await finish(figure);

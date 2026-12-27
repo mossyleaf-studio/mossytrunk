@@ -44,7 +44,7 @@ const position = (index: number) => (visibleMonths.value.length > 1 ? index / (v
 
 const reach = (result: number) => {
     if (result === 0) return '0rem';
-    const size = `round(max(0.1875rem, var(--track-height) * ${Math.abs(result) / scale.value.span}), 0.0625rem)`;
+    const size = `round(max(var(--bar-min), var(--track-height) * ${Math.abs(result) / scale.value.span}), 0.0625rem)`;
     return result > 0 ? size : `calc(-1 * ${size})`;
 };
 </script>
@@ -58,7 +58,7 @@ const reach = (result: number) => {
                 class="monthly-chart__slot"
                 role="listitem"
                 tabindex="0"
-                :style="{ '--at': position(index), '--order': index, '--reach': reach(month.result) }"
+                :style="{ '--at': position(index), '--order': index, '--target': reach(month.result) }"
                 :aria-label="t('dashboard.chart.slot', { month: monthName(month.month), result: formatCents(month.result) })"
                 @mouseenter="hovered = month.month"
                 @mouseleave="hovered = null"
@@ -102,7 +102,19 @@ const reach = (result: number) => {
     initial-value: 0;
 }
 
-.monthly-chart { --track-height: 10rem; margin: 0; }
+@property --reach {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --side {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 0;
+}
+
+.monthly-chart { --track-height: 10rem; --bar-min: 0.1875rem; margin: 0; }
 
 .monthly-chart__plot {
     position: relative;
@@ -116,15 +128,26 @@ const reach = (result: number) => {
 .monthly-chart__slot:hover,
 .monthly-chart__slot:focus { z-index: 2; }
 
-.monthly-chart__track { position: relative; height: var(--track-height); margin-block: var(--space-5); }
+.monthly-chart__track { --reach: var(--target); position: relative; height: var(--track-height); margin-block: var(--space-5); }
 .monthly-chart__track::before { content: ''; position: absolute; inset: 0 calc(-1 * var(--space-1)); border-top: 0.0625rem solid var(--color-border-strong); translate: 0 round(var(--track-height) * var(--monthly-chart-zero), 0.0625rem); pointer-events: none; }
 
-.monthly-chart__zero { position: absolute; inset: 0; translate: 0 round(var(--track-height) * var(--monthly-chart-zero), 0.0625rem); pointer-events: none; }
+.monthly-chart__zero {
+    --end: clamp(
+        -1 * max(var(--bar-min), round(var(--track-height) * (1 - var(--monthly-chart-zero)), 0.0625rem)),
+        var(--reach),
+        max(var(--bar-min), round(var(--track-height) * var(--monthly-chart-zero), 0.0625rem))
+    );
+
+    position: absolute;
+    inset: 0;
+    translate: 0 round(var(--track-height) * var(--monthly-chart-zero), 0.0625rem);
+    pointer-events: none;
+}
 .monthly-chart__window { position: absolute; right: 0; left: 0; height: 100%; overflow: clip; }
 .monthly-chart__window--above { bottom: 100%; }
 .monthly-chart__window--below { top: 0; }
 
-.monthly-chart__bar { position: absolute; left: 50%; width: min(56%, 3.5rem); height: 100%; translate: -50% calc(-1 * var(--reach)); }
+.monthly-chart__bar { position: absolute; left: 50%; width: min(56%, 3.5rem); height: 100%; translate: -50% calc(-1 * var(--end)); }
 .monthly-chart__bar--gain { top: 100%; background: var(--color-accent); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
 .monthly-chart__bar--loss { bottom: 100%; background: var(--color-danger); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 
@@ -136,10 +159,11 @@ const reach = (result: number) => {
     font-weight: 600;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+    translate: -50% calc(var(--side) * (100% + var(--space-2)) - 100% - var(--space-1) - var(--end));
 }
 
-.monthly-chart__value--gain { translate: -50% calc(-100% - var(--space-1) - var(--reach)); color: var(--color-ink); }
-.monthly-chart__value--loss { translate: -50% calc(var(--space-1) - var(--reach)); color: var(--color-danger); }
+.monthly-chart__value--gain { --side: 0; color: var(--color-ink); }
+.monthly-chart__value--loss { --side: 1; color: var(--color-danger); }
 
 .monthly-chart__tooltip {
     position: absolute;
@@ -170,13 +194,11 @@ const reach = (result: number) => {
 
 @media (prefers-reduced-motion: no-preference) {
     .monthly-chart__plot { transition: --monthly-chart-zero var(--duration-280) var(--ease-in-out); }
-    .monthly-chart__bar,
-    .monthly-chart__value { transition: translate var(--duration-280) var(--ease-in-out) calc(var(--order) * var(--delay-20)); }
+    .monthly-chart__track { transition: --reach var(--duration-280) var(--ease-in-out) calc(var(--order) * var(--delay-20)); }
+    .monthly-chart__value { transition: --side var(--duration-280) var(--ease-in-out) calc(var(--order) * var(--delay-20)); }
 
     @starting-style {
-        .monthly-chart--changed .monthly-chart__bar { translate: -50% 0; }
-        .monthly-chart--changed .monthly-chart__value--gain { translate: -50% calc(-100% - var(--space-1)); }
-        .monthly-chart--changed .monthly-chart__value--loss { translate: -50% var(--space-1); }
+        .monthly-chart--changed .monthly-chart__track { --reach: 0rem; }
     }
 }
 
