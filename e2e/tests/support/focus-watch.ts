@@ -97,13 +97,13 @@ export function watchFocusInPage() {
     const fetch = window.fetch;
     window.fetch = function (this: typeof window, ...args: Parameters<typeof fetch>) {
         const response = fetch.apply(this, args);
-        follow((done) => response.then(done, done));
+        follow((done) => { void response.then(done, done); });
         return response;
     };
     const send = XMLHttpRequest.prototype.send;
     XMLHttpRequest.prototype.send = function (this: XMLHttpRequest, ...args: Parameters<typeof send>) {
         follow((done) => this.addEventListener('loadend', done, { once: true }));
-        return send.apply(this, args);
+        send.apply(this, args);
     };
 
     function leave() {
@@ -131,7 +131,7 @@ export function watchFocusInPage() {
     document.addEventListener('turbo:visit', leave);
     document.addEventListener('turbo:before-render', leave);
     document.addEventListener('turbo:render', leave);
-    window.navigation?.addEventListener('navigate', (event) => { if (!event.destination.sameDocument) leave(); });
+    if ('navigation' in window) window.navigation.addEventListener('navigate', (event) => { if (!event.destination.sameDocument) leave(); });
     frame(tick);
 
     window.__focusSettled = async (timeout: number) => {

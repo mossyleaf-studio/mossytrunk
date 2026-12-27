@@ -1,6 +1,7 @@
 import { ref, type Ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import { useServiceImporters } from './useServiceImporters.ts';
+import { present } from '../domain/present.ts';
 
 vi.mock('../infrastructure/useApi.ts', () => ({ useApi: () => ({ load: vi.fn(), post: vi.fn(), put: vi.fn() }) }));
 vi.mock('./useToast.ts', () => ({ useToast: () => ({ success: vi.fn(), warning: vi.fn() }) }));
@@ -22,11 +23,11 @@ describe('useServiceImporters', () => {
     it('rebuilds the importer for a reloaded service and keeps its state', () => {
         const added = ref([{ key: 'sumup', label: 'SumUp' }]);
         const { importers, importerOf } = importersOf(added);
-        const before = importerOf({ key: 'sumup' })!;
+        const before = present(importerOf({ key: 'sumup' }));
         before.importing.value = true;
 
         added.value = [{ key: 'sumup', label: 'SumUp 2' }];
-        const after = importerOf({ key: 'sumup' })!;
+        const after = present(importerOf({ key: 'sumup' }));
 
         expect(importers.value).toHaveLength(1);
         expect(after.service.label).toBe('SumUp 2');

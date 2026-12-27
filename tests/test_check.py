@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "bin"))
@@ -46,6 +47,13 @@ class CheckTest(unittest.TestCase):
         self.write("rules.json", rules % 7)
         check.follow_file_limits(self.root, "main")
         self.assertEqual(rules % 7, (self.root / "rules.json").read_text())
+
+    def test_eslint_fixes_the_changed_files_of_the_front_and_of_the_browser_tests(self):
+        changed = ["assets/vue/a.ts", "e2e/playwright.config.ts", "e2e/tests/orders.spec.ts", "e2e/package.json", "eslint.config.js"]
+        steps = []
+        with mock.patch.object(check, "changed_files", return_value=changed), mock.patch.object(check, "follow_file_limits"), mock.patch.object(check, "run", lambda step: steps.append(step) or True), mock.patch.object(sys, "argv", ["check.py", "--style"]):
+            self.assertEqual(0, check.main())
+        self.assertEqual([("eslint", [*check.NODE, "eslint", "--fix", "--max-warnings", "0", *changed[:3]])], steps)
 
     def test_the_configuration_keeps_the_strict_options_and_runs_only_the_given_tests(self):
         source = (ROOT / "phpunit.dist.xml").read_text()

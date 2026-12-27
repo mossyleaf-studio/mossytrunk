@@ -47,8 +47,12 @@ def analysed(changed):
     return [path for path in changed if path.endswith(".php") and path.startswith(ANALYSED)]
 
 
+def linted(changed):
+    return [path for path in changed if path.startswith(("assets/", "e2e/")) and path.endswith((".js", ".ts", ".vue"))]
+
+
 def scripts(changed):
-    return [path for path in changed if path.startswith("assets/") and path.endswith((".js", ".ts", ".vue"))]
+    return [path for path in linted(changed) if path.startswith("assets/")]
 
 
 def script_steps(changed):
@@ -110,7 +114,7 @@ def main():
     changed = changed_files(".", options.base)
     php = [path for path in changed if path.endswith(".php") and path.startswith(PHP_FOLDERS)]
     read = analysed(changed)
-    js = scripts(changed)
+    js = linted(changed)
     tests = sorted({*related_tests(".", changed), *options.tests})
     print("%d files changed since %s, %d PHPUnit files to run" % (len(changed), options.base, len(tests)), flush=True)
 

@@ -24,8 +24,8 @@ describe('ExternalItemsNotice', () => {
         expect(host.querySelectorAll('.notice')).toHaveLength(1);
         expect(host.textContent).toContain('5 articles à associer (SumUp, Etsy)');
         const link = find('a', host);
-        expect(link?.getAttribute('href')).toBe('/settings');
-        expect(link?.textContent).toBe('Associer →');
+        expect(link.getAttribute('href')).toBe('/settings');
+        expect(link.textContent).toBe('Associer →');
     });
 
     it('names the service when only one has items', () => {

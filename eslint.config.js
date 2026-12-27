@@ -118,9 +118,48 @@ const rawStorage = {
     'assets/vitest.setup.ts': 'empties the storage of the fake browser the dom test files share',
 };
 
+const thenable = (type) => (type.isUnion() ? type.types.some(thenable) : type.getProperty('then') !== undefined);
+
+const awaitedExpect = {
+    meta: {
+        type: 'problem',
+        schema: [],
+        messages: { unawaited: 'Await this before expect: a promise is truthy and equals nothing, so the assertion checks nothing.' },
+    },
+    create(context) {
+        const services = context.sourceCode.parserServices;
+        return {
+            "CallExpression:matches([callee.name='expect'], [callee.object.name='expect'][callee.property.name='soft'])"(node) {
+                const [actual] = node.arguments;
+                const chained = node.parent.type === 'MemberExpression' ? node.parent.property.name : undefined;
+                if (actual && chained !== 'resolves' && chained !== 'rejects' && thenable(services.getTypeAtLocation(actual))) {
+                    context.report({ node: actual, messageId: 'unawaited' });
+                }
+            },
+        };
+    },
+};
+
+const typedTests = [
+    { files: ['assets/**/*.test.ts', 'assets/**/*Harness.ts', 'assets/vitest.setup.ts'], project: './eslint.tsconfig.json' },
+    { files: ['e2e/**/*.ts'], project: './e2e/tsconfig.json' },
+];
+
+const strictTyped = typedTests.flatMap(({ files, project }) => [
+    ...tseslint.configs.strictTypeChecked.map((config) => ({ ...config, files })),
+    {
+        files,
+        languageOptions: { parserOptions: { project, tsconfigRootDir: import.meta.dirname } },
+        rules: {
+            '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
+            '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+        },
+    },
+]);
+
 export default [
     {
-        ignores: ['node_modules/**', 'vendor/**', 'public/**', 'var/**'],
+        ignores: ['node_modules/**', 'vendor/**', 'public/**', 'var/**', 'e2e/playwright-report/**', 'e2e/test-results/**'],
     },
     js.configs.recommended,
     ...pluginVue.configs['flat/recommended'],
@@ -226,5 +265,28 @@ export default [
     {
         files: ['assets/vue/infrastructure/responseCache.ts'],
         rules: { 'no-restricted-syntax': 'off' },
+    },
+    ...strictTyped,
+    {
+        files: typedTests[0].files,
+        rules: { '@typescript-eslint/require-await': 'off' },
+    },
+    {
+        files: ['e2e/**/*.js'],
+        languageOptions: { globals: globals.node },
+    },
+    {
+        files: ['e2e/**/*.ts'],
+        plugins: { local: { rules: { 'no-unawaited-expect': awaitedExpect } } },
+        rules: {
+            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_', ignoreRestSiblings: true }],
+            '@typescript-eslint/no-invalid-void-type': 'off',
+            'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
+            'local/no-unawaited-expect': 'error',
+        },
+    },
+    {
+        files: ['e2e/tests/support/focus-watch.ts'],
+        rules: { '@typescript-eslint/unbound-method': 'off' },
     },
 ];

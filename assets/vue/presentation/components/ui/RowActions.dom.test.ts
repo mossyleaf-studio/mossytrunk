@@ -92,7 +92,7 @@ describe('RowActions', () => {
         }).use(i18n);
         app.mount(host);
         await settle();
-        present(run)(() => new Promise<never>(() => {}));
+        void present(run)(() => new Promise<never>(() => {}));
         await settle();
         const trigger = find('button[aria-haspopup="menu"]', host);
 

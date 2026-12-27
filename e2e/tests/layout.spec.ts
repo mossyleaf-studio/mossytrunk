@@ -310,7 +310,10 @@ test('an order with an unidentified line and a long imported name keeps its row 
     const order = await importUnidentified(request);
     await page.addInitScript((long) => {
         const parse = JSON.parse;
-        JSON.parse = (text, reviver) => parse(String(text).replaceAll('Produit inconnu', long), reviver);
+        JSON.parse = (text, reviver): unknown => {
+            const input: unknown = text;
+            return parse(String(input).replaceAll('Produit inconnu', long), reviver);
+        };
     }, UNBROKEN);
     await page.route('**/api/**', async (route) => {
         const response = await route.fetch();
@@ -447,8 +450,8 @@ const chartFaults = (figure: Element) => {
     const slots = [...figure.querySelectorAll('[role=listitem]')];
     const names = [...figure.querySelectorAll('.monthly-chart__axis > span')];
     const texts = [
-        ...slots.flatMap((slot, month) => [...slot.querySelectorAll('.monthly-chart__value')].map((value) => ({ month, text: (value.textContent ?? '').trim(), box: textBox(value), name: false }))),
-        ...names.map((name, month) => ({ month, text: (name.textContent ?? '').trim(), box: textBox(name), name: true })),
+        ...slots.flatMap((slot, month) => [...slot.querySelectorAll('.monthly-chart__value')].map((value) => ({ month, text: value.textContent.trim(), box: textBox(value), name: false }))),
+        ...names.map((name, month) => ({ month, text: name.textContent.trim(), box: textBox(name), name: true })),
     ];
     const faults: string[] = [];
     texts.forEach((one, index) => {

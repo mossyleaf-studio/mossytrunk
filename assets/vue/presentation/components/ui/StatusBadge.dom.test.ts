@@ -19,7 +19,7 @@ async function render(props: Props) {
 }
 
 describe('StatusBadge', () => {
-    it.each<NonNullable<Props['tone']>>(['neutral', 'warning', 'danger', 'success'])('draws an aria-hidden icon for the %s tone', async (tone) => {
+    it.each(['neutral', 'warning', 'danger', 'success'] satisfies NonNullable<Props['tone']>[])('draws an aria-hidden icon for the %s tone', async (tone) => {
         const badge = await render({ tone });
 
         expect(badge.classList.contains(`status-badge--${tone}`)).toBe(true);

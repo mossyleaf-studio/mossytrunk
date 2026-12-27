@@ -33,7 +33,7 @@ export function measureLayout(): Fault[] {
     const forScreenReadersOnly = (element: Element) => {
         for (let box: Element | null = element; box && box !== document.body; box = box.parentElement) {
             const style = styleOf(box);
-            if (style.clipPath.startsWith('inset(50%') || style.clip === 'rect(0px, 0px, 0px, 0px)') return true;
+            if (style.clipPath.startsWith('inset(50%') || style.getPropertyValue('clip') === 'rect(0px, 0px, 0px, 0px)') return true;
             if (style.overflow !== 'visible' && box instanceof HTMLElement && box.offsetWidth <= 1 && box.offsetHeight <= 1) return true;
         }
         return false;

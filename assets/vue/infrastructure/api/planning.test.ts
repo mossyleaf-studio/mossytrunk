@@ -9,24 +9,24 @@ const release = { day: '2026-05-10', eventId: null, steps: [] };
 const restock = { supplierId: 's', note: null, eventId: 'e', leadDays: 2 };
 
 describe('planning endpoints', () => {
-    it('sends a release to its collection or to its design', () => {
+    it('sends a release to its collection or to its design', async () => {
         calls.length = 0;
-        planRelease({ kind: 'collection', id: 'c' }, release);
-        planRelease({ kind: 'design', id: 'd' }, release);
+        await planRelease({ kind: 'collection', id: 'c' }, release);
+        await planRelease({ kind: 'design', id: 'd' }, release);
         expect(calls).toEqual([['post', '/api/design-collections/c/release', release], ['post', '/api/designs/d/release', release]]);
     });
 
-    it('creates a new restock and changes an existing one', () => {
+    it('creates a new restock and changes an existing one', async () => {
         calls.length = 0;
-        saveRestock(undefined, restock);
-        saveRestock('r', restock);
+        await saveRestock(undefined, restock);
+        await saveRestock('r', restock);
         expect(calls).toEqual([['post', '/api/restocks', restock], ['put', '/api/restocks/r', restock]]);
     });
 
-    it('speaks to the work of its commission', () => {
+    it('speaks to the work of its commission', async () => {
         calls.length = 0;
-        tickCommissionWork('c', true);
-        removeCommissionWork('c');
+        await tickCommissionWork('c', true);
+        await removeCommissionWork('c');
         expect(calls).toEqual([['put', '/api/commissions/c/work/done', { done: true }], ['del', '/api/commissions/c/work']]);
     });
 });
