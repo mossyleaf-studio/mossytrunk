@@ -36,11 +36,12 @@ async function mount(props: Partial<InstanceType<typeof CategoryVariantsEditor>[
     await nextTick();
 
     const input = field('input[aria-label="products.categories.variants.newVariant"]', host);
-    input.scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn();
+    input.scrollIntoView = scrollIntoView;
 
-    const commit = () => present(editor.value ?? undefined).commit();
+    const commit = (): unknown => present(editor.value ?? undefined).commit();
 
-    return { commit, variants, input };
+    return { commit, variants, input, scrollIntoView };
 }
 
 async function type(input: HTMLInputElement | HTMLTextAreaElement, text: string) {
@@ -89,7 +90,7 @@ describe('CategoryVariantsEditor', () => {
     });
 
     it('keeps the duplicate message and refuses one submit while a duplicate is typed', async () => {
-        const { commit, variants, input } = await mount();
+        const { commit, variants, input, scrollIntoView } = await mount();
 
         await type(input, 'nuit');
         find('button[aria-label="products.categories.variants.add"]', host).click();
@@ -101,7 +102,7 @@ describe('CategoryVariantsEditor', () => {
         expect(host.textContent).toContain('products.categories.variants.duplicate');
         expect(await commit()).toBe(true);
         expect(variants.value).toEqual(['Nuit']);
-        expect(input.scrollIntoView).toHaveBeenCalledOnce();
+        expect(scrollIntoView).toHaveBeenCalledOnce();
     });
 
     it('drops the duplicate message once the field is retyped', async () => {

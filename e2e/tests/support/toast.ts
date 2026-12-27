@@ -10,7 +10,7 @@ export function recordToastsInPage(key: string) {
     const seen = new WeakSet();
     new MutationObserver(() => {
         for (const toast of document.querySelectorAll('[data-test="toast"]')) {
-            const text = (toast.textContent ?? '').replace(/\s+/g, ' ').trim();
+            const text = toast.textContent.replace(/\s+/g, ' ').trim();
             if (seen.has(toast) || !text) continue;
             seen.add(toast);
             sessionStorage.setItem(key, JSON.stringify([...recorded(), text]));
@@ -31,7 +31,7 @@ export async function closeToast(page: Page, message: string, { timeout = 0 }: {
         shown.splice(index, 1);
         sessionStorage.setItem(key, JSON.stringify(shown));
         for (const toast of document.querySelectorAll('[data-test="toast"]')) {
-            if (matches(toast.textContent ?? '')) toast.querySelector<HTMLButtonElement>('button[aria-label="Fermer"]')?.click();
+            if (matches(toast.textContent)) toast.querySelector<HTMLButtonElement>('button[aria-label="Fermer"]')?.click();
         }
         return true;
     }, wantedToast, { timeout });

@@ -17,7 +17,7 @@ describe('TablePagination', () => {
         const host = document.body.appendChild(document.createElement('div'));
         const page = ref(1);
         const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { ui } } });
-        app = createApp({ render: () => h(TablePagination, { page: page.value, from: 1, to: 1, total: 2, pageSize: 1, onGo: (value) => { page.value = value; } }) }).use(i18n);
+        app = createApp({ render: () => h(TablePagination, { page: page.value, from: 1, to: 1, total: 2, pageSize: 1, onGo: (value: number) => { page.value = value; } }) }).use(i18n);
         app.mount(host);
         await nextTick();
         const next = find(`[aria-label="${ui.pagination.next}"]`);

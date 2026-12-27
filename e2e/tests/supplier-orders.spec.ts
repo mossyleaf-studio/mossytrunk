@@ -112,7 +112,7 @@ test('a parcel is typed with digits and Enter only, and a held Enter validates n
     await expect(review).toContainText('+1');
 });
 
-test('the supplier order form groups its fields into Commande, Produits commandés and Frais et total', async ({ page, request }) => {
+test('the supplier order form groups its fields into Commande, Produits commandés and Frais et total', async ({ page }) => {
     await page.goto('/supplier-orders');
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
     const form = page.getByRole('dialog', { name: 'Nouvelle commande fournisseur' }).locator('form').first();

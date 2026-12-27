@@ -33,8 +33,8 @@ Read it before writing or changing a test, a fixture, a story or a CRAP, mutatio
 ## Checking a change while you code
 
 `make check` (`bin/check.py`, tested by `tests/test_check.py`) runs only what the branch changed since `origin/main`, uncommitted and new files included:
-- PHP-CS-Fixer and ESLint fix the changed files in place, then PHPStan reads the changed PHP files; the house rules and Deptrac read everything in a few seconds and run first: when one is red, the types and the tests do not run. A file of `fileLimits` that got shorter gets its new length written in `rules.json`; the tool never raises a limit above the one of `main`;
-- PHPUnit runs the changed tests, those named after a changed class of `src` and those that import one; Vitest runs the tests related to the changed modules.
+- PHP-CS-Fixer and ESLint fix the changed files in place (ESLint those of `assets/` and `e2e/`), then PHPStan reads the changed PHP files; the house rules and Deptrac read everything in a few seconds and run first: when one is red, the types and the tests do not run. A file of `fileLimits` that got shorter gets its new length written in `rules.json`; the tool never raises a limit above the one of `main`;
+- PHPUnit runs the changed tests, those named after a changed class of `src` and those that import one; Vitest runs the tests related to the changed modules of `assets/`; a change in `e2e/` is typechecked and linted, its specs are not run.
 
 After a fix, `make check BASE=<commit>` looks only at what changed since that commit. `TESTS="tests/Functional/Order"` adds PHPUnit files or folders. It never runs a whole suite, a mutation, a Playwright spec, an asset build or an audit: `make gate` does.
 
@@ -60,13 +60,20 @@ A failure stops the steps that need its result and the journeys not replayed yet
 - PHPUnit (`phpunit.dist.xml`): warnings, notices, deprecations, risky tests, PHPUnit's own notices and deprecations.
 - Vitest (`assets/vitest.setup.ts`): the `dom` test files of a worker share one fake browser (`isolate: false`; the `node` files keep their isolation). Before each file the setup reloads the app's modules (so the file's `vi.mock` calls apply), empties `localStorage`, `sessionStorage`, `<html>` and `<body>`, resets the address, the stubbed globals, spies and timers; after each test it unmounts the Vue apps and empties the body. It also stops Turbo and turns Turbo Drive off: once a module has imported it, it stays loaded with some of its listeners, and would otherwise send a real request on a later file's link click or form submission. Other listeners added to `window` or `document` are not removed: remove your own. Run the files in a random order with `npx vitest run --project dom --sequence.shuffle.files` (replay one with `--sequence.seed=<seed>`).
 - Vitest (`assets/vitest.setup.ts`): a test fails on `console.warn` or `console.error`. A test that expects one says so with `vi.spyOn(console, 'warn').mockImplementation(() => {})`, asserts the call and restores the spy.
-- ESLint: `--max-warnings 0`.
+- ESLint: `--max-warnings 0`. The tests and test helpers of `assets/` (`*.test.ts`, `*Harness.ts`, `vitest.setup.ts`) and every `.ts` file of `e2e/` are linted with type information (`strictTypeChecked`). A forgotten `await` is refused there by `no-floating-promises` (a call or an assertion left alone), `no-misused-promises` (a promise used as a condition) and, in `e2e/`, `local/no-unawaited-expect` (a promise given to `expect`, which passes without checking anything); the lint rule tests at the root hold examples of each. ESLint reads types through `eslint.tsconfig.json`, whose `eslint.vue.d.ts` types a `.vue` import; `vue-tsc` never reads it and keeps the real props.
 - Asset build: `encore production --fail-on-warnings`. A warning the Vue compiler only prints on the console does not fail it: read the build output when a template changes.
 - Migrations (`tests/Support/RefuseEmptyMigrations.php`, test env): a migration that runs no SQL fails `make db-test` and `make e2e-run`. A data migration plans one statement that also holds on an empty database.
 
 PHP-CS-Fixer and Deptrac have no such option. The exceptions, each with its reason:
 
 - `vue/one-component-per-file` is off for `*.dom.test.*` (`eslint.config.js`): a DOM test declares the small stubs and hosts it mounts next to the case that uses them.
+- `no-confusing-void-expression` allows an arrow shorthand in the typed files (`ignoreArrowShorthand`): a one-line stub or callback that calls a `void` function uses no value.
+- `restrict-template-expressions` allows numbers in the typed files (`allowNumber`): a number reads the same in a URL or a selector.
+- `require-await` is off for the tests and test helpers of `assets/`: a stub is `async` to have the type of what it replaces.
+- `no-invalid-void-type` is off in `e2e/`: a Playwright fixture and `Promise.withResolvers<void>()` carry no value.
+- `no-unused-vars` ignores rest siblings in `e2e/`: a destructuring names a key to leave it out of the rest; and arguments named `_…`: a type guard that accepts everything must name the argument it does not read.
+- `no-empty-pattern` allows `{}` as a parameter in `e2e/`: Playwright requires a destructured first argument, even for a fixture that needs none.
+- `unbound-method` is off for `e2e/tests/support/focus-watch.ts`: it wraps `fetch` and `XMLHttpRequest.send` in the page and calls them with their own `this`.
 
 A warning from a dependency that cannot be fixed gets its line in this list, next to the narrowest setting that lets it through.
 

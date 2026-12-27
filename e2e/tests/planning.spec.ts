@@ -417,7 +417,7 @@ test('on the overview nothing is cut at 1440 and the text beside a diamond stays
             const box = el.getBoundingClientRect();
             return box.right > chart.right || box.left < label.right;
         });
-        return { cut: cut.map((el) => el.textContent), outside: outside.map((el) => el.textContent), ellipsis: document.querySelector('.planning-timeline')?.textContent?.includes('…') ?? true };
+        return { cut: cut.map((el) => el.textContent), outside: outside.map((el) => el.textContent), ellipsis: document.querySelector('.planning-timeline')?.textContent.includes('…') ?? true };
     });
     expect(problems).toEqual({ cut: [], outside: [], ellipsis: false });
 });

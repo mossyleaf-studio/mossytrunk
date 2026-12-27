@@ -4,7 +4,7 @@ import { resultGroups, type ResultGroup } from './useResultLines.ts';
 
 const sales = { orderCount: 1, grossSales: toCents(10), discounts: toCents(0), shipping: toCents(0), turnover: toCents(10), costOfGoods: toCents(2), supplies: toCents(0), consumedSupplies: toCents(0), channelCosts: toCents(0), expenses: toCents(0), donations: toCents(0), urssaf: toCents(1.28), result: toCents(6.72) };
 const labels = { label: (key: string) => key, urssafHint: '12,8 %', artistAuthorHint: '12,17 %' };
-const signedTotal = (group?: ResultGroup) => group?.lines.reduce((sum, line) => sum + (line.sign === '−' ? -line.amount : line.amount), 0);
+const signedTotal = (group?: ResultGroup) => group?.lines.reduce((sum, line) => sum + (line.sign === '−' ? -1 : 1) * line.amount, 0);
 const keysOf = (groups: ResultGroup[]) => groups.map((group) => group.lines.map((line) => line.key));
 
 describe('resultGroups', () => {
