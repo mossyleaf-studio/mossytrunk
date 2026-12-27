@@ -7,8 +7,11 @@ inputs:
   services:
     description: Service images to pull (compose.yaml)
     default: database oidc node playwright
+  assets:
+    description: Whether to restore the built front-end assets (public/build), and to keep them for the next jobs when this one builds them
+    default: 'false'
   lookup-only:
-    description: Only tell, in the ready output, whether the image and the dependencies are in the cache
+    description: Only tell, in the outputs, whether the image and the dependencies, and the built assets, are in the cache
     default: 'false'
   save-cache:
     description: Whether a build of the dev image writes its layers back to the cache
@@ -17,6 +20,9 @@ outputs:
   ready:
     description: With lookup-only, true when the image and the dependencies are both in the cache
     value: ${{ steps.image-lookup.outputs.cache-hit == 'true' && steps.deps-lookup.outputs.cache-hit == 'true' }}
+  assets-ready:
+    description: With lookup-only, true when the built assets are in the cache
+    value: ${{ steps.assets-lookup.outputs.cache-hit == 'true' }}
 runs:
   using: composite
   steps:
@@ -25,6 +31,7 @@ runs:
       run: |
         echo "image=dev-image-${{ hashFiles('Dockerfile', 'docker/**') }}" >> "$GITHUB_OUTPUT"
         echo "deps=deps-${{ hashFiles('composer.lock', 'package-lock.json') }}" >> "$GITHUB_OUTPUT"
+        echo "assets=assets-${{ hashFiles('assets/**', 'package.json', 'package-lock.json', 'composer.lock', '.npmrc', 'tsconfig.json', 'webpack.config.*', 'vite.config.*', 'babel.config.*', 'postcss.config.*', '.browserslistrc', 'compose.yaml', 'common.mk') }}" >> "$GITHUB_OUTPUT"
 
     - id: image-lookup
       if: inputs.lookup-only == 'true'
@@ -42,6 +49,14 @@ runs:
           vendor
           node_modules
         key: ${{ steps.keys.outputs.deps }}
+        lookup-only: true
+
+    - id: assets-lookup
+      if: inputs.lookup-only == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: public/build
+        key: ${{ steps.keys.outputs.assets }}
         lookup-only: true
 
     - name: Pull Docker Hub images through mirror.gcr.io
@@ -110,3 +125,10 @@ runs:
           vendor
           node_modules
         key: ${{ steps.keys.outputs.deps }}
+
+    - name: Restore the built assets
+      if: inputs.lookup-only != 'true' && inputs.assets == 'true'
+      uses: actions/cache@v6
+      with:
+        path: public/build
+        key: ${{ steps.keys.outputs.assets }}
