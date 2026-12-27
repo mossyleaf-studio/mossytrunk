@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import 'vue';
 import { colours, coloursOf } from '../domain/themeHarness.ts';
 
-const put = vi.fn();
+const request = vi.fn();
 let element: { textContent: string };
 
-vi.mock('./useApi.ts', () => ({ useApi: () => ({ put }) }));
+vi.mock('./http.ts', () => ({ request }));
 vi.stubGlobal('document', { getElementById: () => element });
 
 const [moss, terracotta, fjord] = [coloursOf('moss'), coloursOf('terracotta'), coloursOf('fjord')];
@@ -19,7 +19,7 @@ const load = async () => {
 };
 
 beforeEach(() => {
-    put.mockReset();
+    request.mockReset();
     element = page(terracotta);
 });
 
@@ -33,11 +33,11 @@ describe('saved theme', () => {
 
     it('is sent, written into the session and kept over an older page', async () => {
         const { savedTheme, saveTheme, readSavedTheme } = await load();
-        put.mockResolvedValue(undefined);
+        request.mockResolvedValue(undefined);
 
         await saveTheme(fjord);
 
-        expect(put).toHaveBeenCalledWith('/api/me/theme', fjord);
+        expect(request).toHaveBeenCalledWith('PUT', '/api/me/theme', fjord);
         expect(JSON.parse(element.textContent).theme).toEqual(fjord);
         element = page(terracotta);
         readSavedTheme();
@@ -46,7 +46,7 @@ describe('saved theme', () => {
 
     it('stays when the save fails', async () => {
         const { savedTheme, saveTheme } = await load();
-        put.mockRejectedValue(new Error('down'));
+        request.mockRejectedValue(new Error('down'));
 
         await expect(saveTheme(fjord)).rejects.toThrow('down');
 
@@ -56,18 +56,18 @@ describe('saved theme', () => {
     it.each(['succeeds', 'fails'])('is sent one at a time, the next one once the first %s', async (end) => {
         const { savedTheme, saveTheme } = await load();
         let finish!: () => void;
-        put.mockImplementationOnce(() => new Promise<void>((done, fail) => {
+        request.mockImplementationOnce(() => new Promise<void>((done, fail) => {
             finish = end === 'fails' ? () => fail(new Error('down')) : done;
         }));
 
         const first = saveTheme(moss).catch(() => {});
         const second = saveTheme(fjord);
         await new Promise((done) => setTimeout(done));
-        expect(put).toHaveBeenCalledTimes(1);
+        expect(request).toHaveBeenCalledTimes(1);
         finish();
         await Promise.all([first, second]);
 
-        expect(put).toHaveBeenLastCalledWith('/api/me/theme', fjord);
+        expect(request).toHaveBeenLastCalledWith('PUT', '/api/me/theme', fjord);
         expect(savedTheme.value).toEqual(fjord);
     });
 });
