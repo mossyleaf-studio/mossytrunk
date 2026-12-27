@@ -116,6 +116,8 @@ final class QueryCountTest extends WebTestCase
             }
         }
 
+        self::assertGreaterThan(0, $reads);
+
         return $reads;
     }
 
@@ -153,6 +155,8 @@ final class QueryCountTest extends WebTestCase
         self::assertInstanceOf(Profile::class, $profile);
         $collector = $profile->getCollector('db');
         self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+
+        self::assertGreaterThan(0, $collector->getQueryCount());
 
         return $collector->getQueryCount();
     }
@@ -321,6 +325,8 @@ final class QueryCountTest extends WebTestCase
             }
         }
 
+        self::assertGreaterThan(0, $reads);
+
         return $reads;
     }
 
@@ -399,6 +405,8 @@ final class QueryCountTest extends WebTestCase
         self::assertInstanceOf(Profile::class, $profile);
         $collector = $profile->getCollector('db');
         self::assertInstanceOf(DoctrineDataCollector::class, $collector);
+
+        self::assertGreaterThan(0, $collector->getQueryCount());
 
         return $collector->getQueryCount();
     }

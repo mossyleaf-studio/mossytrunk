@@ -51,6 +51,10 @@ class GateTest(unittest.TestCase):
         self.assertEqual(["rules", "deptrac", "phpstan", "phpunit", "crap", "mutants"], list(self.commands("src/Design/Domain/Design.php")))
         self.assertEqual(["rules", "phpstan", "phpunit"], list(self.commands("tests/Unit/Order/OrderTest.php")))
 
+    def test_phpunit_runs_without_debug_whatever_tests_were_picked(self):
+        for changed in ("src/Kernel.php", "tests/Unit/Order/OrderTest.php"):
+            self.assertIn("PHPUNIT=env APP_DEBUG=0 php ", " ".join(self.commands(changed)["phpunit"]))
+
     def test_the_mutants_wait_for_the_coverage_and_the_types(self):
         after = {name: needed for name, _, needed in gate.steps(["src/Order/Domain/Order.php"], ["tests/Unit/Order/OrderTest.php"])}
         self.assertEqual(("phpunit", "phpstan"), after["mutants"])
