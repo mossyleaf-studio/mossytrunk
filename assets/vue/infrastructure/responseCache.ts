@@ -1,4 +1,5 @@
 import { ApiError, request, send } from './http.ts';
+import { isFields } from './payloadGuards.ts';
 
 const MAX_RESPONSES = 50;
 const responses = new Map<string, unknown>();
@@ -27,7 +28,8 @@ function remember(url: string, data: unknown): void {
 function takePreloaded(url: string): Preloaded {
     const element = document.getElementById('app-preload');
     if (element) {
-        preloaded = new Map(Object.entries(JSON.parse(element.textContent ?? '{}')));
+        const parsed: unknown = JSON.parse(element.textContent);
+        preloaded = new Map(isFields(parsed) ? Object.entries(parsed) : []);
         element.remove();
     }
     if (!preloaded.has(url)) return { found: false };

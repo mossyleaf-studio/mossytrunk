@@ -1,4 +1,5 @@
 import type { Theme } from '../domain/theme.ts';
+import { isFields } from './payloadGuards.ts';
 
 export interface Session {
     email: string;
@@ -9,14 +10,19 @@ export interface Session {
     accountsUrl: string;
 }
 
-let cached: { text: string | null; value: Session } | null = null;
+const isSession = (value: unknown): value is Session => isFields(value);
+
+let cached: { text: string; value: Session | null } | null = null;
 
 export function useSession(): Session | null {
     const element = document.getElementById('app-session');
     if (!element) return null;
 
     const text = element.textContent;
-    if (cached?.text !== text) cached = { text, value: JSON.parse(text ?? 'null') };
+    if (cached?.text !== text) {
+        const value: unknown = JSON.parse(text);
+        cached = { text, value: isSession(value) ? value : null };
+    }
 
     return cached.value;
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Validated } from '../exposed.ts';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -18,9 +19,9 @@ const props = defineProps<{
 const productId = defineModel<string>({ default: '' });
 const emit = defineEmits<{ add: [added: { lines: AddedLine[]; grouped: boolean }] }>();
 
-const picker = ref<InstanceType<typeof ProductPicker> | null>(null);
+const picker = ref<Validated | null>(null);
 const variant = ref('');
-const quantity = ref(1);
+const quantity = ref<number | undefined>(1);
 
 function add() {
     if (!picker.value?.validate()) {

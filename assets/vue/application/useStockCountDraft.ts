@@ -1,4 +1,5 @@
 import { onBeforeUnmount, watch } from 'vue';
+import { isFields } from '../infrastructure/payloadGuards.ts';
 import { readStored, writeStored } from '../infrastructure/storage.ts';
 
 const DRAFT_DELAY = 300;
@@ -16,7 +17,7 @@ interface Draft {
 export function useStockCountDraft(eventId: string, counts: Counts) {
     const key = `mossytrunk.stock-count-draft.${eventId}`;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    let pending = readStored<Draft | null>('localStorage', key, null);
+    let pending = readStored<Draft | null>('localStorage', key, null, (value): value is Draft => isFields(value));
 
     function cancelSave() {
         if (timer !== null) clearTimeout(timer);

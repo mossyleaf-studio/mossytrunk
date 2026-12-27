@@ -6,7 +6,7 @@ import { useMutation } from './useMutation.ts';
 import { useSaved } from './useSaved.ts';
 import { useToast } from './useToast.ts';
 
-type Reload = () => Promise<unknown> | unknown;
+type Reload = () => unknown;
 
 export function useReleaseActions({ reload, busy }: { reload: Reload; busy?: Ref<boolean> | undefined }) {
     const toast = useToast();

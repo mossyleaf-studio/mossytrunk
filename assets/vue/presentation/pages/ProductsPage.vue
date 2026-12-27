@@ -114,7 +114,7 @@ async function onArchive(product: Product) {
     await run(async () => {
         await archive(product.id);
         untick(product.id);
-    }, t('products.toast.archived', { name: product.displayName }), { undo: () => onRestore(product) });
+    }, t('products.toast.archived', { name: product.displayName }), { undo: () => void onRestore(product) });
 }
 
 async function onRestore(product: Product) {

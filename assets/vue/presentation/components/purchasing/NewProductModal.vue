@@ -10,7 +10,7 @@ import type { Category } from '../../../domain/product.ts';
 import { present } from '../../../domain/present.ts';
 
 const props = defineProps<{
-    reload: () => Promise<unknown> | unknown;
+    reload: () => unknown;
     categories: Category[];
 }>();
 const open = defineModel<boolean>('open', { default: false });

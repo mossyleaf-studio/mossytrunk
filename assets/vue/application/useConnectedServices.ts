@@ -10,7 +10,7 @@ export function useConnectedServices() {
     const { articles: products, loadError: productsError, load: loadProducts } = useProductChoices();
     const { importers, importerOf, importingSales } = useServiceImporters(services.added);
     const allAdded = computed(() => services.services.value.every((service) => service.connection));
-    const available = computed(() => new Intl.ListFormat(intlLocale() ?? undefined, { type: 'disjunction' }).format(services.services.value.map((service) => service.label)));
+    const available = computed(() => new Intl.ListFormat(intlLocale(), { type: 'disjunction' }).format(services.services.value.map((service) => service.label)));
 
     async function loadServices() {
         await services.load();

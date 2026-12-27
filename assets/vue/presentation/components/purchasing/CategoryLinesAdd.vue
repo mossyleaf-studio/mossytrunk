@@ -26,7 +26,7 @@ const ANY = '__any__';
 const categoryId = ref('');
 const categoryVariants = ref<string[]>([]);
 const collectionId = ref(ANY);
-const quantity = ref(1);
+const quantity = ref<number | undefined>(1);
 const error = ref<string | null>(null);
 
 const purchasable = computed(() => props.products.filter((p) => !p.archived));

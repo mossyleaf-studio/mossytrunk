@@ -1,8 +1,11 @@
+import { isFields } from '../infrastructure/payloadGuards.ts';
 import { anyFormDirty } from './dirtyForms.ts';
 
 const position = () => {
-    const state: { turbo?: { restorationIndex?: number } } | null = history.state;
-    return state?.turbo?.restorationIndex ?? 0;
+    const state: unknown = history.state;
+    const turbo = isFields(state) ? state['turbo'] : null;
+    const index = isFields(turbo) ? turbo['restorationIndex'] : null;
+    return typeof index === 'number' ? index : 0;
 };
 
 export function installLeaveGuard(confirmLeave: () => boolean) {

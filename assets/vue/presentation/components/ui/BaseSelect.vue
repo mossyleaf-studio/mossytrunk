@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="Value extends string | number">
+import type { OrNone } from '../../../domain/orNone.ts';
 import { computed, ref } from 'vue';
 import { Check, ChevronDown } from '@lucide/vue';
 import {
@@ -21,7 +22,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{
     options: { value: Value; label: string; disabled?: boolean }[];
-    modelValue?: Value | '' | undefined;
+    modelValue?: OrNone<Value> | undefined;
     placeholder?: string | undefined;
     size?: 'default' | 'small';
 }>(), { modelValue: '', placeholder: undefined, size: 'default' });

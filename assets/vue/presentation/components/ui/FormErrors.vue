@@ -27,7 +27,7 @@ async function findUnshown() {
     shownCount.value = 0;
     if (fields.value.length === 0) return;
     await rendered();
-    const left = alerts().map((alert) => (alert.textContent ?? '').trim());
+    const left = alerts().map((alert) => alert.textContent.trim());
     const shown = new Set<number>();
     unshown.value = fields.value.filter((message) => {
         const found = left.findIndex((text) => text.includes(message.trim()));
@@ -40,7 +40,7 @@ async function findUnshown() {
 }
 
 function see(element: Element) {
-    element.scrollIntoView?.({ block: 'center' });
+    element.scrollIntoView({ block: 'center' });
 }
 
 async function reveal() {
@@ -53,12 +53,12 @@ async function reveal() {
         ?? slot?.querySelector<HTMLElement>(':is(button, [role="combobox"]):not(:disabled)');
     if (field && control) {
         control.focus({ preventScroll: true });
-        const opening = field.closest('.form-disclosure__content')?.getAnimations?.() ?? [];
+        const opening = field.closest('.form-disclosure__content')?.getAnimations() ?? [];
         await Promise.allSettled(opening.map((animation) => animation.finished));
         see(field.querySelector('[role="alert"]') ?? field);
         return;
     }
-    const shown = alerts().find((alert) => fields.value.some((message) => (alert.textContent ?? '').includes(message.trim())));
+    const shown = alerts().find((alert) => fields.value.some((message) => alert.textContent.includes(message.trim())));
     if (shown) {
         see(shown);
     } else if (box.value) {

@@ -74,7 +74,7 @@ async function commit() {
         return false;
     }
     if (saving.value) return draft.value.trim() === '';
-    add();
+    void add();
     if (draft.value.trim() === '') return true;
     draft.value = '';
     draftInput.value?.focus();

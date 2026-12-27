@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DesignsModalsHandle } from '../components/exposed.ts';
 import { computed, onMounted, ref } from 'vue';
 import { Trash2 } from '@lucide/vue';
 import { ToggleGroupItem } from 'reka-ui';
@@ -30,7 +31,7 @@ const failure = firstError(boardError, planningError);
 const { run, busy } = useMutation({ reload: () => load() });
 const releases = useReleaseActions({ reload: loadPlanning, busy });
 const { t } = useI18n();
-const modals = ref<InstanceType<typeof DesignsModals> | null>(null);
+const modals = ref<DesignsModalsHandle | null>(null);
 const modalActions = { createDesign, saveCollection, startCollection, load };
 const filters = useDesignFilters(board);
 const collections = computed(() => board.value?.collections ?? []);

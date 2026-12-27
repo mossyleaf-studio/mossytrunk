@@ -38,4 +38,24 @@ describe('DocumentTemplates', () => {
         await settle();
         expect(document.activeElement).toBe(button);
     });
+
+    it('stays closed when the PDF arrives after it was closed', async () => {
+        host = document.createElement('div');
+        document.body.append(host);
+        const i18n = createI18n({ legacy: false, locale: 'fr', messages: { fr: { common, settings, ui } } });
+        let arrive: (preview: { pdf: string; missingFonts: string[] }) => void = () => {};
+        const preview = vi.fn(() => new Promise<{ pdf: string; missingFonts: string[] }>((resolve) => { arrive = resolve; }));
+        const created = vi.spyOn(URL, 'createObjectURL');
+        app = createApp({ render: () => h(DocumentTemplates, { templates: { quote: true, invoice: false }, upload: vi.fn(), preview, reload: vi.fn() }) }).use(i18n);
+        app.mount(host);
+
+        withText(host.querySelectorAll('button'), 'Aperçu du devis').click();
+        await nextTick();
+        find('.modal__close').click();
+        arrive({ pdf: btoa('pdf'), missingFonts: [] });
+        await settle();
+
+        expect(created).not.toHaveBeenCalled();
+        expect(document.querySelector('iframe')).toBeNull();
+    });
 });

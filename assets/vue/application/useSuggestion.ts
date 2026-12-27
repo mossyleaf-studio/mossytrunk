@@ -39,7 +39,7 @@ export function useSuggestion<S>(target: Ref<string>, source: () => S, fetchSugg
 
     function reset(shouldFollow: boolean) {
         following.value = shouldFollow;
-        if (shouldFollow) refresh();
+        if (shouldFollow) void refresh();
     }
 
     return { edited, reset };

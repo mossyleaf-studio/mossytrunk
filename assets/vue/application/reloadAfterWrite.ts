@@ -4,7 +4,7 @@ interface Warns {
     warning: (message: string) => void;
 }
 
-export async function reloadAfterWrite(reload: () => Promise<unknown> | unknown, toast: Warns): Promise<void> {
+export async function reloadAfterWrite(reload: () => unknown, toast: Warns): Promise<void> {
     try {
         await reload();
     } catch {

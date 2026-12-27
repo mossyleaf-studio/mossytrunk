@@ -24,13 +24,15 @@ installSignInRedirect();
 const pages = import.meta.webpackContext('./vue/presentation/pages', { recursive: true, regExp: /\.vue$/, mode: 'lazy', prefetch: true });
 registerVueControllerComponents(pages);
 
-document.addEventListener('turbo:before-render', async (event) => {
+async function loadPageBeforeRender(event: DocumentEventMap['turbo:before-render']) {
     const page = event.detail.newBody.querySelector('[data-symfony--ux-vue--vue-component-value]');
     if (!page) return;
     event.preventDefault();
     await Promise.allSettled([pages(`./${page.getAttribute('data-symfony--ux-vue--vue-component-value')}.vue`)]);
     event.detail.resume();
-});
+}
+
+document.addEventListener('turbo:before-render', (event) => void loadPageBeforeRender(event));
 
 const report = (error: unknown) => {
     console.error(error);
@@ -42,7 +44,7 @@ const report = (error: unknown) => {
     useToast().error(t('common.error'));
 };
 
-startMonitoring(document.documentElement.dataset);
+void startMonitoring(document.documentElement.dataset);
 
 document.addEventListener('vue:before-mount', (event) => {
     event.detail.app.config.errorHandler = (error) => {

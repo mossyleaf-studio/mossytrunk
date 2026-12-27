@@ -3,7 +3,7 @@ import { nextTick } from 'vue';
 const CONTROLS = ':is(a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]):not([tabindex="-1"])';
 
 const usable = (control: HTMLElement) =>
-    !control.matches(':disabled') && !control.closest('[hidden], [inert], [aria-hidden="true"]') && control.checkVisibility?.() !== false;
+    !control.matches(':disabled') && !control.closest('[hidden], [inert], [aria-hidden="true"]') && control.checkVisibility();
 
 function inView(control: HTMLElement) {
     const modal = control.closest<HTMLElement>('.modal__body');

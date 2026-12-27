@@ -105,7 +105,7 @@ export function timelineOf(planning: Planning) {
     const lanes: TimelineLane[] = [
         ...planning.events.map((event) => eventLane(range, event, releases.filter((release) => onEvent(release, event)), planning.restocks.filter((restock) => onEvent(restock, event)))),
         ...releases.filter((release) => !events.has(release.event?.id)).map((release) => ({ key: release.id, name: release.owner.name, day: release.day, rows: [releaseRow(range, release, true)] })),
-        ...planning.restocks.filter((restock) => !events.has(restock.event?.id)).map((restock) => legacyRestockLane(range, restock)),
+        ...planning.restocks.filter((restock) => !events.has(restock.event.id)).map((restock) => legacyRestockLane(range, restock)),
         ...planning.commissions.filter((commission) => !commission.done || commission.end >= planning.today).map((commission) => commissionLane(range, commission)),
     ].sort((a, b) => a.day.localeCompare(b.day));
 

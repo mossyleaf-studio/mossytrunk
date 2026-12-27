@@ -2,7 +2,7 @@ import { computed, ref } from 'vue';
 import type { OrderPreview } from '../domain/order.ts';
 import type { OrderPayload } from '../domain/orderPayload.ts';
 import { previewOrder } from '../infrastructure/api/orders.ts';
-import type { ApiError } from '../infrastructure/http.ts';
+import { hasFieldErrors } from '../infrastructure/payloadGuards.ts';
 import { useDebouncedQuery } from './useDebouncedQuery.ts';
 import { useDraftLines } from './useDraftLines.ts';
 import { describeError } from './describeError.ts';
@@ -42,7 +42,7 @@ export function useOrderDraft(defaultChannelId: () => string = () => '') {
         () => (items.lines.length === 0 || !placedAt.value ? null : previewOrder(payload())),
         { delay: 200, deep: true },
     );
-    const previewError = computed(() => (error.value ? (error.value as ApiError).fieldErrors?.['lines'] ?? describeError(error.value).message : null));
+    const previewError = computed(() => (error.value ? (hasFieldErrors(error.value) ? error.value.fieldErrors['lines'] : undefined) ?? describeError(error.value).message : null));
 
     return { placedAt, items, discountRuleIds, channelId, eventId, note, preview, previewError, reset, payload };
 }

@@ -2,10 +2,34 @@ import { existsSync, readFileSync } from 'node:fs';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
-const lint = async (code, filePath) => {
-    const [result] = await new ESLint().lintText(code, { filePath });
-    return result.messages.filter((message) => message.ruleId === 'no-restricted-syntax');
+const standIns = {
+    'assets/vue/presentation/pages/Some.vue': 'assets/vue/presentation/pages/DesignsPage.vue',
+    'assets/vue/presentation/pages/Some.ts': 'assets/vue/presentation/pages/StockCheckPage.dom.test.ts',
+    'assets/vue/presentation/components/Some.vue': 'assets/vue/presentation/components/ui/StatusBadge.vue',
+    'assets/vue/presentation/components/some/Some.vue': 'assets/vue/presentation/components/ui/StatusBadge.vue',
+    'assets/vue/presentation/components/ui/Some.vue': 'assets/vue/presentation/components/ui/StatusBadge.vue',
+    'assets/vue/presentation/components/products/Some.vue': 'assets/vue/presentation/components/products/CategoryForm.vue',
+    'assets/vue/presentation/components/reports/Some.vue': 'assets/vue/presentation/components/reports/EventHeat.vue',
+    'assets/vue/presentation/components/designs/Some.vue': 'assets/vue/presentation/components/designs/DesignForm.vue',
+    'assets/vue/presentation/layouts/Typed.vue': 'assets/vue/presentation/layouts/AppLayout.vue',
+    'assets/vue/presentation/composables/some.ts': 'assets/vue/presentation/composables/useSort.ts',
+    'assets/vue/presentation/composables/useThing.ts': 'assets/vue/presentation/composables/useSort.ts',
+    'assets/vue/application/some.ts': 'assets/vue/application/useToast.ts',
+    'assets/vue/application/useThing.ts': 'assets/vue/application/useToast.ts',
+    'assets/vue/infrastructure/some.ts': 'assets/vue/infrastructure/theme.ts',
+    'assets/vue/infrastructure/useThing.ts': 'assets/vue/infrastructure/theme.ts',
+    'assets/vue/infrastructure/api/some.ts': 'assets/vue/infrastructure/api/orders.ts',
+    'assets/vue/domain/some.ts': 'assets/vue/domain/cents.ts',
+    'assets/vue/i18n/some.ts': 'assets/vue/i18n/locale.ts',
 };
+
+const messagesOf = async (code, filePath) => {
+    const [result] = await new ESLint().lintText(code, { filePath: standIns[filePath] ?? filePath });
+    expect(result.messages.filter((message) => message.fatal)).toEqual([]);
+    return result.messages;
+};
+
+const lint = async (code, filePath) => (await messagesOf(code, filePath)).filter((message) => message.ruleId === 'no-restricted-syntax');
 
 describe('stale answer guard', { timeout: 60000 }, () => {
     it('refuses an awaited result assigned to .value in a page', async () => {
@@ -61,8 +85,7 @@ describe('load failure guard', { timeout: 60000 }, () => {
 
 describe('money rounding guard', { timeout: 60000 }, () => {
     const lintRounding = async (code, filePath) => {
-        const [result] = await new ESLint().lintText(code, { filePath });
-        return result.messages.filter((message) => message.ruleId === 'no-restricted-properties');
+        return (await messagesOf(code, filePath)).filter((message) => message.ruleId === 'no-restricted-properties');
     };
 
     it.each(['Math.round(x)', 'Math.floor(x)', 'Math.ceil(x)', 'x.toFixed(2)'])('refuses %s outside cents.ts', async (expression) => {
@@ -91,8 +114,7 @@ describe('money rounding guard', { timeout: 60000 }, () => {
 
 describe('raw network guard', { timeout: 60000 }, () => {
     const lintNetwork = async (code, filePath) => {
-        const [result] = await new ESLint().lintText(code, { filePath });
-        return result.messages.filter((message) => message.ruleId === 'no-restricted-globals');
+        return (await messagesOf(code, filePath)).filter((message) => message.ruleId === 'no-restricted-globals');
     };
 
     it.each(['fetch("/a")', 'new XMLHttpRequest()'])('refuses %s in a page', async (expression) => {
@@ -116,8 +138,7 @@ describe('raw network guard', { timeout: 60000 }, () => {
 
 describe('storage guard', { timeout: 60000 }, () => {
     const lintStorage = async (code, filePath) => {
-        const [result] = await new ESLint().lintText(code, { filePath });
-        return result.messages.filter((message) => message.ruleId === 'no-restricted-globals');
+        return (await messagesOf(code, filePath)).filter((message) => message.ruleId === 'no-restricted-globals');
     };
 
     it.each(['localStorage.getItem("a")', 'sessionStorage.setItem("a", "b")'])('refuses %s in a page', async (expression) => {
@@ -167,8 +188,7 @@ describe('current time guard', { timeout: 60000 }, () => {
 
 describe('TypeScript components', { timeout: 60000 }, () => {
     const lintRule = async (rule, code, filePath) => {
-        const [result] = await new ESLint().lintText(code, { filePath });
-        return result.messages.filter((message) => message.ruleId === rule);
+        return (await messagesOf(code, filePath)).filter((message) => message.ruleId === rule);
     };
 
     const runtimeProps = (lang) => `<script setup${lang}>\nconst props = defineProps({ name: String });\n</script>\n<template><p>{{ props.name }}</p></template>\n`;
@@ -206,8 +226,7 @@ describe('TypeScript components', { timeout: 60000 }, () => {
 
 describe('service importer guard', { timeout: 60000 }, () => {
     const lintImports = async (code, filePath) => {
-        const [result] = await new ESLint().lintText(code, { filePath });
-        return result.messages.filter((message) => message.ruleId === 'no-restricted-imports');
+        return (await messagesOf(code, filePath)).filter((message) => message.ruleId === 'no-restricted-imports');
     };
 
     it.each(['assets/vue/presentation/pages/Some.js', 'assets/vue/presentation/pages/Some.ts'])('refuses a page importing the importer in %s', async (filePath) => {
@@ -237,8 +256,7 @@ describe('service importer guard', { timeout: 60000 }, () => {
 
 describe('index key guard', { timeout: 60000 }, () => {
     const lintKeys = async (code, filePath = 'assets/vue/presentation/components/some/Some.vue') => {
-        const [result] = await new ESLint().lintText(code, { filePath });
-        return result.messages.filter((message) => message.ruleId === 'vue/no-restricted-syntax');
+        return (await messagesOf(code, filePath)).filter((message) => message.ruleId === 'vue/no-restricted-syntax');
     };
     const rows = (key, child = '<input v-model="line.name">') => `<template><ul><li v-for="(line, index) in lines" :key="${key}">${child}</li></ul></template>\n`;
 
@@ -269,8 +287,7 @@ describe('index key guard', { timeout: 60000 }, () => {
 
 describe('URL state guard', { timeout: 60000 }, () => {
     const lintQueryState = async (code, filePath) => {
-        const [result] = await new ESLint().lintText(code, { filePath });
-        return result.messages.filter((message) => message.ruleId === 'no-restricted-imports');
+        return (await messagesOf(code, filePath)).filter((message) => message.ruleId === 'no-restricted-imports');
     };
     const code = '<script setup>\nimport { queryText } from "../../application/useQueryState.ts";\nconst q = queryText("q");\n</script>\n<template><p>{{ q }}</p></template>\n';
 
@@ -399,8 +416,7 @@ describe('composable members guard', { timeout: 60000 }, () => {
 });
 
 const restrictedImports = async (code, filePath) => {
-    const [result] = await new ESLint().lintText(code, { filePath });
-    return result.messages.filter((message) => message.ruleId === 'no-restricted-imports').map((message) => message.message);
+    return (await messagesOf(code, filePath)).filter((message) => message.ruleId === 'no-restricted-imports').map((message) => message.message);
 };
 
 const source = (path, statement) => {
@@ -495,10 +511,44 @@ describe.each(['application', 'presentation/composables', 'infrastructure'])('co
     });
 });
 
+describe('strict typed lint', { timeout: 60000 }, () => {
+    const module = 'assets/vue/application/some.ts';
+    const component = 'assets/vue/presentation/components/Some.vue';
+    const script = (body, template = '<p />') => `<script setup lang="ts">\n${body}\n</script>\n<template>${template}</template>\n`;
+    const rulesOf = async (code, filePath) => (await messagesOf(code, filePath)).map(({ ruleId }) => ruleId);
+    const bad = [
+        ['any', 'export const f = (x: any) => x;', '@typescript-eslint/no-explicit-any'],
+        ['an unsafe any', 'export const f = (text: string): string => JSON.parse(text);', '@typescript-eslint/no-unsafe-return'],
+        ['a floating promise', 'const save = async () => {};\nexport function go() { save(); }', '@typescript-eslint/no-floating-promises'],
+        ['a non-null assertion', 'export const f = (x?: string) => x!;', '@typescript-eslint/no-non-null-assertion'],
+        ['as unknown as', 'export const f = (x: string) => x as unknown as number;', 'app/no-double-assertion'],
+        ['@ts-ignore', 'export const f = (x: number) => {\n    // @ts-ignore\n    return x.trim();\n};', '@typescript-eslint/ban-ts-comment'],
+        ['a described @ts-expect-error', 'export const f = (x: number) => {\n    // @ts-expect-error: a long enough description\n    return x.trim();\n};', '@typescript-eslint/ban-ts-comment'],
+    ];
+
+    it.each(bad)('refuses %s in a module', async (_, code, rule) => {
+        expect(await rulesOf(`${code}\n`, module)).toContain(rule);
+    });
+
+    it.each(bad.filter(([name]) => name !== 'an unsafe any'))('refuses %s in the script of a component', async (_, code, rule) => {
+        expect(await rulesOf(script(code.replaceAll('export ', '')), component)).toContain(rule);
+    });
+
+    it('refuses an unsafe any in the script of a component', async () => {
+        expect(await rulesOf(script('const read = (text: string): string => JSON.parse(text);'), component)).toContain('@typescript-eslint/no-unsafe-return');
+    });
+
+    it.each(['{{ (name as any).length }}', '{{ name!.length }}'])('refuses %s in a template', async (expression) => {
+        const [result] = await new ESLint().lintText(script('const name = "a";', `<p>${expression}</p>`), { filePath: standIns[component] });
+
+        expect(result.messages.map(({ ruleId }) => ruleId)).toContain('vue/no-parsing-error');
+    });
+});
+
 describe('paths of the configuration', () => {
     it('all exist', () => {
         const named = readFileSync('eslint.config.js', 'utf8').match(/(?<=')assets\/[\w./-]+\.(?:js|ts|vue)(?=')/g);
 
-        expect(named.filter((path) => !/\/x\.test\.ts$/.test(path) && !existsSync(path))).toEqual([]);
+        expect([...named, ...Object.values(standIns)].filter((path) => !/\/x\.test\.ts$/.test(path) && !existsSync(path))).toEqual([]);
     });
 });

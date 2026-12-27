@@ -49,7 +49,7 @@ export function useOrderRowMotion({ entries, change, root, settled }: Options) {
         if (box) box.style.minHeight = `${box.offsetHeight}px`;
         await slideThrough(root(), () => { shown.value = next; }, rows, gap);
         settled();
-        const slides = root()?.getAnimations?.({ subtree: true }).filter((animation) => animation instanceof CSSTransition && animation.transitionProperty === 'translate') ?? [];
+        const slides = root()?.getAnimations({ subtree: true }).filter((animation) => animation instanceof CSSTransition && animation.transitionProperty === 'translate') ?? [];
         await animationsDone(slides);
         if (token !== generation) return;
         await slideThrough(root(), () => box?.style.removeProperty('min-height'), () => root()?.querySelectorAll<HTMLElement>('.table-pagination') ?? []);
@@ -65,7 +65,7 @@ export function useOrderRowMotion({ entries, change, root, settled }: Options) {
         shown.value = previous.flatMap((entry) => (gone(entry) ? [{ ...entry, leaving: true }] : kept.get(entry.key) ?? []));
         await nextTick();
         restore?.();
-        await animationsDone([...root()?.querySelectorAll('tbody tr[inert]') ?? []].flatMap((row) => row.getAnimations?.() ?? []));
+        await animationsDone([...root()?.querySelectorAll('tbody tr[inert]') ?? []].flatMap((row) => row.getAnimations()));
         if (token === generation) await closeGaps(next, token);
     }
 
@@ -75,7 +75,7 @@ export function useOrderRowMotion({ entries, change, root, settled }: Options) {
         if (!shown.value.length || reducedMotion()) return showAtOnce(next);
         if (added) return add(next, added);
         if (removed) return remove(next, new Set(removed), token);
-        showAtOnce(next);
+        void showAtOnce(next);
     });
 
     return shown;

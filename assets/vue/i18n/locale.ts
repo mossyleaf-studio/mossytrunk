@@ -10,7 +10,7 @@ export const LANGUAGES: { value: Language; label: string; intl: string }[] = [
 const DEFAULT_LANGUAGE: Language = 'en';
 
 export function currentLanguage(): Language {
-    const language = document.body?.dataset['locale'];
+    const language = document.body.dataset['locale'];
     return LANGUAGES.find((known) => known.value === language)?.value ?? DEFAULT_LANGUAGE;
 }
 

@@ -113,6 +113,26 @@ const currentTime = {
     'assets/vue/domain/days.ts': 'the one place now and today are read, in the business time zone',
 };
 
+const applicationCode = {
+    files: ['assets/**/*.{ts,vue}'],
+    ignores: ['assets/**/*.test.ts', 'assets/**/*Harness.ts', 'assets/vitest.setup.ts'],
+};
+
+const strictTyped = Object.assign({}, ...tseslint.configs.strictTypeChecked.map((config) => config.rules));
+
+const legacyBrowser = {
+    'assets/vue/application/leaveGuard.ts': 'returnValue is deprecated, but browsers older than Chrome 119 only ask before leaving when it is set',
+};
+
+const doubleAssertion = {
+    create: (context) => ({
+        ':matches(TSAsExpression, TSTypeAssertion) > :matches(TSAsExpression, TSTypeAssertion)[typeAnnotation.type="TSUnknownKeyword"]': (node) => context.report({
+            node,
+            message: 'Never go through unknown to force a type: check the value with a guard (infrastructure/payloadGuards.ts) or fix the type.',
+        }),
+    }),
+};
+
 const rawStorage = {
     'assets/vue/infrastructure/storage.ts': 'the one place browser storage is read and written, keyed by workspace',
     'assets/vitest.setup.ts': 'empties the storage of the fake browser the dom test files share',
@@ -168,7 +188,7 @@ export default [
     },
     {
         files: ['assets/**/*.vue'],
-        languageOptions: { parserOptions: { parser: { js: 'espree', ts: tseslint.parser, '<template>': 'espree' } } },
+        languageOptions: { parserOptions: { parser: { js: tseslint.parser, ts: tseslint.parser, '<template>': 'espree' } } },
         plugins: { '@typescript-eslint': tseslint.plugin },
         rules: {
             'no-unused-vars': 'off',
@@ -184,6 +204,21 @@ export default [
             'vue/require-typed-ref': 'error',
         },
     },
+    {
+        ...applicationCode,
+        languageOptions: { parserOptions: { project: './tsconfig.json', tsconfigRootDir: import.meta.dirname, extraFileExtensions: ['.vue'] } },
+        plugins: { app: { rules: { 'no-double-assertion': doubleAssertion } } },
+        rules: {
+            ...strictTyped,
+            'app/no-double-assertion': 'error',
+            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
+            '@typescript-eslint/ban-ts-comment': ['error', { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true, 'ts-check': false }],
+            '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+            '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
+            '@typescript-eslint/no-unnecessary-type-parameters': 'off',
+        },
+    },
+    ...Object.keys(legacyBrowser).map((file) => ({ files: [file], rules: { '@typescript-eslint/no-deprecated': 'off' } })),
     {
         files: ['assets/**/*.dom.test.{js,ts}'],
         rules: { 'vue/one-component-per-file': 'off' },

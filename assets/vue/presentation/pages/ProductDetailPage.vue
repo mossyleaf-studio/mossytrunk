@@ -111,7 +111,7 @@ async function onPriceForgotten(changeId: string) {
 }
 
 function onDesigned(designId: string) {
-    announced(t('products.toast.designed'));
+    void announced(t('products.toast.designed'));
     leaveAfterSave(`/designs/${designId}`);
 }
 

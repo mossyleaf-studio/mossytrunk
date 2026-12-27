@@ -37,7 +37,7 @@ const toDate = (iso: string) => (iso ? parseDate(iso) : undefined);
 
 const range = computed({
     get: () => ({ start: toDate(start.value), end: toDate(end.value) }),
-    set: (value: DateRange) => {
+    set: (value: DateRange | undefined) => {
         start.value = value?.start ? value.start.toString() : '';
         end.value = value?.end ? value.end.toString() : '';
     },

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Validated } from '../exposed.ts';
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -22,7 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{ saved: [name: string]; cancel: [] }>();
 const { t } = useI18n();
 
-const picker = ref<InstanceType<typeof ProductPicker> | null>(null);
+const picker = ref<Validated | null>(null);
 const productId = ref('');
 const variant = ref('');
 const { saving, errors, run } = useFormSubmit('productId');

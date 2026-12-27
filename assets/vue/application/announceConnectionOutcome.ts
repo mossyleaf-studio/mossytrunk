@@ -7,5 +7,5 @@ export function announceConnectionOutcome(services: { key: string; label: string
     const serviceKey = takeQuery('service');
     const label = services.find((candidate) => candidate.key === serviceKey)?.label;
     const announcement = connectionOutcome(outcome, label);
-    if (announcement) useToast()[announcement.tone as 'success' | 'error'](announcement.message);
+    if (announcement) useToast()[announcement.tone](announcement.message);
 }

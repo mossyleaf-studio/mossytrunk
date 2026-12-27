@@ -3,6 +3,7 @@ import { countedLines, countedPayload, countKey, lastCheckedAt, lineRefusals, ty
 import { t } from '../i18n/index.ts';
 import { loadStockSheet, takeStockCheck } from '../infrastructure/api/stock.ts';
 import { ApiError } from '../infrastructure/http.ts';
+import { hasFieldErrors } from '../infrastructure/payloadGuards.ts';
 import { useMutation } from './useMutation.ts';
 import { leaveAfterSave } from './useNavigation.ts';
 import { useStockChecks } from './useStockChecks.ts';
@@ -42,8 +43,8 @@ export function useStockCount(eventId: string) {
         const sent = counted.value;
         const payload = countedPayload(sent, counts);
         lineErrors.value = {};
-        const take = () => takeStockCheck(eventId, payload).catch((error: ApiError) => {
-            throw refusal(sent, error);
+        const take = () => takeStockCheck(eventId, payload).catch((error: unknown) => {
+            throw hasFieldErrors(error) ? refusal(sent, error) : error;
         });
         if (!(await run(take, t('stock.check.saved', payload.length)))) return;
         saved.value = true;

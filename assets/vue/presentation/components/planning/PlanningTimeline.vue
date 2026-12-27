@@ -17,6 +17,8 @@ const DAYS_SHOWN_BEFORE_TODAY = 2;
 const scrollArea = ref<InstanceType<typeof ScrollAreaRoot> | null>(null);
 const chart = ref<HTMLElement | null>(null);
 
+const fonts = (): FontFaceSet | undefined => document.fonts;
+
 function fitSegments() {
     chart.value?.querySelectorAll<HTMLElement>('.planning-timeline__item--segment').forEach((segment) => segment.toggleAttribute('data-cramped', segment.scrollWidth > segment.clientWidth));
 }
@@ -31,7 +33,7 @@ onMounted(() => {
     const day = (chart.value.offsetWidth - label.offsetWidth) / timeline.value.days;
     viewport.scrollLeft = day * (timeline.value.today - DAYS_SHOWN_BEFORE_TODAY);
     fitSegments();
-    document.fonts?.ready.then(fitSegments);
+    void fonts()?.ready.then(fitSegments);
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitSegments).observe(chart.value);
 });
 </script>

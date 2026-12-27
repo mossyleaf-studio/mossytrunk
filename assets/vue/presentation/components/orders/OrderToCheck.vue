@@ -9,9 +9,10 @@ import type { OrderCheckItem } from '../../../domain/order.ts';
 
 const props = withDefaults(defineProps<{ order: OrderCheckItem; saving?: boolean }>(), { saving: false });
 const emit = defineEmits<{ toggle: [order: OrderCheckItem] }>();
-const { t, te } = useI18n();
+const i18n = useI18n();
+const { t } = i18n;
 
-const payment = (method: string | null) => (method && te(`orders.payment.${method}`) ? t(`orders.payment.${method}`) : null);
+const payment = (method: string | null) => (method && i18n.te(`orders.payment.${method}`) ? t(`orders.payment.${method}`) : null);
 </script>
 
 <template>

@@ -17,7 +17,7 @@ const preset = computed(() => presetOf(theme.value));
 function save(next: Theme | undefined) {
     if (!next) return;
     const saving = choose(next);
-    if (saving) toast.attempt(() => saving, t('settings.appearance.saved'));
+    if (saving) void toast.attempt(() => saving, t('settings.appearance.saved'));
 }
 
 const previewColor = (key: keyof Theme, color: string) => preview({ ...theme.value, [key]: color.toLowerCase() });

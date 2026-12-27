@@ -35,13 +35,15 @@ function release() {
     shown.value = null;
 }
 
+const closed = () => !open.value;
+
 async function show(kind: DocumentKind) {
     const request = ++latest;
     release();
     open.value = true;
     try {
         const { pdf, missingFonts } = await props.preview(kind);
-        if (request !== latest || !open.value) return;
+        if (request !== latest || closed()) return;
         const bytes = Uint8Array.from(atob(pdf), (character) => character.charCodeAt(0));
         shown.value = { url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), missingFonts };
     } catch (caught) {

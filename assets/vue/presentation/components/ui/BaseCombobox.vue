@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="Value extends string">
+import type { OrNone } from '../../../domain/orNone.ts';
 import { Check, ChevronDown } from '@lucide/vue';
 import {
     ComboboxAnchor,
@@ -22,7 +23,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{
     options: { value: Value; label: string; disabled?: boolean }[];
-    modelValue?: Value | '' | undefined;
+    modelValue?: OrNone<Value> | undefined;
     placeholder?: string | undefined;
 }>(), { modelValue: '', placeholder: undefined });
 const emit = defineEmits<{ 'update:modelValue': [value: Value] }>();

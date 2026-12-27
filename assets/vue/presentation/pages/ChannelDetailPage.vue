@@ -76,7 +76,7 @@ async function onSaved(name: string) {
 }
 
 async function onRemoved() {
-    if (channel.value && await useMutation().run(() => salesChannels.remove(props.channelId), t('channels.removed', { name: channel.value?.name ?? '' }))) leaveAfterSave(listUrl('/channels'));
+    if (channel.value && await useMutation().run(() => salesChannels.remove(props.channelId), t('channels.removed', { name: channel.value.name }))) leaveAfterSave(listUrl('/channels'));
 }
 
 const editingCost = ref<ChannelCost>();

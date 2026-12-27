@@ -12,7 +12,7 @@ export function priceRowsOf(detail: ProductDetail | null): ProductPriceRow[] {
             suffix: format ? ` — ${format}` : '',
             price,
             margin: product.stockUnitCost > 0 ? price - product.stockUnitCost : null,
-            history: (detail.priceHistory ?? []).filter((change) => sameVariant(change.format ?? '', format ?? '')),
+            history: detail.priceHistory.filter((change) => sameVariant(change.format ?? '', format ?? '')),
         };
     });
 }
