@@ -8,6 +8,7 @@ use App\Shared\Application\DatabaseProbe;
 use App\Shared\Domain\Exception\NegativeAmount;
 use App\Shared\Domain\Exception\NotFound;
 use App\Shared\Infrastructure\Monitoring\FakeErrorTransport;
+use App\Tests\Support\SignsInClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Sentry\SentrySdk;
@@ -16,6 +17,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class ExceptionReportingTest extends WebTestCase
 {
+    use SignsInClient;
+
     private const string DSN = 'https://public@glitchtip.test/1';
 
     protected function tearDown(): void
@@ -73,6 +76,30 @@ final class ExceptionReportingTest extends WebTestCase
         $this->requestHealthFailingWith($client, $exception);
 
         self::assertResponseStatusCodeSame($status);
+        self::assertSame([], $this->events());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     */
+    public static function refusedSignOuts(): iterable
+    {
+        yield 'wrong token' => [['_csrf_token' => 'wrong']];
+        yield 'no token' => [[]];
+    }
+
+    /**
+     * @param array<string, string> $form
+     */
+    #[DataProvider('refusedSignOuts')]
+    public function testARefusedSignOutIsNotReported(array $form): void
+    {
+        $this->setEnvironment('SENTRY_DSN', self::DSN);
+        $client = self::signedInClient();
+
+        $client->request('POST', '/logout', $form);
+
+        self::assertResponseStatusCodeSame(403);
         self::assertSame([], $this->events());
     }
 
