@@ -107,14 +107,25 @@ final class PagePreloadTest extends WebTestCase
     public function testOnlyTheProductsPagePreloadsTheFullProductList(): void
     {
         $client = self::signedInClient();
-        $id = '01M3SZ3G7ZEJ76R9Z0S55P53TQ';
+        $product = Json::string(Json::decode($this->post($client, '/api/products', ['name' => 'Forêt', 'sellingPrice' => 1_500, 'categoryId' => CategoriesApi::create($client)])), 'id');
+        $this->post($client, '/api/events', ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2026-07-09', 'endDate' => '2026-07-12']);
+        $order = Json::string(Json::decode($this->post($client, '/api/orders', ['placedAt' => '2026-07-09T10:00', 'lines' => [['productId' => $product, 'quantity' => 1]]])), 'id');
+        $supplier = Json::string(Json::decode($this->post($client, '/api/suppliers', ['name' => 'Imprimerie'])), 'id');
+        $supplierOrder = Json::string(Json::decode($this->post($client, '/api/supplier-orders', ['supplierId' => $supplier, 'orderedOn' => '2026-07-01', 'lines' => [['productId' => $product, 'quantity' => 5, 'totalPrice' => 500]]])), 'id');
+        $client->request('GET', '/api/sales-channels');
+        $channel = Json::string(Json::decode((string) $client->getResponse()->getContent()), 0, 'id');
 
-        foreach (['/settings', '/orders', "/orders/$id", '/supplier-orders', "/supplier-orders/$id", '/discounts', "/channels/$id"] as $page) {
-            $preloaded = $this->preloadedOn($client, $page);
-            self::assertArrayHasKey('/api/products/choices', $preloaded, $page);
-            self::assertArrayNotHasKey('/api/products', $preloaded, $page);
-        }
-        self::assertArrayHasKey('/api/products', $this->preloadedOn($client, '/products'));
+        self::assertContains('/api/products/choices', array_keys($this->preloadedOn($client, '/settings')));
+        self::assertNotContains('/api/products', array_keys($this->preloadedOn($client, '/settings')));
+        self::assertSame(['/api/orders', '/api/products/choices', '/api/events', '/api/services', '/api/sales-channels', '/api/discount-rules'], array_keys($this->preloadedOn($client, '/orders')));
+        self::assertSame(["/api/orders/$order", '/api/products/choices', '/api/sales-channels', '/api/discount-rules'], array_keys($this->preloadedOn($client, "/orders/$order")));
+        self::assertStringContainsString($order, (string) $client->getCrawler()->filter('[data-symfony--ux-vue--vue-props-value]')->attr('data-symfony--ux-vue--vue-props-value'));
+        self::assertSame(['/api/supplier-orders', '/api/suppliers', '/api/products/choices', '/api/categories'], array_keys($this->preloadedOn($client, '/supplier-orders')));
+        self::assertSame(["/api/supplier-orders/$supplierOrder", '/api/suppliers', '/api/products/choices', '/api/categories'], array_keys($this->preloadedOn($client, "/supplier-orders/$supplierOrder")));
+        self::assertStringContainsString($supplierOrder, (string) $client->getCrawler()->filter('[data-symfony--ux-vue--vue-props-value]')->attr('data-symfony--ux-vue--vue-props-value'));
+        self::assertSame(['/api/discount-rules', '/api/products/choices', '/api/categories'], array_keys($this->preloadedOn($client, '/discounts')));
+        self::assertSame(["/api/sales-channels/$channel", '/api/sales-channels', '/api/products/choices', '/api/services'], array_keys($this->preloadedOn($client, "/channels/$channel")));
+        self::assertStringContainsString($channel, (string) $client->getCrawler()->filter('[data-symfony--ux-vue--vue-props-value]')->attr('data-symfony--ux-vue--vue-props-value'));
     }
 
     public function testAMissingResourceIsLeftForThePageToFetch(): void

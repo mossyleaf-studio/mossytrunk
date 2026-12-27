@@ -49,19 +49,21 @@ final class ListProductChoicesTest extends KernelTestCase
         $full = array_map(static fn (array $product): array => array_intersect_key($product, array_flip(self::FIELDS)), self::decoded(self::getContainer()->get(ListProductsHandler::class)()));
 
         self::assertSame(self::sorted($full), self::sorted($choices));
-        self::assertSame(['P-OLD', 'P-PLAIN', 'P-PRINT', 'P-GONE', 'P-STICKER', 'P-SUPPLY'], array_column($choices, 'reference'));
-        self::assertSame(['Ancien Vieille', 'Lichen', 'Print Forêt', 'Sticker Fanée', 'Sticker Mousse', 'Sticker Pochette'], array_column($choices, 'displayName'));
+        self::assertSame(['P-OLD', 'P-PLAIN', 'P-PRINT', 'P-SHIFT', 'P-GONE', 'P-STICKER', 'P-SUPPLY'], array_column($choices, 'reference'));
+        self::assertSame(['Ancien Vieille', 'Lichen', 'Print Forêt', 'Print Herbier', 'Sticker Fanée', 'Sticker Mousse', 'Sticker Pochette'], array_column($choices, 'displayName'));
         $print = $choices[2];
         self::assertSame(['A4 · Mat', 'A3 · Mat', 'A5 · Mat'], $print['activeVariants']);
         self::assertSame(['A4' => 1_900, 'A3' => 2_400, 'A5' => 1_900], array_column(Json::objects($print, 'formats'), 'price', 'name'));
         self::assertContains('2026-04-01', array_column(Json::objects($print, 'priceHistory'), 'sinceDay'));
-        self::assertSame('Forêt de mousse', $choices[4]['collectionName']);
+        self::assertSame('Forêt de mousse', $choices[5]['collectionName']);
+        self::assertSame(['A4' => 700, 'Écu' => 800], array_column(Json::objects($choices[3], 'formats'), 'price', 'name'));
+        self::assertSame([850], array_values(Json::array($choices[3], 'formats', 1, 'channelPrices')));
     }
 
     private function arrangeCatalogue(): void
     {
         $categories = self::getContainer()->get(CreateCategoryHandler::class);
-        $print = (string) $categories('Print', variants: ['A4', 'A3', 'A5', 'A2'])->id();
+        $print = (string) $categories('Print', variants: ['A4', 'A3', 'A5', 'A2', 'Écu'])->id();
         $sticker = (string) $categories('Sticker')->id();
         $plain = (string) $categories('Carte', prefixesNames: false)->id();
         $old = (string) $categories('Ancien')->id();
@@ -70,6 +72,7 @@ final class ListProductChoicesTest extends KernelTestCase
         $forest = (string) $create(new CreateProduct('Forêt', 1_900, ['A4 · Mat', 'A4 · Brillant', 'A3 · Mat', 'A2 · Mat'], $print, reference: 'P-PRINT', formatPrices: ['A3' => 2_400]));
         $moss = self::createProduct('Mousse', 400, categoryId: $sticker, reference: 'P-STICKER');
         self::createProduct('Lichen', 250, categoryId: $plain, reference: 'P-PLAIN');
+        $herbarium = self::createProduct('Herbier', 300, categoryId: $plain, reference: 'P-SHIFT');
         $gone = self::createProduct('Fanée', 100, categoryId: $sticker, reference: 'P-GONE');
         $oldProduct = self::createProduct('Vieille', 100, categoryId: $old, reference: 'P-OLD');
         $create(new CreateProduct('Pochette', 0, ['Kraft'], $sticker, reference: 'P-SUPPLY', kind: ProductKind::Supply));
@@ -88,10 +91,17 @@ final class ListProductChoicesTest extends KernelTestCase
         $entity->archiveVariant('Brillant', true);
         $entity->removeVariant('A2 · Mat');
         $entity->addVariant('A5 · Mat');
+        $reclassified = $products->get(Ulid::fromString($herbarium));
+        $reclassified->classify($entity->category());
+        $reclassified->addVariant('A4');
+        $reclassified->addVariant('Écu');
+        $reclassified->prices()->record(Money::cents(700), new \DateTimeImmutable(), new \DateTimeImmutable('2100-01-01'), 'A4');
+        $reclassified->prices()->record(Money::cents(800), new \DateTimeImmutable(), new \DateTimeImmutable('2100-01-01'), 'Écu');
         $entity->prices()->record(Money::cents(2_500), new \DateTimeImmutable('2026-03-31 22:30 UTC'), new \DateTimeImmutable('2100-01-01'), 'A3');
         $entity->prices()->record(Money::cents(2_300), new \DateTimeImmutable('2025-01-01 12:00 UTC'), new \DateTimeImmutable('2100-01-01'), 'A3');
         $products->get(Ulid::fromString($oldProduct))->category()->archive(new \DateTimeImmutable());
         self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $price($herbarium, $channel, 850, 'Écu');
     }
 
     /**
