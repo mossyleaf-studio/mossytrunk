@@ -52,12 +52,10 @@ async function twoYears(request: APIRequestContext) {
 
 async function atRest(request: APIRequestContext, year: number) {
     const { months } = await readJson(await request.get(`/api/dashboard?year=${year}`), isMonths);
-    const first = months.findIndex((month) => month.result !== 0);
-    const shown = months.slice(first, months.findLastIndex((month) => month.result !== 0) + 1);
-    const max = Math.max(0, ...shown.map((month) => month.result));
-    const span = max - Math.min(0, ...shown.map((month) => month.result));
+    const max = Math.max(0, ...months.map((month) => month.result));
+    const span = max - Math.min(0, ...months.map((month) => month.result));
     const size = (result: number) => (result > 0 ? Math.round(Math.max(3, (result / span) * TRACK)) : 0);
-    return shown.map(({ result }) => ({ zero: Math.round((max / span) * TRACK), gain: size(result), loss: size(-result), gap: result === 0 ? null : 4 }));
+    return months.map(({ result }) => ({ zero: Math.round((max / span) * TRACK), gain: size(result), loss: size(-result), gap: result === 0 ? null : 4 }));
 }
 
 const drawn = (figure: Locator) => figure.getByRole('listitem').evaluateAll((slots) => slots.map((slot) => {
@@ -96,19 +94,19 @@ test('the monthly bars move from one year to the other, and the last year chosen
     await finish(figure);
     expect(await drawn(figure)).toEqual(before);
 
-    await page.addStyleTag({ content: ':root { --duration-280: 20s; --delay-20: 4s; }' });
+    await page.addStyleTag({ content: ':root { --duration-280: 20s; }' });
     await showYear(page, 2035);
     await figure.evaluate((element) => element.getAnimations({ subtree: true }).forEach((animation) => {
         animation.pause();
         animation.currentTime = 7_000;
     }));
     const midway = await drawn(figure);
-    const march = present(midway[0], 'March midway');
-    expect(march.zero).not.toBe(present(before[0], 'March before').zero);
-    expect(march.zero).not.toBe(present(after[0], 'March after').zero);
+    const march = present(midway[2], 'March midway');
+    expect(march.zero).not.toBe(present(before[2], 'March before').zero);
+    expect(march.zero).not.toBe(present(after[2], 'March after').zero);
     expect(march.gain).toBeGreaterThan(0);
-    expect(march.gain).toBeLessThan(present(before[0], 'March before').gain);
-    expect(present(midway[4], 'July midway').gain).toBeLessThan(present(after[4], 'July after').gain);
+    expect(march.gain).toBeLessThan(present(before[2], 'March before').gain);
+    expect(present(midway[6], 'July midway').gain).toBeLessThan(present(after[6], 'July after').gain);
     for (const month of midway) {
         expect(month.gain).toBeLessThanOrEqual(month.zero);
         expect(month.loss).toBeLessThanOrEqual(TRACK - month.zero);
@@ -116,8 +114,8 @@ test('the monthly bars move from one year to the other, and the last year chosen
 
     await showYear(page, 2034);
     const interrupted = await drawn(figure);
-    expect(present(interrupted[0], 'March when interrupted').gain).toBeCloseTo(march.gain, -1);
-    expect([present(interrupted[2], 'May when interrupted').gap, present(interrupted[3], 'June when interrupted').gap]).toEqual([4, 4]);
+    expect(present(interrupted[2], 'March when interrupted').gain).toBeCloseTo(march.gain, -1);
+    expect([present(interrupted[4], 'May when interrupted').gap, present(interrupted[5], 'June when interrupted').gap]).toEqual([4, 4]);
     await showYear(page, 2035);
     await showYear(page, 2034);
     await finish(figure);

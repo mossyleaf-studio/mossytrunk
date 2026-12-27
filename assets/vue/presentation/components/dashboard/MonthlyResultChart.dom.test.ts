@@ -40,31 +40,26 @@ const slots = () => findAll('[role="listitem"]');
 const amounts = () => findAll('.monthly-chart__value').map(textOf);
 
 describe('the monthly result chart', () => {
-    it('shows the months from the first to the last active one, with no amount for a month at zero', () => {
-        mount(year({ 3: 5_000, 5: -2_000 }));
-
-        expect(slots()).toHaveLength(3);
+    it('keeps the twelve months in place from one year to another, with no amount for a month at zero', async () => {
+        const show = mount(year({ 3: 5_000, 5: -2_000 }));
+        const before = slots();
+        expect(before).toHaveLength(12);
         expect(amounts()).toHaveLength(2);
-        expect(findAll('.monthly-chart__bar', slots()[1])).toHaveLength(2);
+
+        await show(year({ 8: 1_000 }));
+
+        expect(slots()).toEqual(before);
+        expect(amounts()).toHaveLength(1);
     });
 
     it('keeps the detail box open when the same figures arrive again, and gives it the new ones', async () => {
         const show = mount(year({ 3: 5_000 }));
-        find('[role="listitem"]').dispatchEvent(new Event('mouseenter'));
+        find('[role="listitem"]:nth-child(3)').dispatchEvent(new Event('mouseenter'));
         await nextTick();
 
         await show(year({ 3: 5_000 }));
         expect(textOf(find('[role="tooltip"]'))).toContain('50.00');
         await show(year({ 3: 7_000 }));
         expect(textOf(find('[role="tooltip"]'))).toContain('70.00');
-    });
-
-    it('lets new bars grow only once the figures have changed', async () => {
-        const show = mount(year({ 3: 5_000 }));
-        expect(find('figure').classList.contains('monthly-chart--changed')).toBe(false);
-
-        await show(year({ 3: 5_000, 4: 1_000 }));
-
-        expect(find('figure').classList.contains('monthly-chart--changed')).toBe(true);
     });
 });

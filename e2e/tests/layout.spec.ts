@@ -492,13 +492,13 @@ test('the months of the dashboard chart read apart, with their amounts, at each 
     await page.goto('/dashboard');
     const figure = page.getByRole('figure', { name: 'Résultat par mois' });
 
-    for (const [year, count] of [['2024', 12], ['2023', 3]] satisfies [string, number][]) {
+    for (const [year, amounts] of [['2024', 12], ['2023', 3]] satisfies [string, number][]) {
         await page.setViewportSize(WIDE);
         await choose(page, page.getByRole('combobox', { name: 'Année' }), year);
-        await expect(figure.getByRole('listitem')).toHaveCount(count);
+        await expect(figure.getByRole('listitem')).toHaveCount(12);
         for (const viewport of AT_EACH_WIDTH) {
             await page.setViewportSize(viewport);
-            await expect.poll(() => figure.evaluate(chartFaults), { message: `${year} at ${viewport.width} px` }).toEqual({ faults: [], amounts: count, months: count });
+            await expect.poll(() => figure.evaluate(chartFaults), { message: `${year} at ${viewport.width} px` }).toEqual({ faults: [], amounts, months: 12 });
             await ready(page);
             expect(await tooltipsOffScreen(page, figure), `${year} at ${viewport.width} px`).toEqual([]);
         }
