@@ -8,7 +8,6 @@ use App\Integration\Application\ExternalLine;
 use App\Integration\Domain\ServiceConnection;
 use App\Integration\Domain\UnknownItems;
 use App\Order\Domain\OrderedItem;
-use App\Shared\Domain\OptionalText;
 use App\Shared\Domain\SellableItem;
 
 final readonly class ExternalItemResolver
@@ -29,13 +28,13 @@ final readonly class ExternalItemResolver
      */
     public function resolve(ExternalLine $line, ?\DateTimeImmutable $soldAt = null): ?array
     {
-        $name = trim($line->name);
+        $name = $line->name;
         if ('' === $name) {
             return [new OrderedItem(SellableItem::unknown($this->unknownProduct, $line->unitPrice), $line->quantity)];
         }
 
-        $variant = OptionalText::of($line->variant);
-        $remembered = $this->memory->find($line->externalRef, $variant);
+        $variant = $line->variant;
+        $remembered = $this->memory->find($line->externalRef, $variant, $line->itemKey);
         $context = $this->context->at($soldAt);
         $linked = $this->links->resolve($context, $remembered, $line);
         if (null !== $remembered && null !== $linked) {

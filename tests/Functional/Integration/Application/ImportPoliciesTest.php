@@ -187,6 +187,28 @@ final class ImportPoliciesTest extends KernelTestCase
         self::assertSame(1_300, self::getContainer()->get(ListOrdersHandler::class)()[0]->total, 'sold at the Etsy price');
     }
 
+    public function testTooLongProductAndCategoryNamesAreCutAndFoundAgain(): void
+    {
+        ExternalSales::connect(self::getContainer()->get(AddConnectionHandler::class), 'sumup', ['merchant_code' => 'MCODE', 'api_key' => 'sup_sk_test'], SalesContext::Online, UnknownItems::CreateProduct);
+        $lines = [
+            ExternalSales::line(str_repeat('é', 300), Money::cents(500)),
+            ExternalSales::line('Carte', Money::cents(500), category: str_repeat('c', 101)),
+        ];
+        $sale = static fn (string $code): \App\Integration\Application\ExternalSale => ExternalSales::sumUp($code, new \DateTimeImmutable('2030-03-14T12:00:00Z'), Money::cents(1_000), $lines);
+        $gateway = self::getContainer()->get(FakeSumUpGateway::class);
+        $gateway->willReturn([$sale('TX-1')]);
+
+        $first = $this->import('sumup');
+        $gateway->willReturn([$sale('TX-1'), $sale('TX-2')]);
+        $second = $this->import('sumup');
+
+        self::assertSame([1, 2, 1, 0], [$first->ordersImported, $first->productsCreated, $second->ordersImported, $second->productsCreated]);
+        $products = self::getContainer()->get(ListProductsHandler::class)();
+        self::assertCount(2, $products);
+        self::assertContains(str_repeat('é', 255), array_map(static fn ($product): string => $product->name, $products));
+        self::assertContains(str_repeat('c', 100), array_map(static fn ($product): string => $product->categoryName, $products));
+    }
+
     private function import(string $service): ImportReport
     {
         $report = self::getContainer()->get(ImportSalesHandler::class)($service);

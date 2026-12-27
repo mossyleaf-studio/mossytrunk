@@ -18,6 +18,8 @@ final readonly class SumUpCatalogueReader
         'price' => ['price', 'prix'],
     ];
     private const array DELIMITERS = [',', ';', "\t"];
+    private const array INHERITED = ['name', 'category'];
+    private const int INHERITED_MAX_LENGTH = 1000;
 
     /**
      * @return list<ExternalLine>
@@ -76,7 +78,12 @@ final readonly class SumUpCatalogueReader
      */
     private static function cell(array $row, array $columns, string $field): string
     {
-        return isset($columns[$field]) ? trim($row[$columns[$field]] ?? '') : '';
+        $cell = isset($columns[$field]) ? trim($row[$columns[$field]] ?? '') : '';
+        if (\in_array($field, self::INHERITED, true) && mb_strlen($cell) > self::INHERITED_MAX_LENGTH) {
+            throw new UnreadableCatalogue('SumUp');
+        }
+
+        return $cell;
     }
 
     private static function filled(string $value): ?string

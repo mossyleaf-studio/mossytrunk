@@ -24,9 +24,9 @@ final class ExternalItemMemory
         }
     }
 
-    public function find(string $externalRef, ?string $variant): ?ExternalItem
+    public function find(string $externalRef, ?string $variant, ?string $itemKey = null): ?ExternalItem
     {
-        return $this->remembered[ExternalItem::keyOf($externalRef, $variant)] ?? null;
+        return $this->remembered[$itemKey ?? ExternalItem::keyOf($externalRef, $variant)] ?? null;
     }
 
     public function remember(?ExternalItem $remembered, string $name, ?string $variant, ExternalLine $line): ExternalItem
@@ -37,7 +37,7 @@ final class ExternalItemMemory
             return $remembered;
         }
 
-        $item = ExternalItem::seen($this->connection->workspace(), $this->connection->service(), ExternalItem::keyOf($line->externalRef, $variant), $this->cut($line->externalRef), $this->cut($name), null === $variant ? null : $this->cut($variant), $this->now);
+        $item = ExternalItem::seen($this->connection->workspace(), $this->connection->service(), $line->itemKey, $line->externalRef, $name, null === $variant ? null : mb_substr($variant, 0, ExternalItem::TEXT_MAX_LENGTH), $this->now);
         $this->items->add($item);
         $this->remembered[$item->itemKey()] = $item;
 
@@ -46,12 +46,7 @@ final class ExternalItemMemory
 
     public function seenAgain(ExternalItem $item, string $name): void
     {
-        $item->seenAgain($this->cut($name), $this->now);
-    }
-
-    private function cut(string $text): string
-    {
-        return mb_substr($text, 0, ExternalItem::TEXT_MAX_LENGTH);
+        $item->seenAgain($name, $this->now);
     }
 
     public function unlink(?ExternalItem $item): void

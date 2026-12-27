@@ -10,6 +10,7 @@ use App\Integration\Application\ExternalLine;
 use App\Integration\Infrastructure\Connector\SumUp\SumUpCatalogueCsv;
 use App\Integration\Infrastructure\Connector\SumUp\SumUpCatalogueReader;
 use App\Shared\Domain\Money;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class SumUpCatalogueReaderTest extends TestCase
@@ -64,6 +65,29 @@ final class SumUpCatalogueReaderTest extends TestCase
         $this->expectException(UnreadableCatalogue::class);
 
         (new SumUpCatalogueReader())->lines("Foo,Bar\r\n1,2\r\n");
+    }
+
+    public function testSpacesAroundACellAreNotPartOfTheReference(): void
+    {
+        self::assertSame('mug', (new SumUpCatalogueReader())->lines("Item name\r\n  Mug  ")[0]->externalRef);
+    }
+
+    public function testANameOrCategoryCellUpToTheBoundIsRead(): void
+    {
+        $lines = (new SumUpCatalogueReader())->lines("Item name,Category\r\n".str_repeat('é', 1_000).','.str_repeat('c', 1_000));
+
+        self::assertSame([255, 100], [mb_strlen($lines[0]->name), mb_strlen((string) $lines[0]->category)]);
+    }
+
+    #[TestWith(['name'])]
+    #[TestWith(['category'])]
+    public function testANameOrCategoryCellOverTheBoundIsRefused(string $column): void
+    {
+        $cells = ['name' => 'Mug', 'category' => 'Mugs', $column => str_repeat('a', 1_001)];
+
+        $this->expectException(UnreadableCatalogue::class);
+
+        (new SumUpCatalogueReader())->lines("Item name,Category\r\n".implode(',', $cells));
     }
 
     /**
