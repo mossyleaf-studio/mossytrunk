@@ -11,13 +11,13 @@ import { lineLabel } from '../../../domain/supplierOrderLines.ts';
 import { variantsOf } from '../../../domain/category.ts';
 import { activeOf } from '../../../domain/product.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
-import type { Category, Product } from '../../../domain/product.ts';
+import type { Category, ProductChoice } from '../../../domain/product.ts';
 import type { AddedLine } from '../../../domain/supplierOrderGroups.ts';
 
 const { t } = useI18n();
 
 const props = defineProps<{
-    products: Product[];
+    products: ProductChoice[];
     categories: Category[];
 }>();
 const emit = defineEmits<{ add: [added: { lines: AddedLine[]; grouped: boolean }] }>();
@@ -41,11 +41,11 @@ const collectionOptions = computed(() => {
     purchasable.value.filter((p) => p.categoryId === categoryId.value && p.collectionId).forEach((p) => seen.set(p.collectionId ?? '', p.collectionName ?? ''));
     return [{ value: ANY, label: t('purchasing.picker.anyCollection') }, ...[...seen].map(([value, label]) => ({ value, label }))];
 });
-const inCollection = (p: Product) => collectionId.value === ANY || p.collectionId === collectionId.value;
+const inCollection = (p: ProductChoice) => collectionId.value === ANY || p.collectionId === collectionId.value;
 
 const categoryItems = computed(() => purchasable.value
     .filter((p) => p.categoryId === categoryId.value && inCollection(p))
-    .flatMap((p): { product: Product; variant: string | null }[] => {
+    .flatMap((p): { product: ProductChoice; variant: string | null }[] => {
         if (p.activeVariants.length === 0) {
             return categoryVariants.value.length === 0 ? [{ product: p, variant: null }] : [];
         }

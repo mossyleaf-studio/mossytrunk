@@ -1,6 +1,6 @@
 import type { OrderLine } from './order.ts';
 import type { RequestedLine } from './orderPayload.ts';
-import type { Product } from './product.ts';
+import type { ProductChoice } from './product.ts';
 import { priceOn } from './useChannelPrices.ts';
 
 export const settleableWith = <L extends Pick<OrderLine, 'id' | 'productId' | 'outsideCatalogue'>>(lines: L[], lineId: string): L[] => lines
@@ -10,7 +10,7 @@ export const amountPaid = (line: { total: number }, others: { id: string; total:
     .filter((other) => alongWith.includes(other.id))
     .reduce((sum, other) => sum + other.total, line.total);
 
-type Priced = Pick<Product, 'id' | 'sellingPrice' | 'formats' | 'channelPrices'>;
+type Priced = Pick<ProductChoice, 'id' | 'sellingPrice' | 'formats' | 'channelPrices'>;
 
 export const linePrice = (product: Priced | undefined, variant: string | null): number => (product ? priceOn(product, null, variant) : 0);
 

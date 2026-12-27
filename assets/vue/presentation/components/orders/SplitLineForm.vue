@@ -16,12 +16,12 @@ import { amountPaid, worthOf } from '../../../domain/splitLine.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import type { OrderLine } from '../../../domain/order.ts';
 import type { SplitLinePayload } from '../../../domain/orderPayload.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
 const props = withDefaults(defineProps<{
     line: OrderLine;
     others?: OrderLine[];
-    products: Product[];
+    products: ProductChoice[];
     submit: (payload: SplitLinePayload) => Promise<unknown>;
 }>(), { others: () => [] });
 const emit = defineEmits<{ saved: []; cancel: [] }>();

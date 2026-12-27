@@ -6,14 +6,14 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import ProductPicker from '../products/ProductPicker.vue';
 import PurchaseLineField from './PurchaseLineField.vue';
 import { lineLabel } from '../../../domain/supplierOrderLines.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 import type { AddedLine } from '../../../domain/supplierOrderGroups.ts';
 import { present } from '../../../domain/present.ts';
 
 const { t } = useI18n();
 
 const props = defineProps<{
-    products: Product[];
+    products: ProductChoice[];
 }>();
 const productId = defineModel<string>({ default: '' });
 const emit = defineEmits<{ add: [added: { lines: AddedLine[]; grouped: boolean }] }>();

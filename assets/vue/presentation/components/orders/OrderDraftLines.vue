@@ -9,9 +9,9 @@ import { formatCents } from '../../../i18n/useMoney.ts';
 import { linePrice } from '../../../domain/splitLine.ts';
 import { MAX_QUANTITY } from '../../../domain/orderDraft.ts';
 import type { DraftLine } from '../../../domain/orderDraft.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
-const props = defineProps<{ lines: DraftLine[]; products: Product[] }>();
+const props = defineProps<{ lines: DraftLine[]; products: ProductChoice[] }>();
 const emit = defineEmits<{ quantity: [key: string, quantity: number]; remove: [key: string] }>();
 const { t } = useI18n();
 

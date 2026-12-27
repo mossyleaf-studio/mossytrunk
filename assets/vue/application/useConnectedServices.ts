@@ -1,13 +1,13 @@
 import { computed, onMounted } from 'vue';
 import { intlLocale } from '../i18n/locale.ts';
 import { announceConnectionOutcome } from './announceConnectionOutcome.ts';
-import { useProducts } from './useProducts.ts';
+import { useProductChoices } from './useProductChoices.ts';
 import { useServiceImporters } from './useServiceImporters.ts';
 import { useServices } from './useServices.ts';
 
 export function useConnectedServices() {
     const services = useServices();
-    const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
+    const { articles: products, loadError: productsError, load: loadProducts } = useProductChoices();
     const { importers, importerOf, importingSales } = useServiceImporters(services.added);
     const allAdded = computed(() => services.services.value.every((service) => service.connection));
     const available = computed(() => new Intl.ListFormat(intlLocale() ?? undefined, { type: 'disjunction' }).format(services.services.value.map((service) => service.label)));

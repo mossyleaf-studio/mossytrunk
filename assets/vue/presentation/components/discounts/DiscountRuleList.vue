@@ -14,11 +14,11 @@ import { pricingDay, regularPrice, savingOn } from '../../../domain/rulePrice.ts
 import { formatDate } from '../../../i18n/useDate.ts';
 import type { DiscountRule, DiscountRuleTarget } from '../../../domain/discountRule.ts';
 import type { TargetCategory } from '../../../domain/discountTargets.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
 const props = withDefaults(defineProps<{
     rules: DiscountRule[];
-    products: Product[];
+    products: ProductChoice[];
     categories?: TargetCategory[];
     title: string;
     selectedId?: string | null | undefined;

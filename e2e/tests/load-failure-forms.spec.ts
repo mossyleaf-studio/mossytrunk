@@ -50,26 +50,26 @@ test('an event form whose workspace margin fails to load says so and offers a re
 
 test('the order drawer says so and offers a retry when its products fail to load', async ({ page }) => {
     await withoutPreload(page);
-    await page.route('**/api/products', (route) => route.fulfill(failure));
+    await page.route('**/api/products/choices', (route) => route.fulfill(failure));
     await page.goto('/orders');
 
     await page.getByRole('button', { name: 'Nouvelle commande' }).click();
 
     const failureNotice = page.getByRole('dialog').getByRole('alert').filter({ hasText: 'Base indisponible' });
     await expect(failureNotice).toBeVisible();
-    await page.unroute('**/api/products');
+    await page.unroute('**/api/products/choices');
     await failureNotice.getByRole('button', { name: 'Réessayer' }).click();
     await expect(failureNotice).toHaveCount(0);
 });
 
 test('the discount rule form says so and offers a retry when its products fail to load', async ({ page }) => {
     await withoutPreload(page);
-    await page.route('**/api/products', (route) => route.fulfill(failure));
+    await page.route('**/api/products/choices', (route) => route.fulfill(failure));
     await page.goto('/discounts');
 
     await page.getByRole('button', { name: 'Nouvelle remise' }).click();
 
-    await failThenRetry(page, page.getByRole('dialog'), '**/api/products');
+    await failThenRetry(page, page.getByRole('dialog'), '**/api/products/choices');
 });
 
 test('a restock form whose events fail to load says so and offers a retry', async ({ page }) => {
@@ -96,10 +96,10 @@ test('a release form whose events fail to load says so and offers a retry', asyn
 
 test('the connected services card says so and offers a retry when the products fail to load', async ({ page }) => {
     await withoutPreload(page);
-    await page.route('**/api/products', (route) => route.fulfill(failure));
+    await page.route('**/api/products/choices', (route) => route.fulfill(failure));
     await page.goto('/settings');
 
-    await failThenRetry(page, page.getByRole('main'), '**/api/products');
+    await failThenRetry(page, page.getByRole('main'), '**/api/products/choices');
 });
 
 test('a product whose stock history fails to load says so and offers a retry', async ({ page, request }) => {

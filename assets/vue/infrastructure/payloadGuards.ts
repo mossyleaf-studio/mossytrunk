@@ -1,7 +1,7 @@
 import type { ArtistAuthorOverview } from '../domain/accounting.ts';
 import type { Commission, CommissionSummary } from '../domain/commission.ts';
 import type { Order, OrderSummary } from '../domain/order.ts';
-import type { Product, ProductDetail, StockHistoryItem } from '../domain/product.ts';
+import type { Product, ProductChoice, ProductDetail, StockHistoryItem } from '../domain/product.ts';
 import type { SupplierOrder } from '../domain/supplierOrder.ts';
 
 type Guard<T> = (data: unknown) => data is T;
@@ -39,6 +39,16 @@ const isProduct: Guard<Product> = (data): data is Product => isFields(data)
     && itemsOf(data, 'formats', ['price']);
 
 export const isProducts = listOf(isProduct);
+
+const isProductChoice: Guard<ProductChoice> = (data): data is ProductChoice => isFields(data)
+    && hasTexts(data, ['id', 'displayName'])
+    && hasAmounts(data, ['sellingPrice'])
+    && Array.isArray(data['variants'])
+    && Array.isArray(data['activeVariants'])
+    && itemsOf(data, 'formats', ['price'])
+    && itemsOf(data, 'priceHistory', ['price']);
+
+export const isProductChoices = listOf(isProductChoice);
 
 export const isProductDetail: Guard<ProductDetail> = (data): data is ProductDetail => isFields(data) && isProduct(data['product']);
 

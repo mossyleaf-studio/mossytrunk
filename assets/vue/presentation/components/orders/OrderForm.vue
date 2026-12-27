@@ -5,7 +5,7 @@ import type { SalesChannel } from '../../../domain/channel.ts';
 import type { DiscountRule } from '../../../domain/discountRule.ts';
 import { eventOn, takesEvent, type EventSummary } from '../../../domain/event.ts';
 import type { PlacedOrder } from '../../../domain/order.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 import type { OrderPayload } from '../../../domain/orderPayload.ts';
 import { unitsOf } from '../../../domain/orderUnits.ts';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
@@ -28,7 +28,7 @@ import { manualRulesOn } from '../../../domain/discountRule.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = withDefaults(defineProps<{
-    products: Product[];
+    products: ProductChoice[];
     discountRules?: DiscountRule[];
     channels?: SalesChannel[];
     events?: EventSummary[];

@@ -14,11 +14,11 @@ import { currencySymbol } from '../../../i18n/useMoney.ts';
 import { CURRENCY } from '../../../domain/cents.ts';
 import { ADJUSTMENT_UNITS, CHANNEL_PRICE_MODES, UNCHANGED, NO_FORMAT, concernedBy, mainChannelOf, previewChannelPrice, priceOn } from '../../../domain/useChannelPrices.ts';
 import type { SalesChannel } from '../../../domain/channel.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 import type { ChannelPriceChange } from '../../../domain/useChannelPrices.ts';
 import type { FieldErrors } from '../../composables/useFormSubmit.ts';
 
-const props = withDefaults(defineProps<{ channels: SalesChannel[]; products: Product[]; format: string; errors?: FieldErrors }>(), { errors: () => ({}) });
+const props = withDefaults(defineProps<{ channels: SalesChannel[]; products: ProductChoice[]; format: string; errors?: FieldErrors }>(), { errors: () => ({}) });
 const change = defineModel<ChannelPriceChange>({ required: true });
 const { t } = useI18n();
 

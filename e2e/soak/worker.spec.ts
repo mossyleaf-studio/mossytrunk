@@ -7,7 +7,7 @@ import { createEvent, createProduct, createCategory, placeOrder } from '../tests
 const BATCHES = Number(process.env['SOAK_BATCHES'] || 25);
 const ROUNDS_PER_BATCH = 5;
 const MEMORY_BOUND = 1024 * 1024;
-const REFERENCE_URLS = ['/api/products', '/api/categories', '/api/events', '/api/orders', '/api/discount-rules', '/api/supplier-orders', '/api/sales-channels'];
+const REFERENCE_URLS = ['/api/products', '/api/products/choices', '/api/categories', '/api/events', '/api/orders', '/api/discount-rules', '/api/supplier-orders', '/api/sales-channels'];
 const READ_URLS = [...REFERENCE_URLS, '/api/dashboard', '/api/planning'];
 const PAGES = ['/dashboard', '/products', '/orders', '/events'];
 const COUNTED = new Set<string | symbol>(['get', 'post']);

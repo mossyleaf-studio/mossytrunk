@@ -116,6 +116,7 @@ Prices, price history entries, channel and usual prices and low-stock thresholds
 | `ArchiveCategory` / `RestoreCategory` / `DeleteCategory` | `PUT` / `DELETE /api/categories/{id}/archive`, `DELETE /api/categories/{id}` → 204 |
 | `DeleteProducts` | `POST /api/products/deletion` `{productIds[]}` → `{deleted}` |
 | `ListProducts` | `GET /api/products` (sorted by category then name; includes `displayName`, `categoryId`, `categoryName`, `activeVariants`, `archived`, `archivedItself`) |
+| `ListProductChoices` | `GET /api/products/choices` (every page that only chooses or names a product; same order as `ListProducts`; each product holds `id`, `reference`, `displayName`, `categoryId`, `categoryName`, `kind`, `archived`, `variants`, `activeVariants`, `collectionId`, `collectionName`, `sellingPrice`, `channelPrices`, `formats`, `priceHistory`, and no stock, cost or sales) |
 | `CreateCategory` / `UpdateCategory` / `ListCategories` | `POST` `{name, color?, code?, variants?, prefixesNames?, usualPrices?}` / `PUT /{id}` `{name, color, code?, variants?, prefixesNames?, archivedVariants?, usualPrices?}` / `GET /api/categories` → `{id, name, code, color, variants, prefixesNames, archivedVariants, archived, usualPrices}` |
 | `RenameTypeVariant` | `POST /api/categories/{id}/variant-renaming` `{from, to}` |
 | `SuggestCategoryCode` | `GET /api/categories/code-suggestion?name=` → `{code}` |

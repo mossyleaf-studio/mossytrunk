@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef } from 'vue';
-import { activeOf, articlesOf, suppliesOf, type Product } from '../domain/product.ts';
+import { activeOf, type Product } from '../domain/product.ts';
 import { loadProducts } from '../infrastructure/api/products.ts';
 
 export function useProducts() {
@@ -18,9 +18,5 @@ export function useProducts() {
     }
 
     const activeProducts = computed(() => activeOf(products.value));
-    const articles = computed(() => articlesOf(products.value));
-    const activeArticles = computed(() => activeOf(articles.value));
-    const activeSupplies = computed(() => activeOf(suppliesOf(products.value)));
-
-    return { products, activeProducts, articles, activeArticles, activeSupplies, loading, loadError, load };
+    return { products, activeProducts, loading, loadError, load };
 }

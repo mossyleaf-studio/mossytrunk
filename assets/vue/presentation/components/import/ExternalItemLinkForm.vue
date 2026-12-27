@@ -12,11 +12,11 @@ import { useDraftLines } from '../../../application/useDraftLines.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import type { ExternalItem, LinkedLine } from '../../../domain/serviceImport.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
 const props = defineProps<{
     item: ExternalItem;
-    products: Product[];
+    products: ProductChoice[];
     submit: (id: string, lines: LinkedLine[], outsideCatalogue: boolean) => Promise<unknown>;
 }>();
 const emit = defineEmits<{ saved: [item: ExternalItem]; cancel: [] }>();

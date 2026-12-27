@@ -104,11 +104,24 @@ final class PagePreloadTest extends WebTestCase
         self::assertSame('2026', Json::string($preloaded, '/api/reports/products/analysis?period=2026', 'period', 'choice'));
     }
 
+    public function testOnlyTheProductsPagePreloadsTheFullProductList(): void
+    {
+        $client = self::signedInClient();
+        $id = '01M3SZ3G7ZEJ76R9Z0S55P53TQ';
+
+        foreach (['/settings', '/orders', "/orders/$id", '/supplier-orders', "/supplier-orders/$id", '/discounts', "/channels/$id"] as $page) {
+            $preloaded = $this->preloadedOn($client, $page);
+            self::assertArrayHasKey('/api/products/choices', $preloaded, $page);
+            self::assertArrayNotHasKey('/api/products', $preloaded, $page);
+        }
+        self::assertArrayHasKey('/api/products', $this->preloadedOn($client, '/products'));
+    }
+
     public function testAMissingResourceIsLeftForThePageToFetch(): void
     {
         $client = self::signedInClient();
 
-        self::assertSame(['/api/products', '/api/sales-channels', '/api/discount-rules'], array_keys($this->preloadedOn($client, '/orders/01M3SZ3G7ZEJ76R9Z0S55P53TQ')));
+        self::assertSame(['/api/products/choices', '/api/sales-channels', '/api/discount-rules'], array_keys($this->preloadedOn($client, '/orders/01M3SZ3G7ZEJ76R9Z0S55P53TQ')));
         self::assertSame(['/api/categories', '/api/events/01M3SZ3G7ZEJ76R9Z0S55P53TQ/stock-checks', '/api/planning-settings'], array_keys($this->preloadedOn($client, '/events/01M3SZ3G7ZEJ76R9Z0S55P53TQ')));
     }
 

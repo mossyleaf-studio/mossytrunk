@@ -1,10 +1,10 @@
 import { computed, reactive } from 'vue';
 import type { DiscountRule } from '../domain/discountRule.ts';
-import type { Product } from '../domain/product.ts';
+import type { ProductChoice } from '../domain/product.ts';
 import { actionOf, emptyForm, fromRule } from '../domain/discountRuleForm.ts';
 import { pricingDay, regularPrice, savingOn } from '../domain/rulePrice.ts';
 
-export function useDiscountRuleForm(rule: DiscountRule | null | undefined, products: () => Product[]) {
+export function useDiscountRuleForm(rule: DiscountRule | null | undefined, products: () => ProductChoice[]) {
     const form = reactive(rule ? fromRule(rule) : emptyForm());
     const action = computed(() => actionOf(form));
 

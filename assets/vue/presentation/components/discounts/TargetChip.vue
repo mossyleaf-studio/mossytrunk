@@ -10,9 +10,9 @@ import { targetColor, targetLabel } from '../../composables/discountWording.ts';
 import { precisionOf } from '../../../domain/discountTargets.ts';
 import type { DiscountTarget } from '../../../domain/discountRule.ts';
 import type { TargetCategory } from '../../../domain/discountTargets.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
-const props = withDefaults(defineProps<{ products: Product[]; categories: TargetCategory[]; invalid?: boolean }>(), { invalid: false });
+const props = withDefaults(defineProps<{ products: ProductChoice[]; categories: TargetCategory[]; invalid?: boolean }>(), { invalid: false });
 const target = defineModel<DiscountTarget>({ required: true });
 const emit = defineEmits<{ remove: [] }>();
 const { t } = useI18n();

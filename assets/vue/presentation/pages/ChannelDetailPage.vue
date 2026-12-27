@@ -18,12 +18,12 @@ import ChannelSupplies from '../components/channels/ChannelSupplies.vue';
 import SalesChannelForm from '../components/channels/SalesChannelForm.vue';
 import type { ChannelCost } from '../../domain/channel.ts';
 import type { ChannelCostPayload, ChannelPayload } from '../../domain/channelPayload.ts';
-import type { Product } from '../../domain/product.ts';
+import type { ProductChoice } from '../../domain/product.ts';
 import { mainChannelOf } from '../../domain/useChannelPrices.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl, queryText } from '../../application/useQueryState.ts';
-import { useProducts } from '../../application/useProducts.ts';
+import { useProductChoices } from '../../application/useProductChoices.ts';
 import { useProductWrites } from '../../application/useProductWrites.ts';
 import { useSalesChannel } from '../../application/useSalesChannel.ts';
 import { useSalesChannels } from '../../application/useSalesChannels.ts';
@@ -40,14 +40,14 @@ const { channel, loadError: channelError, load: loadOne, offerSupplies, addCost,
 const { run } = useMutation({ reload: () => loadChannel() });
 const done = useSaved({ reload: () => loadChannel() });
 const services = useServices();
-const { activeArticles, activeSupplies, loadError: productsError, load: loadProducts } = useProducts();
+const { activeArticles, activeSupplies, loadError: productsError, load: loadProducts } = useProductChoices();
 const { batchUpdate, setChannelPrice } = useProductWrites();
 
 const failure = firstError(channelError, salesChannels.loadError, productsError);
 const search = queryText('q', '');
 const editOpen = ref(false);
 const batchOpen = ref(false);
-const pricing = ref<Product | null>(null);
+const pricing = ref<ProductChoice | null>(null);
 const priceOpen = ref(false);
 const pricingFormat = ref<string | null>(null);
 
@@ -55,7 +55,7 @@ const savePrice = async (price: number | null, custom: boolean) => {
     if (pricing.value) await setChannelPrice(pricing.value.id, props.channelId, { price, custom, format: pricingFormat.value });
 };
 
-function openPrice(product: Product, format: string | null) {
+function openPrice(product: ProductChoice, format: string | null) {
     pricing.value = product;
     pricingFormat.value = format;
     priceOpen.value = true;

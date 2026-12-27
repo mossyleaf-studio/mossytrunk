@@ -10,13 +10,13 @@ import type { Order, OrderLine } from '../../../domain/order.ts';
 import type { IdentifyLinePayload, SplitLinePayload } from '../../../domain/orderPayload.ts';
 import { unitsOf } from '../../../domain/orderUnits.ts';
 import { settleableWith } from '../../../domain/splitLine.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 import { useModalTarget } from '../../composables/useModalTarget.ts';
 import { useMutation, useMutationBusy } from '../../../application/useMutation.ts';
 import { useOrderLineWrites } from '../../../application/useOrderWrites.ts';
 import { useSaved } from '../../../application/useSaved.ts';
 
-const props = defineProps<{ order: Order; products: Product[]; reload: () => Promise<unknown> }>();
+const props = defineProps<{ order: Order; products: ProductChoice[]; reload: () => Promise<unknown> }>();
 
 const { t } = useI18n();
 const { identifyLine, markLineOutsideCatalogue, splitLine } = useOrderLineWrites();

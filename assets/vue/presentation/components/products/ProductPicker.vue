@@ -7,10 +7,10 @@ import VariantChoice from './VariantChoice.vue';
 import { formatCents } from '../../../i18n/useMoney.ts';
 import { sameVariant } from '../../../domain/variantLabel.ts';
 import { severalPrices } from '../../../domain/useChannelPrices.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
 const props = withDefaults(defineProps<{
-    products: Product[];
+    products: ProductChoice[];
     label?: string | null | undefined;
     placeholder?: string | null | undefined;
     variantLabel?: string | null | undefined;
@@ -26,8 +26,8 @@ const error = ref<string | null>(null);
 
 const offered = computed(() => props.products.filter((product) => !product.archived || product.id === productId.value));
 const product = computed(() => offered.value.find((candidate) => candidate.id === productId.value) ?? null);
-const priceLabel = (candidate: Product) => (severalPrices(candidate) ? t('products.list.from', { price: formatCents(candidate.sellingPrice) }) : formatCents(candidate.sellingPrice));
-const nameOf = (candidate: Product) => (props.withPrice ? `${candidate.displayName} — ${priceLabel(candidate)}` : candidate.displayName);
+const priceLabel = (candidate: ProductChoice) => (severalPrices(candidate) ? t('products.list.from', { price: formatCents(candidate.sellingPrice) }) : formatCents(candidate.sellingPrice));
+const nameOf = (candidate: ProductChoice) => (props.withPrice ? `${candidate.displayName} — ${priceLabel(candidate)}` : candidate.displayName);
 const productOptions = computed(() => offered.value.map((candidate) => ({ value: candidate.id, label: nameOf(candidate) })));
 const variants = computed(() => (product.value ? [...product.value.activeVariants, ...props.extraVariants]
     .filter((option, index, all) => all.findIndex((other) => sameVariant(other, option)) === index) : []));

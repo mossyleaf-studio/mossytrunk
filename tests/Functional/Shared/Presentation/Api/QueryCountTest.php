@@ -35,6 +35,20 @@ final class QueryCountTest extends WebTestCase
         self::assertSame(array_combine($urls, $before), array_combine($urls, $after));
     }
 
+    public function testProductChoicesDoNotQueryOrLoadOncePerProduct(): void
+    {
+        $client = self::signedInClient();
+        $category = CategoriesApi::create($client, 'Print', ['A4', 'A3']);
+        $url = '/api/products/choices';
+
+        $this->newDesignedPrints($client, $category, 1);
+        $before = [$this->queriesOf($client, $url), $this->managedEntitiesOf($client, $url)];
+
+        $this->newDesignedPrints($client, $category, 4);
+
+        self::assertSame($before, [$this->queriesOf($client, $url), $this->managedEntitiesOf($client, $url)]);
+    }
+
     public function testStockCheckAndCatalogueExportDoNotQueryOncePerProduct(): void
     {
         $client = self::signedInClient();
@@ -95,6 +109,16 @@ final class QueryCountTest extends WebTestCase
         $queriesForMany = $this->readsOfBatch($client, $many);
 
         self::assertSame($queriesForFew, $queriesForMany);
+    }
+
+    private function newDesignedPrints(KernelBrowser $client, string $category, int $count): void
+    {
+        foreach ($this->newPrints($client, $category, $count) as $product) {
+            $collection = $this->post($client, '/api/design-collections', ['name' => uniqid('Collection ')]);
+            $client->jsonRequest('PUT', "/api/products/$product/channel-prices/".$this->mainChannel($client), ['price' => 1_800, 'format' => 'A4']);
+            $client->jsonRequest('POST', "/api/products/$product/design", ['collectionId' => $collection]);
+            self::assertResponseIsSuccessful();
+        }
     }
 
     /**

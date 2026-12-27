@@ -7,11 +7,11 @@ import IconButton from '../ui/IconButton.vue';
 import TargetSearch from './TargetSearch.vue';
 import type { DiscountCondition } from '../../../domain/discountRule.ts';
 import type { TargetCategory } from '../../../domain/discountTargets.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 import type { FieldErrors } from '../../composables/useFormSubmit.ts';
 
 const props = withDefaults(defineProps<{
-    products: Product[];
+    products: ProductChoice[];
     categories: TargetCategory[];
     index: number;
     errors: FieldErrors;
