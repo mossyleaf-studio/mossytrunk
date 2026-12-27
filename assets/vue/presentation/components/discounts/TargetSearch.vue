@@ -22,10 +22,10 @@ import { rowKey } from '../../composables/useRowKey.ts';
 import { useTypedFilter } from '../../composables/useTypedFilter.ts';
 import type { DiscountTarget } from '../../../domain/discountRule.ts';
 import type { TargetCategory } from '../../../domain/discountTargets.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
 const props = withDefaults(defineProps<{
-    products: Product[];
+    products: ProductChoice[];
     categories: TargetCategory[];
     label: string;
     invalidAt?: (position: number) => boolean;

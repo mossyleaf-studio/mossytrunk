@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOrder, isOrderSummaries, isProductDetail, isProducts, isStockHistory, isSupplierOrder, isSupplierOrders, isCommission } from './payloadGuards.ts';
+import { isOrder, isOrderSummaries, isProductChoices, isProductDetail, isProducts, isStockHistory, isSupplierOrder, isSupplierOrders, isCommission } from './payloadGuards.ts';
 
 const summary = { id: 'o1', reference: 'CMD-1', subtotal: 1000, discountTotal: 100, total: 900, profit: 300, unknownCosts: 0, unidentifiedLines: 0 };
 const order = {
@@ -86,5 +86,24 @@ describe('payload guards', () => {
         expect(isCommission(commission)).toBe(true);
         expect(isCommission({ ...commission, documents: undefined })).toBe(false);
         expect(isCommission({ ...commission, documents: ['receipt'] })).toBe(false);
+    });
+});
+
+describe('product choices', () => {
+    const choice = { id: 'p1', displayName: 'Print', sellingPrice: 500, variants: [], activeVariants: [], formats: [{ price: 500 }], priceHistory: [{ price: 500 }] };
+
+    it('accepts a light product list', () => {
+        expect(isProductChoices([choice])).toBe(true);
+    });
+
+    it('refuses what is not a product list', () => {
+        expect(isProductChoices({ detail: 'nope' })).toBe(false);
+        expect(isProductChoices([null])).toBe(false);
+        expect(isProductChoices([{ ...choice, displayName: 3 }])).toBe(false);
+        expect(isProductChoices([{ ...choice, sellingPrice: '500' }])).toBe(false);
+        expect(isProductChoices([{ ...choice, variants: null }])).toBe(false);
+        expect(isProductChoices([{ ...choice, activeVariants: 'A4' }])).toBe(false);
+        expect(isProductChoices([{ ...choice, formats: [{ price: '1' }] }])).toBe(false);
+        expect(isProductChoices([{ ...choice, priceHistory: undefined }])).toBe(false);
     });
 });

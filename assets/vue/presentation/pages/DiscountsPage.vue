@@ -13,7 +13,7 @@ import DiscountRuleForm from '../components/discounts/DiscountRuleForm.vue';
 import DiscountRuleList from '../components/discounts/DiscountRuleList.vue';
 import type { DiscountRule, DiscountRulePayload } from '../../domain/discountRule.ts';
 import { useDiscountRules } from '../../application/useDiscountRules.ts';
-import { useProducts } from '../../application/useProducts.ts';
+import { useProductChoices } from '../../application/useProductChoices.ts';
 import { useCategories } from '../../application/useCategories.ts';
 import { takeQuery } from '../../application/useQueryState.ts';
 import { useMutation } from '../../application/useMutation.ts';
@@ -21,7 +21,7 @@ import { useToast } from '../../application/useToast.ts';
 import { useSaved } from '../../application/useSaved.ts';
 
 const { rules, loadError, currentRules, pastRules, load, create, update, setActive, remove } = useDiscountRules();
-const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
+const { articles: products, loadError: productsError, load: loadProducts } = useProductChoices();
 const { categories, load: loadCategories } = useCategories();
 const toast = useToast();
 const { run } = useMutation({ reload: () => load() });

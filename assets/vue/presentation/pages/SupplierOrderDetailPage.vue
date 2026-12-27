@@ -17,7 +17,7 @@ import { formatDate, formatDateTime } from '../../i18n/useDate.ts';
 import { leaveAfterSave } from '../../application/useNavigation.ts';
 import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
-import { useProducts } from '../../application/useProducts.ts';
+import { useProductChoices } from '../../application/useProductChoices.ts';
 import { useCategories } from '../../application/useCategories.ts';
 import { useSupplierOrders } from '../../application/useSupplierOrders.ts';
 import { SUPPLIER_ORDER_STATUSES } from '../composables/supplierOrderWording.ts';
@@ -31,7 +31,7 @@ const props = defineProps<{ orderId: string }>();
 
 const { loadOne, update, remove, receive, merge, list } = useSupplierOrders();
 const { suppliers, loadError: suppliersError, load: loadSuppliers, saveAndReload } = useSuppliers();
-const { products, loadError: productsError, load: loadProducts } = useProducts();
+const { products, loadError: productsError, load: loadProducts } = useProductChoices();
 const { categories, load: loadCategories } = useCategories();
 
 const { run } = useMutation();

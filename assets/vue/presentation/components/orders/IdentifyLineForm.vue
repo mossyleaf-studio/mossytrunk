@@ -11,12 +11,12 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import type { OrderLine } from '../../../domain/order.ts';
 import type { IdentifyLinePayload } from '../../../domain/orderPayload.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 import { present } from '../../../domain/present.ts';
 
 const props = defineProps<{
     line: Pick<OrderLine, 'quantity' | 'unitPrice'>;
-    products: Product[];
+    products: ProductChoice[];
     submit: (payload: IdentifyLinePayload) => Promise<unknown>;
 }>();
 const emit = defineEmits<{ saved: [name: string]; cancel: [] }>();

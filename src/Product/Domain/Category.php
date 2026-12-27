@@ -150,11 +150,6 @@ class Category
         $this->archivedVariants = $archived->archivedLabels();
     }
 
-    public function isVariantArchived(string $variant): bool
-    {
-        return $this->variantSet()->isArchived($variant);
-    }
-
     public function archive(\DateTimeImmutable $at): void
     {
         $this->archivedAt ??= $at;
@@ -189,7 +184,12 @@ class Category
 
     public function nameProduct(string $productName): string
     {
-        return $this->prefixesNames ? \sprintf('%s %s', $this->name, $productName) : $productName;
+        return self::productName($this->name, $this->prefixesNames, $productName);
+    }
+
+    public static function productName(string $categoryName, bool $prefixesNames, string $productName): string
+    {
+        return $prefixesNames ? \sprintf('%s %s', $categoryName, $productName) : $productName;
     }
 
     public static function paletteColor(int $index): string

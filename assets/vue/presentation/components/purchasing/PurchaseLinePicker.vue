@@ -6,13 +6,13 @@ import BaseButton from '../ui/BaseButton.vue';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import ProductLineAdd from './ProductLineAdd.vue';
 import CategoryLinesAdd from './CategoryLinesAdd.vue';
-import type { Category, Product } from '../../../domain/product.ts';
+import type { Category, ProductChoice } from '../../../domain/product.ts';
 import type { AddedLine } from '../../../domain/supplierOrderGroups.ts';
 
 const { t } = useI18n();
 
 defineProps<{
-    products: Product[];
+    products: ProductChoice[];
     categories: Category[];
 }>();
 const mode = defineModel<string>('mode', { default: 'product' });

@@ -27,16 +27,27 @@ export interface ProductPotential {
     revenue: Cents;
 }
 
-export interface Product {
+export interface ProductChoice {
     id: string;
     reference: string;
-    name: string;
     displayName: string;
     categoryId: string;
     categoryName: string;
     sellingPrice: Cents;
-    buyingPrice: Cents;
     variants: string[];
+    activeVariants: string[];
+    archived: boolean;
+    collectionId: string | null;
+    collectionName: string | null;
+    channelPrices: Record<string, Cents>;
+    priceHistory: ProductPriceChange[];
+    kind: string;
+    formats: ProductFormat[];
+}
+
+export interface Product extends ProductChoice {
+    name: string;
+    buyingPrice: Cents;
     salesYear: number;
     unitsSold: number;
     sales: Cents;
@@ -46,16 +57,8 @@ export interface Product {
     negativeStock: boolean;
     stockUnitCost: Cents;
     stock: ProductStockItem[];
-    activeVariants: string[];
-    archived: boolean;
     archivedItself: boolean;
-    collectionId: string | null;
-    collectionName: string | null;
-    channelPrices: Record<string, Cents>;
-    priceHistory: ProductPriceChange[];
-    kind: string;
     potential: ProductPotential;
-    formats: ProductFormat[];
     designVariants: string[] | null;
 }
 

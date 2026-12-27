@@ -23,6 +23,6 @@ final readonly class OrdersPageController
     {
         $orders = null === $event ? '/api/orders' : "/api/orders?eventId=$event";
 
-        return $this->page->render('OrdersPage', 'orders', preload: [$orders, '/api/products', '/api/events', '/api/services', '/api/sales-channels', '/api/discount-rules']);
+        return $this->page->render('OrdersPage', 'orders', preload: [$orders, '/api/products/choices', '/api/events', '/api/services', '/api/sales-channels', '/api/discount-rules']);
     }
 }

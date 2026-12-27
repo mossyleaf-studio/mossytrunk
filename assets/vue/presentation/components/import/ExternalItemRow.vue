@@ -5,11 +5,11 @@ import BaseButton from '../ui/BaseButton.vue';
 import ExternalItemLinkForm from './ExternalItemLinkForm.vue';
 import { isToLink } from '../../../domain/serviceImport.ts';
 import type { ExternalItem, LinkedLine } from '../../../domain/serviceImport.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 
 const props = defineProps<{
     item: ExternalItem;
-    products: Product[];
+    products: ProductChoice[];
     submit: (id: string, lines: LinkedLine[], outsideCatalogue: boolean) => Promise<unknown>;
 }>();
 const emit = defineEmits<{ linked: [item: ExternalItem] }>();

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Cents } from '../../../domain/cents.ts';
 import type { SalesChannel } from '../../../domain/channel.ts';
-import type { Product } from '../../../domain/product.ts';
+import type { ProductChoice } from '../../../domain/product.ts';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseMoneyField from '../ui/BaseMoneyField.vue';
 import BaseSwitch from '../ui/BaseSwitch.vue';
@@ -16,7 +16,7 @@ import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 
 const props = defineProps<{
-    product: Product;
+    product: ProductChoice;
     channel: SalesChannel;
     main: SalesChannel;
     format?: string | null;

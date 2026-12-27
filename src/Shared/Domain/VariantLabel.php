@@ -162,6 +162,20 @@ final class VariantLabel
         return null === $combination ? null : self::split($combination, [])[0];
     }
 
+    /**
+     * @param list<string> $labels
+     * @param list<string> $formats
+     * @param list<string> $archivedFormats
+     * @param list<string> $hiddenOptions
+     *
+     * @return list<string>
+     */
+    public static function active(array $labels, array $formats, array $archivedFormats, array $hiddenOptions): array
+    {
+        return array_values(array_filter($labels, static fn (string $label): bool => !array_any($archivedFormats, static fn (string $format): bool => self::hasFormat($label, $format))
+            && !array_any($hiddenOptions, static fn (string $option): bool => self::hasOption($label, $option, $formats))));
+    }
+
     public static function display(string $name, ?string $variant): string
     {
         return null === $variant ? $name : \sprintf('%s — %s', $name, $variant);

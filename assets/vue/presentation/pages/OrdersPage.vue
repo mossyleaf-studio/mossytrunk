@@ -26,7 +26,7 @@ import { useListChange } from '../../application/useListChange.ts';
 import { useOrderSelection } from '../../application/useOrderSelection.ts';
 import { useOrdersSync } from '../../application/useOrdersSync.ts';
 import { useDiscountRules } from '../../application/useDiscountRules.ts';
-import { useProducts } from '../../application/useProducts.ts';
+import { useProductChoices } from '../../application/useProductChoices.ts';
 import { useSalesChannels } from '../../application/useSalesChannels.ts';
 import type { PlacedOrder } from '../../domain/order.ts';
 import type { SuppliesPayload } from '../../domain/orderPayload.ts';
@@ -40,7 +40,7 @@ const { channels, loadError: channelsError, load: loadChannels } = useSalesChann
 const listError = firstError(loadError, channelsError);
 const reloadList = () => Promise.all([load(), loadChannels()]);
 const { search, unassigned, channel, unassignedCount, visible, filtering, channelOptions, channelTags, removeChannel, reset } = useOrderSearch(orders, channels);
-const { articles: products, loadError: productsError, load: loadProducts } = useProducts();
+const { articles: products, loadError: productsError, load: loadProducts } = useProductChoices();
 const { events, loadError: eventsError, load: loadEvents } = useEvents();
 const { rules: discountRules, loadError: rulesError, load: loadDiscountRules } = useDiscountRules();
 const formError = firstError(productsError, eventsError, rulesError);
