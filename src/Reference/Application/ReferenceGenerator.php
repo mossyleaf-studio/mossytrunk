@@ -12,7 +12,7 @@ use App\Shared\Application\ForgottenWithRefusal;
 
 final class ReferenceGenerator implements ForgottenWithRefusal
 {
-    /** @var array<string, array<string, true>> */
+    /** @var array<string, list<string>> */
     private array $issued = [];
 
     public function __construct(
@@ -23,12 +23,8 @@ final class ReferenceGenerator implements ForgottenWithRefusal
 
     public function next(ReferenceKind $kind, ReferenceSubject $subject): string
     {
-        $used = self::used($this->book->of($kind));
-        $reference = $this->formats->of($kind)->issue(
-            $subject,
-            fn (string $candidate): bool => $used($candidate) || isset($this->issued[$kind->value][$candidate]),
-        );
-        $this->issued[$kind->value][$reference] = true;
+        $reference = $this->formats->of($kind)->issue($subject, self::used($this->book->of($kind), $this->issued[$kind->value] ?? []));
+        $this->issued[$kind->value][] = $reference;
 
         return $reference;
     }
@@ -44,17 +40,19 @@ final class ReferenceGenerator implements ForgottenWithRefusal
     }
 
     /**
+     * @param list<string> $issued
+     *
      * @return \Closure(string): bool
      */
-    private static function used(ReferencedItems $items): \Closure
+    private static function used(ReferencedItems $items, array $issued = []): \Closure
     {
         $start = null;
         $references = [];
 
-        return static function (string $candidate) use ($items, &$start, &$references): bool {
+        return static function (string $candidate) use ($items, $issued, &$start, &$references): bool {
             if (null === $start || !str_starts_with($candidate, $start)) {
                 $start = $candidate;
-                $references = $items->referencesStartingWith($candidate);
+                $references = [...$items->referencesStartingWith($candidate), ...$issued];
             }
 
             return \in_array($candidate, $references, true);

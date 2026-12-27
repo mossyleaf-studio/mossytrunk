@@ -29,6 +29,7 @@ use App\Reference\Application\ListReferenceFormats\ListReferenceFormatsHandler;
 use App\Reference\Application\PreviewReferenceFormat\PreviewReferenceFormatHandler;
 use App\Reference\Domain\Exception\UnknownReferenceToken;
 use App\Reference\Domain\ReferenceKind;
+use App\Reference\Infrastructure\Persistence\Doctrine\DoctrineProductReferences;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\DomainExceptions;
@@ -136,6 +137,15 @@ final class ReferenceUseCasesTest extends KernelTestCase
         yield 'gap filled' => [['PRI-FOR', 'PRI-FOR-3'], 'PRI-FOR-2'];
         yield 'only a suffix used' => [['PRI-FOR-2'], 'PRI-FOR'];
         yield 'same start or other case' => [['PRI-FORET', 'PRI-FOR-2-BIS', 'PRI-FOR-02', 'pri-for'], 'PRI-FOR'];
+    }
+
+    public function testOnlyTheReferencesStartingWithTheTextAreRead(): void
+    {
+        foreach (['A_B', 'A_B-2', 'AXB', 'Z-A_B'] as $index => $reference) {
+            self::createProduct("Article $index", 100, reference: $reference);
+        }
+
+        self::assertEqualsCanonicalizing(['A_B', 'A_B-2'], self::getContainer()->get(DoctrineProductReferences::class)->referencesStartingWith('A_B'));
     }
 
     public function testTwoReferencesIssuedBeforeSavingAreDifferent(): void
