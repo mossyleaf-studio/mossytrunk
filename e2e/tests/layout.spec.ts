@@ -578,7 +578,7 @@ test('a message never covers the selection bar of the products', async ({ page, 
         await page.setViewportSize(viewport);
         await rowAction(page, archived.displayName, 'Archiver');
         const toast = page.getByTestId('toast').last();
-        await expect(toast).toContainText('archivé');
+        await expect(toast).toContainText('» archivé');
         const bar = page.getByRole('region', { name: 'Sélection' });
         await expect.poll(async () => (await boxOf(bar)).y - ((await boxOf(toast)).y + (await boxOf(toast)).height), { message: `${viewport.width} px` }).toBeGreaterThanOrEqual(0);
         await toast.getByRole('button', { name: 'Annuler' }).click();
