@@ -22,7 +22,7 @@ final class CatalogueIndex
     /** @var array<string, Product|null> */
     private array $byOwnName = [];
 
-    /** @var array<string, Product|null> */
+    /** @var array<string, Product> */
     private array $byReference = [];
 
     public function __construct(private readonly ProductRepository $products)
@@ -54,16 +54,9 @@ final class CatalogueIndex
 
     public function withReference(string $reference): ?Product
     {
-        $reference = trim($reference);
-        if ('' === $reference) {
-            return null;
-        }
-        if (!\array_key_exists($reference, $this->byReference)) {
-            $product = $this->products->findByReference($reference);
-            $this->byReference[$reference] = true === $product?->isSupply() ? null : $product;
-        }
+        $this->load();
 
-        return $this->byReference[$reference];
+        return $this->byReference[trim($reference)] ?? null;
     }
 
     /**
@@ -90,6 +83,7 @@ final class CatalogueIndex
     public function register(Product $product): void
     {
         $this->load();
+        $this->byReference[$product->reference()] = $product;
         $this->byDisplayName[mb_strtolower($product->displayName())] = $product;
         $this->byCategoryAndName[self::typedKey($product->category()->name(), $product->name())] ??= $product;
         $this->byOwnName = self::withOwnName($this->byOwnName, $product);
@@ -112,6 +106,7 @@ final class CatalogueIndex
         }
         $this->loaded = true;
         foreach ($this->products->articles() as $product) {
+            $this->byReference[$product->reference()] = $product;
             $this->byDisplayName[mb_strtolower($product->displayName())] ??= $product;
             $this->byCategoryAndName[self::typedKey($product->category()->name(), $product->name())] ??= $product;
             $this->byOwnName = self::withOwnName($this->byOwnName, $product);
