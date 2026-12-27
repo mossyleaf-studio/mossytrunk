@@ -64,6 +64,10 @@ final class CatalogueIndex
      */
     public function withVariantSku(string $sku): ?array
     {
+        if (mb_strlen(trim($sku)) > Sku::MAX_LENGTH) {
+            return null;
+        }
+
         for ($dash = mb_strrpos($sku, Sku::SEPARATOR); false !== $dash && $dash > 0; $dash = mb_strrpos(mb_substr($sku, 0, $dash), Sku::SEPARATOR)) {
             $product = $this->withReference(mb_substr($sku, 0, $dash));
             $known = $product?->variantNamed(mb_substr($sku, $dash + 1));
