@@ -142,10 +142,10 @@ final class ProductsAnalysisTest extends KernelTestCase
 
     public function testTheSleepingStockIsTheSameForEveryPeriodThatReachesToday(): void
     {
-        self::mockTime('2026-11-24 12:00');
+        self::mockTime('2027-01-10 12:00');
         $handler = self::getContainer()->get(GetProductsAnalysisHandler::class);
 
-        foreach (['12m', '2026', 'all'] as $period) {
+        foreach (['12m', '2027', 'all'] as $period) {
             self::assertSame(['cost' => 4_600, 'stockCost' => 8_550], $handler($period)->totals['sleepingStock'], $period);
         }
     }
