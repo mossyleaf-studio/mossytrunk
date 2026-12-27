@@ -67,6 +67,11 @@ final class SumUpCatalogueReaderTest extends TestCase
         (new SumUpCatalogueReader())->lines("Foo,Bar\r\n1,2\r\n");
     }
 
+    public function testSpacesAroundACellAreNotPartOfTheReference(): void
+    {
+        self::assertSame('mug', (new SumUpCatalogueReader())->lines("Item name\r\n  Mug  ")[0]->externalRef);
+    }
+
     public function testANameOrCategoryCellUpToTheBoundIsRead(): void
     {
         $lines = (new SumUpCatalogueReader())->lines("Item name,Category\r\n".str_repeat('é', 1_000).','.str_repeat('c', 1_000));
