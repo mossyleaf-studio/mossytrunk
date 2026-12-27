@@ -28,6 +28,13 @@ final class SumUpCatalogueCsvTest extends TestCase
         );
     }
 
+    public function testANameThatLooksLikeAFormulaIsWrittenAsItIs(): void
+    {
+        $csv = (new SumUpCatalogueCsv())->of([new CatalogueItem('=1+1', '@Sticker', '-001', Money::cents(400), [])]);
+
+        self::assertStringEndsWith("\r\n=1+1,,4.00,,No,,-001,,@Sticker\r\n", $csv);
+    }
+
     public function testAnEmptyCatalogueHasOnlyTheHeader(): void
     {
         self::assertSame("Item name,Variations,Price,Tax rate (%),Track inventory?,Quantity,SKU,Description,Category\r\n", (new SumUpCatalogueCsv())->of([]));

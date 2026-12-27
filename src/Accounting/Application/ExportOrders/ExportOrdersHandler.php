@@ -38,15 +38,15 @@ final readonly class ExportOrdersHandler
         foreach ($orders as $order) {
             $placedAt = BusinessTime::local($order->placedAt);
             $rows[] = [
-                $order->reference,
-                $order->externalReferences,
+                Csv::text($order->reference),
+                Csv::text($order->externalReferences),
                 $placedAt->format('d/m/Y'),
                 $placedAt->format('H:i'),
-                $this->connectors->labelOf($order->source),
-                $order->eventName ?? '',
-                $this->payment($order->paymentMethod),
+                Csv::text($this->connectors->labelOf($order->source)),
+                Csv::text($order->eventName ?? ''),
+                Csv::text($this->payment($order->paymentMethod)),
                 (string) $order->items,
-                $order->detail,
+                Csv::text($order->detail),
                 self::amount($order->subtotal),
                 self::amount($order->discounts),
                 self::amount($order->shipping),
