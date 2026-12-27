@@ -518,6 +518,7 @@ describe('strict typed lint', { timeout: 60000 }, () => {
     const rulesOf = async (code, filePath) => (await messagesOf(code, filePath)).map(({ ruleId }) => ruleId);
     const bad = [
         ['any', 'export const f = (x: any) => x;', '@typescript-eslint/no-explicit-any'],
+        ['unreachable code', 'export function f() {\n    return 1;\n    f();\n}', 'no-unreachable'],
         ['an unsafe any', 'export const f = (text: string): string => JSON.parse(text);', '@typescript-eslint/no-unsafe-return'],
         ['a floating promise', 'const save = async () => {};\nexport function go() { save(); }', '@typescript-eslint/no-floating-promises'],
         ['a non-null assertion', 'export const f = (x?: string) => x!;', '@typescript-eslint/no-non-null-assertion'],

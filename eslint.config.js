@@ -118,7 +118,9 @@ const applicationCode = {
     ignores: ['assets/**/*.test.ts', 'assets/**/*Harness.ts', 'assets/vitest.setup.ts'],
 };
 
-const strictTyped = Object.assign({}, ...tseslint.configs.strictTypeChecked.map((config) => config.rules));
+const strictTyped = Object.assign({}, ...tseslint.configs.strictTypeChecked.map(({ name, rules }) => (name === 'typescript-eslint/eslint-recommended'
+    ? Object.fromEntries(Object.entries(rules).filter(([, level]) => level !== 'off'))
+    : rules)));
 
 const legacyBrowser = {
     'assets/vue/application/leaveGuard.ts': 'returnValue is deprecated, but browsers older than Chrome 119 only ask before leaving when it is set',
