@@ -27,4 +27,16 @@ final class CatalogueIndexTest extends TestCase
         self::assertNull($index->withReference('new-1'));
         self::assertSame([$product, 'A4'], $index->withVariantSku('NEW-1-A4'));
     }
+
+    public function testASkuIsMatchedUpToTheLongestOneAProductCanHave(): void
+    {
+        $index = new CatalogueIndex(self::createStub(ProductRepository::class));
+        $reference = 'é-'.str_repeat('é', 62);
+        $variant = 'à-'.str_repeat('à', 253);
+        $product = Product::create(TestWorkspace::get(), $reference, 'Bougie', Money::cents(800), TestCategory::get(), TestMoment::get(), [$variant]);
+        $index->register($product);
+
+        self::assertSame([$product, $variant], $index->withVariantSku(' '.$reference.'-'.$variant.' '));
+        self::assertNull($index->withVariantSku($reference.'- '.$variant));
+    }
 }
