@@ -36,7 +36,7 @@
         "revenue": "Encaissé : le prix des articles vendus après leur part des remises, hors commandes remboursées et hors fournitures.",
         "basket": "Panier moyen : l'encaissé divisé par le nombre de commandes qui contiennent au moins un article.",
         "discounts": "Remises : la différence entre le plein tarif et l'encaissé. Une unité est remisée quand sa ligne de commande porte une part de remise.",
-        "sleeping": "Stock qui dort : le coût d'achat des unités en stock des produits « À arrêter », rapporté à celui de tout le stock. Seulement quand la période va jusqu'à aujourd'hui.",
+        "sleeping": "Stock qui dort : le coût d'achat des unités en stock au-delà de ce que chaque article vend en un an, à son rythme des 12 derniers mois, rapporté à celui de tout le stock. Les articles trop récents pour être jugés sont laissés de côté ; seulement quand la période va jusqu'à aujourd'hui.",
         "comparison": "La période précédente est la même un an plus tôt, arrêtée au même jour pour l'année en cours. Aucune comparaison depuis le début, ou sans vente sur la période précédente."
     }
 }

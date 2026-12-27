@@ -122,7 +122,7 @@ final class ProductsAnalysisTest extends KernelTestCase
             ],
             array_map(static fn (array $row): array => [$row['gross'], $row['discount'], $row['cost'], $row['revenue'], $row['fullPriceUnits'], $row['discountedUnits'], $row['discountedGross'], $row['ordersSinceArrival'], $row['reason']], $analysis->products),
         );
-        self::assertSame(['units' => 91, 'discountedUnits' => 2, 'revenue' => 31_440, 'margin' => 23_990, 'onHand' => 171, 'sleepingStock' => ['cost' => 1_000, 'stockCost' => 8_550]], $analysis->totals);
+        self::assertSame(['units' => 91, 'discountedUnits' => 2, 'revenue' => 31_440, 'margin' => 23_990, 'onHand' => 171, 'sleepingStock' => ['cost' => 4_600, 'stockCost' => 8_550]], $analysis->totals);
     }
 
     public function testTheWholeStockHoldsThatOfArchivedProductsWhichNeverSleeps(): void
@@ -137,7 +137,17 @@ final class ProductsAnalysisTest extends KernelTestCase
 
         $analysis = self::getContainer()->get(GetProductsAnalysisHandler::class)('2026');
 
-        self::assertSame(['cost' => 1_000, 'stockCost' => 8_700], $analysis->totals['sleepingStock']);
+        self::assertSame(['cost' => 4_600, 'stockCost' => 8_700], $analysis->totals['sleepingStock']);
+    }
+
+    public function testTheSleepingStockIsTheSameForEveryPeriodThatReachesToday(): void
+    {
+        self::mockTime('2027-01-10 12:00');
+        $handler = self::getContainer()->get(GetProductsAnalysisHandler::class);
+
+        foreach (['12m', '2027', 'all'] as $period) {
+            self::assertSame(['cost' => 4_600, 'stockCost' => 8_550], $handler($period)->totals['sleepingStock'], $period);
+        }
     }
 
     public function testAPeriodThatIsOverIsJudgedWithoutTodaysStock(): void
