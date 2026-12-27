@@ -21,6 +21,8 @@ use App\Stock\Domain\StockCheckLine;
 use App\Event\Domain\Event;
 use App\Identity\Domain\Workspace;
 use App\Order\Domain\EventReference;
+use App\Order\Domain\Exception\OrdersNotMergeable;
+use App\Order\Domain\NoChannelCharges;
 use App\Order\Domain\Order;
 use App\Order\Domain\OrderedItem;
 use App\Order\Domain\OrderMerge;
@@ -430,10 +432,14 @@ final class Shelf
     {
         $kept = $this->orders[$number] ?? null;
         $absorbed = $this->orders[$other] ?? null;
-        if (null === $kept || null === $absorbed || !new OrderMerge()->canAbsorb($kept, $absorbed)) {
+        if (null === $kept || null === $absorbed) {
             return;
         }
-        $kept->takeIn($absorbed, []);
+        try {
+            new OrderMerge()->absorb($kept, $absorbed, new NoChannelCharges());
+        } catch (OrdersNotMergeable) {
+            return;
+        }
         unset($this->orders[$other]);
     }
 

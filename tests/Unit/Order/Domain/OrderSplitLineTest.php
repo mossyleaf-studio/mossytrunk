@@ -123,6 +123,6 @@ final class OrderSplitLineTest extends TestCase
 
     private function unknownLine(Order $order): OrderLine
     {
-        return array_values(array_filter($order->lines(), static fn (OrderLine $line): bool => $line->sellsUnknownProduct()))[0];
+        return array_values(array_filter($order->lines(), static fn (OrderLine $line): bool => null === $line->productId() && !$line->isOutsideCatalogue()))[0];
     }
 }

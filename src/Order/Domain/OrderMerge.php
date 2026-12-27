@@ -8,11 +8,6 @@ use App\Order\Domain\Exception\OrdersNotMergeable;
 
 final class OrderMerge
 {
-    public function canAbsorb(Order $into, Order $other): bool
-    {
-        return null === $this->mergeObstacleWith($into, $other);
-    }
-
     public function absorb(Order $into, Order $other, ChannelChargePolicy $charges): void
     {
         $obstacle = $this->mergeObstacleWith($into, $other);

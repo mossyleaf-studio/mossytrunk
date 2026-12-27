@@ -75,7 +75,7 @@ final class OrderTest extends TestCase
         self::assertSame(200, $order->figures()->discountTotal()->amount());
         self::assertSame(3_000, $order->figures()->total()->amount());
         self::assertSame(1_140, $order->figures()->costOfGoods()->amount());
-        self::assertSame(4, $order->lineSet()->itemCount());
+        self::assertSame(4, array_sum(array_map(static fn ($line): int => $line->quantity(), $order->lines())));
         self::assertSame(Order::MANUAL, $order->source());
         self::assertSame('CMD-1', $order->reference());
     }
@@ -187,7 +187,7 @@ final class OrderTest extends TestCase
             $into = $order('TX1', $intoCost);
             (new OrderMerge())->absorb($into, $order('TX2', $otherCost), new NoChannelCharges());
 
-            self::assertSame([2, true, 1, 0], [$into->lines()[0]->quantity(), $into->lines()[0]->hasUnknownCost(), $into->lineSet()->unknownCosts(), $into->figures()->costOfGoods()->amount()]);
+            self::assertSame([2, true, 1, 0], [$into->lines()[0]->quantity(), $into->lines()[0]->hasUnknownCost(), \count(array_filter($into->lines(), static fn ($line): bool => $line->hasUnknownCost())), $into->figures()->costOfGoods()->amount()]);
         }
     }
 
@@ -458,7 +458,6 @@ final class OrderTest extends TestCase
     {
         [$into, $other] = $orders($this);
 
-        self::assertFalse((new OrderMerge())->canAbsorb($into, $other));
         DomainExceptions::assertThrown(new OrdersNotMergeable($reason), static fn () => (new OrderMerge())->absorb($into, $other, new NoChannelCharges()));
     }
 
@@ -484,7 +483,8 @@ final class OrderTest extends TestCase
     {
         [$into, $other] = $orders($this);
 
-        self::assertTrue((new OrderMerge())->canAbsorb($into, $other));
+        (new OrderMerge())->absorb($into, $other, new NoChannelCharges());
+        self::assertSame(2, $into->lines()[0]->quantity());
     }
 
     public function testAnOrderIsTickedOffOnceCheckedAndCanBeUnticked(): void
@@ -586,7 +586,7 @@ final class OrderTest extends TestCase
 
         self::assertSame([$this->sticker->id()->toRfc4122(), 80, false], [$badge->productId()?->toRfc4122(), $badge->cost()->amount(), $badge->hasUnknownCost()]);
         self::assertTrue($pin->hasUnknownCost());
-        self::assertSame(1, $order->lineSet()->unknownCosts());
+        self::assertCount(1, array_filter($order->lines(), static fn ($line): bool => $line->hasUnknownCost()));
     }
 
     public function testAnUnknownLineCannotBeLookedUp(): void
@@ -716,7 +716,7 @@ final class OrderTest extends TestCase
 
         $filled = $order->lineSet()->fillMissingCosts(new ItemKey($created->id(), null), Money::cents(80));
 
-        self::assertSame([1, 0, 80], [$filled, $order->lineSet()->unknownCosts(), $order->figures()->costOfGoods()->amount()]);
+        self::assertSame([1, 0, 80], [$filled, \count(array_filter($order->lines(), static fn ($line): bool => $line->hasUnknownCost())), $order->figures()->costOfGoods()->amount()]);
         self::assertSame([0, 80], array_map(static fn ($line): int => $line->cost()->amount(), $order->lines()));
     }
 
@@ -727,7 +727,7 @@ final class OrderTest extends TestCase
             new OrderedItem(SellableItem::unknown('Produit inconnu', Money::cents(200)), 1),
         ]), null, []);
 
-        self::assertSame([[true, 1_000], [true, 200]], array_map(static fn ($line): array => [$line->sellsUnknownProduct(), $line->total()->amount()], $order->lines()));
+        self::assertSame([[true, 1_000], [true, 200]], array_map(static fn ($line): array => [null === $line->productId() && !$line->isOutsideCatalogue(), $line->total()->amount()], $order->lines()));
         self::assertTrue($order->figures()->costOfGoods()->isZero());
     }
 }

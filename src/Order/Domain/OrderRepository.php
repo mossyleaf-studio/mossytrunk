@@ -26,11 +26,6 @@ interface OrderRepository
     /**
      * @return list<Order>
      */
-    public function mergeCandidatesOf(Order $order): array;
-
-    /**
-     * @return list<Order>
-     */
     public function selling(Ulid $productId): array;
 
     /**

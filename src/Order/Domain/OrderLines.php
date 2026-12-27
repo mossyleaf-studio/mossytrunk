@@ -128,21 +128,6 @@ final readonly class OrderLines
         return Money::sum(array_map(static fn (OrderLine $line): Money => $line->raiseTo($unitPrice), $this->matching($key)));
     }
 
-    public function unknownCosts(): int
-    {
-        return \count(array_filter($this->all(), static fn (OrderLine $line): bool => $line->hasUnknownCost()));
-    }
-
-    public function unidentified(): int
-    {
-        return \count(array_filter($this->all(), static fn (OrderLine $line): bool => $line->sellsUnknownProduct()));
-    }
-
-    public function itemCount(): int
-    {
-        return array_sum(array_map(static fn (OrderLine $line): int => $line->quantity(), $this->all()));
-    }
-
     /**
      * @param list<Ulid> $alongWith
      *

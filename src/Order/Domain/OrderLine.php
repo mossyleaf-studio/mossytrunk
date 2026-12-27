@@ -215,11 +215,6 @@ class OrderLine
         return $this->productId;
     }
 
-    public function sellsUnknownProduct(): bool
-    {
-        return null === $this->productId && !$this->outsideCatalogue;
-    }
-
     public function isOutsideCatalogue(): bool
     {
         return $this->outsideCatalogue;
