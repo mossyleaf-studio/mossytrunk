@@ -1,23 +1,33 @@
 import { t } from '../../../i18n/index.ts';
-import { formatDate } from '../../../i18n/useDate.ts';
+import { capitalize, formatDate, formatDayMonth, formatDayRange, formatMonthName, fromToday } from '../../../i18n/useDate.ts';
 import { eventDates } from './eventTexts.ts';
-import { applicationSpan, closingDayOf, overlapsOf, readingOf, type Period, type Reading } from '../../../domain/eventCalendar.ts';
+import { overlapsOf, readingOf, type Period, type Reading } from '../../../domain/eventCalendar.ts';
+import { drawnApplication, toneOf, type Shape } from '../../../domain/calendarMarks.ts';
+import { placeTexts, type Side, type TextPlace, type TextWanted } from '../../../domain/calendarTexts.ts';
 import { daysBetween } from '../../../domain/days.ts';
 import type { UnconfirmedEvent } from '../../../domain/eventApplication.ts';
 
 export interface CalendarMark {
-    kind: 'application' | 'opening' | 'closing' | 'days' | 'approximate';
+    kind: Shape | 'confirmed' | 'days' | 'approximate';
+    grey: boolean;
     from: number;
     span: number;
     shown: boolean;
     label: string;
+    stop?: number;
 }
 
-function mark(period: Period, kind: CalendarMark['kind'], from: string, to: string, label: string): CalendarMark {
+export interface CalendarText extends TextPlace {
+    key: string;
+    text: string;
+    shown: boolean;
+}
+
+function mark(period: Period, kind: CalendarMark['kind'], from: string, to: string, label: string, grey = false): CalendarMark {
     const first = daysBetween(period.start, from);
     const span = daysBetween(from, to) + 1;
 
-    return { kind, from: first, span, shown: first < period.days && first + span > 0, label };
+    return { kind, grey, from: first, span, shown: first < period.days && first + span > 0, label };
 }
 
 function applicationLabel(event: UnconfirmedEvent) {
@@ -29,19 +39,52 @@ function applicationLabel(event: UnconfirmedEvent) {
     return t('events.calendar.applicationMark', { name: event.name, opening, closing });
 }
 
-function applicationKind(event: UnconfirmedEvent): CalendarMark['kind'] {
-    if (event.opensOn === null) return 'closing';
+const MARK_MIN_DAYS = 6;
 
-    return closingDayOf(event) === null ? 'opening' : 'application';
-}
+const within = (period: Period, day: string) => day >= period.start && day <= period.end;
 
 function marksOf(event: UnconfirmedEvent, period: Period): CalendarMark[] {
-    const application = applicationSpan(event);
-    const days = mark(period, event.approximate ? 'approximate' : 'days', event.startDate, event.endDate, t('events.calendar.eventMark', { name: event.name, dates: eventDates(event) }));
+    const application = drawnApplication(event);
+    const kind = event.approximate ? 'approximate' : event.status === 'confirmed' ? 'confirmed' : 'days';
+    const days = mark(period, kind, event.startDate, event.endDate, t('events.calendar.eventMark', { name: event.name, dates: eventDates(event) }));
+    if (application === null) return [days];
+    const bar = mark(period, application.shape, application.from, application.to, applicationLabel(event), event.status !== 'to_apply');
+    const faded = application.shape === 'opening' || application.shape === 'closing';
+    if (faded && application.day !== null && !within(period, application.day)) bar.shown = false;
+    if (application.shape === 'untilFaded' && !within(period, event.startDate)) bar.shown = false;
+    if (days.shown && bar.from < days.from) bar.stop = days.from;
 
-    return application === null
-        ? [days]
-        : [mark(period, applicationKind(event), application.from, application.to, applicationLabel(event)), days];
+    return [bar, days];
+}
+
+function textsOf(event: UnconfirmedEvent, marks: CalendarMark[], period: Period): CalendarText[] {
+    const inside = (day: number) => Math.max(0, Math.min(period.days, day));
+    const spans = marks.map((each) => {
+        const from = Math.min(inside(each.from), period.days - MARK_MIN_DAYS);
+
+        return { from, to: Math.max(inside(each.from + each.span), from + MARK_MIN_DAYS) };
+    });
+    const application = drawnApplication(event);
+    const wanted: (TextWanted & { key: string; shown: boolean; home: number })[] = [];
+    const days = marks.at(-1);
+    const daysSpan = spans.at(-1);
+    if (days && daysSpan) {
+        const text = event.approximate ? formatMonthName(event.startDate) : formatDayRange(event.startDate, event.endDate);
+        wanted.push({ key: 'days', text, shown: days.shown, home: days.from + days.span, ...daysSpan, sides: ['right', 'left', 'above', 'below'] });
+    }
+    const [barSpan] = spans;
+    const [bar] = marks;
+    if (application?.day && barSpan && daysSpan && bar) {
+        const opening = application.shape === 'opening';
+        const edge = opening ? barSpan.from : Math.min(barSpan.to, daysSpan.from);
+        const sides: Side[] = opening ? ['left', 'above', 'below'] : ['right', 'above', 'below'];
+        const home = opening ? bar.from : bar.from + bar.span;
+        wanted.push({ key: 'application', text: formatDayMonth(application.day), shown: within(period, application.day), home, from: edge, to: edge, sides });
+    }
+    const shown = wanted.filter((each) => each.shown);
+    const places = placeTexts(spans.filter((_, index) => marks[index]?.shown), shown, period.days);
+
+    return wanted.map((each) => ({ key: each.key, text: each.text, shown: each.shown, ...(places[shown.indexOf(each)] ?? { side: 'right', at: each.home, end: false }) }));
 }
 
 function readingText(reading: Reading): string {
@@ -61,20 +104,26 @@ function overlapTexts(event: UnconfirmedEvent, all: UnconfirmedEvent[]): string[
     ].filter((text) => text !== null);
 }
 
-function unknownEndOf(event: UnconfirmedEvent): string | null {
-    if (applicationSpan(event) === null) return null;
-    const kind = applicationKind(event);
-    if (kind === 'opening') return t('events.calendar.unknownClosing');
+function statusReading(event: UnconfirmedEvent, today: string): string {
+    if (event.status === 'applied') return t('events.calendar.reading.waiting');
+    if (event.endDate < today) return capitalize(fromToday(event.endDate, noon(today)));
 
-    return kind === 'closing' ? t('events.calendar.unknownOpening') : null;
+    return event.startDate <= today ? t('events.list.ongoing') : capitalize(fromToday(event.startDate, noon(today)));
 }
 
-export const rowOf = (event: UnconfirmedEvent, all: UnconfirmedEvent[], period: Period, today: string) => ({
-    id: event.id,
-    name: event.name,
-    dates: eventDates(event),
-    reading: event.status === 'to_apply' ? readingText(readingOf(event, today)) : t(`events.status.${event.status}`),
-    unknownEnd: unknownEndOf(event),
-    overlaps: overlapTexts(event, all),
-    marks: marksOf(event, period),
-});
+const noon = (day: string) => new Date(`${day}T12:00:00Z`);
+
+export function rowOf(event: UnconfirmedEvent, all: UnconfirmedEvent[], period: Period, today: string) {
+    const marks = marksOf(event, period);
+
+    return {
+        id: event.id,
+        name: event.name,
+        placeAndDates: [event.location, eventDates(event)].filter(Boolean).join(', '),
+        reading: event.status === 'to_apply' ? readingText(readingOf(event, today)) : statusReading(event, today),
+        tone: toneOf(event, today),
+        overlaps: overlapTexts(event, all),
+        marks,
+        texts: textsOf(event, marks, period),
+    };
+}

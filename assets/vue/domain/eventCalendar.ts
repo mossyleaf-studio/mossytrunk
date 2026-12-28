@@ -67,10 +67,10 @@ export function inPeriod(event: UnconfirmedEvent, period: Period, today: string)
         || (application !== null && meets(application.from, application.to, period));
 }
 
-type GroupKey = 'apply' | 'check' | 'sent';
+type GroupKey = 'apply' | 'check' | 'sent' | 'confirmed';
 
 function groupOf(event: UnconfirmedEvent, today: string): GroupKey {
-    if (event.status !== 'to_apply') return 'sent';
+    if (event.status !== 'to_apply') return event.status === 'confirmed' ? 'confirmed' : 'sent';
 
     return ['unknown', 'openUnknown'].includes(readingOf(event, today).kind) ? 'check' : 'apply';
 }
@@ -85,7 +85,7 @@ function applyOrder(event: UnconfirmedEvent, today: string): string {
 export function calendarGroups(events: UnconfirmedEvent[], period: Period, today: string) {
     const shown = events.filter((event) => inPeriod(event, period, today));
 
-    return (['apply', 'check', 'sent'] as const)
+    return (['apply', 'check', 'sent', 'confirmed'] as const)
         .map((key) => {
             const order = (event: UnconfirmedEvent) => (key === 'apply' ? applyOrder(event, today) : event.startDate);
 

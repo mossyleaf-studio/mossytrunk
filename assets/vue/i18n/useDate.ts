@@ -66,3 +66,13 @@ const dayMonthFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(
 export function formatDayMonth(iso: string) {
     return dayMonthFormatter().format(new Date(iso));
 }
+
+export function formatDayRange(from: string, to: string) {
+    return dayMonthFormatter().formatRange(new Date(from), new Date(to));
+}
+
+const monthNameFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }));
+
+export function formatMonthName(iso: string) {
+    return monthNameFormatter().format(new Date(iso));
+}

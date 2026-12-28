@@ -5,12 +5,19 @@ import { useI18n } from 'vue-i18n';
 import { ScrollAreaRoot, ScrollAreaScrollbar, ScrollAreaThumb, ScrollAreaViewport, TooltipArrow, TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 import EmptyState from '../ui/EmptyState.vue';
 import { rowOf } from './calendarRows.ts';
-import { formatMonth } from '../../../i18n/useDate.ts';
+import { formatDayMonth, formatMonth } from '../../../i18n/useDate.ts';
 import { calendarGroups, shiftMonth, type Period } from '../../../domain/eventCalendar.ts';
 import { daysBetween } from '../../../domain/days.ts';
 import type { UnconfirmedEvent } from '../../../domain/eventApplication.ts';
 
 const MONTHS_DRAWN_AROUND = 3;
+const SAMPLES = [
+    { kind: 'application', key: 'legendApplication' },
+    { kind: 'closing', key: 'legendUnknown' },
+    { kind: 'confirmed', key: 'legendConfirmed' },
+    { kind: 'days', key: 'legendUnconfirmed' },
+    { kind: 'approximate', key: 'legendMonth' },
+];
 
 const props = defineProps<{ events: UnconfirmedEvent[]; period: Period; today: string }>();
 const { t } = useI18n();
@@ -54,21 +61,31 @@ function stayPut({ target }: Event) {
                         <span class="event-calendar__label" />
                         <span class="event-calendar__track" @scroll="stayPut">
                             <span class="event-calendar__slide">
-                                <span v-for="month in months" :key="month.month" class="event-calendar__month" :aria-hidden="!month.shown || undefined" :style="{ '--from': month.from, '--span': month.span }">{{ month.name }}</span>
-                                <span class="event-calendar__today-label" :aria-hidden="!todayShown || undefined">{{ t('events.calendar.today') }}</span>
+                                <span v-for="month in months" :key="month.month" class="event-calendar__month" :aria-hidden="!month.shown || undefined" :style="{ '--from': month.from, '--span': month.span }"><span class="event-calendar__month-name">{{ month.name }}</span></span>
+                                <span class="event-calendar__today-label" :aria-hidden="!todayShown || undefined">{{ t('events.calendar.todayOn', { day: formatDayMonth(today) }) }}</span>
+                                <i class="event-calendar__today event-calendar__today--head" :data-hidden="!todayShown || undefined" aria-hidden="true" />
                             </span>
                         </span>
                     </div>
 
                     <section v-for="group in groups" :key="group.key" class="event-calendar__group" :aria-labelledby="`event-calendar-${group.key}`">
-                        <h2 :id="`event-calendar-${group.key}`" class="event-calendar__heading">{{ t(`events.calendar.groups.${group.key}`) }}</h2>
+                        <div class="event-calendar__band">
+                            <div class="event-calendar__title">
+                                <h2 :id="`event-calendar-${group.key}`" class="event-calendar__heading">{{ t(`events.calendar.groups.${group.key}`) }}</h2>
+                                <span v-if="group.key !== 'confirmed'" class="event-calendar__hint">{{ t(`events.calendar.hints.${group.key}`) }}</span>
+                            </div>
+                            <span class="event-calendar__track event-calendar__track--band" aria-hidden="true">
+                                <span class="event-calendar__slide">
+                                    <i class="event-calendar__today" :data-hidden="!todayShown || undefined" />
+                                </span>
+                            </span>
+                        </div>
                         <ul class="event-calendar__rows">
                             <li v-for="row in group.rows" :key="row.id" class="event-calendar__row">
                                 <span class="event-calendar__label">
                                     <a class="event-calendar__name" :href="`/events/${row.id}`">{{ row.name }}</a>
-                                    <span class="event-calendar__meta">{{ row.dates }}</span>
-                                    <span class="event-calendar__reading">{{ row.reading }}</span>
-                                    <span v-if="row.unknownEnd" class="event-calendar__meta">{{ row.unknownEnd }}</span>
+                                    <span class="event-calendar__meta">{{ row.placeAndDates }}</span>
+                                    <span :class="['event-calendar__reading', `event-calendar__reading--${row.tone}`]">{{ row.reading }}</span>
                                     <span v-for="text in row.overlaps" :key="text" class="event-calendar__overlap"><TriangleAlert size="0.875rem" aria-hidden="true" />{{ text }}</span>
                                 </span>
                                 <span class="event-calendar__track" @scroll="stayPut">
@@ -82,8 +99,8 @@ function stayPut({ target }: Event) {
                                                     :aria-hidden="!each.shown || undefined"
                                                     :aria-label="each.label"
                                                     @focus="reveal"
-                                                    :class="['event-calendar__mark', `event-calendar__mark--${each.kind}`]"
-                                                    :style="{ '--from': each.from, '--span': each.span }"
+                                                    :class="['event-calendar__mark', `event-calendar__mark--${each.kind}`, { 'event-calendar__mark--grey': each.grey, 'event-calendar__mark--stopped': each.stop !== undefined }]"
+                                                    :style="{ '--from': each.from, '--span': each.span, '--stop': each.stop }"
                                                 />
                                             </TooltipTrigger>
                                             <TooltipPortal>
@@ -93,7 +110,15 @@ function stayPut({ target }: Event) {
                                                 </TooltipContent>
                                             </TooltipPortal>
                                         </TooltipRoot>
-                                        <i class="event-calendar__today" aria-hidden="true" />
+                                        <span
+                                            v-for="text in row.texts"
+                                            :key="text.key"
+                                            :class="['event-calendar__text', `event-calendar__text--${text.side}`, { 'event-calendar__text--end': text.end }]"
+                                            :data-hidden="!text.shown || undefined"
+                                            :style="{ '--from': text.at }"
+                                            aria-hidden="true"
+                                        >{{ text.text }}</span>
+                                        <i class="event-calendar__today" :data-hidden="!todayShown || undefined" aria-hidden="true" />
                                     </span>
                                 </span>
                             </li>
@@ -107,31 +132,31 @@ function stayPut({ target }: Event) {
         </ScrollAreaRoot>
 
         <ul class="event-calendar__legend" :aria-label="t('events.calendar.legend')">
-            <li><i class="event-calendar__sample event-calendar__mark--application" aria-hidden="true" />{{ t('events.calendar.legendApplication') }}</li>
-            <li><i class="event-calendar__sample event-calendar__mark--days" aria-hidden="true" />{{ t('events.calendar.legendDays') }}</li>
-            <li><i class="event-calendar__sample event-calendar__mark--approximate" aria-hidden="true" />{{ t('events.calendar.legendApproximate') }}</li>
-            <li><span class="event-calendar__unknown" aria-hidden="true">?</span>{{ t('events.calendar.legendUnknown') }}</li>
+            <li v-for="sample in SAMPLES" :key="sample.key"><i :class="['event-calendar__sample', `event-calendar__mark--${sample.kind}`]" aria-hidden="true" />{{ t(`events.calendar.${sample.key}`) }}</li>
         </ul>
     </div>
 </template>
 
 <style scoped>
-.event-calendar { --label-width: 15rem; --mark-min: 0.375rem; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-.event-calendar__scroll { overflow: hidden; }
+.event-calendar { --label-width: 13.5rem; --track-min: 40rem; --mark-min: 0.625rem; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.event-calendar__scroll { overflow: hidden; container-type: inline-size; }
 .event-calendar__scroll :deep(.event-calendar__viewport) { width: 100%; scroll-padding-left: var(--label-width); }
-.event-calendar__chart { width: 100%; }
+.event-calendar__chart { width: 100%; min-width: calc(var(--label-width) + var(--track-min)); }
 
 .event-calendar__rows,
 .event-calendar__legend { margin: 0; padding: 0; list-style: none; }
 
-.event-calendar__row { display: flex; min-height: 3.5rem; border-top: 0.0625rem solid var(--color-border); }
-.event-calendar__row--months { min-height: 3rem; border-top: 0; }
-.event-calendar__heading { position: sticky; left: 0; width: max-content; margin: 0; padding: var(--space-3) 0 var(--space-1); font-family: var(--font-body); font-size: var(--font-size-xs); font-weight: 600; letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-muted); }
+.event-calendar__row { display: flex; min-height: 4.25rem; border-top: 0.0625rem solid var(--color-border); }
+.event-calendar__row--months { min-height: 3.5rem; border-top: 0; }
+.event-calendar__band { position: relative; display: flex; background: var(--color-bg); border-top: 0.0625rem solid var(--color-border); }
+.event-calendar__title { position: sticky; left: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); max-width: min(100cqw, 18rem + var(--label-width)); padding: var(--space-2) var(--space-2); background: var(--color-bg); }
+.event-calendar__heading { margin: 0; font-family: var(--font-body); font-size: var(--font-size-xs); font-weight: 600; letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-ink); }
+.event-calendar__hint { color: var(--color-muted); font-size: var(--font-size-xs); }
 
 .event-calendar__label {
     position: sticky;
     left: 0;
-    z-index: 2;
+    z-index: 4;
     display: flex;
     flex: 0 0 var(--label-width);
     flex-direction: column;
@@ -146,56 +171,42 @@ function stayPut({ target }: Event) {
 .event-calendar__name { font-weight: 600; font-size: var(--font-size-md); }
 .event-calendar__meta { color: var(--color-muted); font-size: var(--font-size-xs); }
 .event-calendar__reading { font-size: var(--font-size-sm); }
+.event-calendar__reading--danger { color: var(--color-danger); font-weight: 600; }
+.event-calendar__reading--accent { color: var(--color-accent-strong); }
+.event-calendar__reading--warning { color: var(--color-warning); }
+.event-calendar__reading--muted { color: var(--color-muted); }
 .event-calendar__overlap { display: flex; align-items: baseline; gap: var(--space-1); color: var(--color-ink); font-size: var(--font-size-xs); font-weight: 600; }
 .event-calendar__overlap svg { flex: none; align-self: center; color: var(--color-warning); }
 
 .event-calendar__track { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; }
 .event-calendar__slide { position: absolute; inset: 0; }
+.event-calendar__track--band { position: absolute; inset: 0 0 0 var(--label-width); }
 
 .event-calendar__month,
 .event-calendar__gridline,
 .event-calendar__mark { position: absolute; left: calc(100% * var(--from) / var(--days)); }
 
 .event-calendar__month { top: 0; bottom: 0; display: flex; align-items: flex-end; width: calc(100% * var(--span) / var(--days)); padding: 0 var(--space-1) var(--space-1); border-left: 0.0625rem solid var(--color-border); color: var(--color-muted); font-size: var(--font-size-xs); line-height: 1.2; }
+.event-calendar__month-name { position: relative; z-index: 1; background: var(--color-surface); }
 .event-calendar__month[aria-hidden],
 .event-calendar__mark[aria-hidden],
 .event-calendar__today-label[aria-hidden] { visibility: hidden; transition: visibility 0s var(--duration-240); }
 .event-calendar__gridline { top: 0; bottom: 0; width: 0.0625rem; background: var(--color-border); }
 
-.event-calendar__mark { width: max(var(--mark-min), 100% * var(--span) / var(--days)); outline: none; }
-.event-calendar__mark:not([aria-hidden]) { left: min(100% * var(--from) / var(--days), 100% - var(--mark-min)); }
-.event-calendar__mark:focus-visible { box-shadow: var(--focus-ring); }
-
-.event-calendar__mark--days { top: calc(50% - 0.0625rem); height: 1rem; background: var(--color-accent); border-radius: var(--radius-sm); }
-.event-calendar__mark--approximate { top: calc(50% - 0.0625rem); height: 1rem; border: 0.125rem dashed var(--color-ink); background: repeating-linear-gradient(135deg, var(--color-accent-soft) 0 0.25rem, transparent 0.25rem 0.5rem); }
-
-.event-calendar__mark--application,
-.event-calendar__mark--opening,
-.event-calendar__mark--closing { top: calc(50% - var(--space-3)); height: 0.5rem; }
-.event-calendar__mark--application { border-inline: 0.125rem solid var(--color-ink); background: linear-gradient(var(--color-ink), var(--color-ink)) center / 100% 0.125rem no-repeat; }
-.event-calendar__mark--opening,
-.event-calendar__mark--closing { background: var(--color-ink); width: 0.1875rem; }
-.event-calendar__mark--opening::after,
-.event-calendar__mark--closing::before,
-.event-calendar__unknown { color: var(--color-ink); font-size: var(--font-size-xs); font-weight: 700; line-height: 0.5rem; white-space: nowrap; }
-.event-calendar__mark--opening::after { position: absolute; left: 100%; content: "┄?"; }
-.event-calendar__mark--closing::before { position: absolute; right: 100%; content: "?┄"; }
-
-.event-calendar__today { position: absolute; top: 0; bottom: 0; left: calc(100% * (var(--today) + 0.5) / var(--days)); width: 0.125rem; margin-left: -0.0625rem; background: var(--color-danger); pointer-events: none; }
-.event-calendar__today-label { position: absolute; top: 0; left: calc(100% * (var(--today) + 0.5) / var(--days)); padding: 0 var(--space-1); border-radius: var(--radius-sm); background: var(--color-danger); color: var(--color-surface); font-size: var(--font-size-2xs); font-weight: 600; white-space: nowrap; transform: translateX(calc(-100% * var(--today) / var(--days))); }
-
 .event-calendar__legend { display: flex; flex-wrap: wrap; gap: var(--space-4); color: var(--color-muted); font-size: var(--font-size-sm); }
 .event-calendar__legend li { display: flex; align-items: center; gap: var(--space-2); }
-.event-calendar__legend .event-calendar__sample { position: static; width: 1.5rem; }
+.event-calendar__legend .event-calendar__sample { position: relative; top: auto; left: auto; flex: none; width: 1.75rem; height: 0.875rem; }
 
 .event-calendar__scrollbar { display: flex; height: 0.5rem; padding: 0.0625rem; touch-action: none; user-select: none; }
 .event-calendar__thumb { flex: 1; border-radius: var(--radius-pill); background: var(--color-border-strong); }
 
 @media (max-width: 48rem) {
     .event-calendar { --label-width: 9rem; }
-    .event-calendar__chart { width: 46rem; }
+    .event-calendar__title { max-width: min(20rem, 100cqw); }
 }
 </style>
+
+<style scoped src="./calendarMarks.css"></style>
 
 <style>
 .event-calendar__tooltip {

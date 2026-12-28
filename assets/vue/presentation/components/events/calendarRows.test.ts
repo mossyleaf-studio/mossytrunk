@@ -5,7 +5,7 @@ import { periodOf } from '../../../domain/eventCalendar.ts';
 import type { UnconfirmedEvent } from '../../../domain/eventApplication.ts';
 
 vi.mock('../../../i18n/index.ts', () => ({ t: (...args: unknown[]) => JSON.stringify(args) }));
-vi.mock('../../../i18n/useDate.ts', () => ({ formatDate: (day: string) => day, formatDateSpan: (from: string, to: string) => `${from} ${to}`, formatLongMonth: (month: string) => month, formatMonth: (month: string) => month }));
+vi.mock('../../../i18n/useDate.ts', () => ({ capitalize: (text: string) => text, formatDayMonth: (day: string) => day, formatDayRange: (from: string, to: string) => `${from} ${to}`, formatMonthName: (day: string) => day, fromToday: (day: string) => `from ${day}`,  formatDate: (day: string) => day, formatDateSpan: (from: string, to: string) => `${from} ${to}`, formatLongMonth: (month: string) => month, formatMonth: (month: string) => month }));
 
 const TODAY = '2026-12-28';
 const PERIOD = periodOf('2026-12');
@@ -17,21 +17,24 @@ const row = (over: Partial<UnconfirmedEvent> = {}, others: UnconfirmedEvent[] = 
 
 describe('calendar row', () => {
     it.each([
-        ['both ends', { opensOn: '2027-01-01', closing: 'day', closesOn: '2027-01-31' }, 'application', 31, 31, null],
-        ['until the event', { opensOn: '2027-07-01', closing: 'until_event' }, 'application', 212, 10, null],
-        ['opening only', { opensOn: '2027-01-01' }, 'opening', 31, 1, 'unknownClosing'],
-        ['closing only', { closing: 'day', closesOn: '2027-01-01' }, 'closing', 31, 1, 'unknownOpening'],
-    ] as const)('draws an application with %s', (_, over, kind, from, span, unknown) => {
-        const { marks, unknownEnd } = row(over);
-
-        expect(marks[0]).toMatchObject({ kind, from, span });
-        expect(unknownEnd).toBe(unknown && t(`events.calendar.${unknown}`));
+        ['both ends', { opensOn: '2027-01-01', closing: 'day', closesOn: '2027-01-31' }, 'application', 31, 31],
+        ['until the event', { opensOn: '2027-07-01', closing: 'until_event' }, 'until', 212, 9],
+        ['opening only', { opensOn: '2027-01-01' }, 'opening', 31, 46],
+        ['closing only', { closing: 'day', closesOn: '2027-03-01' }, 'closing', 45, 46],
+    ] as const)('draws an application with %s', (_, over, kind, from, span) => {
+        expect(row(over).marks[0]).toMatchObject({ kind, from, span, grey: false });
     });
 
-    it('draws no application without a day, and tells approximate dates apart', () => {
+    it('draws no application without a day, greys a sent one and tells the event marks apart', () => {
         expect(row().marks.map((mark) => mark.kind)).toEqual(['days']);
-        expect(row().unknownEnd).toBeNull();
+        expect(row({ status: 'confirmed' }).marks[0]?.kind).toBe('confirmed');
+        expect(row({ status: 'applied', opensOn: '2027-01-01' }).marks[0]?.grey).toBe(true);
         expect(row({ approximate: true, startDate: '2027-07-01', endDate: '2027-07-31' }).marks[0]).toMatchObject({ kind: 'approximate', span: 31 });
+    });
+
+    it('writes the closing day and the dates, only when they are in the period', () => {
+        expect(row({ closing: 'day', closesOn: '2026-12-20' }).texts.map((text) => [text.text, text.shown])).toEqual([['2027-07-10 2027-07-12', true], ['2026-12-20', true]]);
+        expect(row({ closing: 'day', closesOn: '2026-11-20' }).texts[1]?.shown).toBe(false);
     });
 
     it.each([
@@ -43,11 +46,30 @@ describe('calendar row', () => {
         expect(row({ startDate: day, endDate: day }).marks[0]?.shown).toBe(shown);
     });
 
-    it('reads the last day, one day left, or the status', () => {
+    it('reads the last day, one day left, a waiting answer or how far a confirmed event is', () => {
         expect(row({ closing: 'day', closesOn: TODAY }).reading).toBe(t('events.calendar.reading.lastDay'));
         expect(row({ closing: 'day', closesOn: '2026-12-29' }).reading).toBe(t('events.calendar.reading.daysLeft', { n: 1 }, 1));
-        expect(row({ status: 'applied' }).reading).toBe(t('events.status.applied'));
-        expect(row({ status: 'confirmed' }).reading).toBe(t('events.status.confirmed'));
+        expect(row({ status: 'applied' }).reading).toBe(t('events.calendar.reading.waiting'));
+        expect(row({ status: 'confirmed' }).reading).toBe('from 2027-07-10');
+        expect(row({ status: 'confirmed', startDate: TODAY }).reading).toBe(t('events.list.ongoing'));
+        expect(row({ status: 'confirmed', startDate: '2026-12-01', endDate: '2026-12-02' }).reading).toBe('from 2026-12-02');
+    });
+
+    it('keeps a closing shortly before the event at its own edge', () => {
+        const near = row({ opensOn: '2027-01-10', closing: 'day', closesOn: '2027-04-10', startDate: '2027-04-20', endDate: '2027-04-21' });
+
+        const edge = 131;
+        expect(near.texts[1]).toMatchObject({ at: edge - '2027-04-10'.length * 4, side: 'above' });
+        expect(near.marks[0]?.stop).toBe(near.marks[1]?.from);
+    });
+
+    it('hides a faded bar running to an event outside the period, and keeps a hidden text with its mark', () => {
+        const later = row({ closing: 'until_event', startDate: '2027-12-05', endDate: '2027-12-06' });
+        const gone = row({ closing: 'day', closesOn: '2026-11-20' });
+
+        expect(later.marks[0]?.shown).toBe(false);
+        const goneEdge = -10;
+        expect(gone.texts[1]?.at).toBe(goneEdge);
     });
 
     it('names the events sharing days, surely or maybe', () => {

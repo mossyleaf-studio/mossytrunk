@@ -281,6 +281,8 @@ test('the calendar shows an application and its event on one row and keeps its p
     expect(created.status()).toBe(201);
     const rival = await request.post('/api/events', { data: { name: unique('Voisin'), location: 'Lyon', startDate: month(8), endDate: month(8), status: 'confirmed' } });
     expect(rival.status()).toBe(201);
+    const last = await request.post('/api/events', { data: { name: unique('Dernier'), location: 'Lyon', startDate: month(11), endDate: month(11), status: 'applied', closing: 'day', closesOn: month(11) } });
+    expect(last.status()).toBe(201);
 
     await page.goto('/events');
     await page.getByRole('link', { name: 'Calendrier', exact: true }).click();
@@ -288,17 +290,44 @@ test('the calendar shows an application and its event on one row and keeps its p
     await expect(row).toContainText(/Ouvertes, encore \d+ jours/);
     await expect(row.getByRole('img', { name: new RegExp(`Candidatures de ${name} : ouverture inconnue, clôture le`) })).toBeVisible();
     await expect(row.getByRole('img', { name: new RegExp(`^${name} :`) })).toBeVisible();
-    await expect(row).toContainText('Ouverture inconnue');
+    await expect(page.getByRole('link', { name: 'Calendrier', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(row).toContainText('Mêmes jours');
+    const covered = await page.locator('.event-calendar__row').evaluateAll((rows) => rows.flatMap((each) => {
+        const boxes = (selector: string) => [...each.querySelectorAll(selector)].map((element) => ({ element, box: element.getBoundingClientRect() }));
+        const texts = boxes('.event-calendar__text:not([data-hidden])');
+        const others = [...boxes('.event-calendar__mark:not([aria-hidden])'), ...texts];
+
+        return texts.filter(({ element, box }) => others.some((other) => other.element !== element
+            && box.left < other.box.right - 1 && other.box.left < box.right - 1 && box.top < other.box.bottom - 1 && other.box.top < box.bottom - 1))
+            .map(({ element }) => element.textContent);
+    }));
+    expect(covered).toEqual([]);
     const { violations } = await new AxeBuilder({ page }).include('.app-layout__main').analyze();
     expect(violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')).toEqual([]);
 
     const next = page.getByRole('button', { name: 'Avancer de 3 mois' });
+    const now = page.getByRole('button', { name: "Aujourd'hui" });
+    await expect(now).toBeDisabled();
+    await next.click();
+    await next.click();
+    await now.click();
+    await expect(page).not.toHaveURL(/from=/);
+    await expect(now).toBeDisabled();
+    await expect(now).toBeFocused();
     await next.click();
     await next.click();
     await expect(next).toBeFocused();
     await expect(page).toHaveURL(/from=\d{4}-\d{2}/);
     const period = page.url();
+    const added = unique('Ajouté');
+    await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouveau marché ou salon' }).locator('form');
+    await form.getByLabel('Nom').fill(added);
+    await form.getByLabel('Lieu').fill('Lyon');
+    await fillDateRange(form.getByRole('group', { name: 'Dates', exact: true }), month(7), month(7));
+    await form.getByRole('button', { name: "Créer l'événement" }).click();
+    await expect(page.getByRole('link', { name: added })).toBeVisible();
+    await expect(page).toHaveURL(period);
     await row.getByRole('link', { name }).click();
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     await page.goBack();
