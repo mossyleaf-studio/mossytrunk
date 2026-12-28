@@ -1,5 +1,6 @@
 import type { Ref } from 'vue';
-import type { DonationPayload, EventDetail, EventPayload, EventSummary, ExpensePayload, SalesTarget, UnconfirmedEvent } from '../../domain/event.ts';
+import type { DonationPayload, EventDetail, EventPayload, EventSummary, ExpensePayload, SalesTarget } from '../../domain/event.ts';
+import type { UnconfirmedEvent } from '../../domain/eventApplication.ts';
 import type { EventReport } from '../../domain/eventReport.ts';
 import { useApi } from '../useApi.ts';
 

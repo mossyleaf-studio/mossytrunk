@@ -1,0 +1,37 @@
+export const EVENT_STATUSES = ['to_apply', 'applied', 'confirmed', 'refused', 'dropped'] as const;
+export type EventStatus = typeof EVENT_STATUSES[number];
+
+export const APPLICATION_CLOSINGS = ['day', 'until_event', 'not_announced'] as const;
+export type ApplicationClosing = typeof APPLICATION_CLOSINGS[number];
+
+export interface EventApplication {
+    opensOn: string | null;
+    closing: ApplicationClosing;
+    closesOn: string | null;
+    applicationLink: string | null;
+}
+
+export interface UnconfirmedEvent extends Omit<EventApplication, 'applicationLink'> {
+    id: string;
+    name: string;
+    location: string;
+    startDate: string;
+    endDate: string;
+    status: EventStatus;
+    approximate: boolean;
+}
+
+export const hasApplication = (event: EventApplication) => Boolean(event.opensOn || event.closesOn || event.applicationLink || event.closing !== 'not_announced');
+
+export function monthDates(month: string) {
+    const [year = 0, number = 0] = month.split('-').map(Number);
+    if (!year || !number) return { startDate: '', endDate: '' };
+    const lastDay = new Date(Date.UTC(year, number, 0)).getUTCDate();
+
+    return { startDate: `${month}-01`, endDate: `${month}-${lastDay}` };
+}
+
+const isClosedCase = (status: EventStatus) => Number(status === 'refused' || status === 'dropped');
+
+export const sortUnconfirmed = (events: UnconfirmedEvent[]) => [...events]
+    .sort((a, b) => isClosedCase(a.status) - isClosedCase(b.status) || a.startDate.localeCompare(b.startDate));

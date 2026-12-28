@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Planning\Domain;
 
-use App\Event\Domain\EventTerms;
 use App\Event\Domain\Event;
+use App\Event\Domain\EventTerms;
 use App\Planning\Domain\EventDays;
 use App\Planning\Domain\Exception\DayAndEvent;
 use App\Planning\Domain\Exception\DayOrEventMissing;

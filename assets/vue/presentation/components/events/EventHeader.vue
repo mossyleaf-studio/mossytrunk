@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { CalendarDays, ClipboardList, ExternalLink, MapPin } from '@lucide/vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { applicationTexts, eventDates, STATUS_TONES } from './eventTexts.ts';
-import { hasApplication, type EventDetail } from '../../../domain/event.ts';
+import { type EventDetail } from '../../../domain/event.ts';
+import { hasApplication } from '../../../domain/eventApplication.ts';
 
 const props = defineProps<{ event: EventDetail }>();
 const { t } = useI18n();

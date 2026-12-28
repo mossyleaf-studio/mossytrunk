@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Event\Domain;
 
-use App\Event\Domain\EventTerms;
 use App\Event\Domain\Event;
+use App\Event\Domain\EventTerms;
 use App\Event\Domain\EventTiming;
 use App\Event\Domain\Exception\EmptyEventLocation;
 use App\Event\Domain\Exception\EmptyEventName;

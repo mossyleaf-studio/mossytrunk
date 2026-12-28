@@ -17,7 +17,8 @@ import FormSection from '../ui/FormSection.vue';
 import ReadyMarginField from '../planning/ReadyMarginField.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
-import { EVENT_STATUSES, hasApplication, monthDates, type EventDetail, type EventPayload } from '../../../domain/event.ts';
+import { type EventDetail, type EventPayload } from '../../../domain/event.ts';
+import { EVENT_STATUSES, hasApplication, monthDates } from '../../../domain/eventApplication.ts';
 
 const props = withDefaults(defineProps<{
     event?: EventDetail | null | undefined;

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Event\Domain;
 
-use App\Event\Domain\EventTerms;
 use App\Event\Domain\Event;
 use App\Event\Domain\EventActivity;
 use App\Event\Domain\EventRepository;
 use App\Event\Domain\EventScheduler;
+use App\Event\Domain\EventTerms;
 use App\Event\Domain\Exception\OrdersOutsidePeriod;
 use App\Event\Domain\Exception\OverlappingEvent;
 use App\Event\Domain\SalesOutside;

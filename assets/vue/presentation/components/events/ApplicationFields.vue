@@ -4,7 +4,7 @@ import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
 import FormRow from '../ui/FormRow.vue';
-import { APPLICATION_CLOSINGS, type ApplicationClosing } from '../../../domain/event.ts';
+import { APPLICATION_CLOSINGS, type ApplicationClosing } from '../../../domain/eventApplication.ts';
 
 defineProps<{ errors: Record<string, string | undefined> }>();
 const opensOn = defineModel<string>('opensOn', { required: true });

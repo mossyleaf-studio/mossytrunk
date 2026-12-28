@@ -13,13 +13,11 @@ import EventEditor from '../components/events/EventEditor.vue';
 import UnconfirmedEventList from '../components/events/UnconfirmedEventList.vue';
 import { useEvents } from '../../application/useEvents.ts';
 import { useUnconfirmedEvents } from '../../application/useUnconfirmedEvents.ts';
-import { firstError } from '../../application/loadErrors.ts';
 import { takeQuery } from '../../application/useQueryState.ts';
 import { useSaved } from '../../application/useSaved.ts';
 
 const { loadError, upcoming, past, load: loadConfirmed, create } = useEvents();
 const { unconfirmed, loadError: unconfirmedError, load: loadUnconfirmed } = useUnconfirmedEvents();
-const failure = firstError(loadError, unconfirmedError);
 const load = () => Promise.all([loadConfirmed(), loadUnconfirmed()]);
 const { t } = useI18n();
 const done = useSaved({ reload: load });
@@ -39,14 +37,14 @@ onMounted(load);
             <BaseButton @click="modalOpen = true">{{ t('events.page.new') }}</BaseButton>
         </template>
 
-        <LoadFailure v-if="failure" :error="failure" @retry="load" />
+        <LoadFailure v-if="loadError" :error="loadError" @retry="load" />
         <div v-else class="events-page">
             <BaseCard :title="t('events.page.upcoming')">
                 <EventList :events="upcoming" :empty-message="t('events.page.noUpcoming')" />
             </BaseCard>
 
-            <BaseCard v-if="unconfirmed.length" :title="t('events.page.unconfirmed')">
-                <UnconfirmedEventList :events="unconfirmed" />
+            <BaseCard v-if="unconfirmed.length || unconfirmedError" :title="t('events.page.unconfirmed')">
+                <UnconfirmedEventList :events="unconfirmed" :error="unconfirmedError" @retry="loadUnconfirmed" />
             </BaseCard>
 
             <BaseCard :title="t('events.page.past')">

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Application;
 
-use App\Event\Application\UpdateEvent\UpdateEvent;
-use App\Event\Application\UpdateEvent\UpdateEventHandler;
-use App\Event\Domain\EventStatus;
 use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
+use App\Event\Application\UpdateEvent\UpdateEvent;
+use App\Event\Application\UpdateEvent\UpdateEventHandler;
+use App\Event\Domain\EventStatus;
 use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\Exception\EmptyCatalogue;

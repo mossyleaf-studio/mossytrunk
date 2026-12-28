@@ -1,6 +1,6 @@
 import { t } from '../../../i18n/index.ts';
 import { formatDate, formatDateSpan, formatLongMonth } from '../../../i18n/useDate.ts';
-import type { EventApplication, EventStatus } from '../../../domain/event.ts';
+import type { EventApplication, EventStatus } from '../../../domain/eventApplication.ts';
 
 export const eventDates = (event: { startDate: string; endDate: string; approximate?: boolean }) => (event.approximate
     ? t('events.dates.approximate', { month: formatLongMonth(event.startDate) })

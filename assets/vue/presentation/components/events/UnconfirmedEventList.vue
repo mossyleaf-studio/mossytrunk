@@ -3,15 +3,16 @@ import { useI18n } from 'vue-i18n';
 import DataTable from '../ui/DataTable.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { applicationTexts, eventDates, STATUS_TONES } from './eventTexts.ts';
-import type { UnconfirmedEvent } from '../../../domain/event.ts';
+import type { UnconfirmedEvent } from '../../../domain/eventApplication.ts';
 
-defineProps<{ events: UnconfirmedEvent[] }>();
+defineProps<{ events: UnconfirmedEvent[]; error: Error | null }>();
+const emit = defineEmits<{ retry: [] }>();
 
 const { t } = useI18n();
 </script>
 
 <template>
-    <DataTable fit :items="events" class="unconfirmed-list">
+    <DataTable fit :items="events" :error="error" class="unconfirmed-list" @retry="emit('retry')">
         <template #head>
             <tr>
                 <th>{{ t('events.unconfirmed.status') }}</th>

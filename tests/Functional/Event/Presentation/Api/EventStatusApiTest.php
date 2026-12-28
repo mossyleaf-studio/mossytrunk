@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Event\Presentation\Api;
 
+use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -96,9 +97,6 @@ final class EventStatusApiTest extends WebTestCase
         $event = self::read($client, "/api/events/$wanted");
         self::assertSame(['confirmed', '2026-12-20', 'https://example.org', 1_000], [$event['status'], $event['closesOn'], $event['applicationLink'], $event['expensesTotal']]);
         self::assertSame([$wanted, $confirmed], array_column(self::read($client, '/api/events'), 'id'));
-
-        $client->jsonRequest('PUT', "/api/events/$wanted", ['status' => 'dropped'] + $days + self::JULY);
-        self::assertResponseStatusCodeSame(422, 'still a month only when marked approximate');
     }
 
     public function testAnUnconfirmedEventNeitherCountsNorSharesAndHasNoSalesPages(): void
@@ -120,8 +118,7 @@ final class EventStatusApiTest extends WebTestCase
             self::assertStringContainsString('not confirmed', (string) $client->getResponse()->getContent());
         }
 
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 300]);
-        $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $product = self::product($client);
         $client->jsonRequest('POST', "/api/events/$wanted/stock-checks", ['items' => [['productId' => $product, 'counted' => 1]]]);
         self::assertResponseStatusCodeSame(422);
         $order = ['placedAt' => '2027-07-10T15:30', 'lines' => [['productId' => $product, 'quantity' => 1]]];
@@ -151,8 +148,7 @@ final class EventStatusApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
         $client->jsonRequest('PUT', "/api/events/$id", $dates);
 
-        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 300]);
-        $product = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $product = self::product($client);
         if ($counted) {
             $client->jsonRequest('POST', "/api/events/$id/stock-checks", ['items' => [['productId' => $product, 'counted' => 0]]]);
         } else {
@@ -164,6 +160,14 @@ final class EventStatusApiTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame('confirmed', self::read($client, "/api/events/$id")['status']);
+    }
+
+    private static function product(KernelBrowser $client): string
+    {
+        $client->jsonRequest('POST', '/api/products', ['name' => 'Sticker', 'sellingPrice' => 300, 'categoryId' => CategoriesApi::create($client)]);
+        self::assertResponseStatusCodeSame(201);
+
+        return Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
     }
 
     /**

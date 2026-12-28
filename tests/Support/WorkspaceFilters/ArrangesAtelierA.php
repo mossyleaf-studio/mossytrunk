@@ -30,6 +30,7 @@ use App\Design\Application\ValidateDesign\ValidateDesignHandler;
 use App\Discount\Application\CreateDiscountRule\CreateDiscountRuleHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
+use App\Event\Domain\EventStatus;
 use App\Identity\Domain\Workspace;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
@@ -99,6 +100,7 @@ trait ArrangesAtelierA
         $product = self::createProduct('Forêt', 1_500, 400, categoryId: (string) $category->id(), reference: 'FOR');
         $free = self::createProduct('Bruyère', 800, categoryId: (string) $category->id());
         $event = (string) $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15')));
+        $container->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon espéré', 'Lille', new \DateTimeImmutable('2030-05-04'), new \DateTimeImmutable('2030-05-05'), status: EventStatus::Applied));
         $rule = (string) $container->get(CreateDiscountRuleHandler::class)(DiscountRules::fixedPrice('2 prints', 2_500, DiscountRules::product($product, 2)));
         $order = (string) $container->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2030-03-14 15:00'), [new RequestedLine($product, null, 1)]))->id();
         $sleeve = (string) $container->get(CreateProductHandler::class)(new CreateProduct('Pochette', 0, categoryId: (string) $container->get(CreateCategoryHandler::class)('Pochette')->id(), kind: ProductKind::Supply));

@@ -1,4 +1,4 @@
-import { monthDates, sortUnconfirmed, type EventStatus, type UnconfirmedEvent } from './event.ts';
+import { monthDates, sortUnconfirmed, type EventStatus, type UnconfirmedEvent } from './eventApplication.ts';
 import { describe, expect, it } from 'vitest';
 import type { Cents } from './cents.ts';
 import { eventOn, pastEvents, releaseEventOptions, restockEventOptions, takesEvent, upcomingEvents, type EventSummary } from './event.ts';
