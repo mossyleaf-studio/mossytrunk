@@ -35,6 +35,10 @@ const months = computed(() => Array.from({ length: 12 + 2 * MONTHS_DRAWN_AROUND 
 const todayAt = computed(() => daysBetween(props.period.start, props.today));
 const todayShown = computed(() => props.today >= props.period.start && props.today <= props.period.end);
 
+function reveal({ target }: Event) {
+    if (target instanceof HTMLElement) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
 function stayPut({ target }: Event) {
     if (target instanceof HTMLElement) target.scrollLeft = 0;
 }
@@ -77,6 +81,7 @@ function stayPut({ target }: Event) {
                                                     :tabindex="each.shown ? 0 : undefined"
                                                     :aria-hidden="!each.shown || undefined"
                                                     :aria-label="each.label"
+                                                    @focus="reveal"
                                                     :class="['event-calendar__mark', `event-calendar__mark--${each.kind}`]"
                                                     :style="{ '--from': each.from, '--span': each.span }"
                                                 />
@@ -113,7 +118,7 @@ function stayPut({ target }: Event) {
 <style scoped>
 .event-calendar { --label-width: 15rem; --mark-min: 0.375rem; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .event-calendar__scroll { overflow: hidden; }
-.event-calendar__viewport { width: 100%; scroll-padding-left: var(--label-width); }
+.event-calendar__scroll :deep(.event-calendar__viewport) { width: 100%; scroll-padding-left: var(--label-width); }
 .event-calendar__chart { width: 100%; }
 
 .event-calendar__rows,
