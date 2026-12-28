@@ -184,7 +184,6 @@
     },
     "calendar": {
         "title": "Calendar",
-        "back": "Markets & fairs",
         "previous": "Back {n} months",
         "next": "Forward {n} months",
         "period": "{from} – {to}",
@@ -193,14 +192,11 @@
         "emptyPeriod": "Nothing in this period.",
         "toEvents": "See markets & fairs",
         "legend": "Legend",
-        "legendApplication": "Applications",
-        "legendDays": "Event days",
-        "legendApproximate": "Approximate month",
-        "legendUnknown": "Unknown date",
         "groups": {
             "apply": "To apply for",
             "check": "To check",
-            "sent": "Applied or confirmed"
+            "sent": "Application sent",
+            "confirmed": "Confirmed"
         },
         "reading": {
             "closed": "Applications closed",
@@ -209,18 +205,30 @@
             "lastDay": "Open, last day",
             "untilEvent": "Open until the event",
             "openUnknown": "Open, closing day not announced",
-            "unknown": "Dates not announced"
+            "unknown": "Dates not announced",
+            "waiting": "Waiting for an answer"
         },
         "overlap": "Same days as {names}",
         "maybeOverlap": "May overlap {names}",
         "applicationMark": "Applications for {name}: {opening}, {closing}",
         "opening": "opening on {day}",
-        "unknownOpening": "Opening day unknown",
-        "unknownClosing": "Closing day unknown",
         "openingUnknown": "opening unknown",
         "closing": "closing on {day}",
         "closingUnknown": "closing unknown",
         "untilEvent": "until the event",
-        "eventMark": "{name}: {dates}"
+        "eventMark": "{name}: {dates}",
+        "views": "View",
+        "list": "List",
+        "todayOn": "Today {day}",
+        "legendApplication": "Applications, with their closing",
+        "legendUnknown": "Opening or closing unknown",
+        "legendConfirmed": "Confirmed event",
+        "legendUnconfirmed": "Not confirmed yet",
+        "legendMonth": "Month known, days to set",
+        "hints": {
+            "apply": "nearest closing first",
+            "check": "application dates not announced yet",
+            "sent": "waiting for an answer"
+        }
     }
 }

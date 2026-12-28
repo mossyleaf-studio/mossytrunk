@@ -402,5 +402,9 @@ for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]
         await expect.poll(() => page.locator('.event-calendar__slide').evaluateAll((slides) => slides.every((slide) => ['none', '0px', '0%'].includes(getComputedStyle(slide).translate)))).toBe(true);
         await page.getByRole('button', { name: 'Reculer de 3 mois' }).click();
         await expect(page.locator('html[data-calendar-moved="-1"]')).toHaveCount(moves ? 1 : 0);
+        await page.evaluate(() => delete document.documentElement.dataset['calendarMoved']);
+        await page.getByRole('button', { name: "Aujourd'hui" }).click();
+        await expect(page).not.toHaveURL(/from=/);
+        await expect(page.locator('html[data-calendar-moved="-1"]')).toHaveCount(moves ? 1 : 0);
     });
 }

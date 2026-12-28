@@ -184,7 +184,6 @@
     },
     "calendar": {
         "title": "Calendrier",
-        "back": "Marchés & salons",
         "previous": "Reculer de {n} mois",
         "next": "Avancer de {n} mois",
         "period": "{from} – {to}",
@@ -193,14 +192,11 @@
         "emptyPeriod": "Rien sur cette période.",
         "toEvents": "Voir les marchés & salons",
         "legend": "Légende",
-        "legendApplication": "Candidatures",
-        "legendDays": "Jours de l'événement",
-        "legendApproximate": "Mois approximatif",
-        "legendUnknown": "Date inconnue",
         "groups": {
             "apply": "À candidater",
             "check": "À vérifier",
-            "sent": "Candidature envoyée ou confirmé"
+            "sent": "Candidature envoyée",
+            "confirmed": "Confirmés"
         },
         "reading": {
             "closed": "Candidatures closes",
@@ -209,18 +205,30 @@
             "lastDay": "Ouvertes, dernier jour",
             "untilEvent": "Ouvertes jusqu'à l'événement",
             "openUnknown": "Ouvertes, clôture non annoncée",
-            "unknown": "Dates non annoncées"
+            "unknown": "Dates non annoncées",
+            "waiting": "En attente de réponse"
         },
         "overlap": "Mêmes jours que {names}",
         "maybeOverlap": "Chevauche peut-être {names}",
         "applicationMark": "Candidatures de {name} : {opening}, {closing}",
         "opening": "ouverture le {day}",
-        "unknownOpening": "Ouverture inconnue",
-        "unknownClosing": "Clôture inconnue",
         "openingUnknown": "ouverture inconnue",
         "closing": "clôture le {day}",
         "closingUnknown": "clôture inconnue",
         "untilEvent": "jusqu'à l'événement",
-        "eventMark": "{name} : {dates}"
+        "eventMark": "{name} : {dates}",
+        "views": "Affichage",
+        "list": "Liste",
+        "todayOn": "Auj. {day}",
+        "legendApplication": "Candidatures, avec leur clôture",
+        "legendUnknown": "Ouverture ou clôture inconnue",
+        "legendConfirmed": "Événement confirmé",
+        "legendUnconfirmed": "Pas encore confirmé",
+        "legendMonth": "Mois connu, jours à préciser",
+        "hints": {
+            "apply": "la clôture la plus proche en premier",
+            "check": "dates de candidature pas encore annoncées",
+            "sent": "en attente de réponse"
+        }
     }
 }

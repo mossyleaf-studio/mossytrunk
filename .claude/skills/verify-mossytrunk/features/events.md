@@ -23,13 +23,13 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 - `discrepancies`: banner "Commande manquante probable : N article (≈ montant de ventes)" with a table Article, Manquants, "Inventaire du" and "Classer l'écart" (a confirm box "Classer l’écart", buttons "Annuler" and "Classer"); the fixture's "Marché des créateurs" shows it.
 - `order-check`: `/events/{id}/check` "Vérification des commandes" (under the title the line "Cochez chaque commande quand elle est bonne…" and the toggle "Comment ça marche ?"): progress "Commandes vérifiées" (x / y), switch "Seulement les commandes à vérifier", one row per order with a tick "Commande {réf} vérifiée", "Remboursée", "Produit inconnu", "Arrêter pour l'instant", "Passer à l'inventaire", "Retour à l'événement", "Plus aucune commande à vérifier."
 - `stock-check`: `/events/{id}/stock-check` "Inventaire": search, switch "Seulement les articles vendus à l'événement (et les fournitures)", table Article, Vendus à l'événement, Stock attendu, Compté, Écart, "Conforme", "{n} articles comptés", "Enregistrer l'inventaire" (a refused save shows an error toast and the page stays on the count; the counts typed are kept in the browser per event and restored on reload until a save succeeds; the save button stays disabled after a success).
-- `calendar`: `/events/calendar` "Calendrier": 12 months from the current one, buttons "Reculer de 3 mois" / "Avancer de 3 mois" (the months slide), the period written between them and kept in `?from=YYYY-MM`, a "Aujourd'hui" line, groups "À candidater", "À vérifier", "Candidature envoyée ou confirmé"; each row: name link, dates, reading or status, overlap warning ("Mêmes jours que …", "Chevauche peut-être …"), marks with their text on hover or focus; legend. "Aucun événement à afficher." / "Rien sur cette période."; back link "Marchés & salons".
+- `calendar`: `/events/calendar`, same title, "Liste / Calendrier" switch and "Nouveau marché ou salon" as the list: the period as the card heading (kept in `?from=YYYY-MM`), "Reculer de 3 mois", "Aujourd'hui" (unavailable on the opening period), "Avancer de 3 mois"; today's line "Auj. …"; bands "À candidater", "À vérifier", "Candidature envoyée", "Confirmés"; each row: name link, place and dates, reading (danger when closing within 14 days), overlap warning, marks with their text on hover or focus and the day or dates written beside; legend of five marks. "Aucun événement à afficher." / "Rien sur cette période."; creating an event there shows it in place.
 - `back`: link "← Marchés & salons".
 
 ## How to get to it (user POV)
 
 - Menu "Marchés & salons"; a row or a name link in either card; the dashboard's event bars; an order's event link.
-- The calendar: the "Calendrier" button in the header of "Marchés & salons".
+- The calendar: the "Calendrier" link of the "Liste / Calendrier" switch in the header of "Marchés & salons" ("Liste" comes back).
 - "Vérifier les commandes" is in the « Plus » menu and "Faire l'inventaire" a button on the event page; the status buttons on the page of an event to apply to or applied; the "Préparation" card (and "Prêt le…") on an upcoming event, or an ongoing one with a release or a restock; "Préparer un réassort" only on an upcoming event.
 - The target card shows only on an event not yet past with expenses, and its history needs past events with sales; the missing-order banner needs a stock check that found fewer items than expected.
 
@@ -40,7 +40,7 @@ Preconditions:
 - Stack healthy (`verify doctor` ok), fixtures just loaded (`verify reset`), signed in as `demo`.
 - Fixture events "Marché des créateurs" (12 days ago, with a stock check that left two missing items) and "Salon fantastique" (in 20 days). The recipe creates "Verify Market" 60 days ahead, so it lands in "À venir".
 
-- **Calendar.** Link "Calendrier", then "Avancer de 3 mois" and "Reculer de 3 mois". Shots `events-calendar`, `events-calendar-next`.
+- **Calendar.** Link "Calendrier", then "Avancer de 3 mois", "Aujourd'hui" and "Reculer de 3 mois"; "Liste" comes back. Shots `events-calendar`, `events-calendar-next`.
 - **Open the form.** Choose "Nouveau marché ou salon". `await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click()`. The dialog "Nouveau marché ou salon" opens.
 - **Create.** Fill "Nom" `Verify Market`, "Lieu" `Lille`, the 6 segments of the group "Dates" (year, month, day of the start, then of the end), press "Créer l'événement". `await dialog.getByRole('button', { name: "Créer l'événement" }).click()`. Toast "Événement « Verify Market » créé." and the event in "À venir".
 - **Open it from the link.** `await page.goto('/events?new')`. The same dialog opens at once; "Annuler" leaves.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UnconfirmedEvent } from './eventApplication.ts';
 import { calendarGroups, inPeriod, monthOf, overlapsOf, periodOf, readingOf, shiftMonth } from './eventCalendar.ts';
+import { drawnApplication, toneOf } from './calendarMarks.ts';
 
 const TODAY = '2026-12-28';
 
@@ -31,7 +32,7 @@ describe('event calendar', () => {
         expect(readingOf(event(over), TODAY).kind).toBe(kind);
     });
 
-    it('orders the events to apply for by closing day, then those to check, then the sent and confirmed ones', () => {
+    it('orders the events to apply for by closing day, then those to check, then the sent ones and the confirmed ones', () => {
         const groups = calendarGroups([
             event({ id: 'confirmed', status: 'confirmed', startDate: '2027-01-01', endDate: '2027-01-01' }),
             event({ id: 'check' }),
@@ -44,7 +45,7 @@ describe('event calendar', () => {
         expect(groups.map((group) => [group.key, group.events.map((each) => each.id)])).toEqual([
             ['apply', ['soon', 'until', 'opening', 'closed']],
             ['check', ['check']],
-            ['sent', ['confirmed']],
+            ['confirmed', ['confirmed']],
         ]);
     });
 
@@ -64,5 +65,22 @@ describe('event calendar', () => {
         expect(overlapsOf(mine, others).sure.map((each) => each.id)).toEqual(['b']);
         expect(overlapsOf(mine, others).maybe.map((each) => each.id)).toEqual(['c']);
         expect(overlapsOf(event({ id: 'b', status: 'confirmed' }), others)).toEqual({ sure: [], maybe: [] });
+    });
+
+    it.each([
+        ['danger', { closing: 'day', closesOn: '2027-01-11' }],
+        ['accent', { closing: 'day', closesOn: '2027-01-12' }],
+        ['accent', { closing: 'until_event' }],
+        ['warning', {}],
+        ['muted', { status: 'applied' }],
+    ] as const)('colours a reading %s', (tone, over) => {
+        expect(toneOf(event(over), TODAY)).toBe(tone);
+    });
+
+    it('stops an application before the event, and fades only the unknown side', () => {
+        expect(drawnApplication(event({ closing: 'until_event', opensOn: '2027-07-01' }))).toMatchObject({ shape: 'until', to: '2027-07-09', day: null });
+        expect(drawnApplication(event({ closing: 'day', closesOn: '2026-12-20' }))).toMatchObject({ shape: 'closing', from: '2026-11-05', to: '2026-12-20' });
+        expect(drawnApplication(event({ opensOn: '2027-07-05' }))).toMatchObject({ shape: 'opening', to: '2027-07-09' });
+        expect(drawnApplication(event())).toBeNull();
     });
 });

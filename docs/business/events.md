@@ -42,7 +42,7 @@ Donations, expenses, the events sharing an expense and the ready-by margin have 
 
 ## Calendar
 
-`/events/calendar`, « Calendrier », linked from the header of `/events`. It covers 12 whole months, the current one (Paris day) first; previous / next move by 3 months, so a deadline and its event up to nine months apart fit in one period. The period is kept in the address (`from=YYYY-MM`; an invalid one shows the current period).
+`/events/calendar`, the second view of « Marchés & salons »: a « Liste / Calendrier » switch and « Nouveau marché ou salon » are in the header of both (an event created from the calendar shows there). It covers 12 whole months, the current one (Paris day) first; previous / next move by 3 months and « Aujourd'hui » goes back to the current one, so a deadline and its event up to nine months apart fit in one period. The period is kept in the address (`from=YYYY-MM`; an invalid one shows the current period).
 
 One row per event that has a day or a known application period in the months shown; an event to apply for that is not over keeps its row in every period. Refused and dropped events are not shown.
 
@@ -50,7 +50,10 @@ Groups, in this order (an empty one has no heading):
 
 1. **À candidater**: nearest closing day first (« until the event » closes on the first day), then those with an opening day and no known closing, by opening day, then the closed ones.
 2. **À vérifier**: the events to apply for reading « Ouvertes, clôture non annoncée » or « Dates non annoncées », by first day.
-3. **Candidature envoyée ou confirmé**: by first day; the row gives the status.
+3. **Candidature envoyée**: the applied events, by first day; the row reads « En attente de réponse ».
+4. **Confirmés**: by first day; the row reads « Dans N jours » (« Demain »), « En cours » while it lasts, « Il y a N jours » from its last day.
+
+A reading is coloured: danger when applications are open and close within 14 days (the last day included), accent when open otherwise, warning in « À vérifier », muted for the rest.
 
 An event to apply for reads the first that is true, by today's Paris day:
 
@@ -63,9 +66,14 @@ An event to apply for reads the first that is true, by today's Paris day:
 | Ouvertes, clôture non annoncée | the opening day has come |
 | Dates non annoncées | neither is known |
 
-A row draws the event days (an approximate month is hatched and said to be approximate) and the application period, from the opening day to the closing day or the first day of the event. With one end only, that day is drawn with a « ? » on the unknown side; with none, no application period. A to apply or applied event sharing a day with another to apply, applied or confirmed event is flagged with their names (« may overlap » when either has approximate dates).
+A row draws on one line, with the day or dates written beside:
 
-Code: `assets/vue/domain/eventCalendar.ts` (tests: `eventCalendar.test.ts`).
+- the event days: solid when confirmed, outlined when not, a dashed outline over the month when only the month is known;
+- the application period (grey once applied or confirmed): from the opening day to the closing day, thick edge on the closing; « until the event » stops before the first day, without edge; with one end unknown, a dashed bar fading out on that side, of a fixed length that means nothing.
+
+A to apply or applied event sharing a day with another to apply, applied or confirmed event is flagged with their names (« may overlap » when either has approximate dates).
+
+Code: `assets/vue/domain/eventCalendar.ts`, `calendarTexts.ts` (where the texts go).
 
 ## Use cases & API
 
@@ -86,4 +94,4 @@ Code: `assets/vue/domain/eventCalendar.ts` (tests: `eventCalendar.test.ts`).
 
 `ListEvents` also gives each event its number of `days`, `costOfGoods` and `urssaf`; `GetEvent` gives its `timing`, its own `readyDaysBefore` (or null) and the effective `readyBy` day. `GET /api/events/{id}/preparation` feeds the page's « Préparation » section (see [planning.md](planning.md) R14). The section shows on an upcoming event still to apply or applied as on a confirmed one; on a refused or dropped one only while something is linked, without « Préparer un réassort ».
 
-UI: `/events/calendar` — the [calendar](#calendar). `/events` — header link « Calendrier »; **À venir** (ongoing ones included, « En cours », otherwise « dans N jours »; soonest first) with the **committed expenses** (and the result once it has orders), then, only when there is one, **Pas encore confirmés** (status, name, place, dates, applications; to apply and applied first, soonest first, then refused and dropped), then **Passés**: bars of each event's result, best first, and a comparison table sortable on every column (days, orders, CA, dépenses, résultat, marge = résultat / CA, résultat par jour); creation modal, `/events/{id}` (details, edit, expenses — « Répartir sur plusieurs événements » in the expense form with « Nombre d'événements » / « Jusqu'au »; shared expenses show their share, the number of events sharing them and the full amount, and those coming from an earlier event link to it and cannot be edited there — report, « Ajouter un don » (amount, optional label; a « Dons » table below the expenses once there is one), « Vérifier les commandes » → order check, see [orders](orders.md) O22, « Faire l'inventaire »), « Préparation » (never on a past event): ready-by day, releases and restocks of the event and « Préparer un réassort » ([planning.md](planning.md) R15). The event form has the status and the optional « Prêt … jours avant »; an unconfirmed event takes exact days or a month, and the application fields. The page of an unconfirmed event shows its status, dates, applications, link and its expenses and donations with a note that they do not count; report, target, order check, stock check and donation button are absent; the « Préparation » section follows the rule given above. Besides the form, that page records an answer in one click: « J'ai candidaté » / « Abandonner » on an event to apply to, « Accepté » / « Refusé » on an applied one. Only the status changes, from the event as stored at the click (nothing is saved if its status is no longer the one shown). « Accepté » on an approximate month first asks for the exact days on the page (« Confirmer l'événement », « Annuler »). Confirmed, refused and dropped events have none of these buttons: « Modifier » corrects a status.
+UI: `/events/calendar` — the [calendar](#calendar). `/events` — « Liste / Calendrier » switch; **À venir** (ongoing ones included, « En cours », otherwise « dans N jours »; soonest first) with the **committed expenses** (and the result once it has orders), then, only when there is one, **Pas encore confirmés** (status, name, place, dates, applications; to apply and applied first, soonest first, then refused and dropped), then **Passés**: bars of each event's result, best first, and a comparison table sortable on every column (days, orders, CA, dépenses, résultat, marge = résultat / CA, résultat par jour); creation modal, `/events/{id}` (details, edit, expenses — « Répartir sur plusieurs événements » in the expense form with « Nombre d'événements » / « Jusqu'au »; shared expenses show their share, the number of events sharing them and the full amount, and those coming from an earlier event link to it and cannot be edited there — report, « Ajouter un don » (amount, optional label; a « Dons » table below the expenses once there is one), « Vérifier les commandes » → order check, see [orders](orders.md) O22, « Faire l'inventaire »), « Préparation » (never on a past event): ready-by day, releases and restocks of the event and « Préparer un réassort » ([planning.md](planning.md) R15). The event form has the status and the optional « Prêt … jours avant »; an unconfirmed event takes exact days or a month, and the application fields. The page of an unconfirmed event shows its status, dates, applications, link and its expenses and donations with a note that they do not count; report, target, order check, stock check and donation button are absent; the « Préparation » section follows the rule given above. Besides the form, that page records an answer in one click: « J'ai candidaté » / « Abandonner » on an event to apply to, « Accepté » / « Refusé » on an applied one. Only the status changes, from the event as stored at the click (nothing is saved if its status is no longer the one shown). « Accepté » on an approximate month first asks for the exact days on the page (« Confirmer l'événement », « Annuler »). Confirmed, refused and dropped events have none of these buttons: « Modifier » corrects a status.

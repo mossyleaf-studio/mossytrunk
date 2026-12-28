@@ -19,6 +19,6 @@ final readonly class EventsCalendarPageController
 
     public function __invoke(): Response
     {
-        return $this->page->render('EventCalendarPage', 'events_calendar', preload: ['/api/events/calendar']);
+        return $this->page->render('EventCalendarPage', 'events_calendar', preload: ['/api/events/calendar', '/api/planning-settings']);
     }
 }
