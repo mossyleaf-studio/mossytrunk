@@ -13,7 +13,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: number | undefined] }>()
 
 <template>
     <NumberFieldRoot v-bind="{ ...(modelValue === undefined ? {} : { modelValue }), ...(exact ? { formatOptions: { maximumFractionDigits: 20 } } : {}) }" @update:model-value="emit('update:modelValue', $event)" :locale="intlLocale()" :allow-invalid="exact" class="control number-field">
-        <NumberFieldInput as-child :aria-label="label"><input class="number-field__input" :placeholder="placeholder" @beforeinput="exact && typedDecimalPoint($event as InputEvent)"></NumberFieldInput>
+        <NumberFieldInput as-child :aria-label="label"><input class="number-field__input" :placeholder="placeholder" @beforeinput="exact && typedDecimalPoint($event)"></NumberFieldInput>
         <NumberFieldDecrement class="number-field__step number-field__step--decrement" :aria-label="t('ui.number.decrement')"><Minus size="0.875rem" aria-hidden="true" /></NumberFieldDecrement>
         <NumberFieldIncrement class="number-field__step" :aria-label="t('ui.number.increment')"><Plus size="0.875rem" aria-hidden="true" /></NumberFieldIncrement>
     </NumberFieldRoot>
