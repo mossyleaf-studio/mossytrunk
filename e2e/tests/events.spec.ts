@@ -315,7 +315,16 @@ test('accepting an event kept by month asks for its exact days', async ({ page, 
     await expect(page.getByRole('alert').filter({ hasText: other })).toBeVisible();
     await expect(dates.getByRole('spinbutton').first()).toHaveText(/\d/);
     await fillDateRange(dates, free, free);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(`**/api/events/${event.id}`, async (route) => {
+        if (route.request().method() === 'PUT') await held;
+        await route.fallback();
+    });
     await confirm.click();
+    await expect(page.getByRole('button', { name: 'Refusé' })).toBeDisabled();
+    await expect(accept).toBeDisabled();
+    release();
     await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
     await expect(confirm).toHaveCount(0);
 });

@@ -25,8 +25,8 @@ onMounted(() => root.value?.querySelector<HTMLElement>('[role="spinbutton"]')?.f
 </script>
 
 <template>
-    <form ref="root" novalidate @submit.prevent="onSubmit">
-        <fieldset class="form-lock exact-days-form" :disabled="saving">
+    <form ref="root" class="exact-days-form" novalidate @submit.prevent="onSubmit">
+        <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <FormField as="group" :label="t('events.form.dates')" :error="datesError">
                 <BaseDateRangePicker v-model:start="startDate" v-model:end="endDate" :invalid="Boolean(datesError)" />

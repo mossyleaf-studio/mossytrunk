@@ -38,7 +38,7 @@ const props = defineProps<{ eventId: string }>();
 const { event, report, target, preparation, loadError: eventError, load, update, changeStatus } = useEvent(props.eventId);
 const { addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation } = useEventMoney();
 const { colors: categoryColors, load: loadCategories } = useCategoryColors();
-const { run, busy } = useMutation({ reload: () => load() });
+const { run, hold, busy } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const { checks, loadError: checksError, load: loadChecks, dismiss } = useStockChecks(props.eventId);
@@ -86,11 +86,13 @@ async function answer(to: EventStatus) {
 }
 
 async function confirmDays(days: EventDays) {
-    const changed = await changeStatus('applied', 'confirmed', days);
-    askingDays.value = false;
-    await focusEdit();
-    if (changed) await done(updated());
-    else await load();
+    await hold(async () => {
+        const changed = await changeStatus('applied', 'confirmed', days);
+        askingDays.value = false;
+        await focusEdit();
+        if (changed) await done(updated());
+        else await load();
+    });
 }
 
 async function cancelDays() {
