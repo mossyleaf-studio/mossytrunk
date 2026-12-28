@@ -6,15 +6,15 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import EventEditor from './EventEditor.vue';
 import { useEvents } from '../../../application/useEvents.ts';
-import { listUrl, takeQuery } from '../../../application/useQueryState.ts';
+import { useEventsViews } from '../../composables/useEventsViews.ts';
 import { useSaved } from '../../../application/useSaved.ts';
 
 const props = defineProps<{ view: 'list' | 'calendar'; reload: () => Promise<unknown> }>();
 const { t } = useI18n();
 const { create } = useEvents();
 const done = useSaved({ reload: () => props.reload() });
-const modalOpen = ref(takeQuery('new') !== null);
-const views = [{ view: 'list', path: '/events', label: 'events.calendar.list' }, { view: 'calendar', path: '/events/calendar', label: 'events.calendar.title' }] as const;
+const { askedNew, views } = useEventsViews();
+const modalOpen = ref(askedNew);
 
 async function onSaved(name: string) {
     modalOpen.value = false;
@@ -26,7 +26,7 @@ async function onSaved(name: string) {
     <AppLayout :title="t('events.page.title')">
         <template #actions>
             <nav class="segmented" :aria-label="t('events.calendar.views')">
-                <a v-for="each in views" :key="each.view" class="segmented__item events-layout__view" :href="listUrl(each.path)" :aria-current="each.view === view ? 'page' : undefined">{{ t(each.label) }}</a>
+                <a v-for="each in views" :key="each.view" class="segmented__item events-layout__view" :href="each.href" :aria-current="each.view === view ? 'page' : undefined">{{ t(each.label) }}</a>
             </nav>
             <BaseButton @click="modalOpen = true">{{ t('events.page.new') }}</BaseButton>
         </template>
