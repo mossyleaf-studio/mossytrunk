@@ -25,5 +25,15 @@ export function useMutation({ reload, busy = ref(false) }: { reload?: () => unkn
         }
     }
 
-    return { run, busy };
+    async function hold(action: () => Promise<unknown>) {
+        if (busy.value) return;
+        busy.value = true;
+        try {
+            await action();
+        } finally {
+            busy.value = false;
+        }
+    }
+
+    return { run, hold, busy };
 }

@@ -4,7 +4,6 @@ import { createCategory, createProduct } from './support/api.ts';
 import { hasId, readJson } from './support/json.ts';
 import { boxOf } from './support/box.ts';
 import { unique, uniqueDay } from './support/unique.ts';
-import { choose } from './support/select.ts';
 
 const animationsOf = (locator: Locator) => locator.evaluate((element) => element.getAnimations({ subtree: true }).length);
 
@@ -377,8 +376,8 @@ for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]
         const dialog = page.getByRole('dialog', { name: "Modifier l'événement" });
         await expect(dialog.getByRole('button', { name: 'Un mois' })).toBeVisible();
         await expect(page.locator('html')).not.toHaveAttribute('data-status-moved');
-        await choose(page, dialog.getByRole('combobox', { name: 'Statut' }), 'Confirmé');
-        await dialog.getByRole('button', { name: "Enregistrer l'événement" }).click();
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Accepté' }).click();
         await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
         await expect(page.locator('html[data-status-moved]')).toHaveCount(moves ? 1 : 0);
     });

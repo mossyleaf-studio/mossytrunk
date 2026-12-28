@@ -29,7 +29,15 @@
         "newDonation": "Nouveau don",
         "donationAdded": "Don de {amount} ajouté.",
         "donationRemoved": "Don de {amount} supprimé.",
-        "notCounted": "Ces montants ne comptent pas tant que l'événement n'est pas confirmé."
+        "notCounted": "Ces montants ne comptent pas tant que l'événement n'est pas confirmé.",
+        "answer": {
+            "applied": "J'ai candidaté",
+            "dropped": "Abandonner",
+            "confirmed": "Accepté",
+            "refused": "Refusé"
+        },
+        "exactDays": "Jours exacts de l'événement",
+        "confirm": "Confirmer l'événement"
     },
     "comparison": {
         "event": "Événement",
