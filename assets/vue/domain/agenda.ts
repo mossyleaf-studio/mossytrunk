@@ -1,6 +1,7 @@
 import type { AgendaGroup, AgendaItem, CommissionItem, Planning, RestockItem, StepItem } from './planning.ts';
+import type { EventRef } from './eventApplication.ts';
 
-export type AgendaEntry = (StepItem & { event: { id: string; name: string } | null }) | RestockItem | CommissionItem;
+export type AgendaEntry = (StepItem & { event: EventRef | null }) | RestockItem | CommissionItem;
 
 export function dueOf(item: AgendaItem): string {
     if (item.kind === 'restock') return item.orderBy;

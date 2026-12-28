@@ -2,6 +2,7 @@ import { t } from '../../i18n/index.ts';
 import type { CommissionItem, Planning, PlanningEvent, Release, Restock } from '../../domain/planning.ts';
 import { place, rangeOf, type Range, type TimelineItem } from './timelineMarks.ts';
 import { formatDate, formatDateSpan, formatDayMonth } from '../../i18n/useDate.ts';
+import { estimateText, eventDates, eventMark } from '../components/events/eventTexts.ts';
 import { ownerUrl } from './planningLinks.ts';
 import { addDays, daysBetween } from '../../domain/days.ts';
 
@@ -51,20 +52,23 @@ const releaseRow = (range: Range, release: Release, head = false): TimelineRow =
 });
 
 function eventLane(range: Range, event: PlanningEvent, releases: Release[], restocks: Restock[]): TimelineLane {
+    const mark = eventMark(event.status)?.text;
+    const estimate = estimateText(event.approximate);
+    const dates = eventDates({ startDate: event.start, endDate: event.end, approximate: event.approximate });
     const rows: TimelineRow[] = [{
         key: event.id,
         head: true,
         label: event.name,
         href: `/events/${event.id}`,
-        meta: formatDateSpan(event.start, event.end),
+        meta: [dates, mark, estimate].filter(Boolean).join(' · '),
         items: [
-            ...place(range, event.readyBy, event.readyBy, { shape: 'flag', tone: 'ready', text: t('planning.readiness.ready'), parts: [t('planning.preparation.readyBy', { day: formatDate(event.readyBy) })] }),
-            ...place(range, event.start, event.end, { shape: 'bar', tone: 'event', parts: [event.name, formatDateSpan(event.start, event.end)] }),
+            ...place(range, event.readyBy, event.readyBy, { shape: 'flag', tone: 'ready', text: t('planning.readiness.ready'), parts: [t('planning.preparation.readyBy', { day: formatDate(event.readyBy) }), estimate ?? ''] }),
+            ...place(range, event.start, event.end, { shape: 'bar', tone: 'event', parts: [event.name, dates, mark ?? ''] }),
         ],
     }, ...releases.map((release) => releaseRow(range, release))];
     rows.push(...restocks.map((restock) => ({ key: restock.id, label: restockLabel(restock), meta: restockMeta(restock), items: restockItem(range, restock) })));
 
-    return { key: event.id, name: event.name, day: event.start, rows };
+    return { key: event.id, name: [event.name, mark].filter(Boolean).join(' · '), day: event.start, rows };
 }
 
 const commissionLane = (range: Range, commission: CommissionItem): TimelineLane => {

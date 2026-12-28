@@ -11,4 +11,9 @@ enum EventStatus: string
     case Confirmed = 'confirmed';
     case Refused = 'refused';
     case Dropped = 'dropped';
+
+    public function isCalledOff(): bool
+    {
+        return self::Refused === $this || self::Dropped === $this;
+    }
 }

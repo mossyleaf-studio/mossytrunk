@@ -101,7 +101,7 @@ final class PlanningUseCasesTest extends KernelTestCase
         $this->clear();
 
         $release = $this->releases()[0];
-        self::assertSame(['id' => $eventId, 'name' => 'Marché de Noël'], $release->event);
+        self::assertSame([$eventId, 'Marché de Noël'], [$release->event['id'] ?? null, $release->event['name'] ?? null]);
         self::assertSame('2026-12-05', $release->day);
         self::assertSame(['2026-11-30', '2026-12-02'], [$release->steps[0]['start'], $release->steps[0]['end']]);
 
@@ -165,8 +165,8 @@ final class PlanningUseCasesTest extends KernelTestCase
 
         self::assertSame('2026-11-09', $planning->today);
         self::assertSame([
-            ['id' => $ongoing, 'name' => 'Salon en cours', 'start' => '2026-11-08', 'end' => '2026-11-09', 'readyBy' => '2026-11-05', 'readyDaysBefore' => 3],
-            ['id' => $christmas, 'name' => 'Marché de Noël', 'start' => '2026-12-05', 'end' => '2026-12-06', 'readyBy' => '2026-12-04', 'readyDaysBefore' => 1],
+            ['id' => $ongoing, 'name' => 'Salon en cours', 'start' => '2026-11-08', 'end' => '2026-11-09', 'readyBy' => '2026-11-05', 'readyDaysBefore' => 3, 'status' => 'confirmed', 'approximate' => false],
+            ['id' => $christmas, 'name' => 'Marché de Noël', 'start' => '2026-12-05', 'end' => '2026-12-06', 'readyBy' => '2026-12-04', 'readyDaysBefore' => 1, 'status' => 'confirmed', 'approximate' => false],
         ], $planning->events);
 
         self::actAsMemberOf('Autre atelier');
@@ -195,7 +195,7 @@ final class PlanningUseCasesTest extends KernelTestCase
 
         $release = $this->releases()[0];
         self::assertSame('2026-12-05', $release->day);
-        self::assertSame(['id' => $eventId, 'name' => 'Marché de Noël'], $release->event);
+        self::assertSame([$eventId, 'Marché de Noël'], [$release->event['id'] ?? null, $release->event['name'] ?? null]);
         self::assertSame([
             ['label' => 'Photos', 'days' => 2, 'perDesign' => false, 'waiting' => false, 'duration' => 2, 'done' => true, 'start' => '2026-11-30', 'end' => '2026-12-01', 'state' => 'done'],
             ['label' => 'Annonce', 'days' => 1, 'perDesign' => false, 'waiting' => false, 'duration' => 1, 'done' => false, 'start' => '2026-12-02', 'end' => '2026-12-02', 'state' => 'upcoming'],

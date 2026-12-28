@@ -18,9 +18,9 @@ use App\Shared\Domain\BusinessTime;
 final readonly class RestockView
 {
     /**
-     * @param array{id: string, name: string}           $supplier
-     * @param array{id: string, name: string}           $event
-     * @param array{id: string, reference: string}|null $supplierOrder
+     * @param array{id: string, name: string}                                                                $supplier
+     * @param array{id: string, name: string, start: string, end: string, status: string, approximate: bool} $event
+     * @param array{id: string, reference: string}|null                                                      $supplierOrder
      */
     public function __construct(
         public string $id,
@@ -55,7 +55,7 @@ final readonly class RestockView
             ['id' => (string) $supplier->id(), 'name' => $supplier->name()],
             $restock->note(),
             BusinessTime::day($restock->targetDay($days)),
-            ['id' => (string) $event->id(), 'name' => $event->name()],
+            EventRef::of($event),
             BusinessTime::day($restock->readyBy($days)),
             $restock->leadDays(),
             BusinessTime::day($restock->orderBy($days)),

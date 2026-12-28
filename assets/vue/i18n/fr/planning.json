@@ -202,6 +202,16 @@
         "noLongerFits": "Les étapes restantes ne tiennent plus avant {event}. Choisissez la nouvelle sortie.",
         "chooseFor": "Nouvelle sortie de {name}",
         "save": "Enregistrer le nouveau planning",
-        "replanned": "Planning mis à jour."
+        "replanned": "Planning mis à jour.",
+        "calledOff": {
+            "refused": "{event} est refusé. Choisissez la nouvelle sortie.",
+            "dropped": "{event} est abandonné. Choisissez la nouvelle sortie."
+        }
+    },
+    "mark": {
+        "unconfirmed": "Non confirmé",
+        "refused": "Événement refusé",
+        "dropped": "Événement abandonné",
+        "estimate": "Estimation"
     }
 }

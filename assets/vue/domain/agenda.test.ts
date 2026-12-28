@@ -7,16 +7,16 @@ const step = (state: StepState = 'ongoing', releaseId = 'r'): StepItem => ({
     release: { id: releaseId, day: '2026-05-10' }, owner: { kind: 'design', id: 'd', name: 'Design' },
 });
 const restock: RestockItem = {
-    kind: 'restock', id: 'x', state: 'upcoming', supplier: { id: 's', name: 'Supplier' }, note: null, day: '2026-05-10', event: { id: 'e', name: 'Event' }, readyBy: '2026-05-08',
+    kind: 'restock', id: 'x', state: 'upcoming', supplier: { id: 's', name: 'Supplier' }, note: null, day: '2026-05-10', event: { id: 'e', name: 'Event', start: '2026-05-10', end: '2026-05-10', status: 'confirmed', approximate: false }, readyBy: '2026-05-08',
     leadDays: 2, orderBy: '2026-04-29', ordered: false, orderedOn: null, supplierOrder: null, past: false,
 };
-const release: Release = { id: 'r', owner: { kind: 'design', id: 'd', name: 'Design' }, day: '2026-05-10', event: { id: 'e', name: 'Event' }, past: false, tight: false, steps: [] };
+const release: Release = { id: 'r', owner: { kind: 'design', id: 'd', name: 'Design' }, day: '2026-05-10', event: { id: 'e', name: 'Event', start: '2026-05-10', end: '2026-05-10', status: 'confirmed', approximate: false }, past: false, tight: false, steps: [] };
 const planning = (late: AgendaItem[]): Planning => ({ today: '2026-05-01', events: [], releases: [release], restocks: [], commissions: [], overdue: [], late, thisWeek: [], later: [], waiting: [] });
 
 describe('agendaOf', () => {
     it('gives each step of a group the event of its release, and leaves the other items as they are', () => {
         expect(agendaOf(planning([step(), step('ongoing', 'unknown'), restock]), 'late')).toEqual([
-            { ...step(), event: { id: 'e', name: 'Event' } },
+            { ...step(), event: { id: 'e', name: 'Event', start: '2026-05-10', end: '2026-05-10', status: 'confirmed', approximate: false } },
             { ...step('ongoing', 'unknown'), event: null },
             restock,
         ]);

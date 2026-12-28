@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
+import EventMarks from './EventMarks.vue';
 import { ownerUrl } from '../../composables/planningLinks.ts';
 import type { OverdueItem, OverdueKind } from '../../../domain/lateWork.ts';
 
@@ -48,6 +49,7 @@ const lateBy = (days: number) => t('planning.overdue.daysLate', { n: days }, day
                             <a v-if="urlOf(item)" class="overdue__name" :href="urlOf(item) ?? undefined">{{ nameOf(item) }}</a>
                             <span v-else class="overdue__name">{{ nameOf(item) }}</span>
                             <span v-if="item.event" class="overdue__detail">{{ forEvent(item) }}</span>
+                            <EventMarks :status="item.eventStatus" />
                             <span v-if="item.detail" class="overdue__detail">{{ item.detail }}</span>
                             <span class="overdue__late">{{ lateBy(item.daysLate) }}</span>
                         </span>

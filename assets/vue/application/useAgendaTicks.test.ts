@@ -11,7 +11,7 @@ const { useAgendaTicks } = await import('./useAgendaTicks.ts');
 const toasts = useToast().toasts as Array<{ type: string; message: string }>;
 
 const restock = (id: string, ordered = false): RestockItem => ({
-    kind: 'restock', id, state: 'upcoming', supplier: { id: 's', name: 'Supplier' }, note: null, day: '2026-05-10', event: { id: 'e', name: 'Event' }, readyBy: '2026-05-08',
+    kind: 'restock', id, state: 'upcoming', supplier: { id: 's', name: 'Supplier' }, note: null, day: '2026-05-10', event: { id: 'e', name: 'Event', start: '2026-05-10', end: '2026-05-10', status: 'confirmed', approximate: false }, readyBy: '2026-05-08',
     leadDays: 2, orderBy: '2026-04-29', ordered, orderedOn: null, supplierOrder: null, past: false,
 });
 const [first, second] = [restock('a'), restock('b')];

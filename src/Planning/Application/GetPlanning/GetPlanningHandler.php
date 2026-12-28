@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace App\Planning\Application\GetPlanning;
 
-use App\Event\Domain\Event;
-use App\Event\Domain\EventRepository;
 use App\Planning\Application\PlanningCalendar;
-use App\Planning\Application\PlanningDay;
 use App\Planning\Application\ReleaseView;
 use App\Planning\Application\ReleaseViews;
 use App\Planning\Application\RestockView;
@@ -24,7 +21,6 @@ use App\Shared\Domain\BusinessTime;
 /**
  * @phpstan-import-type StepItem from PlanningView
  * @phpstan-import-type RestockItem from PlanningView
- * @phpstan-import-type EventItem from PlanningView
  * @phpstan-import-type CommissionItem from PlanningView
  */
 final readonly class GetPlanningHandler
@@ -32,7 +28,7 @@ final readonly class GetPlanningHandler
     public function __construct(
         private ReleaseRepository $releases,
         private RestockRepository $restocks,
-        private EventRepository $events,
+        private PlanningEvents $planningEvents,
         private PlanningCalendar $calendar,
         private ReleaseViews $releaseViews,
         private RestockViews $restockViews,
@@ -59,7 +55,7 @@ final readonly class GetPlanningHandler
 
         return new PlanningView(
             BusinessTime::day($today),
-            $this->upcomingEvents($day),
+            $this->planningEvents->of($day, $releases, $restocks),
             self::itemsOf($agenda->late, $byRelease, $byRestock, $commissions, $today),
             self::itemsOf($agenda->thisWeek, $byRelease, $byRestock, $commissions, $today),
             self::itemsOf($agenda->later, $byRelease, $byRestock, $commissions, $today),
@@ -99,20 +95,5 @@ final readonly class GetPlanningHandler
     private static function stepItem(AgendaStep $entry, ReleaseView $release, \DateTimeImmutable $today): array
     {
         return ['kind' => 'step'] + ReleaseView::stepOf($entry->step, $today) + ['release' => ['id' => $release->id, 'day' => $release->day], 'owner' => $release->owner];
-    }
-
-    /**
-     * @return list<EventItem>
-     */
-    private function upcomingEvents(PlanningDay $day): array
-    {
-        return array_map(static fn (Event $event): array => [
-            'id' => (string) $event->id(),
-            'name' => $event->name(),
-            'start' => $event->period()->start()->format('Y-m-d'),
-            'end' => $event->period()->end()->format('Y-m-d'),
-            'readyBy' => $day->readyByOf($event),
-            'readyDaysBefore' => $day->readyDaysBeforeOf($event),
-        ], $this->events->notOverOn($day->today));
     }
 }

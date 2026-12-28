@@ -285,7 +285,7 @@ test('a restock needs an upcoming event and a lead time', async ({ page, request
 
     await dialog.getByRole('combobox', { name: 'Événement' }).click();
     await expect(page.getByRole('option', { name: ongoing.name, exact: true })).toHaveCount(0);
-    await page.getByRole('option', { name: event.name, exact: true }).click();
+    await page.getByRole('option', { name: event.name }).click();
     await leadTime.fill('');
     await leadTime.press('Tab');
     await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
