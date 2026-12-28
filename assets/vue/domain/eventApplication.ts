@@ -24,6 +24,7 @@ export interface UnconfirmedEvent extends Omit<EventApplication, 'applicationLin
     status: EventStatus;
     approximate: boolean;
     timing: 'upcoming' | 'ongoing' | 'past';
+    priority: number;
 }
 
 export interface EventRef {
@@ -47,5 +48,20 @@ export function monthDates(month: string) {
 
 export const isCalledOff = (status: EventStatus) => status === 'refused' || status === 'dropped';
 
-export const sortUnconfirmed = (events: UnconfirmedEvent[]) => [...events]
-    .sort((a, b) => Number(isCalledOff(a.status)) - Number(isCalledOff(b.status)) || a.startDate.localeCompare(b.startDate));
+export const closingDayOf = (event: UnconfirmedEvent): string | null => (event.closing === 'until_event' ? event.startDate : event.closesOn);
+
+const NO_DATE_LEFT = '9999-99-99';
+
+const nextDateOf = (event: UnconfirmedEvent, today: string): string => [event.opensOn, closingDayOf(event), event.startDate]
+    .filter((day): day is string => day !== null && day >= today)
+    .sort()[0] ?? NO_DATE_LEFT;
+
+export const byWish = (today: string) => (a: UnconfirmedEvent, b: UnconfirmedEvent) => b.priority - a.priority
+    || nextDateOf(a, today).localeCompare(nextDateOf(b, today))
+    || a.startDate.localeCompare(b.startDate);
+
+export const sortUnconfirmed = (events: UnconfirmedEvent[], today: string) => {
+    const order = byWish(today);
+
+    return [...events].sort((a, b) => Number(isCalledOff(a.status)) - Number(isCalledOff(b.status)) || order(a, b));
+};

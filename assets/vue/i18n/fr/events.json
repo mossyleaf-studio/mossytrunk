@@ -37,7 +37,8 @@
             "refused": "Refusé"
         },
         "exactDays": "Jours exacts de l'événement",
-        "confirm": "Confirmer l'événement"
+        "confirm": "Confirmer l'événement",
+        "notes": "Notes"
     },
     "comparison": {
         "event": "Événement",
@@ -74,7 +75,10 @@
             "day": "Un jour précis",
             "until_event": "Jusqu'à l'événement",
             "not_announced": "Pas annoncée"
-        }
+        },
+        "priority": "Priorité",
+        "attendance": "Fréquentation",
+        "notes": "Notes"
     },
     "list": {
         "empty": "Aucun événement.",
@@ -226,9 +230,13 @@
         "legendUnconfirmed": "Pas encore confirmé",
         "legendMonth": "Mois connu, jours à préciser",
         "hints": {
-            "apply": "la clôture la plus proche en premier",
+            "apply": "priorité, puis date la plus proche",
             "check": "dates de candidature pas encore annoncées",
             "sent": "en attente de réponse"
         }
+    },
+    "facts": {
+        "priority": "Priorité {value}",
+        "attendance": "Fréquentation : {value}"
     }
 }

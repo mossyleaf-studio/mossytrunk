@@ -54,6 +54,9 @@ export interface EventDetail extends EventApplication {
     donationsTotal: Cents;
     readyDaysBefore: number | null;
     readyBy: string;
+    priority: number;
+    attendance: number | null;
+    notes: string | null;
 }
 
 export interface SalesTarget {
@@ -82,6 +85,9 @@ export interface EventPayload extends EventApplication {
     startDate: string;
     endDate: string;
     readyDaysBefore: number | null | undefined;
+    priority: number | null | undefined;
+    attendance: number | null | undefined;
+    notes: string | null;
 }
 
 export type EventDays = Pick<EventPayload, 'startDate' | 'endDate'>;
@@ -97,6 +103,9 @@ export const withStatus = (event: EventDetail, status: EventStatus, days?: Event
     closing: event.closing,
     closesOn: event.closesOn,
     applicationLink: event.applicationLink,
+    priority: event.priority,
+    attendance: event.attendance,
+    notes: event.notes,
     ...(days ? { ...days, approximate: false } : {}),
     status,
 });

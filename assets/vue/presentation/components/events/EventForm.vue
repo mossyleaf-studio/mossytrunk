@@ -4,6 +4,7 @@ import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDateRangePicker from '../ui/BaseDateRangePicker.vue';
+import BaseNumberField from '../ui/BaseNumberField.vue';
 import BaseSelect from '../ui/BaseSelect.vue';
 import ChoiceGroup from '../ui/ChoiceGroup.vue';
 import ApplicationFields from './ApplicationFields.vue';
@@ -32,6 +33,7 @@ const { t } = useI18n();
 const emptyForm = () => ({
     name: '', location: '', startDate: '', endDate: '', readyDaysBefore: null as number | null | undefined,
     status: 'confirmed' as EventPayload['status'], opensOn: '', closing: 'not_announced' as EventPayload['closing'], closesOn: '', applicationLink: '',
+    priority: 0 as number | null | undefined, attendance: null as number | null | undefined, notes: '',
 });
 const fromEvent = (event: EventDetail) => ({
     name: event.name,
@@ -44,6 +46,9 @@ const fromEvent = (event: EventDetail) => ({
     closing: event.closing,
     closesOn: event.closesOn ?? '',
     applicationLink: event.applicationLink ?? '',
+    priority: event.priority,
+    attendance: event.attendance,
+    notes: event.notes ?? '',
 });
 const form = reactive(props.event ? fromEvent(props.event) : emptyForm());
 const period = reactive({ precision: props.event?.approximate ? 'month' : 'days', month: props.event?.approximate ? props.event.startDate.slice(0, 7) : '' });
@@ -71,6 +76,9 @@ const payload = (): EventPayload => ({
     opensOn: form.opensOn || null,
     closesOn: form.closing === 'day' ? form.closesOn || null : null,
     applicationLink: form.applicationLink.trim() || null,
+    priority: form.priority ?? null,
+    attendance: form.attendance ?? null,
+    notes: form.notes.trim() ? form.notes : null,
 });
 const { saving, errors, run } = useFormSubmit();
 const isEditing = computed(() => props.event !== null);
@@ -142,6 +150,17 @@ useFormDirty(dirty, () => ({ ...form, ...period }));
                     optional
                 >
                     <ReadyMarginField v-model="form.readyDaysBefore" :placeholder="workspaceMargin" />
+                </FormField>
+                <FormRow>
+                    <FormField as="group" :label="t('events.form.priority')" :error="errors['priority']">
+                        <BaseNumberField v-model="form.priority" exact :min="0" :label="t('events.form.priority')" />
+                    </FormField>
+                    <FormField as="group" :label="t('events.form.attendance')" :error="errors['attendance']" optional>
+                        <BaseNumberField v-model="form.attendance" exact :min="0" :label="t('events.form.attendance')" />
+                    </FormField>
+                </FormRow>
+                <FormField :label="t('events.form.notes')" :error="errors['notes']" optional>
+                    <textarea v-model="form.notes" rows="4" />
                 </FormField>
             </FormSection>
 

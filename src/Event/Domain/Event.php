@@ -45,6 +45,9 @@ class Event
     #[ORM\Column(nullable: true)]
     private ?int $readyDaysBefore = null;
 
+    #[ORM\Embedded(class: EventAssessment::class, columnPrefix: false)]
+    private EventAssessment $assessment;
+
     #[ORM\Column(length: 20, enumType: EventStatus::class)]
     private EventStatus $status = EventStatus::Confirmed;
 
@@ -74,6 +77,7 @@ class Event
         $this->ensureExpensesFit($period);
         $this->period = $period;
         $this->application = EventApplication::of();
+        $this->assessment = EventAssessment::of();
     }
 
     public static function schedule(Workspace $workspace, string $name, string $location, DateRange $period): self
@@ -148,6 +152,16 @@ class Event
     public function readyBy(int $workspaceDaysBefore): \DateTimeImmutable
     {
         return BusinessTime::midnightOfDate($this->period->start())->modify(\sprintf('-%d days', $this->readyDaysBefore ?? $workspaceDaysBefore));
+    }
+
+    public function assess(EventAssessment $assessment): void
+    {
+        $this->assessment = $assessment;
+    }
+
+    public function assessment(): EventAssessment
+    {
+        return $this->assessment;
     }
 
     public function addExpense(string $label, Money $amount, \DateTimeImmutable $now, ?ExpenseSpread $spread = null): Expense

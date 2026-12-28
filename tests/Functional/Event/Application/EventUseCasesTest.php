@@ -100,6 +100,16 @@ final class EventUseCasesTest extends KernelTestCase
         self::assertSame([0, '2026-07-09'], [$event->readyDaysBefore, $event->readyBy]);
     }
 
+    public function testAnEventScheduledOrUpdatedWithoutAPriorityHasPriorityZero(): void
+    {
+        $id = (string) $this->schedule('Japan Expo', '2026-07-09', '2026-07-12');
+        $getEvent = self::getContainer()->get(GetEventHandler::class);
+        self::assertSame(0, $getEvent($id)->priority);
+
+        self::getContainer()->get(UpdateEventHandler::class)(new UpdateEvent($id, 'Japan Expo', 'Paris', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
+        self::assertSame(0, $getEvent($id)->priority);
+    }
+
     public function testEventsCannotOverlap(): void
     {
         $this->schedule('Japan Expo', '2026-07-09', '2026-07-12');

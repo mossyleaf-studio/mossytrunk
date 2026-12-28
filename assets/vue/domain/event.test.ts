@@ -62,10 +62,17 @@ describe('unconfirmed events', () => {
     });
 
     it('lists what can still be applied to first, soonest event first', () => {
-        const event = (status: EventStatus, startDate: string): UnconfirmedEvent => ({ id: startDate, name: '', location: '', startDate, endDate: startDate, status, approximate: false, timing: 'upcoming', opensOn: null, closing: 'not_announced', closesOn: null });
-        const sorted = sortUnconfirmed([event('dropped', '2027-01-01'), event('applied', '2027-09-01'), event('to_apply', '2027-03-01'), event('refused', '2027-02-01')]);
+        const event = (status: EventStatus, startDate: string): UnconfirmedEvent => ({ id: startDate, name: '', location: '', startDate, endDate: startDate, status, approximate: false, timing: 'upcoming', opensOn: null, closing: 'not_announced', closesOn: null, priority: 0 });
+        const sorted = sortUnconfirmed([event('dropped', '2027-01-01'), event('applied', '2027-09-01'), event('to_apply', '2027-03-01'), event('refused', '2027-02-01')], '2026-12-28');
 
         expect(sorted.map(({ startDate }) => startDate)).toEqual(['2027-03-01', '2027-09-01', '2027-01-01', '2027-02-01']);
+    });
+
+    it('puts the higher priority first, but keeps called off events last', () => {
+        const event = (id: string, status: EventStatus, startDate: string, priority: number): UnconfirmedEvent => ({ id, name: '', location: '', startDate, endDate: startDate, status, approximate: false, timing: 'upcoming', opensOn: null, closing: 'not_announced', closesOn: null, priority });
+        const sorted = sortUnconfirmed([event('soon', 'applied', '2027-01-01', 0), event('gone', 'dropped', '2027-01-01', 9), event('most', 'to_apply', '2027-09-01', 2), event('more', 'applied', '2027-08-01', 1)], '2026-12-28');
+
+        expect(sorted.map(({ id }) => id)).toEqual(['most', 'more', 'soon', 'gone']);
     });
 });
 
@@ -80,7 +87,7 @@ describe('nextStatuses', () => {
 describe('withStatus', () => {
     const terms = {
         name: 'Salon', location: 'Lyon', startDate: '2027-07-01', endDate: '2027-07-31', approximate: true, readyDaysBefore: 5,
-        opensOn: '2026-01-01', closing: 'day' as const, closesOn: '2026-02-01', applicationLink: 'https://example.org',
+        opensOn: '2026-01-01', closing: 'day' as const, closesOn: '2026-02-01', applicationLink: 'https://example.org', priority: 2, attendance: 0, notes: 'a\nb',
     };
     const applied: EventDetail = {
         ...terms, status: 'applied', id: 'fair', timing: 'upcoming', readyBy: '2027-06-26', expenses: [], expensesTotal: zero, donations: [], donationsTotal: zero,
@@ -98,7 +105,7 @@ describe('withStatus', () => {
 
 describe('events a release or a restock can target', () => {
     const confirmed = { id: 'sure', name: '', startDate: '2027-03-01', endDate: '2027-03-01', timing: 'upcoming' } as EventSummary;
-    const other = (id: string, status: EventStatus, startDate: string): UnconfirmedEvent => ({ id, name: '', location: '', startDate, endDate: startDate, status, approximate: false, timing: 'upcoming', opensOn: null, closing: 'not_announced', closesOn: null });
+    const other = (id: string, status: EventStatus, startDate: string): UnconfirmedEvent => ({ id, name: '', location: '', startDate, endDate: startDate, status, approximate: false, timing: 'upcoming', opensOn: null, closing: 'not_announced', closesOn: null, priority: 0 });
     const choices = eventChoices([confirmed], [other('maybe', 'applied', '2027-02-01'), other('no', 'refused', '2027-01-01'), other('gone', 'dropped', '2027-01-02')]);
 
     it('lists confirmed and unconfirmed events soonest first, without called off ones', () => {

@@ -1,10 +1,17 @@
 import { t } from '../../../i18n/index.ts';
 import { formatDate, formatDateSpan, formatLongMonth } from '../../../i18n/useDate.ts';
+import { intlLocale } from '../../../i18n/locale.ts';
 import { isCalledOff, type EventApplication, type EventStatus } from '../../../domain/eventApplication.ts';
 
 export const eventDates = (event: { startDate: string; endDate: string; approximate?: boolean }) => (event.approximate
     ? t('events.dates.approximate', { month: formatLongMonth(event.startDate) })
     : formatDateSpan(event.startDate, event.endDate));
+
+const wholeNumber = (value: number) => new Intl.NumberFormat(intlLocale()).format(value);
+
+export const priorityText = (priority: number) => t('events.facts.priority', { value: wholeNumber(priority) });
+
+export const attendanceText = (attendance: number) => t('events.facts.attendance', { value: wholeNumber(attendance) });
 
 export const applicationTexts = (event: Omit<EventApplication, 'applicationLink'>) => [
     event.opensOn ? t('events.application.opensOn', { day: formatDate(event.opensOn) }) : null,

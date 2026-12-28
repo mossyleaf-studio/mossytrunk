@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CalendarDays, ClipboardList, ExternalLink, MapPin } from '@lucide/vue';
+import { CalendarDays, ClipboardList, ExternalLink, MapPin, Star, Users } from '@lucide/vue';
 import StatusBadge from '../ui/StatusBadge.vue';
-import { applicationTexts, eventDates, STATUS_TONES } from './eventTexts.ts';
+import { applicationTexts, attendanceText, eventDates, priorityText, STATUS_TONES } from './eventTexts.ts';
 import { type EventDetail } from '../../../domain/event.ts';
 import { hasApplication } from '../../../domain/eventApplication.ts';
 
@@ -23,6 +23,8 @@ const applications = computed(() => (unconfirmed.value || hasApplication(props.e
     <span class="event-header__item">
         <CalendarDays size="1rem" aria-hidden="true" /> {{ eventDates(event) }}
     </span>
+    <span v-if="event.priority > 0" class="event-header__item"><Star size="1rem" aria-hidden="true" /> {{ priorityText(event.priority) }}</span>
+    <span v-if="event.attendance !== null" class="event-header__item"><Users size="1rem" aria-hidden="true" /> {{ attendanceText(event.attendance) }}</span>
     <span v-for="text in applications" :key="text" class="event-header__item"><ClipboardList size="1rem" aria-hidden="true" /> {{ text }}</span>
     <a v-if="event.applicationLink" class="event-header__item" :href="event.applicationLink" target="_blank" rel="noopener noreferrer">
         <ExternalLink size="1rem" aria-hidden="true" /> {{ t('events.application.link') }}

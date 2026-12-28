@@ -27,7 +27,7 @@ for (const paths of inGroupsOf(3, PAGES)) {
     test(`nothing is cut off, nothing scrolls inside and nothing serious for axe on ${paths.join(', ')}`, async ({ page, request }) => {
         await createWorstCase(request);
         if (paths.includes('/events/calendar') || paths.includes('/events')) {
-            const applied = await request.post('/api/events', { data: { name: LONG_NAME, location: 'Salon fantastique international', startDate: '2027-07-01', endDate: '2027-07-31', approximate: true, status: 'applied', closing: 'day', closesOn: '2026-12-20' } });
+            const applied = await request.post('/api/events', { data: { name: LONG_NAME, location: 'Salon fantastique international', startDate: '2027-07-01', endDate: '2027-07-31', approximate: true, status: 'applied', closing: 'day', closesOn: '2026-12-20', priority: 1_000_000 } });
             expect(applied.status()).toBe(201);
         }
         for (const path of paths) {
@@ -634,7 +634,7 @@ test('the events tables stack on a phone and show every figure', async ({ page, 
 });
 
 test('nothing is cut off on the page of an applied event, asking for its exact days', async ({ page, request }) => {
-    const created = await request.post('/api/events', { data: { name: LONG_NAME, location: LONG_NAME, startDate: '2028-07-01', endDate: '2028-07-31', approximate: true, status: 'applied' } });
+    const created = await request.post('/api/events', { data: { name: LONG_NAME, location: LONG_NAME, startDate: '2028-07-01', endDate: '2028-07-31', approximate: true, status: 'applied', priority: 1_000_000, attendance: 1_000_000, notes: `${'m'.repeat(200)}\n${'Très bon salon. '.repeat(299)}` } });
     const path = `/events/${(await readJson(created, hasId)).id}`;
     await expectCleanLayout(page, path);
     await page.setViewportSize(SIZES.phone);

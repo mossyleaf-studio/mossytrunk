@@ -38,6 +38,16 @@ final readonly class EventPayload
         public ?string $closesOn = null,
         #[Assert\Length(max: 2048)]
         public ?string $applicationLink = null,
+        #[Assert\Type('int', message: 'number.whole')]
+        #[Assert\PositiveOrZero(message: 'number.negative')]
+        #[Assert\LessThanOrEqual(Limit::QUANTITY, message: 'number.tooLarge')]
+        public int|float|null $priority = null,
+        #[Assert\Type('int', message: 'number.whole')]
+        #[Assert\PositiveOrZero(message: 'number.negative')]
+        #[Assert\LessThanOrEqual(Limit::QUANTITY, message: 'number.tooLarge')]
+        public int|float|null $attendance = null,
+        #[Assert\Length(max: Limit::NOTES, maxMessage: 'event.notes.tooLong')]
+        public ?string $notes = null,
     ) {
     }
 
@@ -55,6 +65,16 @@ final readonly class EventPayload
     public static function closings(): array
     {
         return array_column(ApplicationClosing::cases(), 'value');
+    }
+
+    public function priority(): int
+    {
+        return \is_int($this->priority) ? $this->priority : 0;
+    }
+
+    public function attendance(): ?int
+    {
+        return \is_int($this->attendance) ? $this->attendance : null;
     }
 
     public function status(): EventStatus

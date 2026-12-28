@@ -79,6 +79,7 @@ event:
     sharing_ends_before_event: 'La répartition ne peut pas se terminer avant le début de l''événement.'
     rescheduling_strands_expense: 'Déplacement refusé : la dépense « {label} » est répartie jusqu''à un jour avant le nouveau premier jour. Modifiez d''abord la dépense.'
     too_few_sharing_events: 'Répartissez la dépense sur au moins 2 événements.'
+    negative_figure: 'La priorité et la fréquentation ne peuvent pas être négatives.'
     negative_ready_margin: 'Le nombre de jours de préparation avant l''événement ne peut pas être négatif.'
 identity:
     email_already_used: 'Un utilisateur existe déjà avec l''adresse « {email} ».'

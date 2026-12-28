@@ -348,6 +348,43 @@ test('the calendar shows an application and its event on one row and keeps its p
     await expect.poll(async () => (await mark.boundingBox())?.x).toBeGreaterThanOrEqual((names?.x ?? 0) + (names?.width ?? 0) - 1);
 });
 
+test('the priority, attendance and notes of an event are typed, refused in words and shown as typed', async ({ page, request }) => {
+    const day = uniqueDay();
+    const event = await readJson(await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: day, endDate: day, status: 'applied' } }), hasId);
+    await page.goto(`/events/${event.id}`);
+    await page.getByRole('button', { name: 'Modifier', exact: true }).click();
+    const form = page.getByRole('dialog').locator('form');
+    const priority = form.locator('input[aria-label="Priorité"]');
+    const attendance = form.locator('input[aria-label="Fréquentation"]');
+    const notes = form.getByRole('textbox', { name: /^Notes/ });
+    const save = form.getByRole('button', { name: "Enregistrer l'événement" });
+    await expect(priority).toHaveValue('0');
+    await expect(attendance).toHaveValue('');
+    await expect(priority.locator('..').locator('.number-field__step--decrement')).toBeDisabled();
+
+    await priority.fill('');
+    await priority.pressSequentially('1.5');
+    await attendance.fill('-2');
+    await save.click();
+    await expect(form).toContainText('Indiquez un nombre entier.');
+    await expect(form).toContainText('Ce nombre ne peut pas être négatif.');
+    await expect(priority).toHaveValue('1,5');
+    await expect(attendance).toHaveValue('-2');
+
+    await priority.fill('2');
+    await attendance.fill('0');
+    await notes.fill('<img src=x onerror=alert(1)>');
+    await notes.press('Enter');
+    await notes.pressSequentially('https://example.org');
+    await save.click();
+
+    await expect(page.getByTestId('toast')).toContainText('mis à jour');
+    await page.reload();
+    await expect(page.getByText('Priorité 2')).toBeVisible();
+    await expect(page.getByText('Fréquentation : 0')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Notes' }).locator('p')).toHaveText('<img src=x onerror=alert(1)>\nhttps://example.org', { useInnerText: true });
+});
+
 test('an application and its answer are each recorded in one click', async ({ page, request }) => {
     const day = uniqueDay();
     const event = await readJson(await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: day, endDate: day, status: 'to_apply' } }), hasId);

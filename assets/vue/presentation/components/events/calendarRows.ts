@@ -1,6 +1,6 @@
 import { t } from '../../../i18n/index.ts';
 import { capitalize, formatDate, formatDayMonth, formatDayRange, formatMonthName, fromToday } from '../../../i18n/useDate.ts';
-import { eventDates } from './eventTexts.ts';
+import { eventDates, priorityText } from './eventTexts.ts';
 import { overlapsOf, readingOf, type Period, type Reading } from '../../../domain/eventCalendar.ts';
 import { drawnApplication, toneOf, type Shape } from '../../../domain/calendarMarks.ts';
 import { placeTexts, type Side, type TextPlace, type TextWanted } from '../../../domain/calendarTexts.ts';
@@ -120,6 +120,7 @@ export function rowOf(event: UnconfirmedEvent, all: UnconfirmedEvent[], period: 
         id: event.id,
         name: event.name,
         placeAndDates: [event.location, eventDates(event)].filter(Boolean).join(', '),
+        priority: event.priority > 0 ? priorityText(event.priority) : null,
         reading: event.status === 'to_apply' ? readingText(readingOf(event, today)) : statusReading(event, today),
         tone: toneOf(event, today),
         overlaps: overlapTexts(event, all),

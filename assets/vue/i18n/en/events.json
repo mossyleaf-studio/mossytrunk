@@ -37,7 +37,8 @@
             "refused": "Refused"
         },
         "exactDays": "Exact days of the event",
-        "confirm": "Confirm the event"
+        "confirm": "Confirm the event",
+        "notes": "Notes"
     },
     "comparison": {
         "event": "Event",
@@ -74,7 +75,10 @@
             "day": "On a day",
             "until_event": "Until the event",
             "not_announced": "Not announced"
-        }
+        },
+        "priority": "Priority",
+        "attendance": "Attendance",
+        "notes": "Notes"
     },
     "list": {
         "empty": "No events.",
@@ -226,9 +230,13 @@
         "legendUnconfirmed": "Not confirmed yet",
         "legendMonth": "Month known, days to set",
         "hints": {
-            "apply": "nearest closing first",
+            "apply": "priority, then nearest date",
             "check": "application dates not announced yet",
             "sent": "waiting for an answer"
         }
+    },
+    "facts": {
+        "priority": "Priority {value}",
+        "attendance": "Attendance: {value}"
     }
 }

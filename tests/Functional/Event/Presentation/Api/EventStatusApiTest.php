@@ -39,11 +39,32 @@ final class EventStatusApiTest extends WebTestCase
         }
     }
 
+    public function testPriorityAttendanceAndNotesAreKeptAndCanBeEmptied(): void
+    {
+        $client = self::signedInClient();
+        $id = self::schedule($client, ['priority' => 1_000_000, 'attendance' => 0, 'notes' => str_repeat('é', 5_000)] + self::JULY);
+        $event = self::read($client, "/api/events/$id");
+        self::assertSame([1_000_000, 0, str_repeat('é', 5_000)], [$event['priority'], $event['attendance'], $event['notes']]);
+        self::assertSame([1_000_000], array_column(self::read($client, '/api/events/unconfirmed'), 'priority'));
+
+        $client->jsonRequest('PUT', "/api/events/$id", ['priority' => null, 'attendance' => null, 'notes' => " \n "] + self::JULY);
+        self::assertResponseStatusCodeSame(204);
+        $event = self::read($client, "/api/events/$id");
+        self::assertSame([0, null, null], [$event['priority'], $event['attendance'], $event['notes']]);
+    }
+
     /**
      * @return iterable<string, array{array<string, mixed>, string|null}>
      */
     public static function refusedChanges(): iterable
     {
+        yield 'negative priority' => [['priority' => -1], 'priority'];
+        yield 'decimal priority' => [['priority' => 1.5], 'priority'];
+        yield 'huge priority' => [['priority' => 1_000_001], 'priority'];
+        yield 'negative attendance' => [['attendance' => -1], 'attendance'];
+        yield 'decimal attendance' => [['attendance' => 1.5], 'attendance'];
+        yield 'huge attendance' => [['attendance' => 1_000_001], 'attendance'];
+        yield 'long notes' => [['notes' => str_repeat('a', 5_001)], 'notes'];
         yield 'unknown status' => [['status' => 'maybe'], 'status'];
         yield 'unknown closing' => [['closing' => 'soon'], 'closing'];
         yield 'part of a month' => [['endDate' => '2027-07-30'], null];
@@ -99,7 +120,7 @@ final class EventStatusApiTest extends WebTestCase
         }
 
         foreach ($entityManager->getClassMetadata(Event::class)->fieldMappings as $mapping) {
-            if ('string' === $mapping->type || 'date_immutable' === $mapping->type) {
+            if (\in_array($mapping->type, ['string', 'text', 'integer', 'date_immutable'], true)) {
                 self::assertSame($columns[$mapping->columnName], [$mapping->length ?? null, $mapping->nullable ?? false], $mapping->columnName);
             }
         }

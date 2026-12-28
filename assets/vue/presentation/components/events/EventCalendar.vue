@@ -85,6 +85,7 @@ function stayPut({ target }: Event) {
                                 <span class="event-calendar__label">
                                     <a class="event-calendar__name" :href="`/events/${row.id}`">{{ row.name }}</a>
                                     <span class="event-calendar__meta">{{ row.placeAndDates }}</span>
+                                    <span v-if="row.priority" class="event-calendar__priority">{{ row.priority }}</span>
                                     <span :class="['event-calendar__reading', `event-calendar__reading--${row.tone}`]">{{ row.reading }}</span>
                                     <span v-for="text in row.overlaps" :key="text" class="event-calendar__overlap"><TriangleAlert size="0.875rem" aria-hidden="true" />{{ text }}</span>
                                 </span>
@@ -170,6 +171,7 @@ function stayPut({ target }: Event) {
 
 .event-calendar__name { font-weight: 600; font-size: var(--font-size-md); }
 .event-calendar__meta { color: var(--color-muted); font-size: var(--font-size-xs); }
+.event-calendar__priority { font-size: var(--font-size-xs); font-weight: 600; }
 .event-calendar__reading { font-size: var(--font-size-sm); }
 .event-calendar__reading--danger { color: var(--color-danger); font-weight: 600; }
 .event-calendar__reading--accent { color: var(--color-accent-strong); }

@@ -3,16 +3,17 @@ import { Minus, Plus } from '@lucide/vue';
 import { NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput, NumberFieldRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { intlLocale } from '../../../i18n/locale.ts';
+import { typedDecimalPoint } from './typedDecimalPoint.ts';
 
 const { t } = useI18n();
 
-withDefaults(defineProps<{ label?: string | undefined; placeholder?: string | undefined; modelValue?: number | null | undefined }>(), { label: undefined, placeholder: undefined, modelValue: undefined });
+withDefaults(defineProps<{ label?: string | undefined; placeholder?: string | undefined; modelValue?: number | null | undefined; exact?: boolean }>(), { label: undefined, placeholder: undefined, modelValue: undefined });
 const emit = defineEmits<{ 'update:modelValue': [value: number | undefined] }>();
 </script>
 
 <template>
-    <NumberFieldRoot v-bind="modelValue === undefined ? {} : { modelValue }" @update:model-value="emit('update:modelValue', $event)" :locale="intlLocale()" class="control number-field">
-        <NumberFieldInput as-child :aria-label="label"><input class="number-field__input" :placeholder="placeholder"></NumberFieldInput>
+    <NumberFieldRoot v-bind="{ ...(modelValue === undefined ? {} : { modelValue }), ...(exact ? { formatOptions: { maximumFractionDigits: 20 } } : {}) }" @update:model-value="emit('update:modelValue', $event)" :locale="intlLocale()" :allow-invalid="exact" class="control number-field">
+        <NumberFieldInput as-child :aria-label="label"><input class="number-field__input" :placeholder="placeholder" @beforeinput="exact && typedDecimalPoint($event)"></NumberFieldInput>
         <NumberFieldDecrement class="number-field__step number-field__step--decrement" :aria-label="t('ui.number.decrement')"><Minus size="0.875rem" aria-hidden="true" /></NumberFieldDecrement>
         <NumberFieldIncrement class="number-field__step" :aria-label="t('ui.number.increment')"><Plus size="0.875rem" aria-hidden="true" /></NumberFieldIncrement>
     </NumberFieldRoot>
