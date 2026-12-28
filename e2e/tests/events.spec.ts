@@ -2,6 +2,7 @@ import { test, expect } from './support/test.ts';
 import { fillDate, fillDateRange } from './support/date.ts';
 import { choose } from './support/select.ts';
 import { unique, uniqueDay } from './support/unique.ts';
+import { hasId, readJson } from './support/json.ts';
 
 test('schedule an event and track its expenses', async ({ page }) => {
     const name = unique('Japan Expo');
@@ -270,4 +271,51 @@ test('an event to apply to is kept by month, then confirmed from its page', asyn
 
     await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Dépenses engagées' })).toBeVisible();
+});
+
+test('an application and its answer are each recorded in one click', async ({ page, request }) => {
+    const day = uniqueDay();
+    const event = await readJson(await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: day, endDate: day, status: 'to_apply' } }), hasId);
+    await page.goto(`/events/${event.id}`);
+
+    await page.getByRole('button', { name: "J'ai candidaté" }).dblclick();
+    await expect(page.getByTestId('toast')).toContainText('mis à jour');
+    await expect(page.getByRole('button', { name: 'Accepté' })).toBeVisible();
+    await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: "J'ai candidaté" })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Accepté' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Modifier', exact: true })).toBeFocused();
+    for (const name of ["J'ai candidaté", 'Abandonner', 'Accepté', 'Refusé']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+});
+
+test('accepting an event kept by month asks for its exact days', async ({ page, request }) => {
+    const [taken, free] = [uniqueDay(), uniqueDay()];
+    const other = unique('Salon pris');
+    await request.post('/api/events', { data: { name: other, location: 'Lyon', startDate: taken, endDate: taken } });
+    const event = await readJson(await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: free, endDate: free, approximate: true, status: 'applied' } }), hasId);
+    await page.goto(`/events/${event.id}`);
+    const accept = page.getByRole('button', { name: 'Accepté' });
+    const dates = page.getByRole('group', { name: 'Dates', exact: true });
+    const confirm = page.getByRole('button', { name: "Confirmer l'événement" });
+
+    await accept.click();
+    await expect(dates.getByRole('spinbutton').first()).toBeFocused();
+    await page.getByRole('button', { name: 'Annuler' }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(accept).toBeFocused();
+
+    await accept.click();
+    await confirm.click();
+    await expect(page.getByRole('alert').first()).toBeVisible();
+    await fillDateRange(dates, taken, taken);
+    await confirm.click();
+    await expect(page.getByRole('alert').filter({ hasText: other })).toBeVisible();
+    await expect(dates.getByRole('spinbutton').first()).toHaveText(/\d/);
+    await fillDateRange(dates, free, free);
+    await confirm.click();
+    await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
+    await expect(confirm).toHaveCount(0);
 });

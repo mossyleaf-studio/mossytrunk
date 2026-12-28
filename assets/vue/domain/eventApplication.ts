@@ -1,6 +1,10 @@
 export const EVENT_STATUSES = ['to_apply', 'applied', 'confirmed', 'refused', 'dropped'] as const;
 export type EventStatus = typeof EVENT_STATUSES[number];
 
+const NEXT_STATUSES: Partial<Record<EventStatus, EventStatus[]>> = { to_apply: ['applied', 'dropped'], applied: ['confirmed', 'refused'] };
+
+export const nextStatuses = (status: EventStatus): EventStatus[] => NEXT_STATUSES[status] ?? [];
+
 export const APPLICATION_CLOSINGS = ['day', 'until_event', 'not_announced'] as const;
 export type ApplicationClosing = typeof APPLICATION_CLOSINGS[number];
 
