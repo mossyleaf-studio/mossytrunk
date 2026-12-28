@@ -26,6 +26,10 @@ const scrollsVertically = () => [...document.querySelectorAll('body *')]
 for (const paths of inGroupsOf(3, PAGES)) {
     test(`nothing is cut off, nothing scrolls inside and nothing serious for axe on ${paths.join(', ')}`, async ({ page, request }) => {
         await createWorstCase(request);
+        if (paths.includes('/events')) {
+            const applied = await request.post('/api/events', { data: { name: LONG_NAME, location: 'Salon fantastique international', startDate: '2027-07-01', endDate: '2027-07-31', approximate: true, status: 'applied', closing: 'day', closesOn: '2026-12-20' } });
+            expect(applied.status()).toBe(201);
+        }
         for (const path of paths) {
             await page.setViewportSize(LOADED_AT);
             await expectCleanLayout(page, path);

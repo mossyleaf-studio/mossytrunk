@@ -45,6 +45,15 @@ class Event
     #[ORM\Column(nullable: true)]
     private ?int $readyDaysBefore = null;
 
+    #[ORM\Column(length: 20, enumType: EventStatus::class)]
+    private EventStatus $status = EventStatus::Confirmed;
+
+    #[ORM\Column]
+    private bool $approximate = false;
+
+    #[ORM\Embedded(class: EventApplication::class, columnPrefix: 'application_')]
+    private EventApplication $application;
+
     /** @var Collection<int, Expense> */
     #[ORM\OneToMany(targetEntity: Expense::class, mappedBy: 'event', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['createdAt' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
@@ -64,6 +73,7 @@ class Event
         $this->describe($name, $location);
         $this->ensureExpensesFit($period);
         $this->period = $period;
+        $this->application = EventApplication::of();
     }
 
     public static function schedule(Workspace $workspace, string $name, string $location, DateRange $period): self
@@ -87,10 +97,33 @@ class Event
         $this->location = $location;
     }
 
-    public function reschedule(DateRange $period): void
+    public function reschedule(EventTerms $terms): void
     {
-        $this->ensureExpensesFit($period);
-        $this->period = $period;
+        $this->ensureExpensesFit($terms->period);
+        $this->period = $terms->period;
+        $this->status = $terms->status;
+        $this->approximate = $terms->approximate;
+        $this->application = $terms->application;
+    }
+
+    public function isConfirmed(): bool
+    {
+        return EventStatus::Confirmed === $this->status;
+    }
+
+    public function status(): EventStatus
+    {
+        return $this->status;
+    }
+
+    public function isApproximate(): bool
+    {
+        return $this->approximate;
+    }
+
+    public function application(): EventApplication
+    {
+        return $this->application;
     }
 
     private function ensureExpensesFit(DateRange $period): void

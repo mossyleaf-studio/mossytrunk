@@ -38,6 +38,29 @@ export default async ({ page, shot }) => {
     await shot('event-created');
     console.log(`proof: event Verify Market|Lille|${start}|${end}`);
 
+    await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click();
+    dialog = page.getByRole('dialog', { name: 'Nouveau marché ou salon' });
+    await dialog.getByLabel('Nom').fill('Verify Application');
+    await dialog.getByLabel('Lieu').fill('Paris');
+    await dialog.getByRole('combobox', { name: 'Statut' }).click();
+    await page.getByRole('option', { name: 'À candidater', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Un mois' }).click();
+    await dialog.getByRole('combobox', { name: 'Mois' }).click();
+    await page.getByRole('option').last().click();
+    await dialog.getByRole('button', { name: "Créer l'événement" }).click();
+    await toast('Événement « Verify Application » créé.');
+    await shot('event-unconfirmed-listed');
+    await page.getByRole('link', { name: 'Verify Application' }).click();
+    await page.getByRole('button', { name: 'Modifier', exact: true }).click();
+    dialog = page.getByRole('dialog', { name: "Modifier l'événement" });
+    await dialog.getByRole('combobox', { name: 'Statut' }).click();
+    await page.getByRole('option', { name: 'Confirmé', exact: true }).click();
+    await fillRange(dialog.getByRole('group', { name: 'Dates', exact: true }), iso(400), iso(401));
+    await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByRole('link', { name: "Faire l'inventaire" }).waitFor();
+    await shot('event-confirmed');
+    console.log(`proof: event Verify Application|Paris|${iso(400)}|${iso(401)}`);
+
     await page.goto('/events?new');
     await page.getByRole('dialog', { name: 'Nouveau marché ou salon' }).waitFor();
     await shot('event-new-from-link');

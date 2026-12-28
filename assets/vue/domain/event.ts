@@ -1,3 +1,4 @@
+import type { EventApplication, EventStatus } from './eventApplication.ts';
 import type { Cents } from './cents.ts';
 
 export type EventTiming = 'upcoming' | 'ongoing' | 'past';
@@ -38,7 +39,9 @@ export interface EventDonation {
     amount: Cents;
 }
 
-export interface EventDetail {
+export interface EventDetail extends EventApplication {
+    status: EventStatus;
+    approximate: boolean;
     id: string;
     name: string;
     location: string;
@@ -71,7 +74,9 @@ export interface SalesTarget {
 export const takesEvent = (channelKind: string | undefined): boolean => (channelKind ?? 'market') === 'market';
 
 export const eventOn = (events: Pick<EventSummary, 'id' | 'startDate' | 'endDate'>[], day: string): string => events.find((event) => event.startDate <= day && day <= event.endDate)?.id ?? '';
-export interface EventPayload {
+export interface EventPayload extends EventApplication {
+    status: EventStatus;
+    approximate: boolean;
     name: string;
     location: string;
     startDate: string;

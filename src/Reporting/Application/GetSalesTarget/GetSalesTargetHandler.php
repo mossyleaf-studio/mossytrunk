@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reporting\Application\GetSalesTarget;
 
+use App\Event\Domain\ConfirmedEvents;
 use App\Event\Domain\EventRepository;
 use App\Event\Domain\EventTiming;
 use App\Reporting\Application\EventResults;
@@ -15,6 +16,7 @@ final readonly class GetSalesTargetHandler
 {
     public function __construct(
         private EventRepository $events,
+        private ConfirmedEvents $confirmedEvents,
         private EventResults $eventResults,
         private ClockInterface $clock,
     ) {
@@ -22,7 +24,7 @@ final readonly class GetSalesTargetHandler
 
     public function __invoke(string $eventId): SalesTargetView
     {
-        $event = $this->events->get(Ulid::fromString($eventId));
+        $event = $this->confirmedEvents->get(Ulid::fromString($eventId));
         $events = $this->events->all();
         $results = $this->eventResults->byEvent($events);
         $today = $this->clock->now();

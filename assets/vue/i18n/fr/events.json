@@ -6,7 +6,8 @@
         "noUpcoming": "Aucun événement à venir. Créez-en un pour y rattacher des commandes.",
         "past": "Passés",
         "noPast": "Aucun événement passé.",
-        "created": "Événement « {name} » créé."
+        "created": "Événement « {name} » créé.",
+        "unconfirmed": "Pas encore confirmés"
     },
     "detail": {
         "titleFallback": "Événement",
@@ -27,7 +28,8 @@
         "donations": "Dons",
         "newDonation": "Nouveau don",
         "donationAdded": "Don de {amount} ajouté.",
-        "donationRemoved": "Don de {amount} supprimé."
+        "donationRemoved": "Don de {amount} supprimé.",
+        "notCounted": "Ces montants ne comptent pas tant que l'événement n'est pas confirmé."
     },
     "comparison": {
         "event": "Événement",
@@ -50,7 +52,21 @@
         "create": "Créer l'événement",
         "readiness": "Préparation",
         "save": "Enregistrer l'événement",
-        "readinessDefault": "suit l'atelier : {n} jour | suit l'atelier : {n} jours"
+        "readinessDefault": "suit l'atelier : {n} jour | suit l'atelier : {n} jours",
+        "status": "Statut",
+        "precision": "Précision des dates",
+        "exactDays": "Jours exacts",
+        "wholeMonth": "Un mois",
+        "month": "Mois",
+        "opensOn": "Ouverture des candidatures",
+        "closing": "Clôture des candidatures",
+        "closesOn": "Jour de clôture",
+        "link": "Lien du formulaire",
+        "closings": {
+            "day": "Un jour précis",
+            "until_event": "Jusqu'à l'événement",
+            "not_announced": "Pas annoncée"
+        }
     },
     "list": {
         "empty": "Aucun événement.",
@@ -136,5 +152,26 @@
         "remaining": "Reste à vendre",
         "sold": "Déjà vendu",
         "reached": "Objectif atteint : {sold} vendus sur {total}."
+    },
+    "status": {
+        "to_apply": "À candidater",
+        "applied": "Candidature envoyée",
+        "confirmed": "Confirmé",
+        "refused": "Refusé",
+        "dropped": "Abandonné"
+    },
+    "dates": {
+        "approximate": "{month} (dates approximatives)"
+    },
+    "unconfirmed": {
+        "status": "Statut",
+        "applications": "Candidatures"
+    },
+    "application": {
+        "opensOn": "Candidatures ouvertes le {day}",
+        "closesOn": "Candidatures jusqu'au {day}",
+        "until_event": "Candidatures ouvertes jusqu'à l'événement",
+        "not_announced": "Date de clôture à chercher",
+        "link": "Formulaire de candidature"
     }
 }

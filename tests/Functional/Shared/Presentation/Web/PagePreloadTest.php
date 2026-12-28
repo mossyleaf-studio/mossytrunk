@@ -14,6 +14,21 @@ final class PagePreloadTest extends WebTestCase
 {
     use SignsInClient;
 
+    public function testTheEventPagesPreloadTheSalesOfAConfirmedEventOnly(): void
+    {
+        $client = self::signedInClient();
+        $dates = ['name' => 'Salon', 'location' => 'Lyon', 'startDate' => '2099-06-10', 'endDate' => '2099-06-11'];
+        $client->jsonRequest('POST', '/api/events', $dates);
+        $confirmed = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+        $client->jsonRequest('POST', '/api/events', ['status' => 'applied'] + $dates);
+        $applied = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
+
+        self::assertSame(['/api/events', '/api/events/unconfirmed', '/api/planning-settings'], array_keys($this->preloadedOn($client, '/events')));
+        self::assertArrayHasKey("/api/events/$confirmed/report", $this->preloadedOn($client, "/events/$confirmed"));
+        self::assertArrayHasKey("/api/events/$confirmed/target", $this->preloadedOn($client, "/events/$confirmed"));
+        self::assertArrayNotHasKey("/api/events/$applied/report", $this->preloadedOn($client, "/events/$applied"));
+    }
+
     public function testAPageCarriesTheApiResponsesItLoadsOnMount(): void
     {
         $client = self::signedInClient();

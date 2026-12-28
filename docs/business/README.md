@@ -13,7 +13,7 @@ Module 1 = **Order Management**. This folder is the reference for business rules
 | [products.md](products.md) | Catalogue, variants, the (product, variant) tuple, buying price = last purchase price (0 = never bought) |
 | [channels.md](channels.md) | Sales channels (markets, online shops) with their own prices and orders, main channel = selling price, batch pricing between channels |
 | [supplies.md](supplies.md) | Supplies (packaging, flyers): stocked like products, never sold |
-| [events.md](events.md) | Events, periods in Europe/Paris, no overlap, expenses |
+| [events.md](events.md) | Events and their status, application dates, periods in Europe/Paris, no overlap, expenses |
 | [orders.md](orders.md) | Orders, auto-link to the event, lines & snapshots, totals, margin |
 | [discounts.md](discounts.md) | Discount rules (conditions, action, validity) and the automatic calculation |
 | [event-report.md](event-report.md) | Profitability of an event: Dépenses, Commandes, URSSAF, Total |

@@ -140,11 +140,13 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineEventRepository::findCovering' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineEventRepository::class)->findCovering(new \DateTimeImmutable('2030-03-14 12:00'))];
         yield 'DoctrineEventRepository::findOverlapping' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineEventRepository::class)->findOverlapping(DateRange::year(2030))];
         yield 'DoctrineEventRepository::all' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineEventRepository::class)->all()];
+        yield 'DoctrineEventRepository::unconfirmed' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineEventRepository::class)->unconfirmed()];
         yield 'DoctrineEventRepository::notOverOn' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineEventRepository::class)->notOverOn(new \DateTimeImmutable('2030-01-01'))];
         yield 'DbalStockedCatalogue::pricedOn' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DbalStockedCatalogue::class)->pricedOn(null)];
         yield 'DoctrineServiceConnectionRepository::find' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineServiceConnectionRepository::class)->find('sumup')];
         yield 'DoctrineServiceConnectionRepository::get' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineServiceConnectionRepository::class)->get('sumup')];
         yield 'DoctrineServiceConnectionRepository::all' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineServiceConnectionRepository::class)->all()];
+        yield 'DoctrineOrderCounts::countOfEvent' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderCounts::class)->countOfEvent(self::ulid($w('event')))];
         yield 'DoctrineOrderCounts::countWithoutEventOn' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderCounts::class)->countWithoutEventOn(self::ulid($w('channel')))];
         yield 'DoctrineOrderCounts::countOutside' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderCounts::class)->countOutside(self::ulid($w('event')), DateRange::fromDates(new \DateTimeImmutable('2030-03-20'), new \DateTimeImmutable('2030-03-21')))];
         yield 'DoctrineOrderRepository::get' => ['owner', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineOrderRepository::class)->get(self::ulid($w('order')))];

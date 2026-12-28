@@ -3,7 +3,8 @@ import { test, expect } from './support/test.ts';
 import { createCategory, createProduct } from './support/api.ts';
 import { hasId, readJson } from './support/json.ts';
 import { boxOf } from './support/box.ts';
-import { unique } from './support/unique.ts';
+import { unique, uniqueDay } from './support/unique.ts';
+import { choose } from './support/select.ts';
 
 const animationsOf = (locator: Locator) => locator.evaluate((element) => element.getAnimations({ subtree: true }).length);
 
@@ -361,3 +362,24 @@ test('a held Enter on a button of the parcel moves by one line', async ({ page, 
     await expect(current).toContainText('Ligne 1 sur 2');
     await expect(current.getByRole('spinbutton')).toHaveValue('3');
 });
+
+for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]] satisfies ['no-preference' | 'reduce', boolean][]) {
+    test(`a status change moves only after the first load, with motion set to ${reducedMotion}`, async ({ page, request }) => {
+        await page.emulateMedia({ reducedMotion });
+        const day = uniqueDay();
+        const created = await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: day, endDate: day, status: 'applied' } });
+        const event = await readJson(created, hasId);
+        await page.addInitScript(() => document.addEventListener('transitionrun', (run) => {
+            if (run.propertyName === 'opacity' && run.target instanceof Element && run.target.matches('.reveal, .event-header__item, .event-detail-page__actions')) document.documentElement.dataset['statusMoved'] = 'yes';
+        }));
+        await page.goto(`/events/${event.id}`);
+        await page.getByRole('button', { name: 'Modifier', exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: "Modifier l'événement" });
+        await expect(dialog.getByRole('button', { name: 'Un mois' })).toBeVisible();
+        await expect(page.locator('html')).not.toHaveAttribute('data-status-moved');
+        await choose(page, dialog.getByRole('combobox', { name: 'Statut' }), 'Confirmé');
+        await dialog.getByRole('button', { name: "Enregistrer l'événement" }).click();
+        await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
+        await expect(page.locator('html[data-status-moved]')).toHaveCount(moves ? 1 : 0);
+    });
+}

@@ -9,6 +9,8 @@ use Symfony\Component\Uid\Ulid;
 
 interface OrderCounts
 {
+    public function countOfEvent(Ulid $eventId): int;
+
     public function countOutside(Ulid $eventId, DateRange $period): int;
 
     public function countWithoutEventOn(Ulid $channelId): int;

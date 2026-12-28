@@ -22,6 +22,6 @@ final readonly class GetEventHandler
         $event = $this->events->get(Ulid::fromString($eventId));
         $day = $this->calendar->today();
 
-        return EventView::fromEvent($event, $event->timingOn($day->today), ExpenseShares::among($this->events->all()), $day->readyByOf($event));
+        return EventView::fromEvent($event, $event->timingOn($day->today), ExpenseShares::among($event->isConfirmed() ? $this->events->all() : [$event]), $day->readyByOf($event));
     }
 }

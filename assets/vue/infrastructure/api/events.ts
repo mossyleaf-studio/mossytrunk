@@ -1,5 +1,6 @@
 import type { Ref } from 'vue';
 import type { DonationPayload, EventDetail, EventPayload, EventSummary, ExpensePayload, SalesTarget } from '../../domain/event.ts';
+import type { UnconfirmedEvent } from '../../domain/eventApplication.ts';
 import type { EventReport } from '../../domain/eventReport.ts';
 import { useApi } from '../useApi.ts';
 
@@ -7,6 +8,7 @@ const api = useApi();
 const url = '/api/events';
 
 export const loadEvents = (target: Ref<EventSummary[]>, failure: Ref<Error | null>) => api.load(url, target, failure);
+export const loadUnconfirmedEvents = (target: Ref<UnconfirmedEvent[]>, failure: Ref<Error | null>) => api.load(`${url}/unconfirmed`, target, failure);
 export const loadEvent = (id: string, target: Ref<EventDetail | null>, failure: Ref<Error | null>) => api.load(`${url}/${id}`, target, failure);
 export const loadEventReport = (id: string, target: Ref<EventReport | null>, failure: Ref<Error | null>) => api.load(`${url}/${id}/report`, target, failure);
 export const loadSalesTarget = (id: string, target: Ref<SalesTarget | null>, failure: Ref<Error | null>) => api.load(`${url}/${id}/target`, target, failure);

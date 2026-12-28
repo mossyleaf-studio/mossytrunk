@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Event\Domain;
 
 use App\Event\Domain\Event;
+use App\Event\Domain\EventActivity;
 use App\Event\Domain\EventRepository;
 use App\Event\Domain\EventScheduler;
+use App\Event\Domain\EventTerms;
 use App\Event\Domain\Exception\OrdersOutsidePeriod;
 use App\Event\Domain\Exception\OverlappingEvent;
 use App\Event\Domain\SalesOutside;
@@ -21,7 +23,7 @@ final class EventSchedulerTest extends TestCase
         $events = $this->createStub(EventRepository::class);
         $events->method('findOverlapping')->willReturn(null);
 
-        $event = (new EventScheduler($events, self::salesOutside(0)))->schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period());
+        $event = (new EventScheduler($events, self::salesOutside(0), $this->createStub(EventActivity::class)))->schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', new EventTerms(self::period()));
 
         self::assertSame('Japan Expo', $event->name());
     }
@@ -30,7 +32,7 @@ final class EventSchedulerTest extends TestCase
     {
         $this->expectExceptionObject(new OverlappingEvent('Japan Expo'));
 
-        (new EventScheduler($this->repositoryHolding(self::existing()), self::salesOutside(0)))->schedule(TestWorkspace::get(), 'Autre', 'Lille', self::period());
+        (new EventScheduler($this->repositoryHolding(self::existing()), self::salesOutside(0), $this->createStub(EventActivity::class)))->schedule(TestWorkspace::get(), 'Autre', 'Lille', new EventTerms(self::period()));
     }
 
     public function testAnOccupiedPeriodRefusesTheMove(): void
@@ -38,7 +40,7 @@ final class EventSchedulerTest extends TestCase
         $event = Event::schedule(TestWorkspace::get(), 'Autre', 'Lille', DateRange::fromDates(new \DateTimeImmutable('2026-08-01'), new \DateTimeImmutable('2026-08-02')));
 
         try {
-            (new EventScheduler($this->repositoryHolding(self::existing()), self::salesOutside(0)))->reschedule($event, self::period());
+            (new EventScheduler($this->repositoryHolding(self::existing()), self::salesOutside(0), $this->createStub(EventActivity::class)))->reschedule($event, new EventTerms(self::period()));
             self::fail('The move should be refused');
         } catch (OverlappingEvent) {
             self::assertSame('2026-08-01', $event->period()->start()->format('Y-m-d'));
@@ -51,7 +53,7 @@ final class EventSchedulerTest extends TestCase
         $events->method('findOverlapping')->willReturn(null);
         $event = self::existing();
 
-        (new EventScheduler($events, self::salesOutside(0)))->reschedule($event, DateRange::fromDates(new \DateTimeImmutable('2026-09-01'), new \DateTimeImmutable('2026-09-02')));
+        (new EventScheduler($events, self::salesOutside(0), $this->createStub(EventActivity::class)))->reschedule($event, new EventTerms(DateRange::fromDates(new \DateTimeImmutable('2026-09-01'), new \DateTimeImmutable('2026-09-02'))));
 
         self::assertSame('2026-09-01', $event->period()->start()->format('Y-m-d'));
     }
@@ -63,7 +65,7 @@ final class EventSchedulerTest extends TestCase
         $event = self::existing();
 
         try {
-            (new EventScheduler($events, self::salesOutside(3)))->reschedule($event, DateRange::fromDates(new \DateTimeImmutable('2026-09-01'), new \DateTimeImmutable('2026-09-02')));
+            (new EventScheduler($events, self::salesOutside(3), $this->createStub(EventActivity::class)))->reschedule($event, new EventTerms(DateRange::fromDates(new \DateTimeImmutable('2026-09-01'), new \DateTimeImmutable('2026-09-02'))));
             self::fail('The move should be refused');
         } catch (OrdersOutsidePeriod $refused) {
             self::assertEquals(new OrdersOutsidePeriod(3), $refused);

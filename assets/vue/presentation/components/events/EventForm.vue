@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDateRangePicker from '../ui/BaseDateRangePicker.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
+import ChoiceGroup from '../ui/ChoiceGroup.vue';
+import ApplicationFields from './ApplicationFields.vue';
+import MonthFields from './MonthFields.vue';
 import FormActions from '../ui/FormActions.vue';
 import FormErrors from '../ui/FormErrors.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
@@ -12,7 +17,8 @@ import FormSection from '../ui/FormSection.vue';
 import ReadyMarginField from '../planning/ReadyMarginField.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
-import type { EventDetail, EventPayload } from '../../../domain/event.ts';
+import { type EventDetail, type EventPayload } from '../../../domain/event.ts';
+import { EVENT_STATUSES, hasApplication, monthDates } from '../../../domain/eventApplication.ts';
 
 const props = withDefaults(defineProps<{
     event?: EventDetail | null | undefined;
@@ -23,24 +29,65 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ saved: [name: string]; cancel: []; 'retry-settings': [] }>();
 const { t } = useI18n();
 
-const emptyForm = (): EventPayload => ({ name: '', location: '', startDate: '', endDate: '', readyDaysBefore: null });
-const fromEvent = (event: EventDetail): EventPayload => ({ name: event.name, location: event.location, startDate: event.startDate, endDate: event.endDate, readyDaysBefore: event.readyDaysBefore ?? null });
+const emptyForm = () => ({
+    name: '', location: '', startDate: '', endDate: '', readyDaysBefore: null as number | null | undefined,
+    status: 'confirmed' as EventPayload['status'], opensOn: '', closing: 'not_announced' as EventPayload['closing'], closesOn: '', applicationLink: '',
+});
+const fromEvent = (event: EventDetail) => ({
+    name: event.name,
+    location: event.location,
+    startDate: event.approximate ? '' : event.startDate,
+    endDate: event.approximate ? '' : event.endDate,
+    readyDaysBefore: event.readyDaysBefore ?? null,
+    status: event.status,
+    opensOn: event.opensOn ?? '',
+    closing: event.closing,
+    closesOn: event.closesOn ?? '',
+    applicationLink: event.applicationLink ?? '',
+});
 const form = reactive(props.event ? fromEvent(props.event) : emptyForm());
+const period = reactive({ precision: props.event?.approximate ? 'month' : 'days', month: props.event?.approximate ? props.event.startDate.slice(0, 7) : '' });
+const unconfirmed = computed(() => form.status !== 'confirmed');
+const approximate = computed(() => unconfirmed.value && period.precision === 'month');
+const storedApplication = ref(props.event !== null && hasApplication(props.event));
+const showApplication = computed(() => unconfirmed.value || storedApplication.value || hasApplication({ ...form }));
+const monthDropped = ref(false);
+watch(() => form.status, (status) => {
+    if (status === 'confirmed' && period.precision === 'month') {
+        Object.assign(form, { startDate: '', endDate: '' });
+        period.precision = 'days';
+        monthDropped.value = true;
+    } else if (status !== 'confirmed' && monthDropped.value) {
+        period.precision = 'month';
+        monthDropped.value = false;
+    }
+});
+const statusOptions = () => EVENT_STATUSES.map((value) => ({ value, label: t(`events.status.${value}`) }));
+const payload = (): EventPayload => ({
+    ...form,
+    ...(approximate.value ? monthDates(period.month) : {}),
+    approximate: approximate.value,
+    readyDaysBefore: form.readyDaysBefore ?? null,
+    opensOn: form.opensOn || null,
+    closesOn: form.closing === 'day' ? form.closesOn || null : null,
+    applicationLink: form.applicationLink.trim() || null,
+});
 const { saving, errors, run } = useFormSubmit();
 const isEditing = computed(() => props.event !== null);
 const datesError = computed(() => [...new Set([errors.value['startDate'], errors.value['endDate']])].filter(Boolean).join(' ') || undefined);
 async function onSubmit() {
     await run(async () => {
-        await props.submit({ ...form, readyDaysBefore: form.readyDaysBefore ?? null });
+        await props.submit(payload());
         emit('saved', form.name);
         if (!isEditing.value) {
             Object.assign(form, emptyForm());
+            Object.assign(period, { precision: 'days', month: '' });
         }
     });
 }
 
 const dirty = defineModel<boolean>('dirty', { default: false });
-useFormDirty(dirty, () => form);
+useFormDirty(dirty, () => ({ ...form, ...period }));
 </script>
 
 <template>
@@ -58,9 +105,35 @@ useFormDirty(dirty, () => form);
                         <input v-model="form.location" type="text" required :placeholder="t('events.form.locationPlaceholder')">
                     </FormField>
                 </FormRow>
-                <FormField as="group" :label="t('events.form.dates')" :error="datesError">
-                    <BaseDateRangePicker v-model:start="form.startDate" v-model:end="form.endDate" :invalid="Boolean(datesError)" />
+                <FormField as="group" :label="t('events.form.status')" :error="errors['status']">
+                    <BaseSelect v-model="form.status" :options="statusOptions()" :aria-label="t('events.form.status')" />
                 </FormField>
+                <FormField as="group" :label="t('events.form.dates')" :error="datesError">
+                    <Transition name="reveal">
+                        <div v-if="unconfirmed" class="reveal">
+                            <div>
+                                <ChoiceGroup v-model="period.precision" class="event-form__precision" :aria-label="t('events.form.precision')">
+                                    <ToggleGroupItem value="days" class="chip">{{ t('events.form.exactDays') }}</ToggleGroupItem>
+                                    <ToggleGroupItem value="month" class="chip">{{ t('events.form.wholeMonth') }}</ToggleGroupItem>
+                                </ChoiceGroup>
+                            </div>
+                        </div>
+                    </Transition>
+                    <Transition name="reveal">
+                        <div v-if="approximate" class="reveal"><div><MonthFields v-model="period.month" /></div></div>
+                    </Transition>
+                    <Transition name="reveal">
+                        <div v-if="!approximate" class="reveal"><div><BaseDateRangePicker v-model:start="form.startDate" v-model:end="form.endDate" :invalid="Boolean(datesError)" /></div></div>
+                    </Transition>
+                </FormField>
+                <ApplicationFields
+                    v-if="showApplication"
+                    v-model:opens-on="form.opensOn"
+                    v-model:closing="form.closing"
+                    v-model:closes-on="form.closesOn"
+                    v-model:link="form.applicationLink"
+                    :errors="errors"
+                />
                 <FormField
                     as="group"
                     :label="t('events.form.readiness')"
@@ -82,4 +155,5 @@ useFormDirty(dirty, () => form);
 
 <style scoped>
 .event-form { display: flex; flex-direction: column; gap: var(--space-5); }
+.event-form__precision { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 </style>

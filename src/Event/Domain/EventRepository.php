@@ -33,4 +33,9 @@ interface EventRepository
      * @return list<Event>
      */
     public function notOverOn(\DateTimeImmutable $today): array;
+
+    /**
+     * @return list<Event>
+     */
+    public function unconfirmed(): array;
 }

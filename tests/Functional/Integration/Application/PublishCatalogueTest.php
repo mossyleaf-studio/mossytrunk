@@ -8,6 +8,9 @@ use App\Design\Application\CreateCollection\CreateCollectionHandler;
 use App\Design\Application\DesignProduct\DesignProductHandler;
 use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
+use App\Event\Application\UpdateEvent\UpdateEvent;
+use App\Event\Application\UpdateEvent\UpdateEventHandler;
+use App\Event\Domain\EventStatus;
 use App\Integration\Application\CompleteAuthorization\CompleteAuthorizationHandler;
 use App\Integration\Application\ConfigureConnection\AddConnectionHandler;
 use App\Integration\Application\Exception\EmptyCatalogue;
@@ -179,6 +182,17 @@ final class PublishCatalogueTest extends KernelTestCase
             [new UpcomingEvent($today, 'Salon du jour', 'Lyon', '2030-03-14', '2030-03-14'), new UpcomingEvent($later, 'Japan Expo', 'Villepinte', '2030-07-04', '2030-07-07')],
             self::getContainer()->get(FakeWebsiteGateway::class)->events(),
         );
+    }
+
+    public function testAnEventNoLongerConfirmedIsAbsentFromTheNextPublication(): void
+    {
+        $id = self::schedule('Japan Expo', 'Villepinte', '2099-07-04', '2099-07-07');
+        $this->publish();
+
+        self::getContainer()->get(UpdateEventHandler::class)(new UpdateEvent($id, 'Japan Expo', 'Villepinte', new \DateTimeImmutable('2099-07-04'), new \DateTimeImmutable('2099-07-07'), status: EventStatus::Dropped));
+        $this->publish();
+
+        self::assertSame([], self::getContainer()->get(FakeWebsiteGateway::class)->events());
     }
 
     public function testAnEventOfAnotherWorkspaceIsNeverSent(): void

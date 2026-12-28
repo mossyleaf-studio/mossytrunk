@@ -30,6 +30,12 @@ final readonly class EventView
         public int $donationsTotal,
         public ?int $readyDaysBefore,
         public string $readyBy,
+        public string $status,
+        public bool $approximate,
+        public ?string $opensOn,
+        public string $closing,
+        public ?string $closesOn,
+        public ?string $applicationLink,
     ) {
     }
 
@@ -48,6 +54,12 @@ final readonly class EventView
             $event->donationsTotal()->amount(),
             $event->readyDaysBefore(),
             $readyBy,
+            $event->status()->value,
+            $event->isApproximate(),
+            $event->application()->opensOn()?->format('Y-m-d'),
+            $event->application()->closing()->value,
+            $event->application()->closesOn()?->format('Y-m-d'),
+            $event->application()->link(),
         );
     }
 }

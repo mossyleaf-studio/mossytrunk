@@ -6,7 +6,8 @@
         "noUpcoming": "No upcoming events. Create one to attach orders to it.",
         "past": "Past",
         "noPast": "No past events.",
-        "created": "Event “{name}” created."
+        "created": "Event “{name}” created.",
+        "unconfirmed": "Not confirmed yet"
     },
     "detail": {
         "titleFallback": "Event",
@@ -27,7 +28,8 @@
         "donations": "Donations",
         "newDonation": "New donation",
         "donationAdded": "Donation of {amount} added.",
-        "donationRemoved": "Donation of {amount} removed."
+        "donationRemoved": "Donation of {amount} removed.",
+        "notCounted": "These amounts do not count until the event is confirmed."
     },
     "comparison": {
         "event": "Event",
@@ -50,7 +52,21 @@
         "create": "Create event",
         "readiness": "Preparation",
         "save": "Save the event",
-        "readinessDefault": "follows the workspace: {n} day | follows the workspace: {n} days"
+        "readinessDefault": "follows the workspace: {n} day | follows the workspace: {n} days",
+        "status": "Status",
+        "precision": "Date precision",
+        "exactDays": "Exact days",
+        "wholeMonth": "A month",
+        "month": "Month",
+        "opensOn": "Applications open",
+        "closing": "Applications close",
+        "closesOn": "Closing day",
+        "link": "Link to the form",
+        "closings": {
+            "day": "On a day",
+            "until_event": "Until the event",
+            "not_announced": "Not announced"
+        }
     },
     "list": {
         "empty": "No events.",
@@ -136,5 +152,26 @@
         "remaining": "Left to sell",
         "sold": "Already sold",
         "reached": "Target reached: {sold} sold out of {total}."
+    },
+    "status": {
+        "to_apply": "To apply",
+        "applied": "Applied",
+        "confirmed": "Confirmed",
+        "refused": "Refused",
+        "dropped": "Dropped"
+    },
+    "dates": {
+        "approximate": "{month} (approximate dates)"
+    },
+    "unconfirmed": {
+        "status": "Status",
+        "applications": "Applications"
+    },
+    "application": {
+        "opensOn": "Applications open on {day}",
+        "closesOn": "Applications close on {day}",
+        "until_event": "Applications open until the event",
+        "not_announced": "Closing date to look up",
+        "link": "Application form"
     }
 }

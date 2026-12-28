@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Event\Presentation\Api;
 
+use App\Event\Domain\ApplicationClosing;
+use App\Event\Domain\EventStatus;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Limit;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -25,7 +27,59 @@ final readonly class EventPayload
         public string $endDate = '',
         #[Assert\LessThanOrEqual(Limit::DAYS, message: 'count.tooLarge')]
         public ?int $readyDaysBefore = null,
+        #[Assert\Choice(callback: [self::class, 'statuses'], message: 'event.status.invalid')]
+        public string $status = EventStatus::Confirmed->value,
+        public bool $approximate = false,
+        #[Assert\Date(message: 'date.invalid')]
+        public ?string $opensOn = null,
+        #[Assert\Choice(callback: [self::class, 'closings'], message: 'event.closing.invalid')]
+        public string $closing = ApplicationClosing::NotAnnounced->value,
+        #[Assert\Date(message: 'date.invalid')]
+        public ?string $closesOn = null,
+        #[Assert\Length(max: 2048)]
+        public ?string $applicationLink = null,
     ) {
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function statuses(): array
+    {
+        return array_column(EventStatus::cases(), 'value');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function closings(): array
+    {
+        return array_column(ApplicationClosing::cases(), 'value');
+    }
+
+    public function status(): EventStatus
+    {
+        return EventStatus::from($this->status);
+    }
+
+    public function closing(): ApplicationClosing
+    {
+        return ApplicationClosing::from($this->closing);
+    }
+
+    public function opening(): ?\DateTimeImmutable
+    {
+        return self::day($this->opensOn);
+    }
+
+    public function closingDay(): ?\DateTimeImmutable
+    {
+        return self::day($this->closesOn);
+    }
+
+    private static function day(?string $date): ?\DateTimeImmutable
+    {
+        return null === $date || '' === $date ? null : BusinessTime::at($date);
     }
 
     public function start(): \DateTimeImmutable

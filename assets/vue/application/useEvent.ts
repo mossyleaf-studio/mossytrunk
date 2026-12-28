@@ -18,12 +18,18 @@ export function useEvent(eventId: string) {
         if (event.value && event.value.timing !== 'past') await loadEventPreparation(eventId, preparation, errors.preparation);
     }
 
+    async function loadSales() {
+        if (event.value?.status !== 'confirmed') {
+            report.value = null;
+            target.value = null;
+            return;
+        }
+        await Promise.all([loadEventReport(eventId, report, errors.report), loadSalesTarget(eventId, target, errors.target)]);
+    }
+
     async function load() {
-        await Promise.all([
-            loadEvent(eventId, event, errors.event).then(loadPreparation),
-            loadEventReport(eventId, report, errors.report),
-            loadSalesTarget(eventId, target, errors.target),
-        ]);
+        await loadEvent(eventId, event, errors.event);
+        await Promise.all([loadPreparation(), loadSales()]);
     }
 
     return { event, report, target, preparation, loadError, load, update: updateEvent };

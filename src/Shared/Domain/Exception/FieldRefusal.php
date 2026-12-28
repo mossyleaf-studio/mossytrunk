@@ -1,0 +1,10 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Shared\Domain\Exception;
+
+interface FieldRefusal
+{
+    public function field(): string;
+}

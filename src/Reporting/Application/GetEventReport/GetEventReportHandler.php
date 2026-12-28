@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reporting\Application\GetEventReport;
 
+use App\Event\Domain\ConfirmedEvents;
 use App\Event\Domain\EventRepository;
 use App\Event\Domain\ExpenseShares;
 use App\Product\Domain\ProductRepository;
@@ -16,6 +17,7 @@ final readonly class GetEventReportHandler
 {
     public function __construct(
         private EventRepository $events,
+        private ConfirmedEvents $confirmedEvents,
         private ProductSalesLedger $productSales,
         private ProductRepository $products,
         private EventResults $eventResults,
@@ -24,7 +26,7 @@ final readonly class GetEventReportHandler
 
     public function __invoke(string $eventId): EventReportView
     {
-        $event = $this->events->get(Ulid::fromString($eventId));
+        $event = $this->confirmedEvents->get(Ulid::fromString($eventId));
 
         $productSales = $this->productSales->ofEvent($event->id());
         $events = $this->events->all();

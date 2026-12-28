@@ -6,28 +6,39 @@ namespace App\Event\Domain;
 
 use App\Event\Domain\Exception\OrdersOutsidePeriod;
 use App\Event\Domain\Exception\OverlappingEvent;
+use App\Event\Domain\Exception\UnconfirmingEventWithActivity;
 use App\Identity\Domain\Workspace;
 use App\Shared\Domain\DateRange;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class EventScheduler
 {
-    public function __construct(private EventRepository $events, private SalesOutside $salesOutside)
+    public function __construct(private EventRepository $events, private SalesOutside $salesOutside, private EventActivity $activity)
     {
     }
 
-    public function schedule(Workspace $workspace, string $name, string $location, DateRange $period): Event
+    public function schedule(Workspace $workspace, string $name, string $location, EventTerms $terms): Event
     {
-        $this->ensureFree($period);
+        $this->ensureFree($terms);
+        $event = Event::schedule($workspace, $name, $location, $terms->period);
+        $event->reschedule($terms);
 
-        return Event::schedule($workspace, $name, $location, $period);
+        return $event;
     }
 
-    public function reschedule(Event $event, DateRange $period): void
+    public function reschedule(Event $event, EventTerms $terms): void
     {
-        $this->ensureFree($period, $event->id());
-        $this->ensureNoSalesOutside($event, $period);
-        $event->reschedule($period);
+        $this->ensureFree($terms, $event->id());
+        $this->ensureNothingLost($event, $terms);
+        $this->ensureNoSalesOutside($event, $terms->period);
+        $event->reschedule($terms);
+    }
+
+    private function ensureNothingLost(Event $event, EventTerms $terms): void
+    {
+        if ($event->isConfirmed() && !$terms->isConfirmed() && $this->activity->exists($event->id())) {
+            throw new UnconfirmingEventWithActivity();
+        }
     }
 
     private function ensureNoSalesOutside(Event $event, DateRange $period): void
@@ -39,9 +50,9 @@ final readonly class EventScheduler
         }
     }
 
-    private function ensureFree(DateRange $period, ?Ulid $except = null): void
+    private function ensureFree(EventTerms $terms, ?Ulid $except = null): void
     {
-        $overlapping = $this->events->findOverlapping($period, $except);
+        $overlapping = $terms->isConfirmed() ? $this->events->findOverlapping($terms->period, $except) : null;
 
         if (null !== $overlapping) {
             throw new OverlappingEvent($overlapping->name());
