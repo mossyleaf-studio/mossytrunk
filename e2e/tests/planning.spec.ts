@@ -184,7 +184,7 @@ test('plan a collection release on an event, tick a step, move it to a date, the
     await shelf.getByRole('button', { name: 'Planifier la sortie' }).click();
     const dialog = page.getByRole('dialog', { name: 'Planifier la sortie' });
     await dialog.getByRole('radio', { name: 'Un événement' }).click();
-    await choose(page, dialog.getByRole('combobox', { name: 'Événement' }), event.name);
+    await choose(page, dialog.getByRole('combobox', { name: 'Événement' }), new RegExp(`^${event.name} `));
     await expect(dialog.getByRole('textbox', { name: "Nom de l'étape 1" })).toHaveValue('Dessins');
     await expect(dialog.getByRole('textbox', { name: "Nom de l'étape 3" })).toHaveValue('Photos');
     await dialog.getByRole('button', { name: 'Planifier la sortie', exact: true }).click();

@@ -7,6 +7,8 @@ import FormActions from '../ui/FormActions.vue';
 import FormErrors from '../ui/FormErrors.vue';
 import LoadFailure from '../ui/LoadFailure.vue';
 import { formatDate } from '../../../i18n/useDate.ts';
+import { estimateText, eventMark } from '../events/eventTexts.ts';
+import { isCalledOff, type EventStatus } from '../../../domain/eventApplication.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
 import { useLateWork } from '../../../application/useLateWork.ts';
@@ -39,15 +41,22 @@ async function load() {
 const chosen = (item: ReplanItem): ReplanOption | undefined => item.options.find((option) => option.choice === choices.value[item.id]);
 const complete = computed(() => result.value?.releases.every((item) => !item.options.length || chosen(item)) ?? false);
 
-const momentOf = (event: string | null | undefined, day: string) => (event ? t('planning.overdue.onEvent', { event, day: formatDate(day) }) : formatDate(day));
+const momentOf = (event: string | null | undefined, day: string, status?: EventStatus | null, approximate?: boolean) => [
+    event ? t('planning.overdue.onEvent', { event, day: formatDate(day) }) : formatDate(day),
+    eventMark(status)?.text,
+    estimateText(approximate),
+].filter(Boolean).join(' · ');
+const hintOf = (item: ReplanItem) => (item.fromStatus && isCalledOff(item.fromStatus)
+    ? t(`planning.overdue.calledOff.${item.fromStatus}`, { event: item.fromEvent })
+    : t('planning.overdue.noLongerFits', { event: item.fromEvent }));
 const optionsOf = (item: ReplanItem) => item.options.map((option, index) => ({
     value: option.choice,
-    label: option.event && index === 0 ? t('planning.overdue.suggested', { moment: momentOf(option.event, option.day) }) : momentOf(option.event, option.day),
+    label: option.status === 'confirmed' && index === 0 ? t('planning.overdue.suggested', { moment: momentOf(option.event, option.day) }) : momentOf(option.event, option.day, option.status, option.approximate),
 }));
 const newMoment = (item: ReplanItem) => {
-    if (!item.options.length) return momentOf(item.toEvent, item.to ?? item.from);
+    if (!item.options.length) return momentOf(item.toEvent, item.to ?? item.from, item.toStatus, item.toApproximate);
     const option = chosen(item);
-    return option ? momentOf(option.event, option.day) : t('planning.overdue.toChoose');
+    return option ? momentOf(option.event, option.day, option.status, option.approximate) : t('planning.overdue.toChoose');
 };
 
 const onSubmit = () => run(async () => {
@@ -67,9 +76,9 @@ onMounted(load);
             <ul v-else-if="result" class="replan-late__items">
                 <li v-for="item in result.releases" :key="item.id" class="replan-late__item">
                     <a class="replan-late__name" :href="ownerUrl(item.owner)">{{ item.owner.name }}</a>
-                    <span>{{ t('planning.overdue.moves', { from: momentOf(item.fromEvent, item.from), to: newMoment(item) }) }}</span>
+                    <span>{{ t('planning.overdue.moves', { from: momentOf(item.fromEvent, item.from, item.fromStatus, item.fromApproximate), to: newMoment(item) }) }}</span>
                     <template v-if="item.options.length">
-                        <span class="replan-late__hint">{{ t('planning.overdue.noLongerFits', { event: item.fromEvent }) }}</span>
+                        <span class="replan-late__hint">{{ hintOf(item) }}</span>
                         <BaseSelect :model-value="choices[item.id] ?? ''" @update:model-value="choices[item.id] = $event" :options="optionsOf(item)" :aria-label="t('planning.overdue.chooseFor', { name: item.owner.name })" />
                     </template>
                 </li>

@@ -1,6 +1,6 @@
 import { t } from '../../../i18n/index.ts';
 import { formatDate, formatDateSpan, formatLongMonth } from '../../../i18n/useDate.ts';
-import type { EventApplication, EventStatus } from '../../../domain/eventApplication.ts';
+import { isCalledOff, type EventApplication, type EventStatus } from '../../../domain/eventApplication.ts';
 
 export const eventDates = (event: { startDate: string; endDate: string; approximate?: boolean }) => (event.approximate
     ? t('events.dates.approximate', { month: formatLongMonth(event.startDate) })
@@ -18,3 +18,14 @@ export const STATUS_TONES: Record<EventStatus, 'neutral' | 'warning' | 'danger' 
     refused: 'danger',
     dropped: 'neutral',
 };
+
+export function eventMark(status: EventStatus | null | undefined) {
+    if (!status || status === 'confirmed') return null;
+    const calledOff = isCalledOff(status);
+
+    return { text: t(`planning.mark.${calledOff ? status : 'unconfirmed'}`), tone: calledOff ? 'danger' as const : 'warning' as const };
+}
+
+export const estimateText = (approximate: boolean | undefined) => (approximate ? t('planning.mark.estimate') : null);
+
+export const eventOptionLabel = (event: { name: string; startDate: string; endDate: string; status?: EventStatus; approximate?: boolean }) => [event.name, eventDates(event), eventMark(event.status)?.text].filter(Boolean).join(' · ');

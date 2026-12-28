@@ -1,7 +1,7 @@
 import { monthDates, nextStatuses, sortUnconfirmed, type EventStatus, type UnconfirmedEvent } from './eventApplication.ts';
 import { describe, expect, it } from 'vitest';
 import type { Cents } from './cents.ts';
-import { eventOn, pastEvents, releaseEventOptions, restockEventOptions, takesEvent, upcomingEvents, withStatus, type EventDetail, type EventSummary } from './event.ts';
+import { eventChoices, eventOn, pastEvents, releaseEventOptions, restockEventOptions, takesEvent, upcomingEvents, withStatus, type EventDetail, type EventSummary } from './event.ts';
 
 const zero = 0 as Cents;
 const event = (id: string, timing: EventSummary['timing'], startDate: string): EventSummary => ({
@@ -62,7 +62,7 @@ describe('unconfirmed events', () => {
     });
 
     it('lists what can still be applied to first, soonest event first', () => {
-        const event = (status: EventStatus, startDate: string): UnconfirmedEvent => ({ id: startDate, name: '', location: '', startDate, endDate: startDate, status, approximate: false, opensOn: null, closing: 'not_announced', closesOn: null });
+        const event = (status: EventStatus, startDate: string): UnconfirmedEvent => ({ id: startDate, name: '', location: '', startDate, endDate: startDate, status, approximate: false, timing: 'upcoming', opensOn: null, closing: 'not_announced', closesOn: null });
         const sorted = sortUnconfirmed([event('dropped', '2027-01-01'), event('applied', '2027-09-01'), event('to_apply', '2027-03-01'), event('refused', '2027-02-01')]);
 
         expect(sorted.map(({ startDate }) => startDate)).toEqual(['2027-03-01', '2027-09-01', '2027-01-01', '2027-02-01']);
@@ -93,5 +93,19 @@ describe('withStatus', () => {
     it('takes the exact days of an event kept by month', () => {
         const days = { startDate: '2027-07-10', endDate: '2027-07-11' };
         expect(withStatus(applied, 'confirmed', days)).toEqual({ ...terms, ...days, approximate: false, status: 'confirmed' });
+    });
+});
+
+describe('events a release or a restock can target', () => {
+    const confirmed = { id: 'sure', name: '', startDate: '2027-03-01', endDate: '2027-03-01', timing: 'upcoming' } as EventSummary;
+    const other = (id: string, status: EventStatus, startDate: string): UnconfirmedEvent => ({ id, name: '', location: '', startDate, endDate: startDate, status, approximate: false, timing: 'upcoming', opensOn: null, closing: 'not_announced', closesOn: null });
+    const choices = eventChoices([confirmed], [other('maybe', 'applied', '2027-02-01'), other('no', 'refused', '2027-01-01'), other('gone', 'dropped', '2027-01-02')]);
+
+    it('lists confirmed and unconfirmed events soonest first, without called off ones', () => {
+        expect(releaseEventOptions(choices).map((event) => event.id)).toEqual(['maybe', 'sure']);
+    });
+
+    it('keeps the called off event already linked', () => {
+        expect(releaseEventOptions(choices, { id: 'no' }).map((event) => event.id)).toEqual(['no', 'maybe', 'sure']);
     });
 });

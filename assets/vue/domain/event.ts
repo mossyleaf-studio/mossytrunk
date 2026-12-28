@@ -1,4 +1,4 @@
-import type { EventApplication, EventStatus } from './eventApplication.ts';
+import { isCalledOff, type EventApplication, type EventStatus, type UnconfirmedEvent } from './eventApplication.ts';
 import type { Cents } from './cents.ts';
 
 export type EventTiming = 'upcoming' | 'ongoing' | 'past';
@@ -121,12 +121,17 @@ export const pastEvents = (events: EventSummary[]) => events
     .filter((event) => event.timing === 'past')
     .sort((a, b) => b.startDate.localeCompare(a.startDate));
 
-type EventOption = Pick<EventSummary, 'id' | 'name'>;
+export type EventChoice = Pick<EventSummary, 'id' | 'name' | 'startDate' | 'endDate' | 'timing'> & { status: EventStatus; approximate: boolean };
 
-const keepingChosen = (offered: EventOption[], chosen?: EventOption | null) => (chosen && !offered.some((event) => event.id === chosen.id)
+export const eventChoices = (confirmed: EventSummary[], unconfirmed: UnconfirmedEvent[]): EventChoice[] => [
+    ...confirmed.map((event): EventChoice => ({ ...event, status: 'confirmed', approximate: false })),
+    ...unconfirmed.filter((event) => !isCalledOff(event.status)),
+].sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+const keepingChosen = <T extends { id: string }, C extends { id: string }>(offered: T[], chosen?: C | null): (T | C)[] => (chosen && !offered.some((event) => event.id === chosen.id)
     ? [chosen, ...offered]
     : offered);
 
-export const restockEventOptions = (events: EventSummary[], chosen?: EventOption | null) => keepingChosen(events.filter((event) => event.timing === 'upcoming'), chosen);
+export const restockEventOptions = <T extends { id: string; timing: EventTiming }, C extends { id: string }>(events: T[], chosen?: C | null) => keepingChosen(events.filter((event) => event.timing === 'upcoming'), chosen);
 
-export const releaseEventOptions = (events: EventSummary[], chosen?: EventOption | null) => keepingChosen(upcomingEvents(events), chosen);
+export const releaseEventOptions = <T extends { id: string; timing: EventTiming; startDate: string }, C extends { id: string }>(events: T[], chosen?: C | null) => keepingChosen(events.filter((event) => event.timing !== 'past').sort((a, b) => a.startDate.localeCompare(b.startDate)), chosen);

@@ -31,6 +31,7 @@ import { firstError } from '../../application/loadErrors.ts';
 import { listUrl } from '../../application/useQueryState.ts';
 import { useMutation } from '../../application/useMutation.ts';
 import { useSaved } from '../../application/useSaved.ts';
+import { isCalledOff } from '../../domain/eventApplication.ts';
 import { useCategoryColors } from '../composables/useCategoryColor.ts';
 
 const props = defineProps<{ eventId: string }>();
@@ -56,7 +57,8 @@ const moreItems = computed(() => (event.value ? [
     { label: t('events.detail.addDonation'), select: () => { donationOpen.value = true; } },
 ] : []));
 const confirmed = computed(() => event.value?.status === 'confirmed');
-const upcoming = computed(() => confirmed.value && event.value?.timing === 'upcoming');
+const calledOff = computed(() => Boolean(event.value && isCalledOff(event.value.status)));
+const upcoming = computed(() => !calledOff.value && event.value?.timing === 'upcoming');
 const hasPreparation = computed(() => event.value?.timing !== 'past'
     && (upcoming.value || (preparation.value?.releases.length ?? 0) > 0 || (preparation.value?.restocks.length ?? 0) > 0));
 
@@ -190,6 +192,8 @@ onMounted(reload);
                 v-if="preparation && hasPreparation"
                 :preparation="preparation"
                 :can-prepare="upcoming"
+                :can-edit="event.timing === 'upcoming'"
+                :approximate="event.approximate"
                 @prepare="openRestock()"
                 @tick-step="(release, step, done) => run(() => tick(release.id, step, done))"
                 @tick-restock="(restock, done) => run(() => tickRestock(restock.id, done))"
@@ -215,7 +219,7 @@ onMounted(reload);
             <ExpenseForm :expense="editingExpense" :submit="submitExpense" @saved="onExpenseSaved" @cancel="expenseOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="restockOpen" size="lg" :context="event?.name" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
-            <RestockEditor v-if="event" v-bind="editingRestock ? { restock: editingRestock } : {}" :event="event" @saved="onRestockSaved" @cancel="restockOpen = false" />
+            <RestockEditor v-if="event" v-bind="editingRestock ? { restock: editingRestock } : {}" :event="calledOff ? undefined : event" @saved="onRestockSaved" @cancel="restockOpen = false" />
         </BaseModal>
         <BaseModal v-model:open="donationOpen" size="sm" :context="event?.name" :title="t('events.detail.newDonation')">
             <DonationForm :submit="submitDonation" @saved="onDonationSaved" @cancel="donationOpen = false" />
