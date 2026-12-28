@@ -10,6 +10,7 @@ use App\Event\Domain\EventTiming;
 use App\Event\Domain\Exception\EmptyEventLocation;
 use App\Event\Domain\Exception\EmptyEventName;
 use App\Event\Domain\Exception\EmptyExpenseLabel;
+use App\Event\Domain\Exception\NegativeEventFigure;
 use App\Event\Domain\Exception\ReschedulingStrandsExpense;
 use App\Event\Domain\Exception\SharingEndsBeforeEvent;
 use App\Event\Domain\Exception\TooFewSharingEvents;
@@ -22,6 +23,7 @@ use App\Shared\Domain\Exception\NonPositiveAmount;
 use App\Shared\Domain\Money;
 use App\Tests\Support\TestMoment;
 use App\Tests\Support\TestWorkspace;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Uid\Ulid;
 
@@ -66,6 +68,15 @@ final class EventTest extends TestCase
 
         $this->expectException(UnknownDonation::class);
         $event->removeDonation($box->id());
+    }
+
+    #[TestWith([-1, null])]
+    #[TestWith([0, -1])]
+    public function testThePriorityAndTheAttendanceAreNotNegative(int $priority, ?int $attendance): void
+    {
+        $this->expectException(NegativeEventFigure::class);
+
+        Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period())->weigh($priority, $attendance, null);
     }
 
     public function testADonationIsPositive(): void

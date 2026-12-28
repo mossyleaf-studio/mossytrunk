@@ -20,6 +20,7 @@ final readonly class DatedEventView
         public string $closing,
         public ?string $closesOn,
         public string $timing,
+        public int $priority,
     ) {
     }
 
@@ -37,6 +38,7 @@ final readonly class DatedEventView
             $event->application()->closing()->value,
             $event->application()->closesOn()?->format('Y-m-d'),
             $event->timingOn($today)->value,
+            $event->priority(),
         );
     }
 }

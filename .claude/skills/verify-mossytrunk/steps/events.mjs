@@ -47,6 +47,9 @@ export default async ({ page, shot }) => {
     await dialog.getByRole('button', { name: 'Un mois' }).click();
     await dialog.getByRole('combobox', { name: 'Mois' }).click();
     await page.getByRole('option').last().click();
+    await dialog.locator('input[aria-label="Priorité"]').fill('2');
+    await dialog.locator('input[aria-label="Fréquentation"]').fill('4000');
+    await dialog.getByRole('textbox', { name: /^Notes/ }).fill('Beaucoup de monde le samedi.');
     await dialog.getByRole('button', { name: "Créer l'événement" }).click();
     await toast('Événement « Verify Application » créé.');
     await shot('event-unconfirmed-listed');

@@ -17,7 +17,7 @@ final class UpdateEventController extends AbstractController
 {
     public function __invoke(string $id, #[MapRequestPayload] EventPayload $payload, UpdateEventHandler $updateEvent): Response
     {
-        $updateEvent(new UpdateEvent($id, $payload->name, $payload->location, $payload->start(), $payload->end(), $payload->readyDaysBefore, $payload->status(), $payload->approximate, $payload->opening(), $payload->closing(), $payload->closingDay(), $payload->applicationLink));
+        $updateEvent(new UpdateEvent($id, $payload->name, $payload->location, $payload->start(), $payload->end(), $payload->readyDaysBefore, $payload->status(), $payload->approximate, $payload->opening(), $payload->closing(), $payload->closingDay(), $payload->applicationLink, $payload->priority(), $payload->attendance(), $payload->notes));
 
         return new Response(status: Response::HTTP_NO_CONTENT);
     }

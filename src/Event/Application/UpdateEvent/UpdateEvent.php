@@ -22,6 +22,9 @@ final readonly class UpdateEvent
         public ApplicationClosing $closing = ApplicationClosing::NotAnnounced,
         public ?\DateTimeImmutable $closesOn = null,
         public ?string $applicationLink = null,
+        public int $priority = 0,
+        public ?int $attendance = null,
+        public ?string $notes = null,
     ) {
     }
 }

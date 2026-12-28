@@ -34,6 +34,7 @@ final readonly class UpdateEventHandler
         $event->describe($command->name, $command->location);
         $this->scheduler->reschedule($event, $terms);
         $event->planReadiness($command->readyDaysBefore);
+        $event->weigh($command->priority, $command->attendance, $command->notes);
         $this->transaction->saveChanges();
     }
 }

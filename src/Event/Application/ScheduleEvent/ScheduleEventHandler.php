@@ -33,6 +33,7 @@ final readonly class ScheduleEventHandler
         );
         $event = $this->scheduler->schedule($this->workspace->current(), $command->name, $command->location, $terms);
         $event->planReadiness($command->readyDaysBefore);
+        $event->weigh($command->priority, $command->attendance, $command->notes);
         $this->events->add($event);
         $this->transaction->saveChanges();
 

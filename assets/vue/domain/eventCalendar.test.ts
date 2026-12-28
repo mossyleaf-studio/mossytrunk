@@ -6,7 +6,7 @@ import { drawnApplication, toneOf } from './calendarMarks.ts';
 const TODAY = '2026-12-28';
 
 const event = (over: Partial<UnconfirmedEvent> = {}): UnconfirmedEvent => ({
-    id: 'a', name: 'A', location: 'Lyon', startDate: '2027-07-10', endDate: '2027-07-12', status: 'to_apply', approximate: false, opensOn: null, closing: 'not_announced', closesOn: null, timing: 'upcoming', ...over,
+    id: 'a', name: 'A', location: 'Lyon', startDate: '2027-07-10', endDate: '2027-07-12', status: 'to_apply', approximate: false, opensOn: null, closing: 'not_announced', closesOn: null, timing: 'upcoming', priority: 0, ...over,
 });
 
 describe('event calendar', () => {
@@ -43,10 +43,24 @@ describe('event calendar', () => {
         ], periodOf('2026-12'), TODAY);
 
         expect(groups.map((group) => [group.key, group.events.map((each) => each.id)])).toEqual([
-            ['apply', ['soon', 'until', 'opening', 'closed']],
+            ['apply', ['opening', 'soon', 'until', 'closed']],
             ['check', ['check']],
             ['confirmed', ['confirmed']],
         ]);
+    });
+
+    it('puts the higher priority first, then the nearest date still to come, closed applications last', () => {
+        const groups = calendarGroups([
+            event({ id: 'over', startDate: '2026-12-20', endDate: '2027-01-05', closing: 'until_event', priority: 0, status: 'applied' }),
+            event({ id: 'month', startDate: '2027-01-28', endDate: '2027-01-29', status: 'applied' }),
+            event({ id: 'week', opensOn: '2026-11-01', closing: 'day', closesOn: '2027-01-04', status: 'applied' }),
+            event({ id: 'wanted', startDate: '2027-09-01', endDate: '2027-09-02', priority: 1, status: 'applied' }),
+            event({ id: 'most', startDate: '2027-10-01', endDate: '2027-10-02', priority: 2, status: 'applied' }),
+            event({ id: 'shut', closing: 'day', closesOn: '2026-01-01', priority: 9 }),
+            event({ id: 'open', closing: 'day', closesOn: '2027-02-01' }),
+        ], periodOf('2026-12'), TODAY);
+
+        expect(groups.map((group) => group.events.map((each) => each.id))).toEqual([['open', 'shut'], ['most', 'wanted', 'week', 'month', 'over']]);
     });
 
     it('keeps an event to apply for that is not over in every period, and others only where they show', () => {

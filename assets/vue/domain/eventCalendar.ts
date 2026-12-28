@@ -1,4 +1,4 @@
-import type { UnconfirmedEvent } from './eventApplication.ts';
+import { byWish, closingDayOf, type UnconfirmedEvent } from './eventApplication.ts';
 import { addDays, daysBetween } from './days.ts';
 
 export const PERIOD_MONTHS = 12;
@@ -30,8 +30,6 @@ export function periodOf(month: string): Period {
 
     return { month, start, end, days: daysBetween(start, end) + 1 };
 }
-
-export const closingDayOf = (event: UnconfirmedEvent): string | null => (event.closing === 'until_event' ? event.startDate : event.closesOn);
 
 export function applicationSpan(event: UnconfirmedEvent): { from: string; to: string } | null {
     const closes = closingDayOf(event);
@@ -75,22 +73,18 @@ function groupOf(event: UnconfirmedEvent, today: string): GroupKey {
     return ['unknown', 'openUnknown'].includes(readingOf(event, today).kind) ? 'check' : 'apply';
 }
 
-function applyOrder(event: UnconfirmedEvent, today: string): string {
-    const closes = closingDayOf(event);
-    if (readingOf(event, today).kind === 'closed') return `2 ${closes ?? event.startDate}`;
-
-    return closes === null ? `1 ${event.opensOn}` : `0 ${closes}`;
-}
-
 export function calendarGroups(events: UnconfirmedEvent[], period: Period, today: string) {
     const shown = events.filter((event) => inPeriod(event, period, today));
+    const wished = byWish(today);
+    const orders: Record<GroupKey, (a: UnconfirmedEvent, b: UnconfirmedEvent) => number> = {
+        apply: (a, b) => Number(isClosed(a, today)) - Number(isClosed(b, today)) || wished(a, b),
+        check: wished,
+        sent: wished,
+        confirmed: (a, b) => a.startDate.localeCompare(b.startDate),
+    };
 
     return (['apply', 'check', 'sent', 'confirmed'] as const)
-        .map((key) => {
-            const order = (event: UnconfirmedEvent) => (key === 'apply' ? applyOrder(event, today) : event.startDate);
-
-            return { key, events: shown.filter((event) => groupOf(event, today) === key).sort((a, b) => order(a).localeCompare(order(b))) };
-        })
+        .map((key) => ({ key, events: shown.filter((event) => groupOf(event, today) === key).sort(orders[key]) }))
         .filter((group) => group.events.length > 0);
 }
 

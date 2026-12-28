@@ -6,6 +6,7 @@ namespace App\Event\Domain;
 
 use App\Event\Domain\Exception\EmptyEventLocation;
 use App\Event\Domain\Exception\EmptyEventName;
+use App\Event\Domain\Exception\NegativeEventFigure;
 use App\Event\Domain\Exception\ReschedulingStrandsExpense;
 use App\Event\Domain\Exception\SharingEndsBeforeEvent;
 use App\Event\Domain\Exception\UnknownDonation;
@@ -14,9 +15,11 @@ use App\Identity\Domain\Workspace;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\DateRange;
 use App\Shared\Domain\Money;
+use App\Shared\Domain\OptionalText;
 use App\Shared\Domain\ReadyMargin;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UlidType;
 use Symfony\Component\Uid\Ulid;
@@ -44,6 +47,15 @@ class Event
 
     #[ORM\Column(nullable: true)]
     private ?int $readyDaysBefore = null;
+
+    #[ORM\Column]
+    private int $priority = 0;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $attendance = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $notes = null;
 
     #[ORM\Column(length: 20, enumType: EventStatus::class)]
     private EventStatus $status = EventStatus::Confirmed;
@@ -148,6 +160,32 @@ class Event
     public function readyBy(int $workspaceDaysBefore): \DateTimeImmutable
     {
         return BusinessTime::midnightOfDate($this->period->start())->modify(\sprintf('-%d days', $this->readyDaysBefore ?? $workspaceDaysBefore));
+    }
+
+    public function weigh(int $priority, ?int $attendance, ?string $notes): void
+    {
+        if ($priority < 0 || $attendance < 0) {
+            throw new NegativeEventFigure();
+        }
+
+        $this->priority = $priority;
+        $this->attendance = $attendance;
+        $this->notes = OptionalText::of($notes);
+    }
+
+    public function priority(): int
+    {
+        return $this->priority;
+    }
+
+    public function attendance(): ?int
+    {
+        return $this->attendance;
+    }
+
+    public function notes(): ?string
+    {
+        return $this->notes;
     }
 
     public function addExpense(string $label, Money $amount, \DateTimeImmutable $now, ?ExpenseSpread $spread = null): Expense

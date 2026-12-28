@@ -187,6 +187,9 @@ onMounted(reload);
                     </div>
                 </div>
             </Transition>
+            <BaseCard v-if="event.notes" :title="t('events.detail.notes')">
+                <p class="event-detail-page__notes">{{ event.notes }}</p>
+            </BaseCard>
             <StockDiscrepancies :checks="checks" @dismiss="onDismissed" />
             <EventPreparation
                 v-if="preparation && hasPreparation"
@@ -231,4 +234,5 @@ onMounted(reload);
 .event-detail-page { display: flex; flex-direction: column; gap: var(--space-5); }
 .event-detail-page__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .event-detail-page__note { margin: 0 0 var(--space-3); color: var(--color-muted); }
+.event-detail-page__notes { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
