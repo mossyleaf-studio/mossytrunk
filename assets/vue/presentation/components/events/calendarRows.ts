@@ -38,6 +38,8 @@ function applicationLabel(event: UnconfirmedEvent) {
     return t('events.calendar.applicationMark', { name: event.name, opening, closing });
 }
 
+const MARK_MIN_DAYS = 6;
+
 const within = (period: Period, day: string) => day >= period.start && day <= period.end;
 
 function marksOf(event: UnconfirmedEvent, period: Period): CalendarMark[] {
@@ -54,7 +56,11 @@ function marksOf(event: UnconfirmedEvent, period: Period): CalendarMark[] {
 
 function textsOf(event: UnconfirmedEvent, marks: CalendarMark[], period: Period): CalendarText[] {
     const inside = (day: number) => Math.max(0, Math.min(period.days, day));
-    const spans = marks.map((each) => ({ from: inside(each.from), to: inside(each.from + each.span) }));
+    const spans = marks.map((each) => {
+        const from = Math.min(inside(each.from), period.days - MARK_MIN_DAYS);
+
+        return { from, to: Math.max(inside(each.from + each.span), from + MARK_MIN_DAYS) };
+    });
     const application = drawnApplication(event);
     const wanted: (TextWanted & { key: string; shown: boolean })[] = [];
     const days = marks.at(-1);
