@@ -11,6 +11,7 @@ export const loadEvents = (target: Ref<EventSummary[]>, failure: Ref<Error | nul
 export const loadUnconfirmedEvents = (target: Ref<UnconfirmedEvent[]>, failure: Ref<Error | null>) => api.load(`${url}/unconfirmed`, target, failure);
 export const loadCalendarEvents = (target: Ref<UnconfirmedEvent[] | null>, failure: Ref<Error | null>) => api.load(`${url}/calendar`, target, failure);
 export const loadEvent = (id: string, target: Ref<EventDetail | null>, failure: Ref<Error | null>) => api.load(`${url}/${id}`, target, failure);
+export const freshEvent = (id: string) => api.get<EventDetail>(`${url}/${id}`);
 export const loadEventReport = (id: string, target: Ref<EventReport | null>, failure: Ref<Error | null>) => api.load(`${url}/${id}/report`, target, failure);
 export const loadSalesTarget = (id: string, target: Ref<SalesTarget | null>, failure: Ref<Error | null>) => api.load(`${url}/${id}/target`, target, failure);
 export const createEvent = (payload: EventPayload) => api.post(url, payload);

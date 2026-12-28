@@ -1,7 +1,7 @@
-import { monthDates, sortUnconfirmed, type EventStatus, type UnconfirmedEvent } from './eventApplication.ts';
+import { monthDates, nextStatuses, sortUnconfirmed, type EventStatus, type UnconfirmedEvent } from './eventApplication.ts';
 import { describe, expect, it } from 'vitest';
 import type { Cents } from './cents.ts';
-import { eventChoices, eventOn, pastEvents, releaseEventOptions, restockEventOptions, takesEvent, upcomingEvents, type EventSummary } from './event.ts';
+import { eventChoices, eventOn, pastEvents, releaseEventOptions, restockEventOptions, takesEvent, upcomingEvents, withStatus, type EventDetail, type EventSummary } from './event.ts';
 
 const zero = 0 as Cents;
 const event = (id: string, timing: EventSummary['timing'], startDate: string): EventSummary => ({
@@ -66,6 +66,33 @@ describe('unconfirmed events', () => {
         const sorted = sortUnconfirmed([event('dropped', '2027-01-01'), event('applied', '2027-09-01'), event('to_apply', '2027-03-01'), event('refused', '2027-02-01')]);
 
         expect(sorted.map(({ startDate }) => startDate)).toEqual(['2027-03-01', '2027-09-01', '2027-01-01', '2027-02-01']);
+    });
+});
+
+describe('nextStatuses', () => {
+    it('offers the next step of an application, and nothing once it is settled', () => {
+        expect(nextStatuses('to_apply')).toEqual(['applied', 'dropped']);
+        expect(nextStatuses('applied')).toEqual(['confirmed', 'refused']);
+        expect(['confirmed', 'refused', 'dropped'].flatMap((status) => nextStatuses(status as EventStatus))).toEqual([]);
+    });
+});
+
+describe('withStatus', () => {
+    const terms = {
+        name: 'Salon', location: 'Lyon', startDate: '2027-07-01', endDate: '2027-07-31', approximate: true, readyDaysBefore: 5,
+        opensOn: '2026-01-01', closing: 'day' as const, closesOn: '2026-02-01', applicationLink: 'https://example.org',
+    };
+    const applied: EventDetail = {
+        ...terms, status: 'applied', id: 'fair', timing: 'upcoming', readyBy: '2027-06-26', expenses: [], expensesTotal: zero, donations: [], donationsTotal: zero,
+    };
+
+    it('changes the status and nothing else', () => {
+        expect(withStatus(applied, 'refused')).toEqual({ ...terms, status: 'refused' });
+    });
+
+    it('takes the exact days of an event kept by month', () => {
+        const days = { startDate: '2027-07-10', endDate: '2027-07-11' };
+        expect(withStatus(applied, 'confirmed', days)).toEqual({ ...terms, ...days, approximate: false, status: 'confirmed' });
     });
 });
 

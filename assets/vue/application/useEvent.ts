@@ -1,8 +1,9 @@
 import { ref } from 'vue';
-import type { EventDetail, SalesTarget } from '../domain/event.ts';
+import { withStatus, type EventDays, type EventDetail, type SalesTarget } from '../domain/event.ts';
+import type { EventStatus } from '../domain/eventApplication.ts';
 import type { EventReport } from '../domain/eventReport.ts';
 import type { EventPreparation } from '../domain/planning.ts';
-import { loadEvent, loadEventReport, loadSalesTarget, updateEvent } from '../infrastructure/api/events.ts';
+import { freshEvent, loadEvent, loadEventReport, loadSalesTarget, updateEvent } from '../infrastructure/api/events.ts';
 import { loadEventPreparation } from '../infrastructure/api/planning.ts';
 import { firstError } from './loadErrors.ts';
 
@@ -32,5 +33,12 @@ export function useEvent(eventId: string) {
         await Promise.all([loadPreparation(), loadSales()]);
     }
 
-    return { event, report, target, preparation, loadError, load, update: updateEvent };
+    async function changeStatus(from: EventStatus, to: EventStatus, days?: EventDays) {
+        const current = await freshEvent(eventId);
+        if (current.status !== from) return false;
+        await updateEvent(eventId, withStatus(current, to, days));
+        return true;
+    }
+
+    return { event, report, target, preparation, loadError, load, update: updateEvent, changeStatus };
 }

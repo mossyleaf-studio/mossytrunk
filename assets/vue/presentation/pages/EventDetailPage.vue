@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -10,13 +10,15 @@ import EventEditor from '../components/events/EventEditor.vue';
 import PageMenu from '../components/layout/PageMenu.vue';
 import EventHeader from '../components/events/EventHeader.vue';
 import DonationForm from '../components/events/DonationForm.vue';
+import ExactDaysForm from '../components/events/ExactDaysForm.vue';
 import EventMoney from '../components/events/EventMoney.vue';
 import EventReport from '../components/events/EventReport.vue';
 import ExpenseForm from '../components/events/ExpenseForm.vue';
 import EventPreparation from '../components/planning/EventPreparation.vue';
 import RestockEditor from '../components/planning/RestockEditor.vue';
 import StockDiscrepancies from '../components/stock/StockDiscrepancies.vue';
-import type { DonationPayload, EventDonation, EventExpense, EventPayload, ExpensePayload } from '../../domain/event.ts';
+import type { DonationPayload, EventDonation, EventExpense, EventPayload, ExpensePayload, EventDays } from '../../domain/event.ts';
+import { nextStatuses, type EventStatus } from '../../domain/eventApplication.ts';
 import type { Restock } from '../../domain/planning.ts';
 import type { StockCheckLine } from '../../domain/stock.ts';
 import { useEvent } from '../../application/useEvent.ts';
@@ -34,10 +36,10 @@ import { useCategoryColors } from '../composables/useCategoryColor.ts';
 
 const props = defineProps<{ eventId: string }>();
 
-const { event, report, target, preparation, loadError: eventError, load, update } = useEvent(props.eventId);
+const { event, report, target, preparation, loadError: eventError, load, update, changeStatus } = useEvent(props.eventId);
 const { addExpense, reviseExpense, removeExpense, receiveDonation, removeDonation } = useEventMoney();
 const { colors: categoryColors, load: loadCategories } = useCategoryColors();
-const { run } = useMutation({ reload: () => load() });
+const { run, hold, busy } = useMutation({ reload: () => load() });
 const done = useSaved({ reload: () => load() });
 const { t } = useI18n();
 const { checks, loadError: checksError, load: loadChecks, dismiss } = useStockChecks(props.eventId);
@@ -59,6 +61,46 @@ const calledOff = computed(() => Boolean(event.value && isCalledOff(event.value.
 const upcoming = computed(() => !calledOff.value && event.value?.timing === 'upcoming');
 const hasPreparation = computed(() => event.value?.timing !== 'past'
     && (upcoming.value || (preparation.value?.releases.length ?? 0) > 0 || (preparation.value?.restocks.length ?? 0) > 0));
+
+const answers = computed(() => (event.value ? nextStatuses(event.value.status) : []));
+const askingDays = ref(false);
+const answerButtons = ref<HTMLElement | null>(null);
+const updated = () => t('events.detail.updated', { name: event.value?.name ?? '' });
+
+async function focusOn(element: HTMLElement | null | undefined) {
+    await nextTick();
+    element?.focus({ preventScroll: true });
+}
+
+const focusEdit = () => focusOn(document.querySelector<HTMLElement>('.event-detail-page__edit'));
+
+async function answer(to: EventStatus) {
+    if (!event.value) return;
+    const from = event.value.status;
+    if (to === 'confirmed' && event.value.approximate) {
+        askingDays.value = true;
+        return;
+    }
+    let changed = false;
+    if (!(await run(async () => { changed = await changeStatus(from, to); }, () => (changed ? updated() : '')))) return;
+    askingDays.value = false;
+    await focusEdit();
+}
+
+async function confirmDays(days: EventDays) {
+    await hold(async () => {
+        const changed = await changeStatus('applied', 'confirmed', days);
+        askingDays.value = false;
+        await focusEdit();
+        if (changed) await done(updated());
+        else await load();
+    });
+}
+
+async function cancelDays() {
+    askingDays.value = false;
+    await focusOn(answerButtons.value?.querySelector('button'));
+}
 
 function openRestock(restock?: Restock) {
     editingRestock.value = restock;
@@ -118,7 +160,12 @@ onMounted(reload);
         <template #back><BackLink :href="listUrl('/events')">{{ t('events.detail.back') }}</BackLink></template>
         <template #actions>
             <template v-if="event">
-                <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
+                <BaseButton class="event-detail-page__edit" variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
+                <Transition name="status-fade">
+                    <span v-if="answers.length" :key="event.status" ref="answerButtons" class="event-detail-page__actions">
+                        <BaseButton v-for="to in answers" :key="to" variant="secondary" :disabled="busy" :keep-focus="false" @click="$event.detail > 1 || answer(to)">{{ t(`events.detail.answer.${to}`) }}</BaseButton>
+                    </span>
+                </Transition>
                 <Transition name="status-fade">
                     <span v-if="confirmed" class="event-detail-page__actions">
                         <BaseButton variant="secondary" :href="`/events/${event.id}/stock-check`">{{ t('events.detail.stockCheck') }}</BaseButton>
@@ -131,6 +178,15 @@ onMounted(reload);
         <template v-if="event" #meta><EventHeader :event="event" /></template>
 
         <div v-if="event" class="event-detail-page">
+            <Transition name="reveal">
+                <div v-if="askingDays && event.status === 'applied'" class="reveal">
+                    <div>
+                        <BaseCard :title="t('events.detail.exactDays')">
+                            <ExactDaysForm :submit="confirmDays" @cancel="cancelDays" />
+                        </BaseCard>
+                    </div>
+                </div>
+            </Transition>
             <StockDiscrepancies :checks="checks" @dismiss="onDismissed" />
             <EventPreparation
                 v-if="preparation && hasPreparation"

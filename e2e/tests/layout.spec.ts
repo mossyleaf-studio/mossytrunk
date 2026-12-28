@@ -632,3 +632,14 @@ test('the events tables stack on a phone and show every figure', async ({ page, 
     await page.setViewportSize(SIZES.desktop);
     await expect(past.getByRole('cell').getByText('Commandes', { exact: true }).first()).toBeHidden();
 });
+
+test('nothing is cut off on the page of an applied event, asking for its exact days', async ({ page, request }) => {
+    const created = await request.post('/api/events', { data: { name: LONG_NAME, location: LONG_NAME, startDate: '2028-07-01', endDate: '2028-07-31', approximate: true, status: 'applied' } });
+    const path = `/events/${(await readJson(created, hasId)).id}`;
+    await expectCleanLayout(page, path);
+    await page.setViewportSize(SIZES.phone);
+    await page.getByRole('button', { name: 'Accepté' }).click();
+    await expect(page.getByRole('button', { name: "Confirmer l'événement" })).toBeVisible();
+    await ready(page);
+    await expectCleanWidths(page, path);
+});

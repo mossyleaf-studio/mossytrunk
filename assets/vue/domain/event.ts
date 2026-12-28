@@ -84,6 +84,23 @@ export interface EventPayload extends EventApplication {
     readyDaysBefore: number | null | undefined;
 }
 
+export type EventDays = Pick<EventPayload, 'startDate' | 'endDate'>;
+
+export const withStatus = (event: EventDetail, status: EventStatus, days?: EventDays): EventPayload => ({
+    name: event.name,
+    location: event.location,
+    startDate: event.startDate,
+    endDate: event.endDate,
+    approximate: event.approximate,
+    readyDaysBefore: event.readyDaysBefore,
+    opensOn: event.opensOn,
+    closing: event.closing,
+    closesOn: event.closesOn,
+    applicationLink: event.applicationLink,
+    ...(days ? { ...days, approximate: false } : {}),
+    status,
+});
+
 export interface ExpensePayload {
     label: string;
     amount: Cents;

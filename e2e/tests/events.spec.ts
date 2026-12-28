@@ -3,6 +3,7 @@ import { test, expect } from './support/test.ts';
 import { fillDate, fillDateRange } from './support/date.ts';
 import { choose } from './support/select.ts';
 import { unique, uniqueDay } from './support/unique.ts';
+import { hasId, readJson } from './support/json.ts';
 
 test('schedule an event and track its expenses', async ({ page }) => {
     const name = unique('Japan Expo');
@@ -316,4 +317,60 @@ test('the calendar shows an application and its event on one row and keeps its p
     await mark.focus();
     const names = await row.locator('.event-calendar__label').boundingBox();
     await expect.poll(async () => (await mark.boundingBox())?.x).toBeGreaterThanOrEqual((names?.x ?? 0) + (names?.width ?? 0) - 1);
+});
+
+test('an application and its answer are each recorded in one click', async ({ page, request }) => {
+    const day = uniqueDay();
+    const event = await readJson(await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: day, endDate: day, status: 'to_apply' } }), hasId);
+    await page.goto(`/events/${event.id}`);
+
+    await page.getByRole('button', { name: "J'ai candidaté" }).dblclick();
+    await expect(page.getByTestId('toast')).toContainText('mis à jour');
+    await expect(page.getByRole('button', { name: 'Accepté' })).toBeVisible();
+    await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: "J'ai candidaté" })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Accepté' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Modifier', exact: true })).toBeFocused();
+    for (const name of ["J'ai candidaté", 'Abandonner', 'Accepté', 'Refusé']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+});
+
+test('accepting an event kept by month asks for its exact days', async ({ page, request }) => {
+    const [taken, free] = [uniqueDay(), uniqueDay()];
+    const other = unique('Salon pris');
+    await request.post('/api/events', { data: { name: other, location: 'Lyon', startDate: taken, endDate: taken } });
+    const event = await readJson(await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: `${free.slice(0, 7)}-01`, endDate: new Date(Date.UTC(Number(free.slice(0, 4)), Number(free.slice(5, 7)), 0)).toISOString().slice(0, 10), approximate: true, status: 'applied' } }), hasId);
+    await page.goto(`/events/${event.id}`);
+    const accept = page.getByRole('button', { name: 'Accepté' });
+    const dates = page.getByRole('group', { name: 'Dates', exact: true });
+    const confirm = page.getByRole('button', { name: "Confirmer l'événement" });
+
+    await accept.click();
+    await expect(dates.getByRole('spinbutton').first()).toBeFocused();
+    await page.getByRole('button', { name: 'Annuler' }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(accept).toBeFocused();
+
+    await accept.click();
+    await confirm.click();
+    await expect(page.getByRole('alert').first()).toBeVisible();
+    await fillDateRange(dates, taken, taken);
+    await confirm.click();
+    await expect(page.getByRole('alert').filter({ hasText: other })).toBeVisible();
+    await expect(dates.getByRole('spinbutton').first()).toHaveText(/\d/);
+    await fillDateRange(dates, free, free);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(`**/api/events/${event.id}`, async (route) => {
+        if (route.request().method() === 'PUT') await held;
+        await route.fallback();
+    });
+    await confirm.click();
+    await expect(page.getByRole('button', { name: 'Refusé' })).toBeDisabled();
+    await expect(accept).toBeDisabled();
+    release();
+    await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
+    await expect(confirm).toHaveCount(0);
 });
