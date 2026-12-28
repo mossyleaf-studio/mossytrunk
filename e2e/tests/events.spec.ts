@@ -295,7 +295,7 @@ test('accepting an event kept by month asks for its exact days', async ({ page, 
     const [taken, free] = [uniqueDay(), uniqueDay()];
     const other = unique('Salon pris');
     await request.post('/api/events', { data: { name: other, location: 'Lyon', startDate: taken, endDate: taken } });
-    const event = await readJson(await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: free, endDate: free, approximate: true, status: 'applied' } }), hasId);
+    const event = await readJson(await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: `${free.slice(0, 7)}-01`, endDate: new Date(Date.UTC(Number(free.slice(0, 4)), Number(free.slice(5, 7)), 0)).toISOString().slice(0, 10), approximate: true, status: 'applied' } }), hasId);
     await page.goto(`/events/${event.id}`);
     const accept = page.getByRole('button', { name: 'Accepté' });
     const dates = page.getByRole('group', { name: 'Dates', exact: true });

@@ -82,7 +82,9 @@ describe('withStatus', () => {
         name: 'Salon', location: 'Lyon', startDate: '2027-07-01', endDate: '2027-07-31', approximate: true, readyDaysBefore: 5,
         opensOn: '2026-01-01', closing: 'day' as const, closesOn: '2026-02-01', applicationLink: 'https://example.org',
     };
-    const applied = { ...terms, status: 'applied', id: 'fair', expenses: [] } as unknown as EventDetail;
+    const applied: EventDetail = {
+        ...terms, status: 'applied', id: 'fair', timing: 'upcoming', readyBy: '2027-06-26', expenses: [], expensesTotal: zero, donations: [], donationsTotal: zero,
+    };
 
     it('changes the status and nothing else', () => {
         expect(withStatus(applied, 'refused')).toEqual({ ...terms, status: 'refused' });

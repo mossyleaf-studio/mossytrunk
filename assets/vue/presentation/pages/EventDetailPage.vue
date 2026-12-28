@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -62,8 +62,7 @@ const hasPreparation = computed(() => event.value?.timing !== 'past'
 
 const answers = computed(() => (event.value ? nextStatuses(event.value.status) : []));
 const askingDays = ref(false);
-const editButton = useTemplateRef('editButton');
-const answerButtons = useTemplateRef('answerButtons');
+const answerButtons = ref<HTMLElement | null>(null);
 const updated = () => t('events.detail.updated', { name: event.value?.name ?? '' });
 
 async function focusOn(element: HTMLElement | null | undefined) {
@@ -71,7 +70,7 @@ async function focusOn(element: HTMLElement | null | undefined) {
     element?.focus({ preventScroll: true });
 }
 
-const focusEdit = () => focusOn(editButton.value?.$el as HTMLElement | undefined);
+const focusEdit = () => focusOn(document.querySelector<HTMLElement>('.event-detail-page__edit'));
 
 async function answer(to: EventStatus) {
     if (!event.value) return;
@@ -157,7 +156,7 @@ onMounted(reload);
         <template #back><BackLink :href="listUrl('/events')">{{ t('events.detail.back') }}</BackLink></template>
         <template #actions>
             <template v-if="event">
-                <BaseButton ref="editButton" variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
+                <BaseButton class="event-detail-page__edit" variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
                 <Transition name="status-fade">
                     <span v-if="answers.length" :key="event.status" ref="answerButtons" class="event-detail-page__actions">
                         <BaseButton v-for="to in answers" :key="to" variant="secondary" :disabled="busy" :keep-focus="false" @click="$event.detail > 1 || answer(to)">{{ t(`events.detail.answer.${to}`) }}</BaseButton>

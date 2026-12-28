@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDateRangePicker from '../ui/BaseDateRangePicker.vue';
@@ -18,7 +18,7 @@ const endDate = ref('');
 const { saving, errors, run } = useFormSubmit();
 useFormDirty(ref(false), () => [startDate.value, endDate.value]);
 const datesError = computed(() => [...new Set([errors.value['startDate'], errors.value['endDate']])].filter(Boolean).join(' ') || undefined);
-const root = useTemplateRef('root');
+const root = ref<HTMLElement | null>(null);
 const onSubmit = () => run(() => props.submit({ startDate: startDate.value, endDate: endDate.value }));
 
 onMounted(() => root.value?.querySelector<HTMLElement>('[role="spinbutton"]')?.focus());
