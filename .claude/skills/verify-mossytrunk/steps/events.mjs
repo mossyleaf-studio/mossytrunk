@@ -61,7 +61,7 @@ export default async ({ page, shot }) => {
     dialog = page.getByRole('dialog', { name: 'Nouveau marché ou salon' });
     await dialog.getByLabel('Nom').fill('Verify Calendar');
     await dialog.getByLabel('Lieu').fill('Arras');
-    await fillRange(dialog.getByRole('group', { name: 'Dates' }), iso(60), iso(61));
+    await fillRange(dialog.getByRole('group', { name: 'Dates' }), iso(120), iso(121));
     await dialog.getByRole('button', { name: "Créer l'événement" }).click();
     await toast('Événement « Verify Calendar » créé.');
     await page.getByRole('link', { name: 'Verify Calendar' }).waitFor();

@@ -324,7 +324,7 @@ test('the calendar shows an application and its event on one row and keeps its p
     const form = page.getByRole('dialog', { name: 'Nouveau marché ou salon' }).locator('form');
     await form.getByLabel('Nom').fill(added);
     await form.getByLabel('Lieu').fill('Lyon');
-    await fillDate(form.getByRole('group', { name: 'Dates', exact: true }), month(8));
+    await fillDateRange(form.getByRole('group', { name: 'Dates', exact: true }), month(7), month(7));
     await form.getByRole('button', { name: "Créer l'événement" }).click();
     await expect(page.getByRole('listitem').filter({ hasText: added })).toBeVisible();
     await expect(page).toHaveURL(period);
