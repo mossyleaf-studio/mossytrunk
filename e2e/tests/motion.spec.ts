@@ -374,7 +374,7 @@ for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]
         await page.goto(`/events/${event.id}`);
         await page.getByRole('button', { name: 'Modifier', exact: true }).click();
         const dialog = page.getByRole('dialog', { name: "Modifier l'événement" });
-        await expect(dialog.getByRole('button', { name: 'Un mois' })).toBeVisible();
+        await expect(dialog.getByRole('radio', { name: 'Un mois, jours à préciser' })).toBeVisible();
         await expect(page.locator('html')).not.toHaveAttribute('data-status-moved');
         await page.keyboard.press('Escape');
         await page.getByRole('button', { name: 'Accepté' }).click();

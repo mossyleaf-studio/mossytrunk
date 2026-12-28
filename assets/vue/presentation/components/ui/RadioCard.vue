@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { RadioGroupIndicator, RadioGroupItem } from 'reka-ui';
+
+withDefaults(defineProps<{ description?: string | undefined }>(), { description: undefined });
 </script>
 
 <template>
     <RadioGroupItem class="radio-card">
         <span class="radio-card__ring"><RadioGroupIndicator class="radio-card__dot" /></span>
-        <slot />
+        <span v-if="description" class="radio-card__text"><span class="radio-card__title"><slot /></span>{{ ' ' }}<span class="radio-card__description">{{ description }}</span></span>
+        <slot v-else />
     </RadioGroupItem>
 </template>
 
@@ -22,6 +25,10 @@ import { RadioGroupIndicator, RadioGroupItem } from 'reka-ui';
     cursor: pointer;
     transition: border-color var(--transition), background var(--transition);
 }
+
+.radio-card__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.radio-card__title { font-weight: 500; }
+.radio-card__description { color: var(--color-muted); font-size: var(--font-size-sm); }
 
 .radio-card:hover:not([data-disabled]) { border-color: var(--color-border-strong); }
 .radio-card[data-disabled] { opacity: 0.6; cursor: not-allowed; }
