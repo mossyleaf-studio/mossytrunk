@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Planning\Domain;
 
+use App\Event\Domain\EventTerms;
 use App\Event\Domain\Event;
 use App\Planning\Domain\EventDays;
 use App\Planning\Domain\Exception\DayAndEvent;
@@ -58,7 +59,7 @@ final class ReleaseTest extends TestCase
         self::assertSame($event->id(), $release->eventId());
         self::assertSame('2026-07-09', $release->releaseDay(self::daysOf($event))->format('Y-m-d'));
 
-        $event->reschedule(DateRange::fromDates(BusinessTime::at('2026-08-01'), BusinessTime::at('2026-08-02')));
+        $event->reschedule(new EventTerms(DateRange::fromDates(BusinessTime::at('2026-08-01'), BusinessTime::at('2026-08-02'))));
 
         self::assertSame('2026-08-01', $release->releaseDay(self::daysOf($event))->format('Y-m-d'));
         self::assertSame(['2026-07-25', '2026-07-28'], array_map(static fn (ScheduledStep $step): string => $step->start->format('Y-m-d'), $release->scheduledSteps(self::daysOf($event), 1, null)));

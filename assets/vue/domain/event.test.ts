@@ -1,3 +1,4 @@
+import { monthDates, sortUnconfirmed, type EventStatus, type UnconfirmedEvent } from './event.ts';
 import { describe, expect, it } from 'vitest';
 import type { Cents } from './cents.ts';
 import { eventOn, pastEvents, releaseEventOptions, restockEventOptions, takesEvent, upcomingEvents, type EventSummary } from './event.ts';
@@ -51,5 +52,19 @@ describe('events offered by the forms', () => {
         expect(ids(restockEventOptions(events, { id: 'now', name: 'now' }))).toEqual(['now', 'later', 'soon']);
         expect(ids(releaseEventOptions(events, { id: 'old', name: 'old' }))).toEqual(['old', 'now', 'soon', 'later']);
         expect(ids(releaseEventOptions(events, { id: 'later', name: 'later' }))).toEqual(['now', 'soon', 'later']);
+    });
+});
+
+describe('unconfirmed events', () => {
+    it('gives a whole month its first and last day', () => {
+        expect(monthDates('2028-02')).toEqual({ startDate: '2028-02-01', endDate: '2028-02-29' });
+        expect(monthDates('')).toEqual({ startDate: '', endDate: '' });
+    });
+
+    it('lists what can still be applied to first, soonest event first', () => {
+        const event = (status: EventStatus, startDate: string): UnconfirmedEvent => ({ id: startDate, name: '', location: '', startDate, endDate: startDate, status, approximate: false, opensOn: null, closing: 'not_announced', closesOn: null });
+        const sorted = sortUnconfirmed([event('dropped', '2027-01-01'), event('applied', '2027-09-01'), event('to_apply', '2027-03-01'), event('refused', '2027-02-01')]);
+
+        expect(sorted.map(({ startDate }) => startDate)).toEqual(['2027-03-01', '2027-09-01', '2027-01-01', '2027-02-01']);
     });
 });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Event\Domain;
 
+use App\Event\Domain\EventTerms;
 use App\Event\Domain\Event;
 use App\Event\Domain\EventTiming;
 use App\Event\Domain\Exception\EmptyEventLocation;
@@ -147,7 +148,7 @@ final class EventTest extends TestCase
         $later = DateRange::fromDates(new \DateTimeImmutable('2026-07-21'), new \DateTimeImmutable('2026-07-22'));
 
         try {
-            $event->reschedule($later);
+            $event->reschedule(new EventTerms($later));
             self::fail('The reschedule should be refused.');
         } catch (ReschedulingStrandsExpense $refused) {
             self::assertSame(['label' => 'Nappe'], $refused->parameters());
@@ -162,7 +163,7 @@ final class EventTest extends TestCase
         $event->addExpense('Stand', Money::cents(9_000), TestMoment::get());
         $later = DateRange::fromDates(new \DateTimeImmutable('2026-07-20'), new \DateTimeImmutable('2026-07-22'));
 
-        $event->reschedule($later);
+        $event->reschedule(new EventTerms($later));
 
         self::assertSame($later, $event->period());
     }

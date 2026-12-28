@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Planning\Domain;
 
+use App\Event\Domain\EventTerms;
 use App\Event\Domain\Event;
 use App\Planning\Domain\EventDays;
 use App\Planning\Domain\Exception\RestockFromAnotherSupplier;
@@ -63,7 +64,7 @@ final class RestockTest extends TestCase
 
         self::assertSame('2026-07-05', BusinessTime::day($restock->orderBy(self::daysOf($event))));
 
-        $event->reschedule(DateRange::fromDates(BusinessTime::at('2026-08-01'), BusinessTime::at('2026-08-02')));
+        $event->reschedule(new EventTerms(DateRange::fromDates(BusinessTime::at('2026-08-01'), BusinessTime::at('2026-08-02'))));
 
         self::assertSame('2026-07-25', BusinessTime::day($restock->orderBy(self::daysOf($event))));
     }

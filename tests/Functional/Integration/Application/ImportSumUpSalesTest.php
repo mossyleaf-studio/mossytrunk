@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Integration\Application;
 
+use App\Event\Application\ScheduleEvent\ScheduleEvent;
+use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
+use App\Event\Domain\EventStatus;
 use App\Integration\Application\Exception\ServiceNotAdded;
 use App\Integration\Application\ExternalSale;
 use App\Integration\Application\UnreadableSale;
@@ -48,6 +51,18 @@ final class ImportSumUpSalesTest extends KernelTestCase
 
         $this->expectExceptionObject(new ServiceNotAdded('SumUp'));
         $this->import();
+    }
+
+    public function testASaleNeverJoinsAnUnconfirmedEvent(): void
+    {
+        self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Peut-être', 'Lille', new \DateTimeImmutable('2030-03-14'), new \DateTimeImmutable('2030-03-15'), status: EventStatus::Applied));
+
+        self::assertSame(0, $this->import()->ordersImported);
+
+        $this->scheduleEvent('Salon de printemps', '2030-03-14', '2030-03-15');
+        $this->import();
+
+        self::assertSame(['Salon de printemps'], array_values(array_unique(array_column(self::ordersBySale(), 'eventName'))));
     }
 
     public function testImportsProductsAndOrdersLinkedToEvents(): void

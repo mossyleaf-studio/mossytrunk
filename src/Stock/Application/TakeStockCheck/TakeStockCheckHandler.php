@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Stock\Application\TakeStockCheck;
 
-use App\Event\Domain\EventRepository;
+use App\Event\Domain\ConfirmedEvents;
 use App\Product\Domain\Product;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Application\Transaction;
@@ -19,7 +19,7 @@ use Symfony\Component\Uid\Ulid;
 final readonly class TakeStockCheckHandler
 {
     public function __construct(
-        private EventRepository $events,
+        private ConfirmedEvents $confirmedEvents,
         private ProductRepository $products,
         private StockRepository $stock,
         private StockCheckRepository $checks,
@@ -30,7 +30,7 @@ final readonly class TakeStockCheckHandler
 
     public function __invoke(TakeStockCheck $command): Ulid
     {
-        $event = $this->events->get(Ulid::fromString($command->eventId));
+        $event = $this->confirmedEvents->get(Ulid::fromString($command->eventId));
         $products = $this->products->getMany(array_map(static fn (CountedItem $counted): Ulid => Ulid::fromString($counted->productId), $command->items));
         $items = $this->stock->forEach(array_map(static fn (Product $product, CountedItem $counted): array => [$product, $counted->variant], $products, $command->items));
         $counts = array_map(static fn (StockItem $item, CountedItem $counted): StockCount => new StockCount($item, $counted->counted, $item->product()->buyingPrice()), $items, $command->items);

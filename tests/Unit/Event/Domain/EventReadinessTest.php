@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Event\Domain;
 
+use App\Event\Domain\EventTerms;
 use App\Event\Domain\Event;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\DateRange;
@@ -89,7 +90,7 @@ final class EventReadinessTest extends TestCase
     {
         $event = self::event('2026-12-13', '2026-12-14');
 
-        $event->reschedule(DateRange::fromDates(BusinessTime::at('2027-01-10'), BusinessTime::at('2027-01-11')));
+        $event->reschedule(new EventTerms(DateRange::fromDates(BusinessTime::at('2027-01-10'), BusinessTime::at('2027-01-11'))));
 
         self::assertSame('2027-01-07', BusinessTime::day($event->readyBy(3)));
     }

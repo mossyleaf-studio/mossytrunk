@@ -27,8 +27,11 @@ final readonly class EventDetailPageController
 
     public function __invoke(string $id): Response
     {
-        $preload = ["/api/events/$id", "/api/events/$id/report", "/api/events/$id/target", '/api/categories', "/api/events/$id/stock-checks", '/api/planning-settings'];
+        $preload = ["/api/events/$id", '/api/categories', "/api/events/$id/stock-checks", '/api/planning-settings'];
         $event = $this->events->findByIds([Ulid::fromString($id)])[$id] ?? null;
+        if (false !== $event?->isConfirmed()) {
+            array_push($preload, "/api/events/$id/report", "/api/events/$id/target");
+        }
         if (EventTiming::Past !== $event?->timingOn($this->clock->now())) {
             $preload[] = "/api/events/$id/preparation";
         }

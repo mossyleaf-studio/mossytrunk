@@ -3,16 +3,16 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../layouts/AppLayout.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
+import BaseCard from '../components/ui/BaseCard.vue';
 import BaseModal from '../components/ui/BaseModal.vue';
 import BackLink from '../components/ui/BackLink.vue';
 import EventEditor from '../components/events/EventEditor.vue';
 import PageMenu from '../components/layout/PageMenu.vue';
 import EventHeader from '../components/events/EventHeader.vue';
 import DonationForm from '../components/events/DonationForm.vue';
-import DonationList from '../components/events/DonationList.vue';
+import EventMoney from '../components/events/EventMoney.vue';
 import EventReport from '../components/events/EventReport.vue';
 import ExpenseForm from '../components/events/ExpenseForm.vue';
-import ExpenseList from '../components/events/ExpenseList.vue';
 import EventPreparation from '../components/planning/EventPreparation.vue';
 import RestockEditor from '../components/planning/RestockEditor.vue';
 import StockDiscrepancies from '../components/stock/StockDiscrepancies.vue';
@@ -53,7 +53,8 @@ const moreItems = computed(() => (event.value ? [
     { label: t('events.detail.checkOrders'), href: `/events/${event.value.id}/check` },
     { label: t('events.detail.addDonation'), select: () => { donationOpen.value = true; } },
 ] : []));
-const upcoming = computed(() => event.value?.timing === 'upcoming');
+const confirmed = computed(() => event.value?.status === 'confirmed');
+const upcoming = computed(() => confirmed.value && event.value?.timing === 'upcoming');
 const hasPreparation = computed(() => event.value?.timing !== 'past'
     && (upcoming.value || (preparation.value?.releases.length ?? 0) > 0 || (preparation.value?.restocks.length ?? 0) > 0));
 
@@ -116,8 +117,10 @@ onMounted(reload);
         <template #actions>
             <template v-if="event">
                 <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
-                <BaseButton variant="secondary" :href="`/events/${event.id}/stock-check`">{{ t('events.detail.stockCheck') }}</BaseButton>
-                <PageMenu :items="moreItems" />
+                <template v-if="confirmed">
+                    <BaseButton variant="secondary" :href="`/events/${event.id}/stock-check`">{{ t('events.detail.stockCheck') }}</BaseButton>
+                    <PageMenu :items="moreItems" />
+                </template>
                 <BaseButton @click="openExpense()">{{ t('events.detail.addExpense') }}</BaseButton>
             </template>
         </template>
@@ -136,18 +139,15 @@ onMounted(reload);
                 @cancel-restock="onRestockCancelled"
             />
 
-            <EventReport v-if="report" :report="report" :event-id="event.id" :timing="event.timing" :target="target" :category-colors="categoryColors">
+            <EventReport v-if="confirmed && report" :report="report" :event-id="event.id" :timing="event.timing" :target="target" :category-colors="categoryColors">
                 <template #aside>
-                    <section class="event-detail-page__expenses" aria-labelledby="event-expenses">
-                        <h3 id="event-expenses" class="event-detail-page__expenses-title">{{ t('events.detail.expenses') }}</h3>
-                        <ExpenseList :expenses="event.expenses" :total="event.expensesTotal" @edit="openExpense" @remove="onExpenseRemoved" />
-                    </section>
-                    <section v-if="event.donations.length" class="event-detail-page__expenses" aria-labelledby="event-donations">
-                        <h3 id="event-donations" class="event-detail-page__expenses-title">{{ t('events.detail.donations') }}</h3>
-                        <DonationList :donations="event.donations" :total="event.donationsTotal" @remove="onDonationRemoved" />
-                    </section>
+                    <EventMoney :event="event" @edit="openExpense" @remove-expense="onExpenseRemoved" @remove-donation="onDonationRemoved" />
                 </template>
             </EventReport>
+            <BaseCard v-else-if="!confirmed" :title="t('events.detail.expenses')">
+                <p class="event-detail-page__note">{{ t('events.detail.notCounted') }}</p>
+                <EventMoney :event="event" untitled @edit="openExpense" @remove-expense="onExpenseRemoved" @remove-donation="onDonationRemoved" />
+            </BaseCard>
         </div>
 
         <BaseModal v-model:open="editOpen" :context="event?.name" :title="t('events.detail.editTitle')">
@@ -167,6 +167,5 @@ onMounted(reload);
 
 <style scoped>
 .event-detail-page { display: flex; flex-direction: column; gap: var(--space-5); }
-.event-detail-page__expenses + .event-detail-page__expenses { margin-top: var(--space-5); }
-.event-detail-page__expenses-title { margin: 0 0 var(--space-2); font-size: var(--font-size-xl); color: var(--color-muted); }
+.event-detail-page__note { margin: 0 0 var(--space-3); color: var(--color-muted); }
 </style>

@@ -22,6 +22,15 @@ final readonly class DoctrineOrderCounts implements OrderCounts
     ) {
     }
 
+    public function countOfEvent(Ulid $eventId): int
+    {
+        return (int) $this->scope->restrict($this->entityManager->createQueryBuilder()->select('COUNT(o.id)')->from(Order::class, 'o'), 'o')
+            ->andWhere('o.eventId = :event')
+            ->setParameter('event', $eventId, UlidType::NAME)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     public function countWithoutEventOn(Ulid $channelId): int
     {
         return (int) $this->scope->restrict($this->entityManager->createQueryBuilder()->select('COUNT(o.id)')->from(Order::class, 'o'), 'o')

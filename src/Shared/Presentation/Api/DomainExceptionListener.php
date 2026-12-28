@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Presentation\Api;
 
 use App\Shared\Domain\Exception\DomainException;
+use App\Shared\Domain\Exception\FieldRefusal;
 use App\Shared\Domain\Exception\NotFound;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,6 +34,7 @@ final readonly class DomainExceptionListener
             $this->translator->trans('problem.business_rule'),
             $status,
             $this->translator->trans($exception->getMessage(), $exception->parameters(), 'exceptions'),
+            $exception instanceof FieldRefusal ? $exception->field() : null,
         ));
     }
 }
