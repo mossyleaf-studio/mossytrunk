@@ -76,18 +76,19 @@ const headers = [
                     <span class="data-table__code" :title="event.location">{{ event.location }}</span>
                     <span class="event-comparison__date">{{ formatDate(event.startDate) }}</span>
                 </td>
-                <td class="data-table__cell--number">{{ event.days }}</td>
-                <td class="data-table__cell--number">{{ event.orderCount }}</td>
-                <td class="data-table__cell--number"><MoneyAmount :cents="event.turnover" /></td>
-                <td class="data-table__cell--number"><MoneyAmount :cents="event.expensesTotal" /></td>
-                <td class="data-table__cell--number event-comparison__result"><MoneyAmount :cents="event.result" signed :data-test="`event-result-${event.id}`" /></td>
+                <td class="data-table__cell--number"><span class="event-comparison__caption" aria-hidden="true">{{ t('events.comparison.days') }}</span>{{ event.days }}</td>
+                <td class="data-table__cell--number"><span class="event-comparison__caption" aria-hidden="true">{{ t('events.comparison.orders') }}</span>{{ event.orderCount }}</td>
+                <td class="data-table__cell--number"><span class="event-comparison__caption" aria-hidden="true">{{ t('events.comparison.turnover') }}</span><MoneyAmount :cents="event.turnover" /></td>
+                <td class="data-table__cell--number"><span class="event-comparison__caption" aria-hidden="true">{{ t('events.comparison.expenses') }}</span><MoneyAmount :cents="event.expensesTotal" /></td>
+                <td class="data-table__cell--number event-comparison__result"><span class="event-comparison__caption" aria-hidden="true">{{ t('events.comparison.result') }}</span><MoneyAmount :cents="event.result" signed :data-test="`event-result-${event.id}`" /></td>
                 <td class="data-table__cell--number">
+                    <span class="event-comparison__caption" aria-hidden="true">{{ t('events.comparison.margin') }}</span>
                     <span class="event-comparison__margin">
                         <KeptShareTrack :result="event.result" :turnover="event.turnover" class="event-comparison__track" />
                         {{ formatRatio(event.result, event.turnover) }}
                     </span>
                 </td>
-                <td class="data-table__cell--number"><MoneyAmount :cents="perDay(event)" /></td>
+                <td class="data-table__cell--number"><span class="event-comparison__caption" aria-hidden="true">{{ t('events.comparison.perDay') }}</span><MoneyAmount :cents="perDay(event)" /></td>
             </tr>
         </template>
     </DataTable>
@@ -106,4 +107,18 @@ const headers = [
 .event-comparison__margin { display: inline-flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); }
 .event-comparison__track { width: 3rem; height: 0.375rem; }
 .event-comparison__missing { flex: none; color: var(--color-warning); }
+.event-comparison__caption { display: none; }
+
+@media (max-width: 40rem) {
+    .event-comparison :deep(:is(table, thead, tbody, td)) { display: block; min-width: 0; }
+    .event-comparison :deep(thead tr) { display: flex; flex-wrap: wrap; column-gap: var(--space-2); padding-inline: var(--space-2); border-bottom: 0.0625rem solid var(--color-border-strong); }
+    .event-comparison.data-table :deep(th) { position: static; height: auto; padding: var(--space-2) var(--space-1); border: 0; box-shadow: none; }
+    .event-comparison :deep(tbody tr) { display: block; padding-block: var(--space-2); border-bottom: 0.0625rem solid var(--color-border); }
+    .event-comparison.data-table :deep(td) { height: auto; padding: var(--space-1) var(--space-3); border: 0; }
+    .event-comparison.data-table :deep(td.data-table__cell--number) { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; column-gap: var(--space-3); }
+    .event-comparison.data-table :deep(td.event-comparison__event) { max-width: none; min-width: 0; overflow: visible; white-space: normal; }
+    .event-comparison :deep(:is(.data-table__name, .data-table__code)) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+    .event-comparison__title > a { min-width: 0; }
+    .event-comparison__caption { display: inline; margin-right: auto; color: var(--color-muted); font-weight: 400; }
+}
 </style>
