@@ -50,7 +50,7 @@ export default async ({ page, shot }) => {
     await dialog.getByRole('button', { name: "Créer l'événement" }).click();
     await toast('Événement « Verify Application » créé.');
     await shot('event-unconfirmed-listed');
-    await page.getByRole('link', { name: 'Calendrier' }).click();
+    await page.getByRole('link', { name: 'Calendrier', exact: true }).click();
     await page.getByRole('link', { name: 'Verify Application' }).waitFor();
     await shot('events-calendar');
     await page.getByRole('button', { name: 'Avancer de 3 mois' }).click();

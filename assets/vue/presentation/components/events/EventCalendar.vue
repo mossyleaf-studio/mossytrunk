@@ -34,6 +34,10 @@ const months = computed(() => Array.from({ length: 12 + 2 * MONTHS_DRAWN_AROUND 
 
 const todayAt = computed(() => daysBetween(props.period.start, props.today));
 const todayShown = computed(() => props.today >= props.period.start && props.today <= props.period.end);
+
+function stayPut({ target }: Event) {
+    if (target instanceof HTMLElement) target.scrollLeft = 0;
+}
 </script>
 
 <template>
@@ -44,7 +48,7 @@ const todayShown = computed(() => props.today >= props.period.start && props.tod
                 <div class="event-calendar__chart">
                     <div class="event-calendar__row event-calendar__row--months">
                         <span class="event-calendar__label" />
-                        <span class="event-calendar__track">
+                        <span class="event-calendar__track" @scroll="stayPut">
                             <span class="event-calendar__slide">
                                 <span v-for="month in months" :key="month.month" class="event-calendar__month" :aria-hidden="!month.shown || undefined" :style="{ '--from': month.from, '--span': month.span }">{{ month.name }}</span>
                                 <span class="event-calendar__today-label" :aria-hidden="!todayShown || undefined">{{ t('events.calendar.today') }}</span>
@@ -62,7 +66,7 @@ const todayShown = computed(() => props.today >= props.period.start && props.tod
                                     <span class="event-calendar__reading">{{ row.reading }}</span>
                                     <span v-for="text in row.overlaps" :key="text" class="event-calendar__overlap"><TriangleAlert size="0.875rem" aria-hidden="true" />{{ text }}</span>
                                 </span>
-                                <span class="event-calendar__track">
+                                <span class="event-calendar__track" @scroll="stayPut">
                                     <span class="event-calendar__slide">
                                         <i v-for="month in months" :key="month.month" class="event-calendar__gridline" :style="{ '--from': month.from }" />
                                         <TooltipRoot v-for="each in row.marks" :key="each.kind">
@@ -139,7 +143,7 @@ const todayShown = computed(() => props.today >= props.period.start && props.tod
 .event-calendar__overlap { display: flex; align-items: baseline; gap: var(--space-1); color: var(--color-warning); font-size: var(--font-size-xs); font-weight: 600; }
 .event-calendar__overlap svg { flex: none; align-self: center; }
 
-.event-calendar__track { position: relative; flex: 1 1 auto; min-width: 0; overflow: clip; }
+.event-calendar__track { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; }
 .event-calendar__slide { position: absolute; inset: 0; }
 
 .event-calendar__month,
@@ -147,6 +151,8 @@ const todayShown = computed(() => props.today >= props.period.start && props.tod
 .event-calendar__mark { position: absolute; left: calc(100% * var(--from) / var(--days)); }
 
 .event-calendar__month { top: 0; bottom: 0; display: flex; align-items: flex-end; width: calc(100% * var(--span) / var(--days)); padding: 0 var(--space-1) var(--space-1); border-left: 0.0625rem solid var(--color-border); color: var(--color-muted); font-size: var(--font-size-xs); line-height: 1.2; }
+.event-calendar__month[aria-hidden],
+.event-calendar__today-label[aria-hidden] { visibility: hidden; transition: visibility 0s var(--duration-240); }
 .event-calendar__gridline { top: 0; bottom: 0; width: 0.0625rem; background: var(--color-border); }
 
 .event-calendar__mark { width: max(0.375rem, 100% * var(--span) / var(--days)); outline: none; }

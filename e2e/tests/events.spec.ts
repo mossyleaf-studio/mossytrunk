@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './support/test.ts';
 import { fillDate, fillDateRange } from './support/date.ts';
 import { choose } from './support/select.ts';
@@ -279,11 +280,13 @@ test('the calendar shows an application and its event on one row and keeps its p
     expect(created.status()).toBe(201);
 
     await page.goto('/events');
-    await page.getByRole('link', { name: 'Calendrier' }).click();
+    await page.getByRole('link', { name: 'Calendrier', exact: true }).click();
     const row = page.getByRole('listitem').filter({ hasText: name });
     await expect(row).toContainText(/Ouvertes, encore \d+ jours/);
     await expect(row.getByRole('img', { name: new RegExp(`Candidatures de ${name} : ouverture inconnue, clôture le`) })).toBeVisible();
     await expect(row.getByRole('img', { name: new RegExp(`^${name} :`) })).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).include('.app-layout__main').analyze();
+    expect(violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')).toEqual([]);
 
     const next = page.getByRole('button', { name: 'Avancer de 3 mois' });
     await next.click();
