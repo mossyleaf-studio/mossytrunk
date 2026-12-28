@@ -153,10 +153,10 @@ useFormDirty(dirty, () => ({ ...form, ...period }));
                 </FormField>
                 <FormRow>
                     <FormField as="group" :label="t('events.form.priority')" :error="errors['priority']">
-                        <BaseNumberField v-model="form.priority" exact :label="t('events.form.priority')" />
+                        <BaseNumberField v-model="form.priority" exact :min="0" :label="t('events.form.priority')" />
                     </FormField>
                     <FormField as="group" :label="t('events.form.attendance')" :error="errors['attendance']" optional>
-                        <BaseNumberField v-model="form.attendance" exact :label="t('events.form.attendance')" />
+                        <BaseNumberField v-model="form.attendance" exact :min="0" :label="t('events.form.attendance')" />
                     </FormField>
                 </FormRow>
                 <FormField :label="t('events.form.notes')" :error="errors['notes']" optional>

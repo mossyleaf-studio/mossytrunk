@@ -360,8 +360,10 @@ test('the priority, attendance and notes of an event are typed, refused in words
     const save = form.getByRole('button', { name: "Enregistrer l'événement" });
     await expect(priority).toHaveValue('0');
     await expect(attendance).toHaveValue('');
+    await expect(priority.locator('..').locator('.number-field__step--decrement')).toBeDisabled();
 
-    await priority.fill('1,5');
+    await priority.fill('');
+    await priority.pressSequentially('1.5');
     await attendance.fill('-2');
     await save.click();
     await expect(form).toContainText('Indiquez un nombre entier.');

@@ -230,7 +230,7 @@
         "legendUnconfirmed": "Not confirmed yet",
         "legendMonth": "Month known, days to set",
         "hints": {
-            "apply": "nearest closing first",
+            "apply": "priority, then nearest date",
             "check": "application dates not announced yet",
             "sent": "waiting for an answer"
         }
