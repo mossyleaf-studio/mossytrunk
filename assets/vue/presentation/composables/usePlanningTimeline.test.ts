@@ -39,6 +39,16 @@ describe('timelineOf restock rows', () => {
     });
 });
 
+describe('timelineOf event lanes', () => {
+    it('marks an unconfirmed event and calls its approximate dates an estimate', () => {
+        const [event] = planning([]).events;
+        const lane = present(timelineOf({ ...planning([]), events: [{ ...present(event), status: 'applied', approximate: true }] }).lanes[0]);
+        expect(lane.name).toBe('Marché · planning.mark.unconfirmed');
+        expect(lane.rows[0]?.meta).toContain('planning.mark.unconfirmed · planning.mark.estimate');
+        expect(lane.rows[0]?.items.map((item) => item.label).join(' ')).toContain('planning.mark.estimate');
+    });
+});
+
 describe('timelineOf commission lanes', () => {
     const commission = (id: string, done: boolean, end: string): CommissionItem => ({
         kind: 'commission', id, title: `Portrait ${id}`, customer: 'Camille', plannedDays: 2, start: '2026-12-15', end, deliveryDay: null, afterDelivery: false, done, state: done ? 'done' : 'ongoing',
