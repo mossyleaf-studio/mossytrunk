@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Event\Presentation\Api;
 
+use App\Event\Domain\Event;
 use App\Tests\Support\CategoriesApi;
 use App\Tests\Support\Json;
 use App\Tests\Support\SignsInClient;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -70,6 +72,35 @@ final class EventStatusApiTest extends WebTestCase
             self::assertSame($field, Json::string(Json::array(Json::decode((string) $client->getResponse()->getContent()), 'violations')[0] ?? [], 'propertyPath'));
         }
         self::assertSame($before, self::read($client, "/api/events/$id"));
+    }
+
+    public function testALinkHoldsAtMost2048Characters(): void
+    {
+        $client = self::signedInClient();
+        $longest = 'https://example.org/'.str_repeat('a', 2_028);
+
+        $id = self::schedule($client, ['applicationLink' => $longest] + self::JULY);
+        self::assertSame($longest, self::read($client, "/api/events/$id")['applicationLink']);
+
+        $client->jsonRequest('PUT', "/api/events/$id", ['applicationLink' => $longest.'a'] + self::JULY);
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testTheColumnsOfAnEventHoldWhatItsMappingSays(): void
+    {
+        $client = self::signedInClient();
+        self::schedule($client, self::JULY);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $columns = [];
+        foreach ($entityManager->getConnection()->fetchAllAssociative("SELECT column_name, character_maximum_length, is_nullable FROM information_schema.columns WHERE table_name = 'event'") as $column) {
+            $columns[Json::string($column, 'column_name')] = [$column['character_maximum_length'], 'YES' === $column['is_nullable']];
+        }
+
+        foreach ($entityManager->getClassMetadata(Event::class)->fieldMappings as $mapping) {
+            if ('string' === $mapping->type || 'date_immutable' === $mapping->type) {
+                self::assertSame($columns[$mapping->columnName], [$mapping->length ?? null, $mapping->nullable ?? false], $mapping->columnName);
+            }
+        }
     }
 
     public function testTheOpeningAndTheClosingCanFallOnTheSameOrTheLastDay(): void

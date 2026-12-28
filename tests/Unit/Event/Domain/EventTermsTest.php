@@ -47,6 +47,7 @@ final class EventTermsTest extends TestCase
         yield 'closing after the event' => [ApplicationClosesAfterEvent::class, static fn () => new EventTerms($july, application: EventApplication::of(closing: ApplicationClosing::Day, closesOn: $day('2027-08-01')))];
         yield 'opening after the event' => [ApplicationOpensAfterEvent::class, static fn () => new EventTerms($july, application: EventApplication::of($day('2027-08-01')))];
         yield 'script link' => [InvalidApplicationLink::class, static fn () => EventApplication::of(link: 'javascript:alert(1)')];
+        yield 'link with a space' => [InvalidApplicationLink::class, static fn () => EventApplication::of(link: 'https://example.org/a b')];
         yield 'link without host' => [InvalidApplicationLink::class, static fn () => EventApplication::of(link: 'https://')];
     }
 
@@ -67,6 +68,11 @@ final class EventTermsTest extends TestCase
         $application = EventApplication::of(closing: ApplicationClosing::UntilEvent, closesOn: BusinessTime::at('2027-01-01'), link: '  ');
 
         self::assertSame([null, null], [$application->closesOn(), $application->link()]);
+    }
+
+    public function testAcceptsALinkWhateverTheCaseOfItsScheme(): void
+    {
+        self::assertSame('HTTPS://Example.org', EventApplication::of(link: 'HTTPS://Example.org')->link());
     }
 
     public function testAnUnconfirmedEventIsNotFoundAsConfirmed(): void
