@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Event\Application\ListCalendarEvents;
 
 use App\Event\Application\DatedEventView;
+use App\Event\Domain\Event;
 use App\Event\Domain\EventRepository;
+use Psr\Clock\ClockInterface;
 
 final readonly class ListCalendarEventsHandler
 {
-    public function __construct(private EventRepository $events)
+    public function __construct(private EventRepository $events, private ClockInterface $clock)
     {
     }
 
@@ -18,6 +20,8 @@ final readonly class ListCalendarEventsHandler
      */
     public function __invoke(): array
     {
-        return array_map(DatedEventView::of(...), $this->events->forCalendar());
+        $today = $this->clock->now();
+
+        return array_map(static fn (Event $event): DatedEventView => DatedEventView::of($event, $today), $this->events->forCalendar());
     }
 }

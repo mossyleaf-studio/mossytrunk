@@ -5,7 +5,7 @@ import { calendarGroups, inPeriod, monthOf, overlapsOf, periodOf, readingOf, shi
 const TODAY = '2026-12-28';
 
 const event = (over: Partial<UnconfirmedEvent> = {}): UnconfirmedEvent => ({
-    id: 'a', name: 'A', location: 'Lyon', startDate: '2027-07-10', endDate: '2027-07-12', status: 'to_apply', approximate: false, opensOn: null, closing: 'not_announced', closesOn: null, ...over,
+    id: 'a', name: 'A', location: 'Lyon', startDate: '2027-07-10', endDate: '2027-07-12', status: 'to_apply', approximate: false, opensOn: null, closing: 'not_announced', closesOn: null, timing: 'upcoming', ...over,
 });
 
 describe('event calendar', () => {
