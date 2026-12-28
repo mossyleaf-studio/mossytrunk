@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Event\Application\UpdateEvent;
 
 use App\Event\Domain\EventApplication;
+use App\Event\Domain\EventAssessment;
 use App\Event\Domain\EventRepository;
 use App\Event\Domain\EventScheduler;
 use App\Event\Domain\EventTerms;
@@ -34,7 +35,7 @@ final readonly class UpdateEventHandler
         $event->describe($command->name, $command->location);
         $this->scheduler->reschedule($event, $terms);
         $event->planReadiness($command->readyDaysBefore);
-        $event->weigh($command->priority, $command->attendance, $command->notes);
+        $event->assess(EventAssessment::of($command->priority, $command->attendance, $command->notes));
         $this->transaction->saveChanges();
     }
 }

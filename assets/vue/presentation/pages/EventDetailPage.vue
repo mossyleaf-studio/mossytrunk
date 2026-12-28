@@ -234,5 +234,5 @@ onMounted(reload);
 .event-detail-page { display: flex; flex-direction: column; gap: var(--space-5); }
 .event-detail-page__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .event-detail-page__note { margin: 0 0 var(--space-3); color: var(--color-muted); }
-.event-detail-page__notes { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.event-detail-page__notes { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 </style>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Event\Application\ScheduleEvent;
 
 use App\Event\Domain\EventApplication;
+use App\Event\Domain\EventAssessment;
 use App\Event\Domain\EventRepository;
 use App\Event\Domain\EventScheduler;
 use App\Event\Domain\EventTerms;
@@ -33,7 +34,7 @@ final readonly class ScheduleEventHandler
         );
         $event = $this->scheduler->schedule($this->workspace->current(), $command->name, $command->location, $terms);
         $event->planReadiness($command->readyDaysBefore);
-        $event->weigh($command->priority, $command->attendance, $command->notes);
+        $event->assess(EventAssessment::of($command->priority, $command->attendance, $command->notes));
         $this->events->add($event);
         $this->transaction->saveChanges();
 

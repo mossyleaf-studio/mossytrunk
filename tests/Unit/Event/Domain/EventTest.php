@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Event\Domain;
 
 use App\Event\Domain\Event;
+use App\Event\Domain\EventAssessment;
 use App\Event\Domain\EventTerms;
 use App\Event\Domain\EventTiming;
 use App\Event\Domain\Exception\EmptyEventLocation;
@@ -76,7 +77,7 @@ final class EventTest extends TestCase
     {
         $this->expectException(NegativeEventFigure::class);
 
-        Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period())->weigh($priority, $attendance, null);
+        EventAssessment::of($priority, $attendance);
     }
 
     public function testADonationIsPositive(): void

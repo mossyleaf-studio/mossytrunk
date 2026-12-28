@@ -63,9 +63,9 @@ final readonly class EventView
             $event->application()->closing()->value,
             $event->application()->closesOn()?->format('Y-m-d'),
             $event->application()->link(),
-            $event->priority(),
-            $event->attendance(),
-            $event->notes(),
+            $event->assessment()->priority,
+            $event->assessment()->attendance,
+            $event->assessment()->notes,
         );
     }
 }
