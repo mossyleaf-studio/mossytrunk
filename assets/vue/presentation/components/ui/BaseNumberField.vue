@@ -3,7 +3,7 @@ import { Minus, Plus } from '@lucide/vue';
 import { NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput, NumberFieldRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { intlLocale } from '../../../i18n/locale.ts';
-import { typedDecimalPoint } from './typedDecimalPoint.ts';
+import { decimalEntry } from './typedDecimalPoint.ts';
 
 const { t } = useI18n();
 
@@ -13,7 +13,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: number | undefined] }>()
 
 <template>
     <NumberFieldRoot v-bind="{ ...(modelValue === undefined ? {} : { modelValue }), ...(exact ? { formatOptions: { maximumFractionDigits: 20 } } : {}) }" @update:model-value="emit('update:modelValue', $event)" :locale="intlLocale()" :allow-invalid="exact" class="control number-field">
-        <NumberFieldInput as-child :aria-label="label"><input class="number-field__input" :placeholder="placeholder" @beforeinput="exact && typedDecimalPoint($event)"></NumberFieldInput>
+        <NumberFieldInput as-child :aria-label="label"><input class="number-field__input" :placeholder="placeholder" v-bind="decimalEntry"></NumberFieldInput>
         <NumberFieldDecrement class="number-field__step number-field__step--decrement" :aria-label="t('ui.number.decrement')"><Minus size="0.875rem" aria-hidden="true" /></NumberFieldDecrement>
         <NumberFieldIncrement class="number-field__step" :aria-label="t('ui.number.increment')"><Plus size="0.875rem" aria-hidden="true" /></NumberFieldIncrement>
     </NumberFieldRoot>
