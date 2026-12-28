@@ -41,9 +41,13 @@ const { t } = useI18n();
 .unconfirmed-list__meta { color: var(--color-muted); font-size: var(--font-size-md); }
 .unconfirmed-list__line { display: block; }
 
+.unconfirmed-list.data-table :deep(td) { padding-block: var(--space-2); }
+
 @media (max-width: 40rem) {
-    .unconfirmed-list.data-table :is(th, td) { padding-inline: var(--space-1); }
-    .unconfirmed-list.data-table th { white-space: normal; }
+    .unconfirmed-list :deep(:is(table, tbody, tr, td)) { display: block; }
+    .unconfirmed-list :deep(thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .unconfirmed-list :deep(tr) { padding-block: var(--space-2); border-bottom: 0.0625rem solid var(--color-border); }
+    .unconfirmed-list.data-table :deep(td) { height: auto; padding: var(--space-1) var(--space-3); border: 0; }
     .unconfirmed-list__link { font-size: var(--font-size-lg); }
 }
 </style>

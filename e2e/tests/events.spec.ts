@@ -1,5 +1,6 @@
 import { test, expect } from './support/test.ts';
 import { fillDate, fillDateRange } from './support/date.ts';
+import { choose } from './support/select.ts';
 import { unique, uniqueDay } from './support/unique.ts';
 
 test('schedule an event and track its expenses', async ({ page }) => {
@@ -227,4 +228,46 @@ test('pick a multi-day range from the calendar', async ({ page }) => {
 
     await expect(page.getByTestId('toast')).toContainText(`Événement « ${name} » créé.`);
     await expect(page.getByRole('link', { name: new RegExp(name) })).toContainText('→');
+});
+
+test('an event to apply to is kept by month, then confirmed from its page', async ({ page }) => {
+    const name = unique('Salon à candidater');
+    const start = uniqueDay();
+    const end = uniqueDay(1);
+
+    await page.goto('/events');
+    await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouveau marché ou salon' }).locator('form');
+    await form.getByLabel('Nom').fill(name);
+    await form.getByLabel('Lieu').fill('Villepinte');
+    await choose(page, form.getByRole('combobox', { name: 'Statut' }), 'À candidater');
+    await form.getByRole('button', { name: 'Un mois' }).click();
+    await form.getByRole('combobox', { name: 'Mois' }).click();
+    await page.getByRole('option').last().click();
+    await choose(page, form.getByRole('combobox', { name: 'Clôture des candidatures' }), 'Un jour précis');
+    await fillDate(form.getByRole('group', { name: 'Jour de clôture' }), '2026-12-20');
+    await form.getByRole('button', { name: "Créer l'événement" }).click();
+
+    const row = page.getByRole('row', { name });
+    await expect(row).toContainText('À candidater');
+    await expect(row).toContainText('dates approximatives');
+    await expect(row).toContainText("Candidatures jusqu'au");
+    await row.getByRole('link', { name }).click();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Dépenses engagées' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Modifier', exact: true }).click();
+    const edit = page.getByRole('dialog', { name: "Modifier l'événement" }).locator('form');
+    const dates = edit.getByRole('group', { name: 'Dates', exact: true });
+    await edit.getByRole('button', { name: 'Jours exacts' }).click();
+    await fillDateRange(dates, start, end);
+    await edit.getByRole('button', { name: 'Un mois' }).click();
+    await choose(page, edit.getByRole('combobox', { name: 'Statut' }), 'Confirmé');
+    await expect(dates.getByRole('spinbutton').first()).not.toHaveText(/\d/);
+    await fillDateRange(dates, start, end);
+    await edit.getByRole('button', { name: "Enregistrer l'événement" }).click();
+
+    await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Dépenses engagées' })).toBeVisible();
 });

@@ -14,9 +14,11 @@ const applications = computed(() => (unconfirmed.value || hasApplication(props.e
 </script>
 
 <template>
-    <span v-if="unconfirmed" class="event-header__item">
-        <StatusBadge :tone="STATUS_TONES[event.status]">{{ t(`events.status.${event.status}`) }}</StatusBadge>
-    </span>
+    <Transition name="status-fade">
+        <span v-if="unconfirmed" :key="event.status" class="event-header__item">
+            <StatusBadge :tone="STATUS_TONES[event.status]">{{ t(`events.status.${event.status}`) }}</StatusBadge>
+        </span>
+    </Transition>
     <span v-if="event.location" class="event-header__item"><MapPin size="1rem" aria-hidden="true" /> {{ event.location }}</span>
     <span class="event-header__item">
         <CalendarDays size="1rem" aria-hidden="true" /> {{ eventDates(event) }}

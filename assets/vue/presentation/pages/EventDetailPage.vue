@@ -117,10 +117,12 @@ onMounted(reload);
         <template #actions>
             <template v-if="event">
                 <BaseButton variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
-                <template v-if="confirmed">
-                    <BaseButton variant="secondary" :href="`/events/${event.id}/stock-check`">{{ t('events.detail.stockCheck') }}</BaseButton>
-                    <PageMenu :items="moreItems" />
-                </template>
+                <Transition name="status-fade">
+                    <span v-if="confirmed" class="event-detail-page__actions">
+                        <BaseButton variant="secondary" :href="`/events/${event.id}/stock-check`">{{ t('events.detail.stockCheck') }}</BaseButton>
+                        <PageMenu :items="moreItems" />
+                    </span>
+                </Transition>
                 <BaseButton @click="openExpense()">{{ t('events.detail.addExpense') }}</BaseButton>
             </template>
         </template>
@@ -167,5 +169,6 @@ onMounted(reload);
 
 <style scoped>
 .event-detail-page { display: flex; flex-direction: column; gap: var(--space-5); }
+.event-detail-page__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .event-detail-page__note { margin: 0 0 var(--space-3); color: var(--color-muted); }
 </style>

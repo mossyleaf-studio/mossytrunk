@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { ToggleGroupItem } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
@@ -51,6 +51,17 @@ const unconfirmed = computed(() => form.status !== 'confirmed');
 const approximate = computed(() => unconfirmed.value && period.precision === 'month');
 const storedApplication = ref(props.event !== null && hasApplication(props.event));
 const showApplication = computed(() => unconfirmed.value || storedApplication.value || hasApplication({ ...form }));
+const monthDropped = ref(false);
+watch(() => form.status, (status) => {
+    if (status === 'confirmed' && period.precision === 'month') {
+        Object.assign(form, { startDate: '', endDate: '' });
+        period.precision = 'days';
+        monthDropped.value = true;
+    } else if (status !== 'confirmed' && monthDropped.value) {
+        period.precision = 'month';
+        monthDropped.value = false;
+    }
+});
 const statusOptions = () => EVENT_STATUSES.map((value) => ({ value, label: t(`events.status.${value}`) }));
 const payload = (): EventPayload => ({
     ...form,
@@ -98,12 +109,22 @@ useFormDirty(dirty, () => ({ ...form, ...period }));
                     <BaseSelect v-model="form.status" :options="statusOptions()" :aria-label="t('events.form.status')" />
                 </FormField>
                 <FormField as="group" :label="t('events.form.dates')" :error="datesError">
-                    <ChoiceGroup v-if="unconfirmed" v-model="period.precision" class="event-form__precision" :aria-label="t('events.form.precision')">
-                        <ToggleGroupItem value="days" class="chip">{{ t('events.form.exactDays') }}</ToggleGroupItem>
-                        <ToggleGroupItem value="month" class="chip">{{ t('events.form.wholeMonth') }}</ToggleGroupItem>
-                    </ChoiceGroup>
-                    <MonthFields v-if="approximate" v-model="period.month" />
-                    <BaseDateRangePicker v-else v-model:start="form.startDate" v-model:end="form.endDate" :invalid="Boolean(datesError)" />
+                    <Transition name="reveal">
+                        <div v-if="unconfirmed" class="reveal">
+                            <div>
+                                <ChoiceGroup v-model="period.precision" class="event-form__precision" :aria-label="t('events.form.precision')">
+                                    <ToggleGroupItem value="days" class="chip">{{ t('events.form.exactDays') }}</ToggleGroupItem>
+                                    <ToggleGroupItem value="month" class="chip">{{ t('events.form.wholeMonth') }}</ToggleGroupItem>
+                                </ChoiceGroup>
+                            </div>
+                        </div>
+                    </Transition>
+                    <Transition name="reveal">
+                        <div v-if="approximate" class="reveal"><div><MonthFields v-model="period.month" /></div></div>
+                    </Transition>
+                    <Transition name="reveal">
+                        <div v-if="!approximate" class="reveal"><div><BaseDateRangePicker v-model:start="form.startDate" v-model:end="form.endDate" :invalid="Boolean(datesError)" /></div></div>
+                    </Transition>
                 </FormField>
                 <ApplicationFields
                     v-if="showApplication"
