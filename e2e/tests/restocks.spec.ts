@@ -69,7 +69,7 @@ test('prepare a restock for an event, move its order-by day, tick it ordered, th
     await expect(dialog.getByText('jours · du fournisseur')).toBeVisible();
     await dialog.getByRole('textbox', { name: 'Note' }).fill('stickers holo');
     await expect(dialog.getByRole('radio', { name: 'Une date' })).toHaveCount(0);
-    await choose(page, dialog.getByRole('combobox', { name: 'Événement' }), event.name);
+    await choose(page, dialog.getByRole('combobox', { name: 'Événement' }), new RegExp(`^${event.name} `));
     await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} préparé.`);
 
@@ -92,7 +92,7 @@ test('prepare a restock for an event, move its order-by day, tick it ordered, th
     const edit = page.getByRole('dialog', { name: 'Modifier le réassort' });
     await expect(edit.getByRole('combobox', { name: 'Fournisseur' })).toHaveText(supplier.name);
     await expect(edit.getByRole('textbox', { name: 'Note' })).toHaveValue('stickers holo');
-    await expect(edit.getByRole('combobox', { name: 'Événement' })).toHaveText(event.name);
+    await expect(edit.getByRole('combobox', { name: 'Événement' })).toContainText(event.name);
     const leadTime = edit.getByRole('spinbutton', { name: 'Délai de commande en jours' });
     await leadTime.fill('16');
     await leadTime.press('Tab');
@@ -284,7 +284,7 @@ test('a restock needs an upcoming event and a lead time', async ({ page, request
     await expect(dialog.getByRole('group', { name: 'Événement' })).not.toContainText('facultatif', { ignoreCase: true });
 
     await dialog.getByRole('combobox', { name: 'Événement' }).click();
-    await expect(page.getByRole('option', { name: ongoing.name, exact: true })).toHaveCount(0);
+    await expect(page.getByRole('option', { name: ongoing.name })).toHaveCount(0);
     await page.getByRole('option', { name: event.name }).click();
     await leadTime.fill('');
     await leadTime.press('Tab');
