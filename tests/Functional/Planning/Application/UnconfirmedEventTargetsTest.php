@@ -80,6 +80,7 @@ final class UnconfirmedEventTargetsTest extends KernelTestCase
         $preview = self::getContainer()->get(PreviewReplanLateHandler::class)([$releaseId => null])->releases[0];
         self::assertSame(['refused', null], [$preview['fromStatus'], $preview['to']]);
         self::assertSame([$sure, $maybe, 'day'], array_column($preview['options'], 'choice'));
+        self::assertSame([false, false, false], array_column($preview['options'], 'approximate'));
 
         $this->expectException(ReleaseMomentNotChosen::class);
         self::getContainer()->get(ReplanLateHandler::class)([$releaseId => null]);
@@ -94,6 +95,26 @@ final class UnconfirmedEventTargetsTest extends KernelTestCase
         $preview = self::getContainer()->get(PreviewReplanLateHandler::class)([$releaseId => null])->releases[0];
 
         self::assertSame(['Salon', 'applied', []], [$preview['toEvent'], $preview['toStatus'], $preview['options']]);
+    }
+
+    public function testThePlanningListsEachTargetedEventOnceSoonestFirst(): void
+    {
+        self::releaseOfCollection('Forêt', null, $this->event('Sûr', '2026-12-20', EventStatus::Confirmed), [new PlannedStep('Croquis', 2)]);
+        self::releaseOfCollection('Rivière', null, $this->event('Peut-être', '2026-12-05', EventStatus::ToApply), [new PlannedStep('Croquis', 2)]);
+
+        self::assertSame(['Peut-être', 'Sûr'], array_column($this->planning()->events, 'name'));
+    }
+
+    public function testAPreviewTellsWhichDatesAreEstimates(): void
+    {
+        $month = (string) self::getContainer()->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2027-01-01'), new \DateTimeImmutable('2027-01-31'), status: EventStatus::ToApply, approximate: true));
+        $estimated = self::releaseOfCollection('Forêt', null, $month, [new PlannedStep('Croquis', 2)]);
+        $plain = self::releaseOfCollection('Rivière', '2026-11-12', null, [new PlannedStep('Croquis', 2)]);
+
+        self::mockTime('2026-11-20 10:00');
+        $preview = self::getContainer()->get(PreviewReplanLateHandler::class)([$estimated => null, $plain => null])->releases;
+
+        self::assertSame([[true, true], [false, false]], array_map(static fn (array $item): array => [$item['fromApproximate'], $item['toApproximate']], $preview));
     }
 
     private function planning(): PlanningView

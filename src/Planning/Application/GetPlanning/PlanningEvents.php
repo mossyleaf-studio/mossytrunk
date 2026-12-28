@@ -30,7 +30,7 @@ final readonly class PlanningEvents
     public function of(PlanningDay $day, array $releases, array $restocks): array
     {
         $events = [...$this->events->notOverOn($day->today), ...$this->targetedUnconfirmed($day, $releases, $restocks)];
-        usort($events, static fn (Event $a, Event $b): int => [$a->period()->start(), (string) $a->id()] <=> [$b->period()->start(), (string) $b->id()]);
+        usort($events, static fn (Event $a, Event $b): int => $a->period()->start() <=> $b->period()->start());
 
         return array_map(static fn (Event $event): array => [
             'id' => (string) $event->id(),

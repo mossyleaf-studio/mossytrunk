@@ -40,7 +40,7 @@ final readonly class LateReplanning
         $byId = $this->releases->findByIds($ids);
         $releases = array_map(static fn (Ulid $id): Release => Related::in($byId, $id, 'release'), $ids);
         $events = $this->events->findByIds(Related::ids(array_map(static fn (Release $release): ?Ulid => $release->eventId(), $releases)));
-        $upcoming = [...$this->events->notOverOn($day->today), ...array_values(array_filter($this->events->unconfirmed(), static fn (Event $event): bool => !$event->status()->isCalledOff()))];
+        $upcoming = [...$this->events->notOverOn($day->today), ...array_filter($this->events->unconfirmed(), static fn (Event $event): bool => !$event->status()->isCalledOff())];
         $replans = [];
         foreach ($this->views->of($releases, $day) as $index => $view) {
             $release = $releases[$index];
