@@ -276,8 +276,10 @@ test('an event to apply to is kept by month, then confirmed from its page', asyn
 test('the calendar shows an application and its event on one row and keeps its period', async ({ page, request }) => {
     const name = unique('Calendrier');
     const month = (ahead: number) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + ahead, 1)).toISOString().slice(0, 10);
-    const created = await request.post('/api/events', { data: { name, location: 'Lyon', startDate: month(8), endDate: month(8), status: 'to_apply', closing: 'day', closesOn: month(1) } });
+    const created = await request.post('/api/events', { data: { name, location: 'Lyon', startDate: month(8), endDate: month(8), status: 'to_apply', closing: 'day', closesOn: month(2) } });
     expect(created.status()).toBe(201);
+    const rival = await request.post('/api/events', { data: { name: unique('Voisin'), location: 'Lyon', startDate: month(8), endDate: month(8), status: 'confirmed' } });
+    expect(rival.status()).toBe(201);
 
     await page.goto('/events');
     await page.getByRole('link', { name: 'Calendrier', exact: true }).click();
@@ -285,6 +287,8 @@ test('the calendar shows an application and its event on one row and keeps its p
     await expect(row).toContainText(/Ouvertes, encore \d+ jours/);
     await expect(row.getByRole('img', { name: new RegExp(`Candidatures de ${name} : ouverture inconnue, clôture le`) })).toBeVisible();
     await expect(row.getByRole('img', { name: new RegExp(`^${name} :`) })).toBeVisible();
+    await expect(row).toContainText('Ouverture inconnue');
+    await expect(row).toContainText('Mêmes jours');
     const { violations } = await new AxeBuilder({ page }).include('.app-layout__main').analyze();
     expect(violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')).toEqual([]);
 
@@ -299,4 +303,17 @@ test('the calendar shows an application and its event on one row and keeps its p
     await page.goBack();
     await expect(page).toHaveURL(period);
     await expect(row).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/events/calendar');
+    const mark = row.getByRole('img', { name: new RegExp(`Candidatures de ${name}`) });
+    await mark.evaluate((element) => {
+        const scroller = element.closest('.event-calendar__viewport');
+        const label = element.closest('.event-calendar__row')?.querySelector('.event-calendar__label');
+        if (scroller && label) scroller.scrollLeft += element.getBoundingClientRect().left - label.getBoundingClientRect().left;
+    });
+    await expect.poll(() => page.locator('.event-calendar__viewport').evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    await mark.focus();
+    const names = await row.locator('.event-calendar__label').boundingBox();
+    await expect.poll(async () => (await mark.boundingBox())?.x).toBeGreaterThanOrEqual((names?.x ?? 0) + (names?.width ?? 0) - 1);
 });

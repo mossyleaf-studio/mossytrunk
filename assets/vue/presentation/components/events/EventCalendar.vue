@@ -64,6 +64,7 @@ function stayPut({ target }: Event) {
                                     <a class="event-calendar__name" :href="`/events/${row.id}`">{{ row.name }}</a>
                                     <span class="event-calendar__meta">{{ row.dates }}</span>
                                     <span class="event-calendar__reading">{{ row.reading }}</span>
+                                    <span v-if="row.unknownEnd" class="event-calendar__meta">{{ row.unknownEnd }}</span>
                                     <span v-for="text in row.overlaps" :key="text" class="event-calendar__overlap"><TriangleAlert size="0.875rem" aria-hidden="true" />{{ text }}</span>
                                 </span>
                                 <span class="event-calendar__track" @scroll="stayPut">
@@ -110,9 +111,9 @@ function stayPut({ target }: Event) {
 </template>
 
 <style scoped>
-.event-calendar { --label-width: 15rem; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.event-calendar { --label-width: 15rem; --mark-min: 0.375rem; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .event-calendar__scroll { overflow: hidden; }
-.event-calendar__viewport { width: 100%; }
+.event-calendar__viewport { width: 100%; scroll-padding-left: var(--label-width); }
 .event-calendar__chart { width: 100%; }
 
 .event-calendar__rows,
@@ -140,8 +141,8 @@ function stayPut({ target }: Event) {
 .event-calendar__name { font-weight: 600; font-size: var(--font-size-md); }
 .event-calendar__meta { color: var(--color-muted); font-size: var(--font-size-xs); }
 .event-calendar__reading { font-size: var(--font-size-sm); }
-.event-calendar__overlap { display: flex; align-items: baseline; gap: var(--space-1); color: var(--color-warning); font-size: var(--font-size-xs); font-weight: 600; }
-.event-calendar__overlap svg { flex: none; align-self: center; }
+.event-calendar__overlap { display: flex; align-items: baseline; gap: var(--space-1); color: var(--color-ink); font-size: var(--font-size-xs); font-weight: 600; }
+.event-calendar__overlap svg { flex: none; align-self: center; color: var(--color-warning); }
 
 .event-calendar__track { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; }
 .event-calendar__slide { position: absolute; inset: 0; }
@@ -152,10 +153,12 @@ function stayPut({ target }: Event) {
 
 .event-calendar__month { top: 0; bottom: 0; display: flex; align-items: flex-end; width: calc(100% * var(--span) / var(--days)); padding: 0 var(--space-1) var(--space-1); border-left: 0.0625rem solid var(--color-border); color: var(--color-muted); font-size: var(--font-size-xs); line-height: 1.2; }
 .event-calendar__month[aria-hidden],
+.event-calendar__mark[aria-hidden],
 .event-calendar__today-label[aria-hidden] { visibility: hidden; transition: visibility 0s var(--duration-240); }
 .event-calendar__gridline { top: 0; bottom: 0; width: 0.0625rem; background: var(--color-border); }
 
-.event-calendar__mark { width: max(0.375rem, 100% * var(--span) / var(--days)); outline: none; }
+.event-calendar__mark { width: max(var(--mark-min), 100% * var(--span) / var(--days)); outline: none; }
+.event-calendar__mark:not([aria-hidden]) { left: min(100% * var(--from) / var(--days), 100% - var(--mark-min)); }
 .event-calendar__mark:focus-visible { box-shadow: var(--focus-ring); }
 
 .event-calendar__mark--days { top: calc(50% - 0.0625rem); height: 1rem; background: var(--color-accent); border-radius: var(--radius-sm); }

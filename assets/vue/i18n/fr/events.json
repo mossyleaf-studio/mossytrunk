@@ -207,6 +207,8 @@
         "maybeOverlap": "Chevauche peut-être {names}",
         "applicationMark": "Candidatures de {name} : {opening}, {closing}",
         "opening": "ouverture le {day}",
+        "unknownOpening": "Ouverture inconnue",
+        "unknownClosing": "Clôture inconnue",
         "openingUnknown": "ouverture inconnue",
         "closing": "clôture le {day}",
         "closingUnknown": "clôture inconnue",

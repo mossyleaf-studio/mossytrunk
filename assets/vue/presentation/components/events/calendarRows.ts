@@ -61,11 +61,20 @@ function overlapTexts(event: UnconfirmedEvent, all: UnconfirmedEvent[]): string[
     ].filter((text) => text !== null);
 }
 
+function unknownEndOf(event: UnconfirmedEvent): string | null {
+    if (applicationSpan(event) === null) return null;
+    const kind = applicationKind(event);
+    if (kind === 'opening') return t('events.calendar.unknownClosing');
+
+    return kind === 'closing' ? t('events.calendar.unknownOpening') : null;
+}
+
 export const rowOf = (event: UnconfirmedEvent, all: UnconfirmedEvent[], period: Period, today: string) => ({
     id: event.id,
     name: event.name,
     dates: eventDates(event),
     reading: event.status === 'to_apply' ? readingText(readingOf(event, today)) : t(`events.status.${event.status}`),
+    unknownEnd: unknownEndOf(event),
     overlaps: overlapTexts(event, all),
     marks: marksOf(event, period),
 });

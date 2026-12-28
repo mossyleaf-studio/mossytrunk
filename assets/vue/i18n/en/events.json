@@ -207,6 +207,8 @@
         "maybeOverlap": "May overlap {names}",
         "applicationMark": "Applications for {name}: {opening}, {closing}",
         "opening": "opening on {day}",
+        "unknownOpening": "Opening day unknown",
+        "unknownClosing": "Closing day unknown",
         "openingUnknown": "opening unknown",
         "closing": "closing on {day}",
         "closingUnknown": "closing unknown",
