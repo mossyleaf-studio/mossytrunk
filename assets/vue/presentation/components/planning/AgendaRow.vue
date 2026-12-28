@@ -7,6 +7,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import RowActions from '../ui/RowActions.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
+import EventMarks from './EventMarks.vue';
 import { formatDate, formatDays } from '../../../i18n/useDate.ts';
 import { dueOf, itemKey } from '../../../domain/agenda.ts';
 import { orderRestockUrl, ownerUrl } from '../../composables/planningLinks.ts';
@@ -77,6 +78,7 @@ const dayOfStep = computed(() => (props.item.kind !== 'restock' && ['ongoing', '
             <span class="agenda-row__context">
                 <template v-if="item.kind === 'restock'">
                     {{ item.event ? t('planning.agenda.for', { name: item.event.name }) : t('planning.restock.item.target', { day: formatDate(item.day) }) }}
+                    <EventMarks :status="item.event?.status" :approximate="item.event?.approximate" />
                 </template>
                 <template v-else-if="item.kind === 'commission'">
                     <span class="agenda-row__kind"><Brush size="0.875rem" aria-hidden="true" />{{ t('planning.commission.tag') }}</span>
@@ -88,6 +90,7 @@ const dayOfStep = computed(() => (props.item.kind !== 'restock' && ['ongoing', '
                     <a :href="ownerUrl(item.owner)">{{ item.owner.name }}</a>
                     <ArrowRight class="agenda-row__arrow" size="0.875rem" aria-hidden="true" />
                     <span>{{ item.event?.name ?? t('planning.timeline.releaseOn', { day: formatDate(item.release.day) }) }}</span>
+                    <EventMarks :status="item.event?.status" :approximate="item.event?.approximate" />
                     <span v-if="item.duration > 1" class="agenda-row__duration">· {{ t('planning.agenda.duration', { n: formatDays(item.duration) }, item.duration) }}</span>
                 </template>
                 <span v-if="dayOfStep" class="agenda-row__progress">· {{ t('planning.agenda.dayOf', { day: dayOfStep, days: span }) }}</span>

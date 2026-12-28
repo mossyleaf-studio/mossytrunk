@@ -12,10 +12,13 @@ import FormRow from '../ui/FormRow.vue';
 import FormSection from '../ui/FormSection.vue';
 import SupplierSelect from '../purchasing/SupplierSelect.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { restockEventOptions } from '../../../domain/event.ts';
+import { eventChoices, restockEventOptions } from '../../../domain/event.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import type { Restock, RestockPayload } from '../../../domain/planning.ts';
 import type { EventSummary } from '../../../domain/event.ts';
+import type { UnconfirmedEvent } from '../../../domain/eventApplication.ts';
+import EventMarks from './EventMarks.vue';
+import { eventOptionLabel } from '../events/eventTexts.ts';
 import type { Supplier, SupplierPayload } from '../../../domain/supplier.ts';
 
 const props = withDefaults(defineProps<{
@@ -25,10 +28,11 @@ const props = withDefaults(defineProps<{
     suppliersError?: Error | null | undefined;
     saveSupplier: (id: string | null, payload: SupplierPayload) => Promise<Supplier>;
     events: EventSummary[];
+    unconfirmed?: UnconfirmedEvent[] | undefined;
     eventsLoaded?: boolean | undefined;
     eventsError?: Error | null | undefined;
     submit: (payload: RestockPayload) => Promise<unknown>;
-}>(), { restock: null, event: null, suppliersError: null, eventsLoaded: false, eventsError: null });
+}>(), { restock: null, event: null, suppliersError: null, eventsLoaded: false, eventsError: null, unconfirmed: () => [] });
 const emit = defineEmits<{ saved: [supplier: string]; cancel: []; 'retry-suppliers': []; 'retry-events': [] }>();
 const { t } = useI18n();
 
@@ -38,7 +42,9 @@ const supplierId = ref(props.restock?.supplier.id ?? '');
 const note = ref(props.restock?.note ?? '');
 const leadDays = ref<number | null | undefined>(props.restock?.leadDays ?? null);
 const eventId = ref(props.event?.id ?? props.restock?.event.id ?? '');
-const eventOptions = computed(() => restockEventOptions(props.events, props.restock?.event).map((event) => ({ value: event.id, label: event.name })));
+const offered = computed(() => restockEventOptions(eventChoices(props.events, props.unconfirmed), props.restock && { ...props.restock.event, startDate: props.restock.event.start, endDate: props.restock.event.end }));
+const eventOptions = computed(() => offered.value.map((event) => ({ value: event.id, label: eventOptionLabel(event) })));
+const chosen = computed(() => offered.value.find((event) => event.id === eventId.value));
 const supplierOf = (id: string) => props.suppliers.find((supplier) => supplier.id === id);
 const followsSupplier = computed(() => Boolean(supplierOf(supplierId.value)?.leadDays) && supplierOf(supplierId.value)?.leadDays === leadDays.value);
 
@@ -70,6 +76,7 @@ useFormDirty(dirty, () => [supplierId.value, note.value, leadDays.value, eventId
                     </FormField>
                     <FormField v-if="!event" as="group" :label="t('planning.restock.form.event')" :error="errors['eventId']">
                         <BaseSelect v-model="eventId" :options="eventOptions" :placeholder="eventOptions.length || !eventsLoaded ? undefined : t('planning.restock.form.noUpcomingEvent')" :aria-label="t('planning.restock.form.event')" />
+                        <span v-if="chosen && (chosen.status !== 'confirmed' || chosen.approximate)" class="restock-form__marks"><EventMarks :status="chosen.status" :approximate="chosen.approximate" /></span>
                     </FormField>
                 </FormRow>
                 <FormRow>
@@ -91,4 +98,5 @@ useFormDirty(dirty, () => [supplierId.value, note.value, leadDays.value, eventId
 
 <style scoped>
 .restock-form { display: flex; flex-direction: column; gap: var(--space-5); }
+.restock-form__marks { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 </style>

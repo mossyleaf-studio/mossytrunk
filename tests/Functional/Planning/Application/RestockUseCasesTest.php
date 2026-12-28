@@ -65,7 +65,7 @@ final class RestockUseCasesTest extends KernelTestCase
         self::assertSame($restockId, $restock->id);
         self::assertSame(['id' => $this->supplierId, 'name' => 'Imprimerie du Lac'], $restock->supplier);
         self::assertSame('stickers holo', $restock->note);
-        self::assertSame(['id' => $eventId, 'name' => 'Marché de Noël'], $restock->event);
+        self::assertSame([$eventId, 'Marché de Noël'], [$restock->event['id'], $restock->event['name']]);
         self::assertSame(['2026-12-05', '2026-12-02', '2026-11-27'], [$restock->day, $restock->readyBy, $restock->orderBy]);
         self::assertSame(5, $restock->leadDays);
         self::assertFalse($restock->ordered);
@@ -120,7 +120,7 @@ final class RestockUseCasesTest extends KernelTestCase
         $restock = $this->restocks()[0];
         self::assertSame(['id' => $otherSupplier, 'name' => 'Cartonnerie'], $restock->supplier);
         self::assertNull($restock->note);
-        self::assertSame(['id' => $eventId, 'name' => 'Salon d\'hiver'], $restock->event);
+        self::assertSame([$eventId, 'Salon d\'hiver'], [$restock->event['id'], $restock->event['name']]);
         self::assertSame([3, '2027-01-09', '2027-01-06', '2027-01-03'], [$restock->leadDays, $restock->day, $restock->readyBy, $restock->orderBy]);
     }
 

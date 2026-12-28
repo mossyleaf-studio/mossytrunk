@@ -40,7 +40,7 @@ final readonly class LateReplanning
         $byId = $this->releases->findByIds($ids);
         $releases = array_map(static fn (Ulid $id): Release => Related::in($byId, $id, 'release'), $ids);
         $events = $this->events->findByIds(Related::ids(array_map(static fn (Release $release): ?Ulid => $release->eventId(), $releases)));
-        $upcoming = $this->events->notOverOn($day->today);
+        $upcoming = [...$this->events->notOverOn($day->today), ...array_filter($this->events->unconfirmed(), static fn (Event $event): bool => !$event->status()->isCalledOff())];
         $replans = [];
         foreach ($this->views->of($releases, $day) as $index => $view) {
             $release = $releases[$index];
@@ -60,12 +60,12 @@ final readonly class LateReplanning
     private function replan(Release $release, ReleaseView $view, array $placed, PlanningDay $day, ?Event $event, array $upcoming, ?string $choice): Replan
     {
         $end = $placed[\count($placed) - 1]->end;
-        $plain = new ReplanOption(ReplanOption::PLAIN_DAY, null, null, $end->modify('+1 day'), $end);
+        $plain = new ReplanOption(ReplanOption::PLAIN_DAY, null, null, null, false, $end->modify('+1 day'), $end);
         if (null === $event) {
             return new Replan($release, $view, $placed, $plain, []);
         }
         $current = $this->option($event, $day);
-        if ($this->fits($current, $end)) {
+        if (!$event->status()->isCalledOff() && $this->fits($current, $end)) {
             return new Replan($release, $view, $placed, $current, []);
         }
         $options = [];
@@ -85,7 +85,7 @@ final readonly class LateReplanning
     {
         $days = $day->daysOf($event);
 
-        return new ReplanOption((string) $event->id(), $event->id(), $event->name(), $days->start, $days->readyBy);
+        return new ReplanOption((string) $event->id(), $event->id(), $event->name(), $event->status()->value, $event->isApproximate(), $days->start, $days->readyBy);
     }
 
     private function fits(ReplanOption $event, \DateTimeImmutable $end): bool

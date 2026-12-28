@@ -8,7 +8,7 @@ const step = (label: string, state: StepState = 'ongoing'): StepItem => ({
     release: { id: `r-${label}`, day: '2026-05-10' }, owner: { kind: 'design', id: 'd', name: 'Design' },
 });
 const restock = (id: string, state: StepState = 'upcoming'): RestockItem => ({
-    kind: 'restock', id, state, supplier: { id: 's', name: 'Supplier' }, note: null, day: '2026-05-10', event: { id: 'e', name: 'Event' }, readyBy: '2026-05-08',
+    kind: 'restock', id, state, supplier: { id: 's', name: 'Supplier' }, note: null, day: '2026-05-10', event: { id: 'e', name: 'Event', start: '2026-05-10', end: '2026-05-10', status: 'confirmed', approximate: false }, readyBy: '2026-05-08',
     leadDays: 2, orderBy: '2026-05-01', ordered: false, orderedOn: null, supplierOrder: null, past: false,
 });
 const planning = (late: AgendaItem[], thisWeek: AgendaItem[] = []): Planning => ({ today: '2026-05-01', events: [], releases: [], restocks: [], commissions: [], overdue: [], late, thisWeek, later: [], waiting: [] });
@@ -27,7 +27,7 @@ describe('todoRows', () => {
     });
 
     it('puts one row for all the overdue work first, even with nothing left in the groups', () => {
-        const overdue = { kind: 'collection' as const, id: 'r', name: 'Sous-bois', detail: null, event: null, ownerId: 'c', daysLate: 6, steps: [] };
+        const overdue = { kind: 'collection' as const, id: 'r', name: 'Sous-bois', detail: null, event: null, ownerId: 'c', daysLate: 6, eventStatus: null, steps: [] };
 
         expect(todoRows({ ...planning([], [step('A')]), overdue: [overdue, overdue] }, null).map((row) => row.kind)).toEqual(['overdue', 'step']);
         expect(todoRows({ ...planning([]), overdue: [overdue] }, null)).toEqual([{ kind: 'overdue', key: 'overdue', late: true, count: 1 }]);

@@ -15,7 +15,7 @@ final readonly class ReleaseView
 {
     /**
      * @param array{kind: string, id: string, name: string}                                                                                                           $owner
-     * @param array{id: string, name: string}|null                                                                                                                    $event
+     * @param array{id: string, name: string, start: string, end: string, status: string, approximate: bool}|null                                                     $event
      * @param list<array{label: string, days: int|float, perDesign: bool, waiting: bool, duration: int|float, done: bool, start: string, end: string, state: string}> $steps
      * @param list<AgendaStep>                                                                                                                                        $agenda
      */
@@ -78,7 +78,7 @@ final readonly class ReleaseView
             (string) $release->id(),
             $owner,
             BusinessTime::day($release->releaseDay($days)),
-            null === $event ? null : ['id' => (string) $event->id(), 'name' => $event->name()],
+            null === $event ? null : EventRef::of($event),
             $past,
             array_map(static fn (ScheduledStep $step): array => self::stepOf($step, $today), $scheduled),
             $past ? [] : array_map(static fn (ScheduledStep $step): AgendaStep => AgendaStep::on($release->id(), $step, $today), $scheduled),

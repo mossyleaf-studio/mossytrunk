@@ -9,20 +9,22 @@ import FormSection from '../ui/FormSection.vue';
 import StepListEditor from './StepListEditor.vue';
 import TargetPicker from './TargetPicker.vue';
 import { useFormSubmit } from '../../composables/useFormSubmit.ts';
-import { targetOf, targetPayload } from '../../../domain/planning.ts';
+import { targetOf, targetPayload } from '../../../domain/target.ts';
 import { useFormDirty } from '../../composables/useFormDirty.ts';
 import type { PlanningSettings, Release, ReleasePayload } from '../../../domain/planning.ts';
 import type { EventSummary } from '../../../domain/event.ts';
+import type { UnconfirmedEvent } from '../../../domain/eventApplication.ts';
 
 const props = withDefaults(defineProps<{
     release?: Release | null | undefined;
     settings?: PlanningSettings | null | undefined;
     settingsError?: Error | null | undefined;
     events: EventSummary[];
+    unconfirmed?: UnconfirmedEvent[] | undefined;
     eventsLoaded?: boolean | undefined;
     eventsError?: Error | null | undefined;
     submit: (payload: ReleasePayload) => Promise<unknown>;
-}>(), { release: null, settings: null, settingsError: null, eventsLoaded: false, eventsError: null });
+}>(), { release: null, settings: null, settingsError: null, eventsLoaded: false, eventsError: null, unconfirmed: () => [] });
 const emit = defineEmits<{ saved: []; cancel: []; 'retry-settings': []; 'retry-events': [] }>();
 const { t } = useI18n();
 
@@ -60,7 +62,7 @@ watch(() => props.settings, (settings) => {
             <FormErrors :errors="errors" />
             <LoadFailure v-if="settingsError" :error="settingsError" @retry="emit('retry-settings')" />
             <FormSection>
-                <TargetPicker v-model:moment="moment" v-model:day="day" v-model:event-id="eventId" :event="release?.event" :events="events" :events-loaded="eventsLoaded" :load-error="eventsError" :label="t('planning.form.moment')" :day-label="t('planning.form.day')" @retry="emit('retry-events')" />
+                <TargetPicker v-model:moment="moment" v-model:day="day" v-model:event-id="eventId" :event="release?.event" :events="events" :unconfirmed="unconfirmed" :events-loaded="eventsLoaded" :load-error="eventsError" :label="t('planning.form.moment')" :day-label="t('planning.form.day')" @retry="emit('retry-events')" />
             </FormSection>
             <FormSection :title="t('planning.form.steps')" :description="t('planning.form.stepsHint')">
                 <StepListEditor v-model="steps" />

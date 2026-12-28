@@ -19,6 +19,16 @@ export interface UnconfirmedEvent extends Omit<EventApplication, 'applicationLin
     endDate: string;
     status: EventStatus;
     approximate: boolean;
+    timing: 'upcoming' | 'ongoing' | 'past';
+}
+
+export interface EventRef {
+    id: string;
+    name: string;
+    start: string;
+    end: string;
+    status: EventStatus;
+    approximate: boolean;
 }
 
 export const hasApplication = (event: EventApplication) => Boolean(event.opensOn || event.closesOn || event.applicationLink || event.closing !== 'not_announced');
@@ -31,7 +41,7 @@ export function monthDates(month: string) {
     return { startDate: `${month}-01`, endDate: `${month}-${lastDay}` };
 }
 
-const isClosedCase = (status: EventStatus) => Number(status === 'refused' || status === 'dropped');
+export const isCalledOff = (status: EventStatus) => status === 'refused' || status === 'dropped';
 
 export const sortUnconfirmed = (events: UnconfirmedEvent[]) => [...events]
-    .sort((a, b) => isClosedCase(a.status) - isClosedCase(b.status) || a.startDate.localeCompare(b.startDate));
+    .sort((a, b) => Number(isCalledOff(a.status)) - Number(isCalledOff(b.status)) || a.startDate.localeCompare(b.startDate));

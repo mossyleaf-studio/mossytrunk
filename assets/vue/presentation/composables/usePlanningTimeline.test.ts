@@ -8,12 +8,12 @@ vi.mock('../../i18n/index.ts', () => ({ t: (key: string, params?: Record<string,
 const { timelineOf } = await import('./usePlanningTimeline.ts');
 
 const restock = (id: string, note: string | null, ordered = false): Restock => ({
-    id, note, ordered, supplier: { id: 's', name: 'Imprimerie' }, day: '2026-12-30', event: { id: 'e', name: 'Marché' }, readyBy: '2026-12-27',
+    id, note, ordered, supplier: { id: 's', name: 'Imprimerie' }, day: '2026-12-30', event: { id: 'e', name: 'Marché', start: '2026-05-10', end: '2026-05-10', status: 'confirmed', approximate: false }, readyBy: '2026-12-27',
     leadDays: 3, orderBy: '2026-12-24', orderedOn: ordered ? '2026-12-20' : null, supplierOrder: null, state: ordered ? 'done' : 'upcoming', past: false,
 });
 const planning = (restocks: Restock[]): Planning => ({
     today: '2026-12-18', late: [], thisWeek: [], later: [], waiting: [], releases: [], restocks, commissions: [], overdue: [],
-    events: [{ id: 'e', name: 'Marché', start: '2026-12-30', end: '2026-12-31', readyBy: '2026-12-27', readyDaysBefore: 3 }],
+    events: [{ id: 'e', name: 'Marché', start: '2026-12-30', end: '2026-12-31', readyBy: '2026-12-27', readyDaysBefore: 3, status: 'confirmed', approximate: false }],
 });
 const restockRows = (restocks: Restock[]) => present(timelineOf(planning(restocks)).lanes[0]).rows.slice(1);
 
@@ -36,6 +36,16 @@ describe('timelineOf restock rows', () => {
     it('keeps the supplier in the tooltip and accessible label', () => {
         const item = present(restockRows([restock('a', 'stickers holo')])[0]?.items[0]);
         expect(item.label).toContain('planning.restock.item.title Imprimerie');
+    });
+});
+
+describe('timelineOf event lanes', () => {
+    it('marks an unconfirmed event and calls its approximate dates an estimate', () => {
+        const [event] = planning([]).events;
+        const lane = present(timelineOf({ ...planning([]), events: [{ ...present(event), status: 'applied', approximate: true }] }).lanes[0]);
+        expect(lane.name).toBe('Marché · planning.mark.unconfirmed');
+        expect(lane.rows[0]?.meta).toContain('planning.mark.unconfirmed · planning.mark.estimate');
+        expect(lane.rows[0]?.items.map((item) => item.label).join(' ')).toContain('planning.mark.estimate');
     });
 });
 
