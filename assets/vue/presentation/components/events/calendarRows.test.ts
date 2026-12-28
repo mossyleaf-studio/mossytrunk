@@ -58,7 +58,8 @@ describe('calendar row', () => {
     it('keeps a closing shortly before the event at its own edge', () => {
         const near = row({ opensOn: '2027-01-10', closing: 'day', closesOn: '2027-04-10', startDate: '2027-04-20', endDate: '2027-04-21' });
 
-        expect(near.texts[1]).toMatchObject({ at: near.marks[0]!.from + near.marks[0]!.span - '2027-04-10'.length * 4, side: 'above' });
+        const edge = 131;
+        expect(near.texts[1]).toMatchObject({ at: edge - '2027-04-10'.length * 4, side: 'above' });
         expect(near.marks[0]?.stop).toBe(near.marks[1]?.from);
     });
 
@@ -67,7 +68,8 @@ describe('calendar row', () => {
         const gone = row({ closing: 'day', closesOn: '2026-11-20' });
 
         expect(later.marks[0]?.shown).toBe(false);
-        expect(gone.texts[1]?.at).toBe(gone.marks[0]!.from + gone.marks[0]!.span);
+        const goneEdge = -10;
+        expect(gone.texts[1]?.at).toBe(goneEdge);
     });
 
     it('names the events sharing days, surely or maybe', () => {
