@@ -74,6 +74,7 @@ final class UnconfirmedEventTargetsTest extends KernelTestCase
         $this->reschedule($refused, '2026-11-28', EventStatus::Refused);
         $maybe = $this->event('Peut-être', '2026-12-10', EventStatus::ToApply);
         $sure = $this->event('Sûr', '2026-12-20', EventStatus::Confirmed);
+        $this->event('Abandonné', '2026-12-15', EventStatus::Dropped);
 
         self::mockTime('2026-11-30 10:00');
         self::assertSame([[$releaseId, 'refused']], array_map(static fn (array $item): array => [$item['id'], $item['eventStatus']], $this->planning()->overdue));
