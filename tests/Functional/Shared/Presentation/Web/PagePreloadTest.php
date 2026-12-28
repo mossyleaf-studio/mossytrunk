@@ -24,6 +24,7 @@ final class PagePreloadTest extends WebTestCase
         $applied = Json::string(Json::decode((string) $client->getResponse()->getContent()), 'id');
 
         self::assertSame(['/api/events', '/api/events/unconfirmed', '/api/planning-settings'], array_keys($this->preloadedOn($client, '/events')));
+        self::assertSame(['/api/events/calendar'], array_keys($this->preloadedOn($client, '/events/calendar')));
         self::assertArrayHasKey("/api/events/$confirmed/report", $this->preloadedOn($client, "/events/$confirmed"));
         self::assertArrayHasKey("/api/events/$confirmed/target", $this->preloadedOn($client, "/events/$confirmed"));
         self::assertArrayNotHasKey("/api/events/$applied/report", $this->preloadedOn($client, "/events/$applied"));

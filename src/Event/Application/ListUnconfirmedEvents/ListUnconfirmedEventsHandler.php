@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Event\Application\ListUnconfirmedEvents;
 
+use App\Event\Application\DatedEventView;
 use App\Event\Domain\EventRepository;
 
 final readonly class ListUnconfirmedEventsHandler
@@ -13,10 +14,10 @@ final readonly class ListUnconfirmedEventsHandler
     }
 
     /**
-     * @return list<UnconfirmedEventView>
+     * @return list<DatedEventView>
      */
     public function __invoke(): array
     {
-        return array_map(UnconfirmedEventView::of(...), $this->events->unconfirmed());
+        return array_map(DatedEventView::of(...), $this->events->unconfirmed());
     }
 }

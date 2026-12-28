@@ -34,6 +34,7 @@ onMounted(load);
 <template>
     <AppLayout :title="t('events.page.title')">
         <template #actions>
+            <BaseButton variant="secondary" href="/events/calendar">{{ t('events.calendar.title') }}</BaseButton>
             <BaseButton @click="modalOpen = true">{{ t('events.page.new') }}</BaseButton>
         </template>
 

@@ -22,11 +22,13 @@ An event is a market or fair with dates, expenses, donations, a preparation marg
 - `discrepancies`: banner "Commande manquante probable : N article (≈ montant de ventes)" with a table Article, Manquants, "Inventaire du" and "Classer l'écart" (a confirm box "Classer l’écart", buttons "Annuler" and "Classer"); the fixture's "Marché des créateurs" shows it.
 - `order-check`: `/events/{id}/check` "Vérification des commandes" (under the title the line "Cochez chaque commande quand elle est bonne…" and the toggle "Comment ça marche ?"): progress "Commandes vérifiées" (x / y), switch "Seulement les commandes à vérifier", one row per order with a tick "Commande {réf} vérifiée", "Remboursée", "Produit inconnu", "Arrêter pour l'instant", "Passer à l'inventaire", "Retour à l'événement", "Plus aucune commande à vérifier."
 - `stock-check`: `/events/{id}/stock-check` "Inventaire": search, switch "Seulement les articles vendus à l'événement (et les fournitures)", table Article, Vendus à l'événement, Stock attendu, Compté, Écart, "Conforme", "{n} articles comptés", "Enregistrer l'inventaire" (a refused save shows an error toast and the page stays on the count; the counts typed are kept in the browser per event and restored on reload until a save succeeds; the save button stays disabled after a success).
+- `calendar`: `/events/calendar` "Calendrier": 12 months from the current one, buttons "Reculer de 3 mois" / "Avancer de 3 mois" (the months slide), the period written between them and kept in `?from=YYYY-MM`, a "Aujourd'hui" line, groups "À candidater", "À vérifier", "Candidature envoyée ou confirmé"; each row: name link, dates, reading or status, overlap warning ("Mêmes jours que …", "Chevauche peut-être …"), marks with their text on hover or focus; legend. "Aucun événement à afficher." / "Rien sur cette période."; back link "Marchés & salons".
 - `back`: link "← Marchés & salons".
 
 ## How to get to it (user POV)
 
 - Menu "Marchés & salons"; a row or a name link in either card; the dashboard's event bars; an order's event link.
+- The calendar: the "Calendrier" button in the header of "Marchés & salons".
 - "Vérifier les commandes" is in the « Plus » menu and "Faire l'inventaire" a button on the event page; the "Préparation" card (and "Prêt le…") on an upcoming event, or an ongoing one with a release or a restock; "Préparer un réassort" only on an upcoming event.
 - The target card shows only on an event not yet past with expenses, and its history needs past events with sales; the missing-order banner needs a stock check that found fewer items than expected.
 
@@ -37,6 +39,7 @@ Preconditions:
 - Stack healthy (`verify doctor` ok), fixtures just loaded (`verify reset`), signed in as `demo`.
 - Fixture events "Marché des créateurs" (12 days ago, with a stock check that left two missing items) and "Salon fantastique" (in 20 days). The recipe creates "Verify Market" 60 days ahead, so it lands in "À venir".
 
+- **Calendar.** Link "Calendrier", then "Avancer de 3 mois" and "Reculer de 3 mois". Shots `events-calendar`, `events-calendar-next`.
 - **Open the form.** Choose "Nouveau marché ou salon". `await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click()`. The dialog "Nouveau marché ou salon" opens.
 - **Create.** Fill "Nom" `Verify Market`, "Lieu" `Lille`, the 6 segments of the group "Dates" (year, month, day of the start, then of the end), press "Créer l'événement". `await dialog.getByRole('button', { name: "Créer l'événement" }).click()`. Toast "Événement « Verify Market » créé." and the event in "À venir".
 - **Open it from the link.** `await page.goto('/events?new')`. The same dialog opens at once; "Annuler" leaves.
@@ -48,7 +51,7 @@ Preconditions:
 - **Save a stock check.** Link "Faire l'inventaire", type one unit less than "Stock attendu" in the first row with stock, `await page.getByRole('button', { name: "Enregistrer l'inventaire" }).click()`. Toast "Inventaire enregistré : 1 article compté." and back on the event, whose banner "Commande manquante probable" now counts that unit.
 - **Classer l'écart.** In the banner, the first line's "Classer l'écart", then "Classer l'écart" in the confirm box. Toast "Écart de « … » classé." and the line leaves the banner.
 - **A classed line comes back.** Deleting an order placed after the inventory that explained units of a classed line (« Orders » page, delete icon of that order) puts those units back in the banner as « Commande manquante probable » on that event, and the line can be classed again.
-- **Proof.** `verify run .claude/skills/verify-mossytrunk/steps/events.mjs` saves shots `events-list`, `event-new-filled`, `event-created`, `event-new-from-link`, `event-edit-filled`, `event-edited`, `event-expense-filled`, `event-expense-added`, `event-expense-edited`, `event-donation-filled`, `event-donation-added`, `event-order-check-before`, `event-order-check-after`, `event-stock-check-before`, `event-stock-check-after`, `event-discrepancy-before`, `event-discrepancy-after` and prints `proof:` lines (dates, ticked order, counted line). Then:
+- **Proof.** `verify run .claude/skills/verify-mossytrunk/steps/events.mjs` saves shots `events-list`, `events-calendar`, `events-calendar-next`, `event-new-filled`, `event-created`, `event-new-from-link`, `event-edit-filled`, `event-edited`, `event-expense-filled`, `event-expense-added`, `event-expense-edited`, `event-donation-filled`, `event-donation-added`, `event-order-check-before`, `event-order-check-after`, `event-stock-check-before`, `event-stock-check-after`, `event-discrepancy-before`, `event-discrepancy-after` and prints `proof:` lines (dates, ticked order, counted line). Then:
   - `verify sql "select name, location, period_start, period_end, ready_days_before from event where name like 'Verify Market%'"` returns `Verify Market 2|Lille|<today+60>|<today+61>|2`.
   - `verify sql "select label, amount_cents, shared_over_events from event_expense where label = 'Stand verify'"` returns `Stand verify|15000|2`.
   - `verify sql "select label, amount_cents from event_donation where label = 'Boîte à dons verify'"` returns `Boîte à dons verify|2500`.

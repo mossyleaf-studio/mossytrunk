@@ -38,4 +38,9 @@ interface EventRepository
      * @return list<Event>
      */
     public function unconfirmed(): array;
+
+    /**
+     * @return list<Event>
+     */
+    public function forCalendar(): array;
 }

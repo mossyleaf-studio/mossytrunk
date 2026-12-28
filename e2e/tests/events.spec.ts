@@ -271,3 +271,29 @@ test('an event to apply to is kept by month, then confirmed from its page', asyn
     await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Dépenses engagées' })).toBeVisible();
 });
+
+test('the calendar shows an application and its event on one row and keeps its period', async ({ page, request }) => {
+    const name = unique('Calendrier');
+    const month = (ahead: number) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + ahead, 1)).toISOString().slice(0, 10);
+    const created = await request.post('/api/events', { data: { name, location: 'Lyon', startDate: month(8), endDate: month(8), status: 'to_apply', closing: 'day', closesOn: month(1) } });
+    expect(created.status()).toBe(201);
+
+    await page.goto('/events');
+    await page.getByRole('link', { name: 'Calendrier' }).click();
+    const row = page.getByRole('listitem').filter({ hasText: name });
+    await expect(row).toContainText(/Ouvertes, encore \d+ jours/);
+    await expect(row.getByRole('img', { name: new RegExp(`Candidatures de ${name} : ouverture inconnue, clôture le`) })).toBeVisible();
+    await expect(row.getByRole('img', { name: new RegExp(`^${name} :`) })).toBeVisible();
+
+    const next = page.getByRole('button', { name: 'Avancer de 3 mois' });
+    await next.click();
+    await next.click();
+    await expect(next).toBeFocused();
+    await expect(page).toHaveURL(/from=\d{4}-\d{2}/);
+    const period = page.url();
+    await row.getByRole('link', { name }).click();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(period);
+    await expect(row).toBeVisible();
+});

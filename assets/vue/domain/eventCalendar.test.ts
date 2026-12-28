@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import type { UnconfirmedEvent } from './eventApplication.ts';
+import { calendarGroups, inPeriod, monthOf, overlapsOf, periodOf, readingOf, shiftMonth } from './eventCalendar.ts';
+
+const TODAY = '2026-12-28';
+
+const event = (over: Partial<UnconfirmedEvent> = {}): UnconfirmedEvent => ({
+    id: 'a', name: 'A', location: 'Lyon', startDate: '2027-07-10', endDate: '2027-07-12', status: 'to_apply', approximate: false, opensOn: null, closing: 'not_announced', closesOn: null, ...over,
+});
+
+describe('event calendar', () => {
+    it('covers 12 whole months and moves by months', () => {
+        expect(periodOf('2026-12')).toMatchObject({ start: '2026-12-01', end: '2027-11-30', days: 365 });
+        expect(shiftMonth('2026-12', 3)).toBe('2027-03');
+        expect(shiftMonth('2027-01', -3)).toBe('2026-10');
+        expect(monthOf('2027-13', TODAY)).toBe('2026-12');
+        expect(monthOf('2027-03', TODAY)).toBe('2027-03');
+    });
+
+    it.each([
+        ['closed', { closing: 'day', closesOn: '2026-12-27' }],
+        ['closed', { startDate: '2026-12-01', endDate: '2026-12-02', opensOn: '2026-11-01' }],
+        ['closed', { closing: 'until_event', startDate: TODAY, endDate: '2026-12-30' }],
+        ['untilEvent', { closing: 'until_event', approximate: true, startDate: '2026-12-01', endDate: '2026-12-31' }],
+        ['opens', { opensOn: '2027-01-01', closing: 'day', closesOn: '2027-02-01' }],
+        ['daysLeft', { closing: 'day', closesOn: TODAY }],
+        ['untilEvent', { closing: 'until_event' }],
+        ['openUnknown', { opensOn: TODAY }],
+        ['unknown', {}],
+    ] as const)('reads %s', (kind, over) => {
+        expect(readingOf(event(over), TODAY).kind).toBe(kind);
+    });
+
+    it('orders the events to apply for by closing day, then those to check, then the sent and confirmed ones', () => {
+        const groups = calendarGroups([
+            event({ id: 'confirmed', status: 'confirmed', startDate: '2027-01-01', endDate: '2027-01-01' }),
+            event({ id: 'check' }),
+            event({ id: 'closed', closing: 'day', closesOn: '2026-01-01' }),
+            event({ id: 'opening', opensOn: '2027-01-01' }),
+            event({ id: 'until', closing: 'until_event', startDate: '2027-03-01', endDate: '2027-03-01' }),
+            event({ id: 'soon', closing: 'day', closesOn: '2027-01-15' }),
+        ], periodOf('2026-12'), TODAY);
+
+        expect(groups.map((group) => [group.key, group.events.map((each) => each.id)])).toEqual([
+            ['apply', ['soon', 'until', 'opening', 'closed']],
+            ['check', ['check']],
+            ['sent', ['confirmed']],
+        ]);
+    });
+
+    it('keeps an event to apply for that is not over in every period, and others only where they show', () => {
+        const later = periodOf('2030-01');
+
+        expect(inPeriod(event(), later, TODAY)).toBe(true);
+        expect(inPeriod(event({ status: 'applied' }), later, TODAY)).toBe(false);
+        expect(inPeriod(event({ status: 'applied', closing: 'day', closesOn: '2030-02-01' }), later, TODAY)).toBe(true);
+        expect(inPeriod(event({ status: 'applied', opensOn: '2029-01-01', closing: 'day', closesOn: '2031-02-01' }), later, TODAY)).toBe(true);
+    });
+
+    it('flags an unconfirmed event sharing a day with another, surely or maybe', () => {
+        const mine = event();
+        const others = [mine, event({ id: 'b', startDate: '2027-07-12', endDate: '2027-07-13', status: 'confirmed' }), event({ id: 'c', startDate: '2027-07-01', endDate: '2027-07-31', approximate: true }), event({ id: 'd', startDate: '2027-07-13', endDate: '2027-07-14' })];
+
+        expect(overlapsOf(mine, others).sure.map((each) => each.id)).toEqual(['b']);
+        expect(overlapsOf(mine, others).maybe.map((each) => each.id)).toEqual(['c']);
+        expect(overlapsOf(event({ id: 'b', status: 'confirmed' }), others)).toEqual({ sure: [], maybe: [] });
+    });
+});

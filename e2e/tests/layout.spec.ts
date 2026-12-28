@@ -13,7 +13,7 @@ import { expectAccessible } from './support/accessibility.ts';
 import { rowAction } from './support/rowActions.ts';
 import { arrangeSeason, YEAR } from './support/season.ts';
 
-const PAGES = ['/dashboard', '/events', '/planning', '/products', '/designs', '/orders', '/supplier-orders', '/channels', '/commissions', '/customers', '/discounts', '/reports/products', '/accounting', '/settings'];
+const PAGES = ['/dashboard', '/events', '/events/calendar', '/planning', '/products', '/designs', '/orders', '/supplier-orders', '/channels', '/commissions', '/customers', '/discounts', '/reports/products', '/accounting', '/settings'];
 
 const LOADED_AT = { width: 1280, height: 720 };
 
@@ -26,7 +26,7 @@ const scrollsVertically = () => [...document.querySelectorAll('body *')]
 for (const paths of inGroupsOf(3, PAGES)) {
     test(`nothing is cut off, nothing scrolls inside and nothing serious for axe on ${paths.join(', ')}`, async ({ page, request }) => {
         await createWorstCase(request);
-        if (paths.includes('/events')) {
+        if (paths.includes('/events/calendar') || paths.includes('/events')) {
             const applied = await request.post('/api/events', { data: { name: LONG_NAME, location: 'Salon fantastique international', startDate: '2027-07-01', endDate: '2027-07-31', approximate: true, status: 'applied', closing: 'day', closesOn: '2026-12-20' } });
             expect(applied.status()).toBe(201);
         }

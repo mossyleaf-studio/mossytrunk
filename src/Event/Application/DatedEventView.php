@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Event\Application\ListUnconfirmedEvents;
+namespace App\Event\Application;
 
 use App\Event\Domain\Event;
 
-final readonly class UnconfirmedEventView
+final readonly class DatedEventView
 {
     public function __construct(
         public string $id,

@@ -40,7 +40,7 @@ Each feature file starts with an H1 and one paragraph on what the user sees. The
 - [sign-in.md](sign-in.md): sign in, sign out, mock account form, login error page, left menu, account block, language, toasts, write timeout and expired-session errors, loading bar, phone menu, workspaces, 404. Journey: `steps/sign-in.mjs`.
 - [dashboard.md](dashboard.md): Carnet de bord, year, planning card, warnings (no cost, stock), receipt, by month chart, by event, best sellers, monthly table, year comparison, welcome. Journey: `steps/dashboard.mjs`.
 - [orders.md](orders.md): order list, filters, search, unassigned items, new order modal, draft, import sales, selection actions, order detail, identify product, split, discounts on an order, supplies, margin, postage, comment, merge, refund, delete. Journey: `steps/orders.mjs`.
-- [events.md](events.md): markets and fairs list, new event, event detail, edit, preparation, report, sales target, expenses, donations, missing-order banner, order check, stock check. Journey: `steps/events.mjs`.
+- [events.md](events.md): markets and fairs list, calendar, new event, event detail, edit, preparation, report, sales target, expenses, donations, missing-order banner, order check, stock check. Journey: `steps/events.mjs`.
 - [discounts.md](discounts.md): discount rules list, new rule, conditions, actions, period, manual rules, start or stop, edit, delete. Journey: `steps/discounts.mjs`.
 - [channels.md](channels.md): sales channels list, add channel, channel detail, costs per order, supplies, prices, batch prices, main channel. Journey: `steps/channels.mjs`.
 - [commissions.md](commissions.md): customers of custom work, new customer, private person or business, SIRET, edit, delete. Journey: `steps/commissions.mjs`.

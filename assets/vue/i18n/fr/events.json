@@ -173,5 +173,44 @@
         "until_event": "Candidatures ouvertes jusqu'à l'événement",
         "not_announced": "Date de clôture à chercher",
         "link": "Formulaire de candidature"
+    },
+    "calendar": {
+        "title": "Calendrier",
+        "back": "Marchés & salons",
+        "previous": "Reculer de {n} mois",
+        "next": "Avancer de {n} mois",
+        "period": "{from} – {to}",
+        "today": "Aujourd'hui",
+        "none": "Aucun événement à afficher.",
+        "emptyPeriod": "Rien sur cette période.",
+        "toEvents": "Voir les marchés & salons",
+        "legend": "Légende",
+        "legendApplication": "Candidatures",
+        "legendDays": "Jours de l'événement",
+        "legendApproximate": "Mois approximatif",
+        "legendUnknown": "Date inconnue",
+        "groups": {
+            "apply": "À candidater",
+            "check": "À vérifier",
+            "sent": "Candidature envoyée ou confirmé"
+        },
+        "reading": {
+            "closed": "Candidatures closes",
+            "opens": "Ouvre le {day}",
+            "daysLeft": "Ouvertes, encore {n} jour | Ouvertes, encore {n} jours",
+            "lastDay": "Ouvertes, dernier jour",
+            "untilEvent": "Ouvertes jusqu'à l'événement",
+            "openUnknown": "Ouvertes, clôture non annoncée",
+            "unknown": "Dates non annoncées"
+        },
+        "overlap": "Mêmes jours que {names}",
+        "maybeOverlap": "Chevauche peut-être {names}",
+        "applicationMark": "Candidatures de {name} : {opening}, {closing}",
+        "opening": "ouverture le {day}",
+        "openingUnknown": "ouverture inconnue",
+        "closing": "clôture le {day}",
+        "closingUnknown": "clôture inconnue",
+        "untilEvent": "jusqu'à l'événement",
+        "eventMark": "{name} : {dates}"
     }
 }
