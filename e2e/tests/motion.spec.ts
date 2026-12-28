@@ -382,3 +382,25 @@ for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]
         await expect(page.locator('html[data-status-moved]')).toHaveCount(moves ? 1 : 0);
     });
 }
+
+for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]] satisfies ['no-preference' | 'reduce', boolean][]) {
+    test(`the calendar slides only when its period changes, with motion set to ${reducedMotion}`, async ({ page, request }) => {
+        await page.emulateMedia({ reducedMotion });
+        const day = uniqueDay();
+        await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: day, endDate: day, status: 'to_apply' } });
+        await page.addInitScript(() => document.addEventListener('transitionrun', (run) => {
+            if (run.propertyName === 'translate' && run.target instanceof Element && run.target.matches('.event-calendar__slide')) document.documentElement.dataset['calendarMoved'] = String(Math.sign(parseFloat(getComputedStyle(run.target).translate)));
+        }));
+        await page.goto('/events/calendar');
+        const next = page.getByRole('button', { name: 'Avancer de 3 mois' });
+        await expect(page.locator('.event-calendar__row').nth(1)).toBeVisible();
+        await expect(page.locator('html')).not.toHaveAttribute('data-calendar-moved');
+        await next.click();
+        await next.click();
+        await expect(page).toHaveURL(/from=/);
+        await expect(page.locator('html[data-calendar-moved="1"]')).toHaveCount(moves ? 1 : 0);
+        await expect.poll(() => page.locator('.event-calendar__slide').evaluateAll((slides) => slides.every((slide) => ['none', '0px', '0%'].includes(getComputedStyle(slide).translate)))).toBe(true);
+        await page.getByRole('button', { name: 'Reculer de 3 mois' }).click();
+        await expect(page.locator('html[data-calendar-moved="-1"]')).toHaveCount(moves ? 1 : 0);
+    });
+}

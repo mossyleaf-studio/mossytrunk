@@ -12,6 +12,7 @@ const pages: [string, string, string, Absent?][] = [
     ['products', '/products', '**/api/products'],
     ['supplier orders', '/supplier-orders', '**/api/supplier-orders'],
     ['dashboard', '/dashboard', '**/api/dashboard*'],
+    ['event calendar', '/events/calendar', '**/api/events/calendar', (page: Page) => [page.getByText('Aucun événement à afficher.'), page.getByText('Rien sur cette période.')]],
     ['planning', '/planning', '**/api/planning'],
     ['accounting', '/accounting', '**/api/accounting/urssaf*'],
     ['designs', '/designs', '**/api/designs'],

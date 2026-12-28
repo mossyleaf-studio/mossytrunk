@@ -141,6 +141,7 @@ final class WorkspaceFiltersTest extends KernelTestCase
         yield 'DoctrineEventRepository::findOverlapping' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineEventRepository::class)->findOverlapping(DateRange::year(2030))];
         yield 'DoctrineEventRepository::all' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineEventRepository::class)->all()];
         yield 'DoctrineEventRepository::unconfirmed' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineEventRepository::class)->unconfirmed()];
+        yield 'DoctrineEventRepository::forCalendar' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineEventRepository::class)->forCalendar()];
         yield 'DoctrineEventRepository::notOverOn' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineEventRepository::class)->notOverOn(new \DateTimeImmutable('2030-01-01'))];
         yield 'DbalStockedCatalogue::pricedOn' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DbalStockedCatalogue::class)->pricedOn(null)];
         yield 'DoctrineServiceConnectionRepository::find' => ['sql', static fn (ContainerInterface $c, Arranged $w): mixed => $c->get(DoctrineServiceConnectionRepository::class)->find('sumup')];

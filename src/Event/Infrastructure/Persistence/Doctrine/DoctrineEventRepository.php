@@ -107,6 +107,17 @@ final readonly class DoctrineEventRepository implements EventRepository
             ->getResult();
     }
 
+    public function forCalendar(): array
+    {
+        return $this->events()
+            ->andWhere('e.status NOT IN (:hidden)')
+            ->setParameter('hidden', [EventStatus::Refused, EventStatus::Dropped])
+            ->orderBy('e.period.start')
+            ->addOrderBy('e.id')
+            ->getQuery()
+            ->getResult();
+    }
+
     private function confirmed(): QueryBuilder
     {
         return $this->events()

@@ -181,5 +181,46 @@
         "until_event": "Applications open until the event",
         "not_announced": "Closing date to look up",
         "link": "Application form"
+    },
+    "calendar": {
+        "title": "Calendar",
+        "back": "Markets & fairs",
+        "previous": "Back {n} months",
+        "next": "Forward {n} months",
+        "period": "{from} – {to}",
+        "today": "Today",
+        "none": "No event to show.",
+        "emptyPeriod": "Nothing in this period.",
+        "toEvents": "See markets & fairs",
+        "legend": "Legend",
+        "legendApplication": "Applications",
+        "legendDays": "Event days",
+        "legendApproximate": "Approximate month",
+        "legendUnknown": "Unknown date",
+        "groups": {
+            "apply": "To apply for",
+            "check": "To check",
+            "sent": "Applied or confirmed"
+        },
+        "reading": {
+            "closed": "Applications closed",
+            "opens": "Opens on {day}",
+            "daysLeft": "Open, {n} day left | Open, {n} days left",
+            "lastDay": "Open, last day",
+            "untilEvent": "Open until the event",
+            "openUnknown": "Open, closing day not announced",
+            "unknown": "Dates not announced"
+        },
+        "overlap": "Same days as {names}",
+        "maybeOverlap": "May overlap {names}",
+        "applicationMark": "Applications for {name}: {opening}, {closing}",
+        "opening": "opening on {day}",
+        "unknownOpening": "Opening day unknown",
+        "unknownClosing": "Closing day unknown",
+        "openingUnknown": "opening unknown",
+        "closing": "closing on {day}",
+        "closingUnknown": "closing unknown",
+        "untilEvent": "until the event",
+        "eventMark": "{name}: {dates}"
     }
 }

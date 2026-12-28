@@ -5,6 +5,9 @@
     "/events": [
         "color-contrast"
     ],
+    "/events/calendar": [
+        "color-contrast"
+    ],
     "/planning": [
         "color-contrast"
     ],
