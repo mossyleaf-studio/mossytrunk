@@ -14,6 +14,7 @@ export interface CalendarMark {
     span: number;
     shown: boolean;
     label: string;
+    stop?: number;
 }
 
 export interface CalendarText extends TextPlace {
@@ -50,6 +51,8 @@ function marksOf(event: UnconfirmedEvent, period: Period): CalendarMark[] {
     const bar = mark(period, application.shape, application.from, application.to, applicationLabel(event), event.status !== 'to_apply');
     const faded = application.shape === 'opening' || application.shape === 'closing';
     if (faded && application.day !== null && !within(period, application.day)) bar.shown = false;
+    if (application.shape === 'untilFaded' && !within(period, event.startDate)) bar.shown = false;
+    if (days.shown && bar.from < days.from) bar.stop = days.from;
 
     return [bar, days];
 }
@@ -62,22 +65,26 @@ function textsOf(event: UnconfirmedEvent, marks: CalendarMark[], period: Period)
         return { from, to: Math.max(inside(each.from + each.span), from + MARK_MIN_DAYS) };
     });
     const application = drawnApplication(event);
-    const wanted: (TextWanted & { key: string; shown: boolean })[] = [];
+    const wanted: (TextWanted & { key: string; shown: boolean; home: number })[] = [];
     const days = marks.at(-1);
     const daysSpan = spans.at(-1);
     if (days && daysSpan) {
         const text = event.approximate ? formatMonthName(event.startDate) : formatDayRange(event.startDate, event.endDate);
-        wanted.push({ key: 'days', text, shown: days.shown, ...daysSpan, sides: ['right', 'left', 'above', 'below'] });
+        wanted.push({ key: 'days', text, shown: days.shown, home: days.from + days.span, ...daysSpan, sides: ['right', 'left', 'above', 'below'] });
     }
     const [barSpan] = spans;
-    if (application?.day && barSpan) {
-        const sides: Side[] = application.shape === 'opening' ? ['left', 'above', 'below'] : ['right', 'left', 'above', 'below'];
-        wanted.push({ key: 'application', text: formatDayMonth(application.day), shown: within(period, application.day), ...barSpan, sides });
+    const [bar] = marks;
+    if (application?.day && barSpan && daysSpan && bar) {
+        const opening = application.shape === 'opening';
+        const edge = opening ? barSpan.from : Math.min(barSpan.to, daysSpan.from);
+        const sides: Side[] = opening ? ['left', 'above', 'below'] : ['right', 'above', 'below'];
+        const home = opening ? bar.from : bar.from + bar.span;
+        wanted.push({ key: 'application', text: formatDayMonth(application.day), shown: within(period, application.day), home, from: edge, to: edge, sides });
     }
     const shown = wanted.filter((each) => each.shown);
     const places = placeTexts(spans.filter((_, index) => marks[index]?.shown), shown, period.days);
 
-    return wanted.map((each) => ({ key: each.key, text: each.text, shown: each.shown, ...(places[shown.indexOf(each)] ?? { side: 'right', at: each.to, end: false }) }));
+    return wanted.map((each) => ({ key: each.key, text: each.text, shown: each.shown, ...(places[shown.indexOf(each)] ?? { side: 'right', at: each.home, end: false }) }));
 }
 
 function readingText(reading: Reading): string {

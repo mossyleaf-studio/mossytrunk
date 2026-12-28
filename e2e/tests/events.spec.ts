@@ -319,6 +319,15 @@ test('the calendar shows an application and its event on one row and keeps its p
     await expect(next).toBeFocused();
     await expect(page).toHaveURL(/from=\d{4}-\d{2}/);
     const period = page.url();
+    const added = unique('Ajouté');
+    await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click();
+    const form = page.getByRole('dialog', { name: 'Nouveau marché ou salon' }).locator('form');
+    await form.getByLabel('Nom').fill(added);
+    await form.getByLabel('Lieu').fill('Lyon');
+    await fillDate(form.getByRole('group', { name: 'Dates', exact: true }), month(8));
+    await form.getByRole('button', { name: "Créer l'événement" }).click();
+    await expect(page.getByRole('listitem').filter({ hasText: added })).toBeVisible();
+    await expect(page).toHaveURL(period);
     await row.getByRole('link', { name }).click();
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     await page.goBack();

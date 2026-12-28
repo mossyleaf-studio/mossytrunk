@@ -55,6 +55,21 @@ describe('calendar row', () => {
         expect(row({ status: 'confirmed', startDate: '2026-12-01', endDate: '2026-12-02' }).reading).toBe('from 2026-12-02');
     });
 
+    it('keeps a closing shortly before the event at its own edge', () => {
+        const near = row({ opensOn: '2027-01-10', closing: 'day', closesOn: '2027-04-10', startDate: '2027-04-20', endDate: '2027-04-21' });
+
+        expect(near.texts[1]).toMatchObject({ at: near.marks[0]!.from + near.marks[0]!.span - '2027-04-10'.length * 4, side: 'above' });
+        expect(near.marks[0]?.stop).toBe(near.marks[1]?.from);
+    });
+
+    it('hides a faded bar running to an event outside the period, and keeps a hidden text with its mark', () => {
+        const later = row({ closing: 'until_event', startDate: '2027-12-05', endDate: '2027-12-06' });
+        const gone = row({ closing: 'day', closesOn: '2026-11-20' });
+
+        expect(later.marks[0]?.shown).toBe(false);
+        expect(gone.texts[1]?.at).toBe(gone.marks[0]!.from + gone.marks[0]!.span);
+    });
+
     it('names the events sharing days, surely or maybe', () => {
         const others = [event({ id: 'b', name: 'B' }), event({ id: 'c', name: 'C', approximate: true })];
 

@@ -25,7 +25,7 @@ function candidates(side: Side, mark: Span, width: number, days: number): Candid
     if (side === 'right') return [{ side, at: mark.to, end: false, from: mark.to + GAP_DAYS, to: mark.to + GAP_DAYS + width }];
     if (side === 'left') return [{ side, at: mark.from, end: true, from: mark.from - GAP_DAYS - width, to: mark.from - GAP_DAYS }];
 
-    return [mark.from, mark.to - width, mark.to + GAP_DAYS, mark.from - GAP_DAYS - width].map((wanted) => {
+    return [mark.to - width, mark.from, mark.to + GAP_DAYS, mark.from - GAP_DAYS - width].map((wanted) => {
         const from = Math.max(0, Math.min(wanted, days - width));
         const end = from + width >= days;
 

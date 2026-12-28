@@ -57,6 +57,15 @@ export default async ({ page, shot }) => {
     await page.waitForURL(/from=/);
     await shot('events-calendar-next');
     await page.getByRole('button', { name: "Aujourd'hui" }).click();
+    await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click();
+    dialog = page.getByRole('dialog', { name: 'Nouveau marché ou salon' });
+    await dialog.getByLabel('Nom').fill('Verify Calendar');
+    await dialog.getByLabel('Lieu').fill('Arras');
+    await fillRange(dialog.getByRole('group', { name: 'Dates' }), iso(60), iso(61));
+    await dialog.getByRole('button', { name: "Créer l'événement" }).click();
+    await toast('Événement « Verify Calendar » créé.');
+    await page.getByRole('link', { name: 'Verify Calendar' }).waitFor();
+    await shot('events-calendar-created');
     await page.getByRole('link', { name: 'Liste', exact: true }).click();
     await page.goto('/events');
     await page.getByRole('link', { name: 'Verify Application' }).click();

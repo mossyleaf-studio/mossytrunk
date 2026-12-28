@@ -11,8 +11,10 @@ describe('calendar texts', () => {
         expect(sides([[0, 365]], [[100, 120], [100, 120]])).toEqual(['above', 'above']);
     });
 
-    it('keeps two texts of close dates apart', () => {
-        expect(sides([[100, 120], [122, 130]], [[100, 120], [122, 130]])).toEqual(['left', 'right']);
+    it('writes a closing day above its edge, ending on it, when the event follows', () => {
+        const closing: TextWanted = { text: '20 déc.', from: 200, to: 200, sides: ['right', 'above', 'below'] };
+
+        expect(placeTexts([{ from: 100, to: 200 }, { from: 201, to: 210 }], [closing], 365)[0]).toEqual({ side: 'above', at: 172, end: false });
     });
 
     it('anchors a text of the last days on the right edge', () => {

@@ -1,5 +1,6 @@
 .event-calendar__mark { width: max(var(--mark-min), 100% * var(--span) / var(--days)); outline: none; }
 .event-calendar__mark:not([aria-hidden]) { left: min(100% * var(--from) / var(--days), 100% - var(--mark-min)); }
+.event-calendar__mark--stopped { width: max(var(--mark-min), min(100% * var(--span) / var(--days), min(100% * var(--stop) / var(--days), 100% - var(--mark-min)) - 100% * var(--from) / var(--days))); }
 .event-calendar__mark:focus-visible { box-shadow: var(--focus-ring); }
 
 .event-calendar__mark--confirmed,
@@ -29,8 +30,8 @@
 .event-calendar__text { position: absolute; z-index: 2; top: 50%; left: calc(100% * var(--from) / var(--days)); padding: 0 var(--space-1); background: var(--color-surface); color: var(--color-ink); font-size: var(--font-size-xs); line-height: 1.2; white-space: nowrap; translate: 0 -50%; }
 .event-calendar__text--right { margin-left: var(--space-1); }
 .event-calendar__text--left { margin-left: calc(-1 * var(--space-1)); }
-.event-calendar__text--above { top: 0.0625rem; translate: none; }
-.event-calendar__text--below { top: auto; bottom: 0.0625rem; translate: none; }
+.event-calendar__text--above { top: auto; bottom: calc(50% + var(--space-4) + var(--space-1)); translate: none; }
+.event-calendar__text--below { top: calc(50% + var(--space-4) + var(--space-1)); translate: none; }
 .event-calendar__text--end { transform: translateX(-100%); }
 
 .event-calendar__today { position: absolute; top: 0; bottom: 0; left: calc(100% * (var(--today) + 0.5) / var(--days)); width: 0.125rem; margin-left: -0.0625rem; background: var(--color-ink); pointer-events: none; }
