@@ -592,3 +592,43 @@ test('a message never covers the selection bar of the products', async ({ page, 
         await expect(page.getByRole('link', { name: archived.displayName })).toBeVisible();
     }
 });
+
+test('the events tables stack on a phone and show every figure', async ({ page, request }) => {
+    const name = `${UNBROKEN.slice(0, 60)} salon du jeu et de l imaginaire`;
+    const product = await createProduct(request, { name: unique('Print'), sellingPrice: 123_456 });
+    const eventOn = async (startDate: string, expenses: number, quantity: number) => {
+        const event = await create(request, '/api/events', { name, location: UNBROKEN, startDate, endDate: startDate });
+        await send(request, 'post', `/api/events/${event.id}/expenses`, { label: 'Stand', amount: expenses });
+        if (quantity > 0) await placeOrder(request, `${startDate}T11:00`, [{ product, quantity }]);
+    };
+    await eventOn('2030-05-04', 98_765_432, 1);
+    await eventOn('2030-06-04', 98_765_432, 0);
+    await eventOn('2019-05-04', 12_345_678, 900);
+    await eventOn('2019-06-04', 98_765_432, 1);
+    for (let day = 1; day <= 20; day += 1) {
+        await createEvent(request, { startDate: `2018-03-${String(day).padStart(2, '0')}` });
+    }
+
+    await page.setViewportSize(SIZES.phone);
+    await load(page, '/events');
+    const upcoming = page.getByRole('region', { name: 'À venir' });
+    const past = page.getByRole('region', { name: 'Passés' });
+    await expectNoSideScroll(page, [SIZES.phone, { width: 320, height: 640 }]);
+
+    for (const label of ['Dépenses engagées', 'Résultat']) {
+        await expect(upcoming.getByRole('cell').getByText(label, { exact: true }).first()).toBeVisible();
+    }
+    await expect(upcoming.getByRole('cell').getByText('Résultat', { exact: true })).toHaveCount(1);
+    for (const label of ['Jours', 'Commandes', 'CA', 'Dépenses', 'Résultat', 'Marge', 'Par jour']) {
+        await expect(past.getByRole('cell').getByText(label, { exact: true }).first()).toBeVisible();
+    }
+    for (const label of ['Événement', 'Date', 'Jours', 'Commandes', 'CA', 'Dépenses', 'Résultat', 'Marge', 'Par jour']) {
+        await expect(past.getByRole('columnheader').getByRole('button', { name: label, exact: true })).toBeVisible();
+    }
+    await past.getByRole('button', { name: 'CA', exact: true }).press('Enter');
+    await expect(past.getByRole('columnheader', { name: 'CA', exact: true })).toHaveAttribute('aria-sort', /ascending|descending/);
+    expect(await past.getByRole('table').ariaSnapshot()).not.toContain('cell "CA ');
+
+    await page.setViewportSize(SIZES.desktop);
+    await expect(past.getByRole('cell').getByText('Commandes', { exact: true }).first()).toBeHidden();
+});

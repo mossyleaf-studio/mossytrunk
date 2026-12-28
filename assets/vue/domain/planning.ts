@@ -1,4 +1,5 @@
 import type { OverdueItem } from './lateWork.ts';
+import type { EventRef, EventStatus } from './eventApplication.ts';
 export type StepState = 'done' | 'late' | 'ongoing' | 'waiting' | 'upcoming';
 
 export interface ReleaseOwner {
@@ -23,7 +24,7 @@ export interface Release {
     id: string;
     owner: ReleaseOwner;
     day: string;
-    event: { id: string; name: string } | null;
+    event: EventRef | null;
     past: boolean;
     tight: boolean;
     steps: ScheduledStep[];
@@ -34,7 +35,7 @@ export interface Restock {
     supplier: { id: string; name: string };
     note: string | null;
     day: string;
-    event: { id: string; name: string };
+    event: EventRef;
     readyBy: string;
     leadDays: number;
     orderBy: string;
@@ -78,6 +79,8 @@ export interface PlanningEvent {
     end: string;
     readyBy: string;
     readyDaysBefore: number;
+    status: EventStatus;
+    approximate: boolean;
 }
 
 export type AgendaGroup = 'late' | 'thisWeek' | 'later' | 'waiting';
@@ -98,21 +101,6 @@ export interface Planning {
 export type DesignRelease = { release: Release; inherited: true } | { release: Release | null; inherited: false };
 
 export const releaseOf = (planning: Planning | null, kind: ReleaseOwner['kind'], id: string) => planning?.releases.find((release) => release.owner.kind === kind && release.owner.id === id) ?? null;
-
-export type TargetMoment = 'day' | 'event';
-
-export function targetOf(source?: Pick<Release, 'day' | 'event'> | null): { moment: TargetMoment; day: string; eventId: string } {
-    return {
-        moment: source?.event ? 'event' : 'day',
-        day: source && !source.event ? source.day : '',
-        eventId: source?.event?.id ?? '',
-    };
-}
-
-export const targetPayload = (moment: TargetMoment, day: string, eventId: string) => ({
-    day: moment === 'day' ? day || null : null,
-    eventId: moment === 'event' ? eventId || null : null,
-});
 
 export interface PlanningStepSetting {
     label: string;

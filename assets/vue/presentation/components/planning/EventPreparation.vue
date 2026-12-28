@@ -6,6 +6,7 @@ import BaseCard from '../ui/BaseCard.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import ReleaseTimeline from './ReleaseTimeline.vue';
 import RestockRow from './RestockRow.vue';
+import EventMarks from './EventMarks.vue';
 import { formatDate } from '../../../i18n/useDate.ts';
 import { ownerUrl } from '../../composables/planningLinks.ts';
 import type { EventPreparation, Release, Restock } from '../../../domain/planning.ts';
@@ -13,7 +14,9 @@ import type { EventPreparation, Release, Restock } from '../../../domain/plannin
 const props = withDefaults(defineProps<{
     preparation: EventPreparation;
     canPrepare?: boolean | undefined;
-}>(), { canPrepare: false });
+    canEdit?: boolean | undefined;
+    approximate?: boolean | undefined;
+}>(), { canPrepare: false, canEdit: false, approximate: false });
 const emit = defineEmits<{ prepare: []; 'tick-step': [release: Release, step: string, done: boolean]; 'tick-restock': [item: Restock, done: boolean]; 'edit-restock': [restock: Restock]; 'cancel-restock': [restock: Restock] }>();
 const { t } = useI18n();
 
@@ -29,6 +32,7 @@ const empty = computed(() => props.preparation.releases.length === 0 && props.pr
             <p class="event-preparation__ready">
                 <strong>{{ t('planning.preparation.readyBy', { day: formatDate(preparation.readyBy) }) }}</strong>
                 · {{ preparation.readyDaysBefore === 0 ? t('planning.preparation.sameDay') : t('planning.preparation.margin', preparation.readyDaysBefore) }}
+                <EventMarks :approximate="approximate" />
             </p>
             <EmptyState v-if="empty" :action="canPrepare ? t('planning.restock.prepare') : null" @action="emit('prepare')">{{ t('planning.preparation.empty') }}</EmptyState>
             <section v-if="preparation.releases.length" class="event-preparation__group">
@@ -45,7 +49,7 @@ const empty = computed(() => props.preparation.releases.length === 0 && props.pr
                         v-for="restock in preparation.restocks"
                         :key="restock.id"
                         :restock="restock"
-                        :editable="canPrepare"
+                        :editable="canEdit"
                         @tick="(item, done) => emit('tick-restock', item, done)"
                         @edit="emit('edit-restock', $event)"
                         @cancel="emit('cancel-restock', $event)"

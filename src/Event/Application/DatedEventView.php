@@ -19,10 +19,11 @@ final readonly class DatedEventView
         public ?string $opensOn,
         public string $closing,
         public ?string $closesOn,
+        public string $timing,
     ) {
     }
 
-    public static function of(Event $event): self
+    public static function of(Event $event, \DateTimeImmutable $today): self
     {
         return new self(
             (string) $event->id(),
@@ -35,6 +36,7 @@ final readonly class DatedEventView
             $event->application()->opensOn()?->format('Y-m-d'),
             $event->application()->closing()->value,
             $event->application()->closesOn()?->format('Y-m-d'),
+            $event->timingOn($today)->value,
         );
     }
 }

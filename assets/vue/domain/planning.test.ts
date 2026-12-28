@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { releaseOf, targetOf, targetPayload, type Planning, type Release } from './planning.ts';
+import { releaseOf, type Planning, type Release } from './planning.ts';
+import { targetOf, targetPayload } from './target.ts';
 
 const release = (kind: 'collection' | 'design', id: string): Release => ({ id: `r-${kind}-${id}`, owner: { kind, id, name: id }, day: '2026-05-10', event: null, past: false, tight: false, steps: [] });
 const planning: Planning = { today: '2026-05-01', events: [], releases: [release('design', 'a'), release('collection', 'a')], restocks: [], commissions: [], overdue: [], late: [], thisWeek: [], later: [], waiting: [] };
@@ -14,7 +15,7 @@ describe('releaseOf', () => {
 
 describe('release target', () => {
     it('opens on the event of the release, else on its day', () => {
-        expect(targetOf({ day: '2026-05-10', event: { id: 'e', name: 'Event' } })).toEqual({ moment: 'event', day: '', eventId: 'e' });
+        expect(targetOf({ day: '2026-05-10', event: { id: 'e', name: 'Event', start: '2026-05-10', end: '2026-05-10', status: 'confirmed', approximate: false } })).toEqual({ moment: 'event', day: '', eventId: 'e' });
         expect(targetOf({ day: '2026-05-10', event: null })).toEqual({ moment: 'day', day: '2026-05-10', eventId: '' });
         expect(targetOf(null)).toEqual({ moment: 'day', day: '', eventId: '' });
     });

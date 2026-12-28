@@ -28,6 +28,8 @@ final class EventStatusApiTest extends WebTestCase
         self::assertSame(['to_apply', true, '2027-07-01', '2027-07-31', null, 'day', '2026-12-20', null], [$event['status'], $event['approximate'], $event['startDate'], $event['endDate'], $event['opensOn'], $event['closing'], $event['closesOn'], $event['applicationLink']]);
         self::assertSame([$id], array_column(self::read($client, '/api/events/unconfirmed'), 'id'));
         self::assertSame([], self::read($client, '/api/events'));
+        self::schedule($client, ['startDate' => '2020-07-01', 'endDate' => '2020-07-31', 'closing' => 'not_announced', 'closesOn' => null] + self::JULY);
+        self::assertSame(['past', 'upcoming'], array_column(self::read($client, '/api/events/unconfirmed'), 'timing', null));
 
         foreach (['until_event', 'not_announced'] as $closing) {
             $client->jsonRequest('PUT', "/api/events/$id", ['closing' => $closing, 'applicationLink' => ' https://example.org/apply '] + self::JULY);

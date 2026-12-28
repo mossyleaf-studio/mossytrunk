@@ -14,16 +14,18 @@ final readonly class ReplanOption
         public string $choice,
         public ?Ulid $eventId,
         public ?string $event,
+        public ?string $status,
+        public bool $approximate,
         public \DateTimeImmutable $day,
         public \DateTimeImmutable $lastDay,
     ) {
     }
 
     /**
-     * @return array{choice: string, event: ?string, day: string}
+     * @return array{choice: string, event: ?string, status: ?string, approximate: bool, day: string}
      */
     public function view(): array
     {
-        return ['choice' => $this->choice, 'event' => $this->event, 'day' => $this->day->format('Y-m-d')];
+        return ['choice' => $this->choice, 'event' => $this->event, 'status' => $this->status, 'approximate' => $this->approximate, 'day' => $this->day->format('Y-m-d')];
     }
 }

@@ -6,6 +6,7 @@ import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import ConfirmButton from '../ui/ConfirmButton.vue';
 import IconButton from '../ui/IconButton.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
+import EventMarks from './EventMarks.vue';
 import { formatDate, formatDateSpan, formatDays } from '../../../i18n/useDate.ts';
 import type { Release, StepState } from '../../../domain/planning.ts';
 
@@ -29,6 +30,7 @@ const TONES: Record<StepState, 'danger' | 'warning' | 'neutral' | 'success'> = {
                 <CalendarClock size="1rem" aria-hidden="true" />
                 {{ t('planning.timeline.releaseOn', { day: formatDate(release.day) }) }}
                 <span v-if="release.event" class="release-timeline__event">· {{ release.event.name }}</span>
+                <EventMarks :status="release.event?.status" :approximate="release.event?.approximate" />
             </p>
             <StatusBadge v-if="release.tight" tone="danger">{{ t('planning.timeline.tight') }}</StatusBadge>
             <div v-if="editable" class="release-timeline__actions">
@@ -62,7 +64,7 @@ const TONES: Record<StepState, 'danger' | 'warning' | 'neutral' | 'success'> = {
 <style scoped>
 .release-timeline { container-type: inline-size; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); }
 .release-timeline__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.release-timeline__release { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; margin: 0; color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
+.release-timeline__release { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; margin: 0; color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
 .release-timeline__release svg { flex: none; }
 .release-timeline__event { color: var(--color-muted); font-weight: 400; }
 .release-timeline__actions { display: flex; align-items: center; gap: var(--space-3); }
