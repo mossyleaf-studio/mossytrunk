@@ -71,6 +71,13 @@ final class EventTest extends TestCase
         $event->removeDonation($box->id());
     }
 
+    public function testANewEventHasPriorityZeroAndNothingElse(): void
+    {
+        $assessment = Event::schedule(TestWorkspace::get(), 'Japan Expo', 'Villepinte', self::period())->assessment();
+
+        self::assertSame([0, null, null], [$assessment->priority, $assessment->attendance, $assessment->notes]);
+    }
+
     #[TestWith([-1, null])]
     #[TestWith([0, -1])]
     public function testThePriorityAndTheAttendanceAreNotNegative(int $priority, ?int $attendance): void

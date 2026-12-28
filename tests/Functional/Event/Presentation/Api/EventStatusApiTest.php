@@ -120,7 +120,7 @@ final class EventStatusApiTest extends WebTestCase
         }
 
         foreach ($entityManager->getClassMetadata(Event::class)->fieldMappings as $mapping) {
-            if ('string' === $mapping->type || 'date_immutable' === $mapping->type) {
+            if (\in_array($mapping->type, ['string', 'text', 'integer', 'date_immutable'], true)) {
                 self::assertSame($columns[$mapping->columnName], [$mapping->length ?? null, $mapping->nullable ?? false], $mapping->columnName);
             }
         }
