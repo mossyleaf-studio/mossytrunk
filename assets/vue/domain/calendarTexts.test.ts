@@ -14,7 +14,13 @@ describe('calendar texts', () => {
     it('writes a closing day above its edge, ending on it, when the event follows', () => {
         const closing: TextWanted = { text: '20 déc.', from: 200, to: 200, sides: ['right', 'above', 'below'] };
 
-        expect(placeTexts([{ from: 100, to: 200 }, { from: 201, to: 210 }], [closing], 365)[0]).toEqual({ side: 'above', at: 172, end: false });
+        expect(placeTexts([{ from: 100, to: 200 }, { from: 201, to: 210 }], [closing], 365)[0]).toEqual({ side: 'above', at: 169, end: false });
+    });
+
+    it('counts the padding of a text before a mark of the last month', () => {
+        const closing: TextWanted = { text: '1 Nov', from: 335, to: 335, sides: ['right', 'above', 'below'] };
+
+        expect(placeTexts([{ from: 200, to: 335 }, { from: 359, to: 365 }], [closing], 365)[0]?.side).toBe('above');
     });
 
     it('anchors a text of the last days on the right edge', () => {

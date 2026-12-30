@@ -71,7 +71,7 @@ describe('calendar row', () => {
         const near = row({ opensOn: '2027-01-10', closing: 'day', closesOn: '2027-04-10', startDate: '2027-04-20', endDate: '2027-04-21' });
 
         const edge = 131;
-        expect(near.texts[1]).toMatchObject({ at: edge - '2027-04-10'.length * 4, side: 'above' });
+        expect(near.texts[1]).toMatchObject({ at: edge - '2027-04-10'.length * 4 - 3, side: 'above' });
         expect(near.marks[0]?.stop).toBe(near.marks[1]?.from);
     });
 

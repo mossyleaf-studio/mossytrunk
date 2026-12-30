@@ -40,7 +40,7 @@ export function placeTexts(marks: Span[], wanted: TextWanted[], days: number): T
     const lineOf = (side: Side) => (side === 'above' || side === 'below' ? side : 'middle');
 
     return wanted.map((text) => {
-        const width = text.text.length * CHAR_DAYS;
+        const width = text.text.length * CHAR_DAYS + GAP_DAYS;
         const tried = text.sides.flatMap((side) => candidates(side, text, width, days));
         const free = tried.find((place) => place.from >= 0 && place.to <= days && !taken[lineOf(place.side)].some((other) => meets(place, other)));
         const place = free ?? candidates('below', text, width, days)[0] ?? { side: 'below', at: 0, end: false, from: 0, to: width };
