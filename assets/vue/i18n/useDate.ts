@@ -1,4 +1,4 @@
-import { intlLocale, perLocale } from './locale.ts';
+import { perLocale } from './locale.ts';
 import { BUSINESS_TIME_ZONE, daysBetween, localDay } from '../domain/days.ts';
 
 const dateFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: BUSINESS_TIME_ZONE }));
