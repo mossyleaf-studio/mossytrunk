@@ -108,11 +108,7 @@ class Event
     {
         $this->ensureExpensesFit($terms->period);
         $this->period = $terms->period;
-        $this->sentOn = match ($terms->status) {
-            EventStatus::ToApply => null,
-            EventStatus::Applied => $this->sentOn ?? (EventStatus::Applied === $this->status ? null : $terms->today),
-            default => $this->sentOn,
-        };
+        $this->sentOn = $terms->status->sentOnAfter($this->status, $this->sentOn, $terms->today);
         $this->status = $terms->status;
         $this->approximate = $terms->approximate;
         $this->application = $terms->application;
@@ -266,11 +262,6 @@ class Event
     public function period(): DateRange
     {
         return $this->period;
-    }
-
-    public function startsIn(int $year): bool
-    {
-        return (int) $this->period->start()->format('Y') === $year;
     }
 
     /**

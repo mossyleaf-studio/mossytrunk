@@ -45,6 +45,11 @@ final readonly class DateRange
         return $this->end;
     }
 
+    public function startsIn(int $year): bool
+    {
+        return (int) $this->start->format('Y') === $year;
+    }
+
     public function days(): int
     {
         return $this->start->diff($this->end)->days + 1;

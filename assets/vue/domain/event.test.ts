@@ -91,7 +91,7 @@ describe('withStatus', () => {
         opensOn: '2026-01-01', closing: 'day' as const, closesOn: '2026-02-01', applicationLink: 'https://example.org', priority: 2, attendance: 0, notes: 'a\nb',
     };
     const applied: EventDetail = {
-        ...terms, status: 'applied', id: 'fair', timing: 'upcoming', readyBy: '2027-06-26', expenses: [], expensesTotal: zero, donations: [], donationsTotal: zero,
+        ...terms, status: 'applied', id: 'fair', timing: 'upcoming', readyBy: '2027-06-26', expenses: [], expensesTotal: zero, donations: [], donationsTotal: zero, sentOn: null,
     };
 
     it('changes the status and nothing else', () => {

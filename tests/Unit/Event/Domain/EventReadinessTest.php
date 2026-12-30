@@ -46,8 +46,8 @@ final class EventReadinessTest extends TestCase
         $loaded->getProperty('end')->setValue($range, new \DateTimeImmutable('2027-01-02', $tokyo));
         new \ReflectionProperty(Event::class, 'period')->setValue($event, $range);
 
-        self::assertTrue($event->startsIn(2027));
-        self::assertFalse($event->startsIn(2026));
+        self::assertTrue($event->period()->startsIn(2027));
+        self::assertFalse($event->period()->startsIn(2026));
     }
 
     public function testItsOwnMarginWinsOverTheWorkspaceOne(): void
