@@ -76,6 +76,7 @@ body:has(.popover[inert]) { pointer-events: auto !important; }
 .control--medium { max-width: 16rem; }
 .form-field__control > :is(input, textarea):focus, .control:focus-visible, .control:has(:focus-visible), .control[data-state="open"] { outline: none; border-color: var(--color-accent); box-shadow: var(--focus-ring); }
 .control[data-invalid] { border-color: var(--color-danger); }
+fieldset:disabled :is(.control, .form-field__control > :is(input, textarea)) { background: var(--color-border); color: var(--color-muted); cursor: not-allowed; }
 
 .chip {
     display: inline-flex;

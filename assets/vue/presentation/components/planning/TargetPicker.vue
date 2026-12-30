@@ -25,6 +25,7 @@ const props = withDefaults(defineProps<{
     unconfirmed?: UnconfirmedEvent[] | undefined;
     eventsLoaded?: boolean | undefined;
     loadError?: Error | null | undefined;
+    disabled: boolean;
 }>(), { event: null, eventsLoaded: false, loadError: null, unconfirmed: () => [] });
 const emit = defineEmits<{ retry: [] }>();
 const moment = defineModel<TargetMoment>('moment', { required: true });
@@ -66,7 +67,7 @@ watch([frame, () => offered.value.length], () => {
         <div v-if="moment === 'day'" class="reveal">
             <div>
                 <FormField as="group" :label="dayLabel">
-                    <BaseDatePicker required v-model="day" />
+                    <BaseDatePicker :disabled="disabled" required v-model="day" />
                 </FormField>
             </div>
         </div>

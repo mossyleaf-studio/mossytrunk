@@ -31,7 +31,7 @@ const { t } = useI18n();
 const LabelledDateRangePickerCalendar: CalendarPart<typeof DateRangePickerCalendar> = DateRangePickerCalendar;
 const segmentAria = useDateSegmentAria();
 
-withDefaults(defineProps<{ invalid?: boolean }>(), { invalid: false });
+withDefaults(defineProps<{ invalid?: boolean; disabled?: boolean }>(), { invalid: false, disabled: false });
 const start = defineModel<string>('start', { default: '' });
 const end = defineModel<string>('end', { default: '' });
 
@@ -47,7 +47,7 @@ const range = computed({
 </script>
 
 <template>
-    <DateRangePickerRoot v-model="range" :week-starts-on="1" fixed-weeks close-on-select>
+    <DateRangePickerRoot v-model="range" :week-starts-on="1" fixed-weeks close-on-select :disabled="disabled">
         <DateRangePickerField v-slot="{ segments }" class="control date-picker__field" :data-invalid="invalid || undefined">
             <template v-for="item in segments.start" :key="`start-${item.part}`">
                 <DateRangePickerInput v-if="item.part === 'literal'" :part="item.part" type="start" class="date-picker__literal">{{ item.value }}</DateRangePickerInput>

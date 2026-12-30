@@ -7,7 +7,7 @@ import FormField from '../ui/FormField.vue';
 import RadioCard from '../ui/RadioCard.vue';
 import { APPLICATION_CLOSINGS, type ApplicationClosing } from '../../../domain/eventApplication.ts';
 
-defineProps<{ errors: Record<string, string | undefined> }>();
+defineProps<{ errors: Record<string, string | undefined>; disabled: boolean }>();
 const opensOn = defineModel<string>('opensOn', { required: true });
 const closing = defineModel<ApplicationClosing>('closing', { required: true });
 const closesOn = defineModel<string>('closesOn', { required: true });
@@ -17,7 +17,7 @@ const { t } = useI18n();
 
 <template>
     <FormField as="group" :label="t('events.form.opensOn')" :error="errors['opensOn']" :hint="t('events.form.opensOnHint')" optional>
-        <BaseDatePicker v-model="opensOn" />
+        <BaseDatePicker :disabled="disabled" v-model="opensOn" />
     </FormField>
     <FormField as="group" :label="t('events.form.closing')" :error="errors['closing']">
         <RadioGroupRoot :model-value="closing" @update:model-value="closing = oneOf(APPLICATION_CLOSINGS, $event, closing)" class="application-fields__closings" :aria-label="t('events.form.closing')">
@@ -26,7 +26,7 @@ const { t } = useI18n();
                 <div v-if="closing === 'day'" class="reveal">
                     <div>
                         <FormField as="group" :label="t('events.form.closesOn')" :error="errors['closesOn']">
-                            <BaseDatePicker v-model="closesOn" />
+                            <BaseDatePicker :disabled="disabled" v-model="closesOn" />
                         </FormField>
                     </div>
                 </div>

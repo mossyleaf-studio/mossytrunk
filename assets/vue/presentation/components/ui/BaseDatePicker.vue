@@ -30,7 +30,7 @@ const { t } = useI18n();
 const LabelledDatePickerCalendar: CalendarPart<typeof DatePickerCalendar> = DatePickerCalendar;
 const segmentAria = useDateSegmentAria();
 
-const props = withDefaults(defineProps<{ withTime?: boolean; required?: boolean }>(), { withTime: false, required: false });
+const props = withDefaults(defineProps<{ withTime?: boolean; required?: boolean; disabled?: boolean }>(), { withTime: false, required: false, disabled: false });
 const model = defineModel<string>({ default: '' });
 const open = ref(false);
 
@@ -59,6 +59,7 @@ function clear({ currentTarget }: MouseEvent) {
         @update:model-value="date = $event"
         v-model:open="open"
         prevent-deselect
+        :disabled="disabled"
         :granularity="withTime ? 'minute' : 'day'"
         :hour-cycle="24"
         :week-starts-on="1"
