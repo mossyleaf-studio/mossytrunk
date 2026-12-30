@@ -201,7 +201,7 @@ class GoneLabelsRuleTest(unittest.TestCase):
         message = {FR: {"a": "Ancien libellé"}}
 
         self.assertEqual([], self.scan(message, {FR: {}}, {MAP: "\"Ancien libellé\""}, git=False))
-        self.assertEqual([], self.scan(message, {}, {MAP: "\"Libellé inconnu\""}))
+        self.assertEqual([], self.scan(message, {}, {MAP: "\"Ancien libellé\""}))
 
 
 if __name__ == "__main__":

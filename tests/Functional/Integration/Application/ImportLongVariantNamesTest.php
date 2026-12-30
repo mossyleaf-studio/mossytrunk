@@ -71,9 +71,7 @@ final class ImportLongVariantNamesTest extends KernelTestCase
         $this->willSell(['TX-LONG' => ['Card', $format.' · '.str_repeat('z', 150)], 'TX-PIN' => ['Pin', null]]);
 
         self::assertSame(2, $this->import()->ordersImported);
-        foreach ($this->variantsOf('Card') as $variant) {
-            self::assertLessThanOrEqual(100, mb_strlen($variant));
-        }
+        self::assertContains(str_repeat('f', 91).'~43f0f744', $this->variantsOf('Card'));
     }
 
     public function testALongVariantAlreadyHeldIsMatched(): void
