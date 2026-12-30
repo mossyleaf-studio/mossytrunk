@@ -295,7 +295,7 @@ test('the calendar shows an application and its event on one row and keeps its p
     await expect(page.getByRole('link', { name: 'Calendrier', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(row).toContainText('Mêmes jours');
     await expect(row).toContainText(/Lyon, 1er \S+ \d{4}/);
-    await expect(page.getByRole('heading', { level: 2, name: /^\p{Lu}.+ \d{4} – / })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /^\p{Lu}.+ \d{4} – /u })).toBeVisible();
     const closing = row.locator('.event-calendar__text--application');
     await expect(closing).toHaveText(/^1er /);
     await expect(closing).toHaveCSS('font-weight', '600');
