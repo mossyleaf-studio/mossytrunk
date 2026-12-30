@@ -507,5 +507,5 @@ test('a refused event says its release is still linked until another date is cho
     await dialog.getByRole('button', { name: 'Enregistrer la sortie', exact: true }).click();
     await expect(linked).toHaveCount(0);
     await expect(dialog).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => (document.activeElement === document.body ? '' : document.activeElement?.textContent?.trim()))).toBeTruthy();
+    await expect.poll(() => page.evaluate(() => (document.activeElement === document.body ? '' : document.activeElement?.textContent.trim()))).toBeTruthy();
 });
