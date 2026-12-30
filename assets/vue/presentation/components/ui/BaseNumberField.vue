@@ -17,7 +17,7 @@ function readBeforeStep(event: Event): void {
 </script>
 
 <template>
-    <NumberFieldRoot v-bind="{ ...(modelValue === undefined ? {} : { modelValue }), ...(exact ? { formatOptions: { maximumFractionDigits: 20 } } : {}) }" @update:model-value="emit('update:modelValue', $event)" :locale="intlLocale()" :allow-invalid="exact" class="control number-field" @pointerdown.capture="readBeforeStep">
+    <NumberFieldRoot v-bind="{ ...(modelValue === undefined ? {} : { modelValue }), ...(exact ? { formatOptions: { maximumFractionDigits: 20 } } : {}) }" @update:model-value="emit('update:modelValue', $event)" :locale="intlLocale()" :allow-invalid="exact" disable-wheel-change class="control number-field" @pointerdown.capture="readBeforeStep">
         <NumberFieldInput as-child :aria-label="label"><input class="number-field__input" :placeholder="placeholder" v-bind="decimalEntry"></NumberFieldInput>
         <NumberFieldDecrement class="number-field__step number-field__step--decrement" :aria-label="t('ui.number.decrement')"><Minus size="0.875rem" aria-hidden="true" /></NumberFieldDecrement>
         <NumberFieldIncrement class="number-field__step" :aria-label="t('ui.number.increment')"><Plus size="0.875rem" aria-hidden="true" /></NumberFieldIncrement>
