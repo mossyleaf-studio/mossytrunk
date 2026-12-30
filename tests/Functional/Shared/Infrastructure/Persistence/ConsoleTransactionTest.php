@@ -86,7 +86,8 @@ final class ConsoleTransactionTest extends KernelTestCase
         try {
             $listener->finish(new ConsoleTerminateEvent($this->command, new ArrayInput([]), new NullOutput(), Command::SUCCESS));
             self::fail('The commit failure should be raised.');
-        } catch (\RuntimeException) {
+        } catch (\RuntimeException $failure) {
+            self::assertSame('flush failed', $failure->getMessage());
         }
 
         self::assertFalse($this->connection->isTransactionActive());

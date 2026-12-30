@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Shared\Presentation\Api;
 
+use App\Tests\Support\CreatesProducts;
 use App\Tests\Support\SignsInClient;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class ImpossibleDatesTest extends WebTestCase
 {
+    use CreatesProducts;
     use SignsInClient;
 
     private const string ULID = '01J00000000000000000000000';
@@ -52,10 +55,13 @@ final class ImpossibleDatesTest extends WebTestCase
     public function testAnOrderPlacedAtAValidMomentWithOrWithoutSecondsIsAccepted(): void
     {
         $client = self::signedInClient();
+        self::openTransaction();
+        $badge = self::createProduct('Badge', 300);
+        self::getContainer()->get(Connection::class)->commit();
 
         foreach (['2026-07-10T15:30', '2026-07-10T15:30:12'] as $placedAt) {
-            $client->jsonRequest('POST', '/api/orders/preview', ['placedAt' => $placedAt, 'lines' => [['productId' => self::ULID, 'variant' => null, 'quantity' => 1]]]);
-            self::assertStringNotContainsString('placedAt: ', (string) $client->getResponse()->getContent());
+            $client->jsonRequest('POST', '/api/orders/preview', ['placedAt' => $placedAt, 'lines' => [['productId' => $badge, 'variant' => null, 'quantity' => 1]]]);
+            self::assertResponseStatusCodeSame(200);
         }
     }
 }

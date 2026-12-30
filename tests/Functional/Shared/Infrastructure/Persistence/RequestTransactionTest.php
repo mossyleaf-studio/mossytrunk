@@ -98,7 +98,8 @@ final class RequestTransactionTest extends KernelTestCase
         try {
             $listener->commit(new ResponseEvent($this->httpKernel, $request, HttpKernelInterface::MAIN_REQUEST, new Response()));
             self::fail('The commit failure should reach the kernel.');
-        } catch (\RuntimeException) {
+        } catch (\RuntimeException $failure) {
+            self::assertSame('flush failed', $failure->getMessage());
         }
 
         self::assertFalse($this->connection->isTransactionActive());

@@ -48,7 +48,8 @@ final class DbalSyncLockTest extends KernelTestCase
         try {
             self::getContainer()->get(DbalSyncLock::class)->run(static fn () => throw new \RuntimeException('boom'));
             self::fail('The failure should be passed on.');
-        } catch (\RuntimeException) {
+        } catch (\RuntimeException $failure) {
+            self::assertSame('boom', $failure->getMessage());
         }
 
         self::assertTrue($elsewhere->fetchOne(self::TRY_LOCK, [\sprintf('mossydew running %s', $workspace)]));

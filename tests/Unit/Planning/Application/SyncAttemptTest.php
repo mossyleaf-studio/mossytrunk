@@ -58,8 +58,15 @@ final class SyncAttemptTest extends TestCase
     {
         $links = self::createStub(MossyDewLinkRepository::class);
         $record = new SyncRecord(self::createStub(AtomicChange::class), self::createStub(WorkspaceContext::class), $links);
-        $attempt = new SyncAttempt($record, new MockClock(), self::createStub(LoggerInterface::class), $links, self::createStub(LoadedAggregates::class));
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method('error');
+        $attempt = new SyncAttempt($record, new MockClock(), $logger, $links, self::createStub(LoadedAggregates::class));
+        $ran = false;
 
-        self::assertFalse($attempt(new Ulid(), static fn () => self::fail('No link, no step.')));
+        $succeeded = $attempt(new Ulid(), static function () use (&$ran): void {
+            $ran = true;
+        });
+
+        self::assertSame([false, false], [$succeeded, $ran]);
     }
 }
