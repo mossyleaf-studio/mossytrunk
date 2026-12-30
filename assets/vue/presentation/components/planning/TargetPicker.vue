@@ -95,7 +95,8 @@ watch([frame, () => offered.value.length], () => {
 .target-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-2); }
 .target-picker__frame { position: relative; max-height: 16rem; overflow-y: auto; padding: var(--space-1); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); }
 .target-picker__events { display: flex; flex-direction: column; gap: var(--space-1); }
-.target-picker__events .target-picker__event { border: 0; }
+.target-picker__frame :deep(.target-picker__event) { border: 0; }
+.target-picker__frame :deep(.target-picker__event:hover:not([data-disabled])) { background: var(--color-bg); }
 .target-picker__text { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .target-picker__name { font-weight: 500; }
 .target-picker__meta { color: var(--color-muted); font-size: var(--font-size-sm); }

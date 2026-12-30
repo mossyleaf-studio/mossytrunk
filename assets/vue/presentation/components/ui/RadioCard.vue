@@ -30,7 +30,7 @@ withDefaults(defineProps<{ description?: string | undefined }>(), { description:
 .radio-card__title { font-weight: 500; }
 .radio-card__description { color: var(--color-muted); font-size: var(--font-size-sm); }
 
-.radio-card:hover:not([data-disabled]) { border-color: var(--color-border-strong); }
+.radio-card:hover:not([data-disabled], [data-state='checked']) { border-color: var(--color-border-strong); }
 .radio-card[data-disabled], .radio-card:disabled { opacity: 0.6; cursor: not-allowed; }
 .radio-card[data-state='checked'] { border-color: var(--color-ink); background: var(--color-bg); }
 

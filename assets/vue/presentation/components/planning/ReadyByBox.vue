@@ -29,13 +29,7 @@ const texts = computed(() => {
 <template>
     <LoadFailure v-if="loadError" :error="loadError" @retry="load" />
     <div aria-live="polite" aria-atomic="true">
-        <Transition name="reveal">
-            <div v-if="texts" class="reveal">
-                <div>
-                    <p class="ready-by-box"><strong>{{ texts.title }}</strong><span class="ready-by-box__detail">{{ texts.detail }}</span></p>
-                </div>
-            </div>
-        </Transition>
+        <p v-if="texts" class="ready-by-box"><strong>{{ texts.title }}</strong><span class="ready-by-box__detail">{{ texts.detail }}</span></p>
     </div>
 </template>
 
