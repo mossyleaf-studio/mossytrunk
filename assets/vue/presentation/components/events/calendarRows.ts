@@ -1,5 +1,5 @@
 import { t } from '../../../i18n/index.ts';
-import { capitalize, formatDate, formatDayMonth, formatDayRange, formatMonthName, fromToday } from '../../../i18n/useDate.ts';
+import { capitalize, formatDate, formatDayMonth, formatDayRange, formatMonthName, formatNearDay, fromToday } from '../../../i18n/useDate.ts';
 import { eventDates, priorityText } from './eventTexts.ts';
 import { overlapsOf, readingOf, type Period, type Reading } from '../../../domain/eventCalendar.ts';
 import { drawnApplication, toneOf, type Shape } from '../../../domain/calendarMarks.ts';
@@ -88,6 +88,7 @@ function textsOf(event: UnconfirmedEvent, marks: CalendarMark[], period: Period)
 }
 
 function readingText(reading: Reading): string {
+    if (reading.kind === 'sent' || reading.kind === 'none') return '';
     if (reading.kind === 'opens') return t('events.calendar.reading.opens', { day: formatDate(reading.day) });
     if (reading.kind !== 'daysLeft') return t(`events.calendar.reading.${reading.kind}`);
 
@@ -105,7 +106,7 @@ function overlapTexts(event: UnconfirmedEvent, all: UnconfirmedEvent[]): string[
 }
 
 function statusReading(event: UnconfirmedEvent, today: string): string {
-    if (event.status === 'applied') return t('events.calendar.reading.waiting');
+    if (event.status === 'applied') return event.sentOn ? t('events.calendar.reading.sent', { day: formatNearDay(event.sentOn, today) }) : t('events.calendar.reading.waiting');
     if (event.endDate < today) return capitalize(fromToday(event.endDate, noon(today)));
 
     return event.startDate <= today ? t('events.list.ongoing') : capitalize(fromToday(event.startDate, noon(today)));

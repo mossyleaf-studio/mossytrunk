@@ -123,7 +123,12 @@
         "sameDay": "the same day",
         "releases": "Releases",
         "restocks": "Restocks",
-        "empty": "Nothing to prepare for this event yet."
+        "empty": "Nothing to prepare for this event yet.",
+        "editRelease": "Edit the release",
+        "otherDate": "Choose another date",
+        "refused": "The event is refused. The release is still linked to it.",
+        "dropped": "The event is dropped. The release is still linked to it.",
+        "readyEstimate": "Ready on {day}, {margin} (estimate: {start}, while the days are unknown)"
     },
     "overview": {
         "title": "Overview",

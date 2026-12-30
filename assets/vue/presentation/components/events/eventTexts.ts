@@ -1,6 +1,8 @@
+import { Check, Send, X } from '@lucide/vue';
 import { t } from '../../../i18n/index.ts';
-import { formatDate, formatDateSpan, formatLongMonth } from '../../../i18n/useDate.ts';
+import { formatDate, formatDateSpan, formatLongMonth, formatNearDay } from '../../../i18n/useDate.ts';
 import { intlLocale } from '../../../i18n/locale.ts';
+import type { Reading } from '../../../domain/eventCalendar.ts';
 import { isCalledOff, type EventApplication, type EventStatus } from '../../../domain/eventApplication.ts';
 
 export const eventDates = (event: { startDate: string; endDate: string; approximate?: boolean }) => (event.approximate
@@ -24,6 +26,23 @@ export const STATUS_TONES: Record<EventStatus, 'neutral' | 'warning' | 'danger' 
     confirmed: 'success',
     refused: 'danger',
     dropped: 'neutral',
+};
+
+export const STATUS_ICONS = { to_apply: null, applied: Send, confirmed: Check, refused: X, dropped: X };
+
+export function shortReading(reading: Reading, today: string): string {
+    if (reading.kind === 'opens' || reading.kind === 'sent') return t(`events.reading.${reading.kind}`, { day: formatNearDay(reading.day, today) });
+    if (reading.kind === 'none') return '—';
+    if (reading.kind !== 'daysLeft') return t(`events.reading.${reading.kind}`);
+    if (reading.days > 1) return t('events.reading.daysLeft', { n: reading.days });
+
+    return t(reading.days === 0 ? 'events.reading.lastDay' : 'events.reading.tomorrow');
+}
+
+export const inDaysText = (days: number) => {
+    if (days > 1) return t('events.application.inDays', { n: days });
+
+    return t(days === 0 ? 'events.application.today' : 'events.application.tomorrow');
 };
 
 export function eventMark(status: EventStatus | null | undefined) {

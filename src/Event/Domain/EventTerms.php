@@ -17,6 +17,7 @@ final readonly class EventTerms
         public EventStatus $status = EventStatus::Confirmed,
         public bool $approximate = false,
         ?EventApplication $application = null,
+        public ?\DateTimeImmutable $today = null,
     ) {
         if ($approximate && EventStatus::Confirmed === $status) {
             throw new ConfirmingApproximateDates();

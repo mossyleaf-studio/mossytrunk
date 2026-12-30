@@ -1,4 +1,4 @@
-import { perLocale } from './locale.ts';
+import { intlLocale, perLocale } from './locale.ts';
 import { BUSINESS_TIME_ZONE, daysBetween, localDay } from '../domain/days.ts';
 
 const dateFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: BUSINESS_TIME_ZONE }));
@@ -75,4 +75,21 @@ const monthNameFormatter = perLocale((locale: string) => new Intl.DateTimeFormat
 
 export function formatMonthName(iso: string) {
     return monthNameFormatter().format(new Date(iso));
+}
+
+const shortDayFormatters = {
+    short: perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })),
+    shortYear: perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })),
+    long: perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' })),
+    longYear: perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })),
+};
+
+export function formatNearDay(iso: string, today: string, month: 'short' | 'long' = 'short') {
+    const yearFrom = (years: number) => `${Number(today.slice(0, 4)) + years}${today.slice(4)}`;
+    const near = iso > yearFrom(-1) && iso < yearFrom(1);
+    const french = intlLocale().startsWith('fr');
+
+    return shortDayFormatters[near ? month : `${month}Year` as const]().formatToParts(new Date(iso))
+        .map(({ type, value }) => (french && type === 'day' && value === '1' ? '1er' : value))
+        .join('');
 }

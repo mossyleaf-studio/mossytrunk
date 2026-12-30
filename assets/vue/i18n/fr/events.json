@@ -34,9 +34,9 @@
             "applied": "J'ai candidaté",
             "dropped": "Abandonner",
             "confirmed": "Accepté",
-            "refused": "Refusé"
+            "refused": "Refusé",
+            "to_apply": "Revenir à « À candidater »"
         },
-        "exactDays": "Jours exacts de l'événement",
         "confirm": "Confirmer l'événement",
         "notes": "Notes"
     },
@@ -173,18 +173,31 @@
         "dropped": "Abandonné"
     },
     "dates": {
-        "approximate": "{month} (dates approximatives)"
+        "approximate": "{month} (jours à préciser)"
     },
     "unconfirmed": {
-        "status": "Statut",
-        "applications": "Candidatures"
+        "applications": "Candidature"
     },
     "application": {
         "opensOn": "Candidatures ouvertes le {day}",
         "closesOn": "Candidatures jusqu'au {day}",
         "until_event": "Candidatures ouvertes jusqu'à l'événement",
         "not_announced": "Date de clôture à chercher",
-        "link": "Formulaire de candidature"
+        "link": "Formulaire de candidature",
+        "title": "Candidature",
+        "opening": "Ouverture",
+        "closing": "Fermeture",
+        "sent": "Envoyée",
+        "form": "Formulaire",
+        "openForm": "Ouvrir le formulaire",
+        "unknownDay": "Inconnue",
+        "unknownForm": "Inconnu",
+        "notYet": "Pas encore",
+        "untilTheEvent": "Jusqu'à l'événement",
+        "inDays": "dans {n} jours",
+        "today": "aujourd'hui",
+        "tomorrow": "demain",
+        "askDays": "Quels jours a lieu {name} ? Il faut les jours précis pour confirmer."
     },
     "calendar": {
         "title": "Calendrier",
@@ -210,7 +223,8 @@
             "untilEvent": "Ouvertes jusqu'à l'événement",
             "openUnknown": "Ouvertes, clôture non annoncée",
             "unknown": "Dates non annoncées",
-            "waiting": "En attente de réponse"
+            "waiting": "En attente de réponse",
+            "sent": "Envoyée le {day}"
         },
         "overlap": "Mêmes jours que {names}",
         "maybeOverlap": "Chevauche peut-être {names}",
@@ -238,5 +252,17 @@
     "facts": {
         "priority": "Priorité {value}",
         "attendance": "Fréquentation : {value}"
+    },
+    "reading": {
+        "closed": "candidatures closes",
+        "opens": "ouvre le {day}",
+        "daysLeft": "ferme dans {n} jours",
+        "lastDay": "ferme aujourd'hui",
+        "tomorrow": "ferme demain",
+        "untilEvent": "jusqu'à l'événement",
+        "openUnknown": "ouverte, fermeture non annoncée",
+        "unknown": "dates non annoncées",
+        "sent": "envoyée le {day}",
+        "waiting": "en attente de réponse"
     }
 }

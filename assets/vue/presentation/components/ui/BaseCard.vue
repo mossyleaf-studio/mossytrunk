@@ -40,5 +40,5 @@ withDefaults(defineProps<{ title?: string | null | undefined }>(), { title: null
     color: var(--color-ink);
 }
 
-.card__actions { display: flex; gap: var(--space-2); align-items: center; }
+.card__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 </style>

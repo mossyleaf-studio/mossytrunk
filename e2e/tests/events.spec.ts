@@ -252,8 +252,8 @@ test('an event to apply to is kept by month, then confirmed from its page', asyn
 
     const row = page.getByRole('row', { name });
     await expect(row).toContainText('À candidater');
-    await expect(row).toContainText('dates approximatives');
-    await expect(row).toContainText("Candidatures jusqu'au");
+    await expect(row).toContainText('jours à préciser');
+    await expect(row).toContainText('candidatures closes');
     await row.getByRole('link', { name }).click();
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toHaveCount(0);
@@ -401,6 +401,51 @@ test('an application and its answer are each recorded in one click', async ({ pa
     await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Modifier', exact: true })).toBeFocused();
     for (const name of ["J'ai candidaté", 'Abandonner', 'Accepté', 'Refusé']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+});
+
+test('an application is refused or dropped, taken back to apply, and the focus stays on the page', async ({ page, request }) => {
+    const day = uniqueDay();
+    const event = await readJson(await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: day, endDate: day, status: 'to_apply', applicationLink: 'https://example.org' } }), hasId);
+    await page.goto(`/events/${event.id}`);
+    const card = page.getByRole('region', { name: 'Candidature' });
+    const edit = page.getByRole('button', { name: 'Modifier', exact: true });
+    const answer = async (name: string) => {
+        await card.getByRole('button', { name, exact: true }).click();
+        await expect(edit).toBeFocused();
+    };
+    await expect(card.getByRole('link', { name: 'Ouvrir le formulaire' })).toHaveAttribute('target', '_blank');
+    await expect(card).toContainText('Pas encore');
+
+    await answer('Abandonner');
+    await answer('Revenir à « À candidater »');
+    await answer("J'ai candidaté");
+    await expect(card).not.toContainText('Pas encore');
+    await answer('Refusé');
+    await expect(card.getByRole('button')).toHaveCount(1);
+    await answer('Revenir à « À candidater »');
+    await expect(card).toContainText('Pas encore');
+});
+
+test('the view switch slides from one view to the other, and only then', async ({ page }) => {
+    await page.addInitScript(() => document.addEventListener('animationstart', (event) => {
+        if (event.animationName === 'segmented-slide') document.documentElement.dataset['slid'] = String(Number(document.documentElement.dataset['slid'] ?? 0) + 1);
+    }, true));
+    const slid = () => page.evaluate(() => Number(document.documentElement.dataset['slid'] ?? 0));
+    const view = (name: string) => page.getByRole('link', { name, exact: true });
+    await page.goto('/events/calendar');
+    await expect(view('Calendrier')).toHaveAttribute('aria-current', 'page');
+    expect(await slid()).toBe(0);
+
+    await view('Liste').click();
+    await expect.poll(slid).toBe(1);
+    await view('Calendrier').press('Enter');
+    await expect.poll(slid).toBe(2);
+    await page.goBack();
+    await expect(view('Liste')).toHaveAttribute('aria-current', 'page');
+    await expect.poll(slid).toBe(3);
+    await page.reload();
+    await expect(view('Liste')).toHaveAttribute('aria-current', 'page');
+    expect(await slid()).toBe(0);
 });
 
 test('accepting an event kept by month asks for its exact days', async ({ page, request }) => {

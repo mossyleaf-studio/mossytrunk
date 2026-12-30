@@ -1,4 +1,4 @@
-import { byWish, closingDayOf, type UnconfirmedEvent } from './eventApplication.ts';
+import { byWish, closingDayOf, isCalledOff, type UnconfirmedEvent } from './eventApplication.ts';
 import { addDays, daysBetween } from './days.ts';
 
 export const PERIOD_MONTHS = 12;
@@ -12,8 +12,8 @@ export interface Period {
 }
 
 export type Reading =
-    | { kind: 'closed' | 'untilEvent' | 'openUnknown' | 'unknown' }
-    | { kind: 'opens'; day: string }
+    | { kind: 'closed' | 'untilEvent' | 'openUnknown' | 'unknown' | 'waiting' | 'none' }
+    | { kind: 'opens' | 'sent'; day: string }
     | { kind: 'daysLeft'; days: number };
 
 export function shiftMonth(month: string, months: number): string {
@@ -46,7 +46,14 @@ const isClosed = (event: UnconfirmedEvent, today: string) => (event.closesOn !==
     || event.endDate < today
     || (event.closing === 'until_event' && hasBegun(event, today));
 
+function answeredReading(event: UnconfirmedEvent): Reading {
+    if (event.sentOn !== null) return { kind: 'sent', day: event.sentOn };
+
+    return { kind: event.status === 'applied' ? 'waiting' : 'none' };
+}
+
 export function readingOf(event: UnconfirmedEvent, today: string): Reading {
+    if (event.status === 'applied' || isCalledOff(event.status)) return answeredReading(event);
     if (isClosed(event, today)) return { kind: 'closed' };
     if (event.opensOn !== null && event.opensOn > today) return { kind: 'opens', day: event.opensOn };
     if (event.closesOn !== null) return { kind: 'daysLeft', days: daysBetween(today, event.closesOn) };
