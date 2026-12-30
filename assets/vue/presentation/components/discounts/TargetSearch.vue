@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { textsOr } from '../../../domain/choices.ts';
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Check, Tag } from '@lucide/vue';
 import {
@@ -34,8 +34,7 @@ const props = withDefaults(defineProps<{
 const targets = defineModel<DiscountTarget[]>({ required: true });
 const { t } = useI18n();
 
-const search = ref('');
-const { open, setOpen, type, clear, matches } = useTypedFilter();
+const { open, search, setOpen, type, clear, matches } = useTypedFilter(() => '');
 const picked = computed({
     get: () => [...new Set(targets.value.map(targetKey))],
     set: (keys: string[]) => {
@@ -58,7 +57,7 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
 </script>
 
 <template>
-    <ComboboxRoot :model-value="picked" @update:model-value="picked = textsOr($event, picked)" :open="open" @update:open="setOpen" multiple ignore-filter open-on-focus open-on-click>
+    <ComboboxRoot :model-value="picked" @update:model-value="picked = textsOr($event, picked)" :open="open" @update:open="setOpen" multiple ignore-filter open-on-focus open-on-click :reset-search-term-on-blur="false">
         <ComboboxAnchor ref="anchor" class="control target-search">
             <TargetChip
                 v-for="(target, position) in targets"
