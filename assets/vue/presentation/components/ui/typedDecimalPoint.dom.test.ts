@@ -81,7 +81,7 @@ describe('in English', () => {
     it('reads a non-grouping comma before a stepper button steps the value', async () => {
         const { input, saved, type } = await field(BaseNumberField);
         type('1,5');
-        present(input.parentElement?.querySelector('.number-field__step:not(.number-field__step--decrement)')).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+        input.parentElement?.querySelector('.number-field__step:not(.number-field__step--decrement)')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
         window.dispatchEvent(new PointerEvent('pointerup'));
         await nextTick();
 
