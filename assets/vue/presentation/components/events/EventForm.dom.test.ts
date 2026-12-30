@@ -24,10 +24,10 @@ const stored = (status: EventDetail['status']) => ({
     status, opensOn: null, closing: 'day', closesOn: '2027-03-01', applicationLink: null, priority: 0, attendance: null, notes: null,
 }) as EventDetail;
 
-function mount(status: EventDetail['status'], submit: (payload: EventPayload) => Promise<unknown>) {
+function mount(status: EventDetail['status'], submit: (payload: EventPayload) => Promise<unknown>, changes: Partial<EventDetail> = {}) {
     const host = document.body.appendChild(document.createElement('div'));
     const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: { fr: { events } } });
-    app = createApp({ render: () => h(TooltipProvider, null, { default: () => h(EventForm, { event: stored(status), submit }) }) }).use(i18n);
+    app = createApp({ render: () => h(TooltipProvider, null, { default: () => h(EventForm, { event: { ...stored(status), ...changes }, submit }) }) }).use(i18n);
     app.mount(host);
 
     return host;
@@ -68,7 +68,8 @@ describe('EventForm', () => {
     it.each(['accepted', 'refused'])('locks its dates while a save is %s, then unlocks and keeps them', async (outcome) => {
         let answer = () => {};
         const submit = vi.fn(() => new Promise<void>((resolve, reject) => { answer = () => (outcome === 'accepted' ? resolve() : reject(new Error('refused'))); }));
-        const host = mount('confirmed', submit);
+        const host = mount('to_apply', submit, { opensOn: '2027-02-01' });
+        expect(findAll('.date-picker__clear', host).length).toBeGreaterThan(0);
         const day = () => find('.date-picker__segment', host);
         const shown = day().textContent;
         day().focus();

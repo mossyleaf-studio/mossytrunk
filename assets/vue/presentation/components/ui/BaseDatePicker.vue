@@ -70,7 +70,7 @@ function clear({ currentTarget }: MouseEvent) {
                 <DatePickerInput v-if="item.part === 'literal'" :part="item.part" class="date-picker__literal">{{ item.value }}</DatePickerInput>
                 <DatePickerInput v-else v-bind="segmentAria(item)" :part="item.part" class="date-picker__segment">{{ item.value }}</DatePickerInput>
             </template>
-            <button v-if="!required && model" type="button" class="date-picker__trigger date-picker__clear" :aria-label="t('ui.datePicker.clear')" @click="clear">
+            <button v-if="!required && model" type="button" class="date-picker__trigger date-picker__clear" :disabled="disabled" :aria-label="t('ui.datePicker.clear')" @click="clear">
                 <X size="1rem" aria-hidden="true" />
             </button>
             <DatePickerTrigger class="date-picker__trigger" :aria-label="t('ui.datePicker.open')">
