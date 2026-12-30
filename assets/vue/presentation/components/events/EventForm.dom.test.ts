@@ -17,12 +17,12 @@ afterEach(() => {
     document.body.innerHTML = '';
 });
 
-const stored = (status: string) => ({
+const stored = (status: EventDetail['status']) => ({
     name: 'Japan Expo', location: 'Lille', startDate: '2027-04-24', endDate: '2027-04-25', approximate: false, readyDaysBefore: null,
     status, opensOn: null, closing: 'day', closesOn: '2027-03-01', applicationLink: null, priority: 0, attendance: null, notes: null,
-}) as unknown as EventDetail;
+}) as EventDetail;
 
-function mount(status: string, submit: (payload: EventPayload) => Promise<unknown>) {
+function mount(status: EventDetail['status'], submit: (payload: EventPayload) => Promise<unknown>) {
     const host = document.body.appendChild(document.createElement('div'));
     const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: { fr: { events } } });
     app = createApp({ render: () => h(TooltipProvider, null, { default: () => h(EventForm, { event: stored(status), submit }) }) }).use(i18n);
@@ -45,7 +45,7 @@ describe('EventForm', () => {
     it.each([
         ['refused', ['confirmed', 'unconfirmed'], 'refused'],
         ['confirmed', ['unconfirmed'], 'to_apply'],
-    ])('saves a %s event after switching its participation', async (status, choices, saved) => {
+    ] as const)('saves a %s event after switching its participation', async (status, choices, saved) => {
         const submit = vi.fn(() => Promise.resolve());
         const host = mount(status, submit);
         for (const choice of choices) await choose(host, choice);
