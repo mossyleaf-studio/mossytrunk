@@ -487,3 +487,25 @@ test('accepting an event kept by month asks for its exact days', async ({ page, 
     await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
     await expect(confirm).toHaveCount(0);
 });
+
+test('a refused event says its release is still linked until another date is chosen', async ({ page, request }) => {
+    const [start, other] = [uniqueDay(), uniqueDay()];
+    const event = await readJson(await request.post('/api/events', { data: { name: unique('Foire'), location: 'Arras', startDate: start, endDate: start, status: 'applied' } }), hasId);
+    const design = await readJson(await request.post('/api/designs', { data: { name: unique('Renard'), collectionId: null, notes: '' } }), hasId);
+    expect((await request.post(`/api/designs/${design.id}/release`, { data: { eventId: event.id, steps: [{ label: 'Impression', days: 2 }] } })).status()).toBe(201);
+    await page.goto(`/events/${event.id}`);
+    const linked = page.getByText('L\'événement est refusé. La sortie y est toujours liée.');
+    await expect(page.getByRole('button', { name: 'Modifier la sortie' })).toBeVisible();
+    await expect(linked).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Refusé' }).click();
+    await expect(linked).toBeVisible();
+    await page.getByRole('button', { name: 'Choisir une autre date' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Modifier la sortie' });
+    await dialog.getByRole('radio', { name: 'Une date' }).click();
+    await fillDate(dialog.getByRole('group', { name: 'Date de sortie' }), other);
+    await dialog.getByRole('button', { name: 'Enregistrer la sortie', exact: true }).click();
+    await expect(linked).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => (document.activeElement === document.body ? '' : document.activeElement?.textContent?.trim()))).toBeTruthy();
+});
