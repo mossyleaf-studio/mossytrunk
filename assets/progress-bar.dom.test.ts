@@ -15,6 +15,7 @@ describe('progress bar', () => {
     it('stays hidden for a call shorter than 150 ms', () => {
         pendingRequests.value++;
         wait(149);
+        expect(visible()).toBe(false);
         pendingRequests.value--;
         wait(500);
 

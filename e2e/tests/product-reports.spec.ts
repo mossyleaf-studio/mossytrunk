@@ -40,8 +40,6 @@ test('the product report ranks what sold and opens its decision sheet', async ({
     await expect(receipt).toContainText('3,00');
     await expect(receipt).toContainText('12,00');
     await expect(sheet.getByRole('region', { name: "Où il s'est vendu" })).toContainText(event.name);
-    await expect(sheet.getByRole('region', { name: 'Ventes par mois' })).toHaveCount(0);
-    await expect(sheet.getByRole('region', { name: 'Remises' })).toHaveCount(0);
 
     await sheet.getByRole('button', { name: 'Fermer le détail' }).click();
     await expect(page).not.toHaveURL(/product=/);

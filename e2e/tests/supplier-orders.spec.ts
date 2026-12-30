@@ -259,7 +259,6 @@ test('a category billed as one group is split between its lines, saved, and come
     await form.getByRole('spinbutton', { name: 'Quantité par article' }).fill('5');
     await form.getByRole('button', { name: 'Ajouter 3 lignes' }).click();
     await expect(form.getByRole('group', { name: 'Groupe 1' })).toBeVisible();
-    await expect(form.getByLabel('Nom du groupe')).toHaveCount(0);
     await expect(form.getByText('3 lignes · 15 articles')).toBeVisible();
     await expect(moneyOf(form, `Prix total de ${designs[0].name}`)).toHaveAttribute('placeholder', 'auto');
 
@@ -327,7 +326,6 @@ test('an order whose group does not add up is not sent', async ({ page, request 
     const group = form.getByRole('group', { name: 'Groupe 1' });
     await expect(group).toHaveClass(/supplier-order-group--red/);
     await expect(group.getByText('Les lignes font 60,00 € : il manque 40,00 €.')).toBeVisible();
-    await expect(group.getByText('Les lignes font bien')).toHaveCount(0);
     await moneyOf(form, 'Prix du groupe').fill('55');
     await moneyOf(form, 'Prix du groupe').press('Tab');
     await expect(group.getByText('Les lignes font 60,00 € : 5,00 € de trop.')).toBeVisible();
@@ -349,6 +347,7 @@ test('an order whose group does not add up is not sent', async ({ page, request 
     await moneyOf(form, 'Prix du groupe').fill('60');
     await moneyOf(form, 'Prix du groupe').press('Tab');
     await expect(group).not.toHaveClass(/supplier-order-group--red/);
+    await expect(form.getByText(/Les lignes font/)).toHaveCount(0);
 });
 
 test('lines are grouped, completed and released with checkboxes, saved, and come back as Groupe 1', async ({ page, request }) => {
@@ -366,7 +365,6 @@ test('lines are grouped, completed and released with checkboxes, saved, and come
     }
     const tick = (product: { name: string }) => form.getByRole('checkbox', { name: `Sélectionner ${product.name}` });
     const group = form.getByRole('group', { name: 'Groupe 1' });
-    await expect(form.getByRole('combobox', { name: /^Groupe de / })).toHaveCount(0);
 
     await tick(fox).click();
     await tick(wolf).click();

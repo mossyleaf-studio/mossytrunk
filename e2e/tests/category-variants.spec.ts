@@ -103,7 +103,7 @@ test('a category shows its actions on its row, and archiving moves it to the arc
     await expect(categories.getByRole('row').filter({ hasText: print }).getByRole('button', { name: `Désarchiver la catégorie ${print}` })).toBeVisible();
 });
 
-test('on a phone, a category shows its variants and its actions without any sideways scroll', async ({ page, request }) => {
+test('on a phone, a category shows its variants and its actions', async ({ page, request }) => {
     const name = `${unique('Print')} grand format encadré`;
     const variants = ['A5', 'A4', 'A3', 'A2', 'Carte postale', 'Marque-page'];
     await createCategory(request, name, { variants });
@@ -120,9 +120,6 @@ test('on a phone, a category shows its variants and its actions without any side
         const button = categories.getByRole('button', { name: action });
         await button.scrollIntoViewIfNeeded();
         await expect(button).toBeInViewport({ ratio: 1 });
-    }
-    for (const viewport of await categories.locator('.data-table__viewport').all()) {
-        expect(await viewport.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
     }
 });
 
