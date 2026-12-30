@@ -24,6 +24,7 @@ final readonly class ServiceSales
 
     public function settle(OpenedConnection $opened, ReadSales $read, SaleAttempts $attempts): FetchedSales
     {
+        $attempts->forgetHeld();
         $sales = $read->sales;
         $service = $opened->connection->service();
         $alreadyImported = array_flip($this->orders->importedExternalIds($service, array_map(strval(...), array_keys($sales))));
