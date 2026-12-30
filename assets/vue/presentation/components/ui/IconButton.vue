@@ -16,7 +16,7 @@ function toggle(value: boolean) {
     open.value = value && !focusedInDialog;
 }
 
-withDefaults(defineProps<{ icon: Component; label: string; variant?: 'default' | 'danger' }>(), { variant: 'default' });
+withDefaults(defineProps<{ icon: Component; label: string; variant?: 'default' | 'danger' | 'bordered' }>(), { variant: 'default' });
 </script>
 
 <template>
@@ -57,6 +57,9 @@ withDefaults(defineProps<{ icon: Component; label: string; variant?: 'default' |
 .icon-button:hover { color: var(--color-ink); background: var(--color-bg); border-color: var(--color-border); }
 .icon-button--danger:hover { color: var(--color-danger); background: var(--color-danger-soft); border-color: transparent; }
 .icon-button:disabled, .icon-button[aria-disabled="true"] { opacity: 0.35; cursor: default; color: var(--color-muted); background: none; border-color: transparent; }
+.icon-button--bordered { width: 2.375rem; height: auto; min-height: 2.375rem; border-color: var(--color-border-strong); background: var(--color-surface); }
+.icon-button--bordered:hover { background: var(--color-surface); border-color: var(--color-ink); }
+.icon-button--bordered:disabled, .icon-button--bordered[aria-disabled="true"] { background: var(--color-surface); border-color: var(--color-border-strong); }
 </style>
 
 <style>

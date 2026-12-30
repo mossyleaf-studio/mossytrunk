@@ -114,7 +114,7 @@ function stayPut({ target }: Event) {
                                         <span
                                             v-for="text in row.texts"
                                             :key="text.key"
-                                            :class="['event-calendar__text', `event-calendar__text--${text.side}`, { 'event-calendar__text--end': text.end }]"
+                                            :class="['event-calendar__text', `event-calendar__text--${text.key}`, `event-calendar__text--${text.side}`, { 'event-calendar__text--end': text.end, 'event-calendar__text--grey': text.grey }]"
                                             :data-hidden="!text.shown || undefined"
                                             :style="{ '--from': text.at }"
                                             aria-hidden="true"
@@ -148,10 +148,10 @@ function stayPut({ target }: Event) {
 .event-calendar__legend { margin: 0; padding: 0; list-style: none; }
 
 .event-calendar__row { display: flex; min-height: 4.25rem; border-top: 0.0625rem solid var(--color-border); }
-.event-calendar__row--months { min-height: 3.5rem; border-top: 0; }
+.event-calendar__row--months { --today-top: 2.25rem; min-height: 3.5rem; border-top: 0; }
 .event-calendar__band { position: relative; display: flex; background: var(--color-bg); border-top: 0.0625rem solid var(--color-border); }
 .event-calendar__title { position: sticky; left: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); max-width: min(100cqw, 18rem + var(--label-width)); padding: var(--space-2) var(--space-2); background: var(--color-bg); }
-.event-calendar__heading { margin: 0; font-family: var(--font-body); font-size: var(--font-size-xs); font-weight: 600; letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-ink); }
+.event-calendar__heading { margin: 0; font-family: var(--font-body); font-size: var(--font-size-md); font-weight: 600; color: var(--color-ink); }
 .event-calendar__hint { color: var(--color-muted); font-size: var(--font-size-xs); }
 
 .event-calendar__label {
@@ -188,7 +188,7 @@ function stayPut({ target }: Event) {
 .event-calendar__gridline,
 .event-calendar__mark { position: absolute; left: calc(100% * var(--from) / var(--days)); }
 
-.event-calendar__month { top: 0; bottom: 0; display: flex; align-items: flex-end; width: calc(100% * var(--span) / var(--days)); padding: 0 var(--space-1) var(--space-1); border-left: 0.0625rem solid var(--color-border); color: var(--color-muted); font-size: var(--font-size-xs); line-height: 1.2; }
+.event-calendar__month { top: 0; bottom: 0; display: flex; align-items: flex-start; width: calc(100% * var(--span) / var(--days)); padding: var(--space-1) var(--space-1) 0; border-left: 0.0625rem solid var(--color-border); color: var(--color-muted); font-size: var(--font-size-xs); line-height: 1.2; }
 .event-calendar__month-name { position: relative; z-index: 1; background: var(--color-surface); }
 .event-calendar__month[aria-hidden],
 .event-calendar__mark[aria-hidden],

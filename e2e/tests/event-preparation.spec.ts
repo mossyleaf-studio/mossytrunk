@@ -3,7 +3,7 @@ import { test, expect } from './support/test.ts';
 import { createEvent, planCollectionOn } from './support/api.ts';
 
 const shortDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
-const dayBefore = (iso: string, days: number) => shortDate.format(new Date(Date.parse(iso) - days * 86_400_000));
+const dayBefore = (iso: string, days: number) => shortDate.format(new Date(Date.parse(iso) - days * 86_400_000)).replace(/^1 /, '1er ');
 const span = (iso: string, from: number, to: number) => (from === to ? dayBefore(iso, from) : `${dayBefore(iso, from)} → ${dayBefore(iso, to)}`);
 const MARGIN = "Jours de marge avant l'événement";
 

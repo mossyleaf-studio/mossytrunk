@@ -10,7 +10,7 @@ import { createEvent, createProduct, planCollectionOn } from './support/api.ts';
 const shortDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 const inDays = (days: number) => new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
-const dayIn = (days: number) => shortDate.format(new Date(inDays(days)));
+const dayIn = (days: number) => shortDate.format(new Date(inDays(days))).replace(/^1 /, '1er ');
 
 async function workspaceOf(page: Page) {
     const session = await page.locator('#app-session').textContent();

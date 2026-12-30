@@ -11,7 +11,7 @@ export function formatDays(days: number) {
 }
 
 export function formatDate(iso: string | null | undefined) {
-    return iso ? dateFormatter().format(new Date(iso)) : '';
+    return iso ? writeDay(dateFormatter(), iso) : '';
 }
 
 const dayFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: BUSINESS_TIME_ZONE }));
@@ -64,11 +64,13 @@ export function fromToday(isoDate: string, now?: Date): string {
 const dayMonthFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }));
 
 export function formatDayMonth(iso: string) {
-    return dayMonthFormatter().format(new Date(iso));
+    return writeDay(dayMonthFormatter(), iso);
 }
 
 export function formatDayRange(from: string, to: string) {
-    return dayMonthFormatter().formatRange(new Date(from), new Date(to));
+    const formatter = dayMonthFormatter();
+
+    return writeParts(formatter, formatter.formatRangeToParts(new Date(from), new Date(to)));
 }
 
 const monthNameFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }));
@@ -84,9 +86,13 @@ export function formatDateRange(from: string, to: string) {
 const longDayFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }));
 
 function writeDay(formatter: Intl.DateTimeFormat, iso: string) {
+    return writeParts(formatter, formatter.formatToParts(new Date(iso)));
+}
+
+function writeParts(formatter: Intl.DateTimeFormat, parts: Intl.DateTimeFormatPart[]) {
     const french = formatter.resolvedOptions().locale.startsWith('fr');
 
-    return formatter.formatToParts(new Date(iso))
+    return parts
         .map(({ type, value }) => (french && type === 'day' && value === '1' ? '1er' : value))
         .join('');
 }
