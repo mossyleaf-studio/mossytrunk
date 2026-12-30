@@ -201,9 +201,6 @@
         "unknownForm": "Inconnu",
         "notYet": "Pas encore",
         "untilTheEvent": "Jusqu'à l'événement",
-        "inDays": "dans {n} jours",
-        "today": "aujourd'hui",
-        "tomorrow": "demain",
         "askDays": "Quels jours a lieu {name} ? Il faut les jours précis pour confirmer."
     },
     "calendar": {

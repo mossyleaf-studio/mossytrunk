@@ -76,12 +76,6 @@ An event to apply for reads the first that is true, by today's Paris day:
 
 The list « Pas encore confirmés » gives the same reading, day, number of days and colour in shorter words: « candidatures closes », « ouvre le 1er mars », « ferme dans 54 jours » (« demain », « aujourd'hui »), « jusqu'à l'événement », « ouverte, fermeture non annoncée », « dates non annoncées »; applied, « envoyée le 22 nov. » or « en attente de réponse »; refused or dropped, « envoyée le … » or « — ». A day has its year only when a year or more from today; in French the first of a month is « 1er ». An approximate month reads « juillet 2027 (jours à préciser) » everywhere.
 
-## Page of an event not confirmed
-
-Header: name, status, place, dates (priority and attendance when set) and « Modifier ». Then the cards « Candidature », « Notes », « Préparation », « Dépenses » (with « Ajouter une dépense » in its header).
-
-« Candidature » holds the answers in its header (« Abandonner » and « J'ai candidaté » to apply; « Refusé » and « Accepté » applied; « Revenir à « À candidater » » refused or dropped) and four facts: « Ouverture », « Fermeture », « Envoyée » (« Pas encore » to apply or dropped, « Inconnue » applied or refused without a day), « Formulaire ». To apply, « dans 12 jours » (danger within 14 days) or « candidatures closes » sits under « Fermeture ».
-
 A row draws on one line, with the day or dates written beside:
 
 - the event days: solid when confirmed, outlined when not, a dashed outline over the month when only the month is known;
@@ -90,6 +84,12 @@ A row draws on one line, with the day or dates written beside:
 A to apply or applied event sharing a day with another to apply, applied or confirmed event is flagged with their names (« may overlap » when either has approximate dates).
 
 Code: `assets/vue/domain/eventCalendar.ts`, `calendarTexts.ts` (where the texts go).
+
+## Page of an event not confirmed
+
+Header: name, status, place, dates (priority and attendance when set) and « Modifier ». Then the cards « Candidature », « Notes », « Préparation », « Dépenses » (with « Ajouter une dépense » in its header).
+
+« Candidature » holds the answers in its header (« Abandonner » and « J'ai candidaté » to apply; « Refusé » and « Accepté » applied; « Revenir à « À candidater » » refused or dropped) and four facts: « Ouverture », « Fermeture », « Envoyée » (« Pas encore » to apply or dropped, « Inconnue » applied or refused without a day), « Formulaire ». To apply, « dans 12 jours » (danger within 14 days) or « candidatures closes » sits under « Fermeture ».
 
 ## Use cases & API
 

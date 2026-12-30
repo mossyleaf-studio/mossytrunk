@@ -87,8 +87,9 @@ function textsOf(event: UnconfirmedEvent, marks: CalendarMark[], period: Period)
     return wanted.map((each) => ({ key: each.key, text: each.text, shown: each.shown, ...(places[shown.indexOf(each)] ?? { side: 'right', at: each.home, end: false }) }));
 }
 
-function readingText(reading: Reading): string {
-    if (reading.kind === 'sent' || reading.kind === 'none') return '';
+function readingText(reading: Reading, today: string): string {
+    if (reading.kind === 'none') return '';
+    if (reading.kind === 'sent') return t('events.calendar.reading.sent', { day: formatNearDay(reading.day, today) });
     if (reading.kind === 'opens') return t('events.calendar.reading.opens', { day: formatDate(reading.day) });
     if (reading.kind !== 'daysLeft') return t(`events.calendar.reading.${reading.kind}`);
 
@@ -105,8 +106,7 @@ function overlapTexts(event: UnconfirmedEvent, all: UnconfirmedEvent[]): string[
     ].filter((text) => text !== null);
 }
 
-function statusReading(event: UnconfirmedEvent, today: string): string {
-    if (event.status === 'applied') return event.sentOn ? t('events.calendar.reading.sent', { day: formatNearDay(event.sentOn, today) }) : t('events.calendar.reading.waiting');
+function confirmedReading(event: UnconfirmedEvent, today: string): string {
     if (event.endDate < today) return capitalize(fromToday(event.endDate, noon(today)));
 
     return event.startDate <= today ? t('events.list.ongoing') : capitalize(fromToday(event.startDate, noon(today)));
@@ -122,7 +122,7 @@ export function rowOf(event: UnconfirmedEvent, all: UnconfirmedEvent[], period: 
         name: event.name,
         placeAndDates: [event.location, eventDates(event)].filter(Boolean).join(', '),
         priority: event.priority > 0 ? priorityText(event.priority) : null,
-        reading: event.status === 'to_apply' ? readingText(readingOf(event, today)) : statusReading(event, today),
+        reading: event.status === 'confirmed' ? confirmedReading(event, today) : readingText(readingOf(event, today), today),
         tone: toneOf(event, today),
         overlaps: overlapTexts(event, all),
         marks,

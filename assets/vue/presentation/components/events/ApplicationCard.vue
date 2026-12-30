@@ -5,11 +5,9 @@ import { Check, ExternalLink, Send } from '@lucide/vue';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import ExactDaysForm from './ExactDaysForm.vue';
-import { inDaysText, shortReading } from './eventTexts.ts';
+import { closingNoteOf } from './eventTexts.ts';
 import { formatDate } from '../../../i18n/useDate.ts';
-import { readingOf } from '../../../domain/eventCalendar.ts';
-import { toneOf } from '../../../domain/calendarMarks.ts';
-import { daysBetween, localDay } from '../../../domain/days.ts';
+import { localDay } from '../../../domain/days.ts';
 import { nextStatuses, type EventStatus } from '../../../domain/eventApplication.ts';
 import type { EventDays, EventDetail } from '../../../domain/event.ts';
 
@@ -33,16 +31,7 @@ const closing = computed(() => {
 
     return props.event.closesOn ? formatDate(props.event.closesOn) : unknown();
 });
-const closingNote = computed(() => {
-    if (props.event.status !== 'to_apply') return null;
-    const reading = readingOf(props.event, today);
-    if (reading.kind === 'closed') return { text: shortReading(reading, today), tone: 'muted' };
-    const { closesOn } = props.event;
-    if (closesOn === null || closesOn < today) return null;
-    const days = daysBetween(today, closesOn);
-
-    return { text: inDaysText(days), tone: toneOf({ ...props.event, opensOn: null }, today) === 'danger' ? 'danger' : 'muted' };
-});
+const closingNote = computed(() => closingNoteOf(props.event, today));
 const sent = computed(() => {
     if (props.event.sentOn) return formatDate(props.event.sentOn);
 

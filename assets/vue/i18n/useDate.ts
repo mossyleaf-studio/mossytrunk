@@ -83,26 +83,28 @@ export function formatDateRange(from: string, to: string) {
 
 const longDayFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }));
 
-export function formatLongDay(iso: string) {
-    const formatter = longDayFormatter();
-    const text = formatter.format(new Date(iso));
+function writeDay(formatter: Intl.DateTimeFormat, iso: string) {
+    const french = formatter.resolvedOptions().locale.startsWith('fr');
 
-    return formatter.resolvedOptions().locale.startsWith('fr') ? text.replace(/^1 /, '1er ') : text;
+    return formatter.formatToParts(new Date(iso))
+        .map(({ type, value }) => (french && type === 'day' && value === '1' ? '1er' : value))
+        .join('');
 }
 
-const shortDayFormatters = {
-    short: perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })),
+export function formatLongDay(iso: string) {
+    return writeDay(longDayFormatter(), iso);
+}
+
+const nearDayFormatters = {
+    short: dayMonthFormatter,
     shortYear: perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })),
-    long: perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' })),
+    long: longDayFormatter,
     longYear: perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })),
 };
 
 export function formatNearDay(iso: string, today: string, month: 'short' | 'long' = 'short') {
     const yearFrom = (years: number) => `${Number(today.slice(0, 4)) + years}${today.slice(4)}`;
     const near = iso > yearFrom(-1) && iso < yearFrom(1);
-    const french = intlLocale().startsWith('fr');
 
-    return shortDayFormatters[near ? month : `${month}Year` as const]().formatToParts(new Date(iso))
-        .map(({ type, value }) => (french && type === 'day' && value === '1' ? '1er' : value))
-        .join('');
+    return writeDay(nearDayFormatters[near ? month : `${month}Year` as const](), iso);
 }

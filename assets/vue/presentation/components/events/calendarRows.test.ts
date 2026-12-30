@@ -5,7 +5,7 @@ import { periodOf } from '../../../domain/eventCalendar.ts';
 import type { UnconfirmedEvent } from '../../../domain/eventApplication.ts';
 
 vi.mock('../../../i18n/index.ts', () => ({ t: (...args: unknown[]) => JSON.stringify(args) }));
-vi.mock('../../../i18n/useDate.ts', () => ({ capitalize: (text: string) => text, formatDayMonth: (day: string) => day, formatDayRange: (from: string, to: string) => `${from} ${to}`, formatMonthName: (day: string) => day, fromToday: (day: string) => `from ${day}`,  formatDate: (day: string) => day, formatDateSpan: (from: string, to: string) => `${from} ${to}`, formatLongMonth: (month: string) => month, formatMonth: (month: string) => month }));
+vi.mock('../../../i18n/useDate.ts', () => ({ capitalize: (text: string) => text, formatDayMonth: (day: string) => day, formatNearDay: (day: string) => day, formatDayRange: (from: string, to: string) => `${from} ${to}`, formatMonthName: (day: string) => day, fromToday: (day: string) => `from ${day}`,  formatDate: (day: string) => day, formatDateSpan: (from: string, to: string) => `${from} ${to}`, formatLongMonth: (month: string) => month, formatMonth: (month: string) => month }));
 
 const TODAY = '2026-12-28';
 const PERIOD = periodOf('2026-12');
@@ -50,6 +50,7 @@ describe('calendar row', () => {
         expect(row({ closing: 'day', closesOn: TODAY }).reading).toBe(t('events.calendar.reading.lastDay'));
         expect(row({ closing: 'day', closesOn: '2026-12-29' }).reading).toBe(t('events.calendar.reading.daysLeft', { n: 1 }, 1));
         expect(row({ status: 'applied' }).reading).toBe(t('events.calendar.reading.waiting'));
+        expect(row({ status: 'applied', sentOn: '2026-11-22' }).reading).toBe(t('events.calendar.reading.sent', { day: '2026-11-22' }));
         expect(row({ status: 'confirmed' }).reading).toBe('from 2027-07-10');
         expect(row({ status: 'confirmed', startDate: TODAY }).reading).toBe(t('events.list.ongoing'));
         expect(row({ status: 'confirmed', startDate: '2026-12-01', endDate: '2026-12-02' }).reading).toBe('from 2026-12-02');

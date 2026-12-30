@@ -1,9 +1,10 @@
 import { Check, Send, X } from '@lucide/vue';
 import { t } from '../../../i18n/index.ts';
-import { formatDate, formatDateSpan, formatLongMonth, formatNearDay } from '../../../i18n/useDate.ts';
+import { formatDate, formatDateSpan, formatLongMonth, formatNearDay, fromToday } from '../../../i18n/useDate.ts';
 import { intlLocale } from '../../../i18n/locale.ts';
-import type { Reading } from '../../../domain/eventCalendar.ts';
-import { isCalledOff, type EventApplication, type EventStatus } from '../../../domain/eventApplication.ts';
+import { readingOf, type Reading } from '../../../domain/eventCalendar.ts';
+import { toneOf } from '../../../domain/calendarMarks.ts';
+import { isCalledOff, type EventApplication, type EventStatus, type UnconfirmedEvent } from '../../../domain/eventApplication.ts';
 
 export const eventDates = (event: { startDate: string; endDate: string; approximate?: boolean }) => (event.approximate
     ? t('events.dates.approximate', { month: formatLongMonth(event.startDate) })
@@ -39,11 +40,15 @@ export function shortReading(reading: Reading, today: string): string {
     return t(reading.days === 0 ? 'events.reading.lastDay' : 'events.reading.tomorrow');
 }
 
-export const inDaysText = (days: number) => {
-    if (days > 1) return t('events.application.inDays', { n: days });
+export function closingNoteOf(event: UnconfirmedEvent, today: string): { text: string; tone: 'muted' | 'danger' } | null {
+    if (event.status !== 'to_apply') return null;
+    const reading = readingOf(event, today);
+    if (reading.kind === 'closed') return { text: shortReading(reading, today), tone: 'muted' };
+    const { closesOn } = event;
+    if (closesOn === null || closesOn < today) return null;
 
-    return t(days === 0 ? 'events.application.today' : 'events.application.tomorrow');
-};
+    return { text: fromToday(closesOn, new Date(`${today}T12:00:00Z`)), tone: toneOf({ ...event, opensOn: null }, today) === 'danger' ? 'danger' : 'muted' };
+}
 
 export function eventMark(status: EventStatus | null | undefined) {
     if (!status || status === 'confirmed') return null;
