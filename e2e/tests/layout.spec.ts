@@ -489,7 +489,7 @@ const CHART_YEARS = [
     {
         year: '2024',
         amounts: 12,
-        seed: async (request: APIRequestContext, productId: number) => {
+        seed: async (request: APIRequestContext, productId: string) => {
             for (const [index, month] of MONTHS.entries()) {
                 const event = await createEvent(request, { startDate: `2024-${month}-10` });
                 if (index % 3 === 2) await send(request, 'post', `/api/events/${event.id}/expenses`, { label: 'Stand', amount: 1_234_500 + index * 100_000 });
@@ -500,7 +500,7 @@ const CHART_YEARS = [
     {
         year: '2023',
         amounts: 3,
-        seed: async (request: APIRequestContext, productId: number) => {
+        seed: async (request: APIRequestContext, productId: string) => {
             for (const month of MONTHS.slice(0, 3)) await createEvent(request, { startDate: `2023-${month}-10` });
             for (const month of MONTHS.slice(0, 3)) await send(request, 'post', '/api/orders', { placedAt: `2023-${month}-10T10:00`, lines: [{ productId, variant: null, quantity: 23 }] });
         },
