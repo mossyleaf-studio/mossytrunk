@@ -21,11 +21,11 @@ test('schedule an event and track its expenses', async ({ page }) => {
     await page.getByRole('link', { name }).click();
 
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-    for (const [label, amount] of [['Stand', '300'], ['Train', '89,50']] satisfies [string, string][]) {
+    for (const [label, amount] of [['Stand', '300'], ['Train', '89.50']] satisfies [string, string][]) {
         await page.getByRole('button', { name: 'Ajouter une dépense' }).click();
         const expense = page.getByRole('dialog', { name: 'Nouvelle dépense' });
         await expense.getByLabel('Libellé').fill(label);
-        await expense.getByLabel('Montant').fill(amount);
+        await expense.getByLabel('Montant').pressSequentially(amount);
         await expense.getByRole('button', { name: 'Ajouter la dépense' }).click();
         await expect(expense).toHaveCount(0);
     }
