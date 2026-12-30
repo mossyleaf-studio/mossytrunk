@@ -102,7 +102,8 @@ async function cancelDays() {
 .application-card__facts dd.application-card__note { font-size: var(--font-size-sm); font-weight: 500; }
 .application-card__facts dd.application-card__note--muted { color: var(--color-muted); }
 .application-card__facts dd.application-card__note--danger { color: var(--color-danger); }
-.application-card__link svg { vertical-align: text-bottom; }
+.application-card__link { display: inline-flex; align-items: center; gap: var(--space-1); }
+.application-card__link svg { flex: none; }
 
 @media (max-width: 40rem) {
     .application-card__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }

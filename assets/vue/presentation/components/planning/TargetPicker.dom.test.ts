@@ -5,6 +5,8 @@ import TargetPicker from './TargetPicker.vue';
 
 vi.mock('../../../i18n/index.ts', () => ({ t: (key: string) => key }));
 
+vi.mock('./ReadyByBox.vue', () => ({ default: { render: () => null } }));
+
 let host: HTMLElement;
 
 afterEach(() => host.remove());
@@ -25,5 +27,22 @@ describe('TargetPicker', () => {
         await nextTick();
 
         expect(host.textContent).toContain('planning.form.noEvent');
+    });
+
+    it.each([[6, false], [7, true]])('marks the chosen one of %i events with a check, scrolling: %s', async (count, scrolls) => {
+        host = document.createElement('div');
+        document.body.append(host);
+        const events = Array.from({ length: count }, (_, i) => ({ id: `e${i}`, name: `Salon ${i}`, location: 'Lille', startDate: '2027-07-01', endDate: '2027-07-02', timing: 'upcoming' }));
+        const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
+        createApp({
+            render: () => h(TargetPicker, { label: 'Cible', dayLabel: 'Jour', moment: 'event', eventId: 'e1', events: events as never, eventsLoaded: true }),
+        }).use(i18n).mount(host);
+        await nextTick();
+
+        const list = host.querySelector('.target-picker__events')!;
+        expect(list.querySelectorAll('.radio-card__ring')).toHaveLength(0);
+        expect(list.querySelectorAll('.radio-card__check svg')).toHaveLength(1);
+        expect(list.querySelector('[data-state="checked"] .radio-card__check svg')).not.toBeNull();
+        expect(host.querySelector('.target-picker__frame--scrolls') !== null).toBe(scrolls);
     });
 });

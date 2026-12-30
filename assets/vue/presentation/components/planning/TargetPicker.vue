@@ -52,7 +52,7 @@ const placeAndDates = (event: { location: string; startDate: string; endDate: st
 const frame = useTemplateRef<HTMLElement>('frame');
 watch([frame, () => offered.value.length], () => {
     const selected = frame.value?.querySelector<HTMLElement>('[data-state="checked"]');
-    if (frame.value && selected) frame.value.scrollTop = selected.offsetTop - frame.value.clientHeight / 2;
+    if (frame.value && selected) frame.value.scrollTop = selected.offsetTop - (frame.value.clientHeight - selected.offsetHeight) / 2;
 }, { flush: 'post' });
 </script>
 
