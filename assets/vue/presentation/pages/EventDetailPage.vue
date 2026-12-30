@@ -37,6 +37,7 @@ import { useMutation } from '../../application/useMutation.ts';
 import { useSaved } from '../../application/useSaved.ts';
 import { isCalledOff } from '../../domain/eventApplication.ts';
 import { useCategoryColors } from '../composables/useCategoryColor.ts';
+import { focusHeading } from '../composables/focusHeading.ts';
 
 const props = defineProps<{ eventId: string }>();
 
@@ -78,7 +79,8 @@ function openRelease(release: Release) {
 
 async function keepFocusAfterRelease() {
     await nextTick();
-    if (document.activeElement === document.body) await focusEdit();
+    if (!preparation.value?.releases.some(({ id }) => id === editingRelease.value?.id)) focusHeading('.event-detail-page__preparation .card__title', '.app-layout__title');
+    else if (document.activeElement === document.body) await focusEdit();
 }
 const updated = () => t('events.detail.updated', { name: event.value?.name ?? '' });
 
@@ -197,6 +199,7 @@ onMounted(reload);
             <StockDiscrepancies :checks="checks" @dismiss="onDismissed" />
             <EventPreparation
                 v-if="preparation && hasPreparation"
+                class="event-detail-page__preparation"
                 :preparation="preparation"
                 :can-prepare="upcoming"
                 :can-edit="event.timing === 'upcoming'"
