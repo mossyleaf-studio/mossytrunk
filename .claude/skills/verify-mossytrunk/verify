@@ -99,6 +99,8 @@ start_services() {
   drop_unless_published node 8081 "$DEV_SERVER_PORT"
   if [ -n "$TICKET" ]; then
     drop_unless_published php-verify 8001 "$VERIFY_PORT_1"
+    drop_unless_published oidc 8080 "$OIDC_PORT"
+    drop_unless_published database 5432 "$POSTGRES_PORT"
     dc up -d --wait --no-recreate database oidc gotenberg || die "database, sign-in mock or gotenberg did not start"
     dc up -d --wait --no-deps php-verify || die "the app server php-verify did not start"
     dc up -d --no-deps node || die "the asset server did not start"
