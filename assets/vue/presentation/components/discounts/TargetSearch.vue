@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<{
 const targets = defineModel<DiscountTarget[]>({ required: true });
 const { t } = useI18n();
 
-const { open, search, setOpen, type, clear, matches } = useTypedFilter(() => '');
+const { open, opening, search, setOpen, type, clear, matches } = useTypedFilter(() => '');
 const picked = computed({
     get: () => [...new Set(targets.value.map(targetKey))],
     set: (keys: string[]) => {
@@ -74,7 +74,7 @@ const offeredProducts = computed(() => props.products.filter((product) => (!prod
             </ComboboxInput>
         </ComboboxAnchor>
         <ComboboxPortal>
-            <ComboboxContent class="popover target-search__content" position="popper" :side-offset="4" aria-live="off">
+            <ComboboxContent :key="opening" class="popover target-search__content" position="popper" :side-offset="4" aria-live="off">
                 <ComboboxViewport class="target-search__viewport">
                     <ComboboxEmpty class="target-search__empty">{{ t('ui.combobox.empty') }}</ComboboxEmpty>
                     <ComboboxGroup v-if="offeredCategories.length">

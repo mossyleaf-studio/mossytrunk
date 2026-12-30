@@ -29,7 +29,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: Value] }>();
 
 const optionOf = (value: unknown) => props.options.find((option) => option.value === value);
 const labelOf = (value: unknown) => optionOf(value)?.label ?? '';
-const { open, search, setOpen, type, matches } = useTypedFilter(() => labelOf(props.modelValue));
+const { open, opening, search, setOpen, type, matches } = useTypedFilter(() => labelOf(props.modelValue));
 
 function choose(value: unknown) {
     const option = optionOf(value);
@@ -48,7 +48,7 @@ function choose(value: unknown) {
             </ComboboxTrigger>
         </ComboboxAnchor>
         <ComboboxPortal>
-            <ComboboxContent class="popover combobox__content" position="popper" :side-offset="4" aria-live="off" @mousedown.prevent>
+            <ComboboxContent :key="opening" class="popover combobox__content" position="popper" :side-offset="4" aria-live="off" @mousedown.prevent>
                 <ComboboxViewport class="combobox__viewport">
                     <ComboboxEmpty class="combobox__empty">{{ t('ui.combobox.empty') }}</ComboboxEmpty>
                     <ComboboxItem
