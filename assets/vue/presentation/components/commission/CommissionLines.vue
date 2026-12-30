@@ -30,7 +30,7 @@ const remove = (index: number) => { lines.value = lines.value.filter((_, positio
                 <input v-model="line.name" type="text" maxlength="255">
             </FormField>
             <FormField as="group" :label="t('commissions.lines.quantity')" :error="errors[`lines[${index}].quantity`]" @input="typeQuantity(line, $event)" @focusout="stopTyping">
-                <BaseNumberField v-model="line.quantity" :min="1" :label="t('commissions.lines.quantity')" :format-options="{ maximumFractionDigits: 0 }" />
+                <BaseNumberField v-model="line.quantity" :min="1" :label="t('commissions.lines.quantity')" />
             </FormField>
             <FormField :label="t('commissions.lines.unitPrice')" :error="errors[`lines[${index}].unitPrice`]" @input="typePrice(line, $event)" @focusout="stopTyping">
                 <BaseMoneyField v-model="line.unitPrice" />
