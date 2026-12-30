@@ -483,20 +483,37 @@ async function tooltipsOffScreen(page: Page, figure: Locator) {
     return off;
 }
 
-test('the months of the dashboard chart read apart, with their amounts, at each width', async ({ page, request }) => {
-    const costly = await createProduct(request, { name: unique('Fresque'), sellingPrice: 100_000 });
-    const months = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0'));
-    for (const [index, month] of months.entries()) {
-        const event = await createEvent(request, { startDate: `2024-${month}-10` });
-        if (index % 3 === 2) await send(request, 'post', `/api/events/${event.id}/expenses`, { label: 'Stand', amount: 1_234_500 + index * 100_000 });
-        else await send(request, 'post', '/api/orders', { placedAt: `2024-${month}-10T10:00`, lines: [{ productId: costly.id, variant: null, quantity: index % 3 ? 5 : 23 }] });
-    }
-    for (const month of months.slice(0, 3)) await createEvent(request, { startDate: `2023-${month}-10` });
-    for (const month of months.slice(0, 3)) await send(request, 'post', '/api/orders', { placedAt: `2023-${month}-10T10:00`, lines: [{ productId: costly.id, variant: null, quantity: 23 }] });
-    await page.goto('/dashboard');
-    const figure = page.getByRole('figure', { name: 'Résultat par mois' });
+const MONTHS = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0'));
 
-    for (const [year, amounts] of [['2024', 12], ['2023', 3]] satisfies [string, number][]) {
+const CHART_YEARS = [
+    {
+        year: '2024',
+        amounts: 12,
+        seed: async (request: APIRequestContext, productId: string) => {
+            for (const [index, month] of MONTHS.entries()) {
+                const event = await createEvent(request, { startDate: `2024-${month}-10` });
+                if (index % 3 === 2) await send(request, 'post', `/api/events/${event.id}/expenses`, { label: 'Stand', amount: 1_234_500 + index * 100_000 });
+                else await send(request, 'post', '/api/orders', { placedAt: `2024-${month}-10T10:00`, lines: [{ productId, variant: null, quantity: index % 3 ? 5 : 23 }] });
+            }
+        },
+    },
+    {
+        year: '2023',
+        amounts: 3,
+        seed: async (request: APIRequestContext, productId: string) => {
+            for (const month of MONTHS.slice(0, 3)) await createEvent(request, { startDate: `2023-${month}-10` });
+            for (const month of MONTHS.slice(0, 3)) await send(request, 'post', '/api/orders', { placedAt: `2023-${month}-10T10:00`, lines: [{ productId, variant: null, quantity: 23 }] });
+        },
+    },
+];
+
+for (const { year, amounts, seed } of CHART_YEARS) {
+    test(`the months of the dashboard chart of ${year} read apart, with their amounts, at each width`, async ({ page, request }) => {
+        const costly = await createProduct(request, { name: unique('Fresque'), sellingPrice: 100_000 });
+        await seed(request, costly.id);
+        await page.goto('/dashboard');
+        const figure = page.getByRole('figure', { name: 'Résultat par mois' });
+
         await page.setViewportSize(WIDE);
         await choose(page, page.getByRole('combobox', { name: 'Année' }), year);
         await expect(figure.getByRole('listitem')).toHaveCount(12);
@@ -506,8 +523,8 @@ test('the months of the dashboard chart read apart, with their amounts, at each 
             await ready(page);
             expect(await tooltipsOffScreen(page, figure), `${year} at ${viewport.width} px`).toEqual([]);
         }
-    }
-});
+    });
+}
 
 test('the header that stays over the inventory gaps is opaque', async ({ page, request }) => {
     const product = await createProduct(request, { name: unique('Badge'), buyingPrice: 150 });
