@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { VisuallyHidden } from 'reka-ui';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCard from '../ui/BaseCard.vue';
 import EmptyState from '../ui/EmptyState.vue';
@@ -40,9 +41,9 @@ const empty = computed(() => props.preparation.releases.length === 0 && props.pr
             </p>
             <EmptyState v-if="empty" :action="canPrepare ? t('planning.restock.prepare') : null" @action="emit('prepare')">{{ t('planning.preparation.empty') }}</EmptyState>
             <section v-if="preparation.releases.length" class="event-preparation__group">
-                <h3 class="subheading">{{ t('planning.preparation.releases') }}</h3>
+                <VisuallyHidden as="h3">{{ t('planning.preparation.releases') }}</VisuallyHidden>
                 <div v-for="release in preparation.releases" :key="release.id" class="event-preparation__release">
-                    <Notice v-if="calledOff" tone="danger" as="div" class="event-preparation__linked">
+                    <Notice v-if="calledOff" tone="danger" as="div" :icon="false" class="event-preparation__linked">
                         {{ t(`planning.preparation.${calledOff}`) }}
                         <template #action><BaseButton variant="link" @click="emit('edit-release', release)">{{ t('planning.preparation.otherDate') }}</BaseButton></template>
                     </Notice>
@@ -54,7 +55,7 @@ const empty = computed(() => props.preparation.releases.length === 0 && props.pr
                 </div>
             </section>
             <section v-if="preparation.restocks.length" class="event-preparation__group">
-                <h3 class="subheading">{{ t('planning.preparation.restocks') }}</h3>
+                <VisuallyHidden as="h3">{{ t('planning.preparation.restocks') }}</VisuallyHidden>
                 <ul class="event-preparation__restocks">
                     <RestockRow
                         v-for="restock in preparation.restocks"
@@ -78,8 +79,11 @@ const empty = computed(() => props.preparation.releases.length === 0 && props.pr
 .event-preparation__group { display: flex; flex-direction: column; gap: var(--space-3); }
 .event-preparation__release { display: flex; flex-direction: column; gap: var(--space-2); }
 .event-preparation__heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
-.event-preparation__owner { min-width: 0; max-width: 100%; color: var(--color-ink); font-weight: 600; overflow-wrap: anywhere; }
+.event-preparation__owner { min-width: 0; max-width: 100%; color: var(--color-ink); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+.event-preparation__owner:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 0.1875rem; }
 .event-preparation__linked { flex-wrap: wrap; }
 .event-preparation__linked :deep(.notice__text) { flex-basis: 14rem; }
+.event-preparation__linked :deep(.button.button--link),
+.event-preparation__linked :deep(.button.button--link:hover:not(:disabled)) { color: inherit; font-weight: 700; }
 .event-preparation__restocks { container-type: inline-size; margin: 0; padding: 0; list-style: none; }
 </style>

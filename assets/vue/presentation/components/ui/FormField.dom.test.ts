@@ -39,6 +39,13 @@ describe('FormField', () => {
         expect(find('label', host).textContent).toContain('suit Marchés');
     });
 
+    it('keeps the name of a group whose label is hidden', async () => {
+        await mount({ as: 'group', label: 'Prix', hideLabel: true });
+        const group = find('[role="group"]', host);
+        expect(find(`#${group.getAttribute('aria-labelledby')}`, host).textContent).toBe('Prix');
+        expect(host.querySelector('.form-field__line')).toBeNull();
+    });
+
     it('describes a group by its aside, then its hint', async () => {
         await mount({ as: 'group', label: 'Prix', aside: 'principal', hint: 'Aide' });
         const group = find('[role="group"]', host);

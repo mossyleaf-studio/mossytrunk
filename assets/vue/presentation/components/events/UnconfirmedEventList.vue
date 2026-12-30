@@ -42,7 +42,8 @@ const today = localDay();
 
 <style scoped>
 .unconfirmed-list__what { overflow-wrap: anywhere; }
-.unconfirmed-list__link { display: block; color: inherit; font-family: var(--font-display); font-size: var(--font-size-xl); line-height: 1.25; }
+.unconfirmed-list__link { display: block; color: inherit; font-family: var(--font-display); font-size: var(--font-size-xl); line-height: 1.25; text-decoration: none; }
+.unconfirmed-list__link:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 0.1875rem; }
 .unconfirmed-list__meta { color: var(--color-muted); font-size: var(--font-size-md); }
 .unconfirmed-list__priority { display: block; font-size: var(--font-size-md); font-weight: 600; }
 .unconfirmed-list__side { width: 25%; }

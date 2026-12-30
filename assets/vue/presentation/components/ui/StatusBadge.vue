@@ -2,15 +2,15 @@
 import { computed, type Component } from 'vue';
 import { Check, Circle, Clock, TriangleAlert } from '@lucide/vue';
 
-const props = withDefaults(defineProps<{ tone?: 'neutral' | 'warning' | 'danger' | 'success'; icon?: Component | null | undefined }>(), { tone: 'neutral', icon: null });
+const props = withDefaults(defineProps<{ tone?: 'neutral' | 'warning' | 'danger' | 'success'; icon?: Component | false | null | undefined }>(), { tone: 'neutral', icon: null });
 
 const DEFAULT_ICONS = { neutral: Circle, warning: Clock, danger: TriangleAlert, success: Check };
-const drawn = computed(() => props.icon ?? DEFAULT_ICONS[props.tone]);
+const drawn = computed(() => (props.icon === false ? null : props.icon ?? DEFAULT_ICONS[props.tone]));
 </script>
 
 <template>
     <span :class="['status-badge', `status-badge--${tone}`]">
-        <component :is="drawn" size="0.75rem" :stroke-width="2" aria-hidden="true" />
+        <component :is="drawn" v-if="drawn" size="0.75rem" :stroke-width="2" aria-hidden="true" />
         <slot />
     </span>
 </template>

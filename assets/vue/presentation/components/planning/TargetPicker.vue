@@ -3,6 +3,7 @@ import { oneOf } from '../../../domain/choices.ts';
 import { computed, useTemplateRef, watch } from 'vue';
 import { RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { CircleDashed } from '@lucide/vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import ReadyByBox from './ReadyByBox.vue';
@@ -51,7 +52,7 @@ const placeAndDates = (event: { location: string; startDate: string; endDate: st
 const frame = useTemplateRef<HTMLElement>('frame');
 watch([frame, () => offered.value.length], () => {
     const selected = frame.value?.querySelector<HTMLElement>('[data-state="checked"]');
-    if (frame.value && selected) frame.value.scrollTop = selected.offsetTop - frame.value.clientHeight / 2;
+    if (frame.value && selected) frame.value.scrollTop = selected.offsetTop - (frame.value.clientHeight - selected.offsetHeight) / 2;
 }, { flush: 'post' });
 </script>
 
@@ -76,12 +77,12 @@ watch([frame, () => offered.value.length], () => {
         <div v-if="moment === 'event'" class="reveal">
             <div>
                 <FormField as="group" :label="t('planning.form.event')" :hint="eventsLoaded && !offered.length ? t('planning.form.noEvent') : undefined">
-                    <div v-if="offered.length" ref="frame" class="target-picker__frame">
+                    <div v-if="offered.length" ref="frame" :class="['target-picker__frame', { 'target-picker__frame--scrolls': offered.length > 6 }]">
                         <RadioGroupRoot :model-value="eventId" @update:model-value="eventId = String($event)" class="target-picker__events" :aria-label="t('planning.form.event')">
-                            <RadioCard v-for="option in offered" :key="option.id" :value="option.id" class="target-picker__event">
+                            <RadioCard v-for="option in offered" :key="option.id" :value="option.id" :dot="false" class="target-picker__event">
                                 <span class="target-picker__text"><span class="target-picker__name">{{ option.name }}</span>{{ ' ' }}<span class="target-picker__meta">{{ placeAndDates(option) }}</span></span>
                                 <EventMarks v-if="isCalledOff(option.status)" :status="option.status" />
-                                <StatusBadge v-else-if="option.status !== 'confirmed'">{{ t('planning.mark.unconfirmed') }}</StatusBadge>
+                                <StatusBadge v-else-if="option.status !== 'confirmed'" :icon="CircleDashed">{{ t('planning.mark.unconfirmed') }}</StatusBadge>
                             </RadioCard>
                         </RadioGroupRoot>
                     </div>
@@ -93,10 +94,11 @@ watch([frame, () => offered.value.length], () => {
 </template>
 
 <style scoped>
-.target-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-2); }
-.target-picker__frame { position: relative; max-height: 16rem; overflow-y: auto; padding: var(--space-1); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); }
+.target-picker { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.target-picker__frame { position: relative; padding: var(--space-1); border: 0.0625rem solid var(--color-border); border-radius: var(--radius); }
+.target-picker__frame--scrolls { max-height: 16rem; overflow-y: auto; }
 .target-picker__events { display: flex; flex-direction: column; gap: var(--space-1); }
-.target-picker__frame :deep(.target-picker__event) { border: 0; }
+.target-picker__frame :deep(.target-picker__event) { align-items: center; border: 0; }
 .target-picker__frame :deep(.target-picker__event:hover:not([data-disabled])) { background: var(--color-bg); }
 .target-picker__text { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .target-picker__name { font-weight: 500; }

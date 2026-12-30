@@ -26,6 +26,12 @@ describe('StatusBadge', () => {
         expect(badge.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     });
 
+    it('draws no icon when told not to', async () => {
+        const badge = await render({ tone: 'warning', icon: false });
+
+        expect(badge.querySelector('svg')).toBeNull();
+    });
+
     it('draws the icon it is given in place of the default', async () => {
         const defaultBadge = await render({ tone: 'danger' });
         const defaultMarkup = found(defaultBadge.querySelector('svg'), Element).innerHTML;

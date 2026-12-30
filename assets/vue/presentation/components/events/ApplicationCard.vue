@@ -84,7 +84,7 @@ async function cancelDays() {
             <div>
                 <dt>{{ t('events.application.form') }}</dt>
                 <dd v-if="event.applicationLink">
-                    <a class="application-card__link" :href="event.applicationLink" target="_blank" rel="noopener noreferrer"><ExternalLink size="1rem" aria-hidden="true" /> {{ t('events.application.openForm') }}</a>
+                    <a class="application-card__link" :href="event.applicationLink" target="_blank" rel="noopener noreferrer">{{ t('events.application.openForm') }} <ExternalLink size="1rem" aria-hidden="true" /></a>
                 </dd>
                 <dd v-else>{{ t('events.application.unknownForm') }}</dd>
             </div>
@@ -94,7 +94,7 @@ async function cancelDays() {
 
 <style scoped>
 .application-card__answers { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
-.application-card__days { margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 0.0625rem solid var(--color-border); }
+.application-card__days { margin-bottom: var(--space-4); padding: var(--space-4); border-radius: var(--radius); background: var(--color-bg); }
 .application-card__question { margin: 0 0 var(--space-3); overflow-wrap: anywhere; }
 .application-card__facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: 0; overflow-wrap: anywhere; }
 .application-card__facts dt { color: var(--color-muted); font-size: var(--font-size-sm); }
@@ -102,7 +102,8 @@ async function cancelDays() {
 .application-card__facts dd.application-card__note { font-size: var(--font-size-sm); font-weight: 500; }
 .application-card__facts dd.application-card__note--muted { color: var(--color-muted); }
 .application-card__facts dd.application-card__note--danger { color: var(--color-danger); }
-.application-card__link svg { vertical-align: text-bottom; }
+.application-card__link { display: inline-flex; align-items: center; gap: var(--space-1); }
+.application-card__link svg { flex: none; }
 
 @media (max-width: 40rem) {
     .application-card__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
