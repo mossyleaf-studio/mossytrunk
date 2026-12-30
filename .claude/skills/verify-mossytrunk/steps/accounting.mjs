@@ -55,6 +55,7 @@ export default async ({ page, shot, widths, choose }) => {
     }
     console.log(`proof: declared ${first}${second ? ` and ${second}` : ''}`);
 
+    await choose(page.getByRole('combobox', { name: 'Année', exact: true }), first.match(/\d{4}/)[0]);
     await page.getByRole('button', { name: new RegExp(`^${first} :`) }).click();
     await slip.getByText(/Déclarée le/).waitFor();
     await shot('accounting-withdraw-before');

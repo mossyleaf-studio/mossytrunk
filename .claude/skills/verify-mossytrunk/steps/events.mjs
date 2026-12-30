@@ -58,6 +58,9 @@ export default async ({ page, shot }) => {
     await page.getByRole('button', { name: 'Avancer de 3 mois' }).click();
     await page.waitForURL(/from=/);
     await shot('events-calendar-next');
+    await page.getByRole('button', { name: 'Reculer de 3 mois' }).click();
+    await page.getByRole('link', { name: 'Verify Application' }).waitFor();
+    await page.getByRole('button', { name: 'Avancer de 3 mois' }).click();
     await page.getByRole('button', { name: "Aujourd'hui" }).click();
     await page.getByRole('button', { name: 'Nouveau marché ou salon' }).click();
     dialog = page.getByRole('dialog', { name: 'Nouveau marché ou salon' });
