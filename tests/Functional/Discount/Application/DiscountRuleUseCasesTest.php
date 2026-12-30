@@ -26,13 +26,11 @@ use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\PreviewOrder\PreviewOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Product\Application\CreateCategory\CreateCategoryHandler;
-use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
 use App\Product\Application\UpdateCategory\UpdateCategoryHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
 use App\Product\Domain\Exception\SupplyIsNotSold;
-use App\Product\Domain\ProductKind;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
@@ -138,7 +136,7 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
     public function testARuleCannotTargetASupply(): void
     {
         $sticker = self::createProduct('Sticker', 400);
-        $flyer = (string) self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Flyer', 0, categoryId: (string) self::getContainer()->get(CreateCategoryHandler::class)('Papeterie')->id(), kind: ProductKind::Supply));
+        $flyer = $this->flyer();
         $create = self::getContainer()->get(CreateDiscountRuleHandler::class);
         $rules = self::getContainer()->get(ListDiscountRulesHandler::class);
 

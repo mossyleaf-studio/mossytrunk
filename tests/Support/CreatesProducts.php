@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\CreateProduct\CreateProduct;
 use App\Product\Application\CreateProduct\CreateProductHandler;
+use App\Product\Domain\ProductKind;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Domain\Money;
 use App\Stock\Domain\ProductStockSetting;
@@ -25,5 +27,10 @@ trait CreatesProducts
         }
 
         return (string) $id;
+    }
+
+    private function flyer(): string
+    {
+        return (string) self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Flyer', 0, categoryId: (string) self::getContainer()->get(CreateCategoryHandler::class)('Papeterie')->id(), kind: ProductKind::Supply));
     }
 }

@@ -22,10 +22,6 @@ use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Order\Application\StampOrder\StampOrderHandler;
-use App\Product\Application\CreateCategory\CreateCategoryHandler;
-use App\Product\Application\CreateProduct\CreateProduct;
-use App\Product\Application\CreateProduct\CreateProductHandler;
-use App\Product\Domain\ProductKind;
 use App\Sales\Application\AddChannelCost\AddChannelCostHandler;
 use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
 use App\Sales\Domain\SalesChannelRepository;
@@ -72,7 +68,7 @@ final class AccountingUseCasesTest extends KernelTestCase
     {
         $channel = (string) self::getContainer()->get(SalesChannelRepository::class)->main()->id();
         self::getContainer()->get(AddChannelCostHandler::class)($channel, 'Commission', ChannelCostKind::Percent, 1_000);
-        $flyer = (string) self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Flyer', 0, categoryId: (string) self::getContainer()->get(CreateCategoryHandler::class)('Papeterie')->id(), kind: ProductKind::Supply));
+        $flyer = $this->flyer();
         self::getContainer()->get(RestockHandler::class)(new Restock($flyer, null, 10, 500));
         self::getContainer()->get(OfferSuppliesHandler::class)($channel, [$flyer]);
         $order = $this->place('2026-07-10 15:00', 3);

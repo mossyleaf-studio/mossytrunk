@@ -10,12 +10,8 @@ use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
 use App\Order\Domain\Order;
-use App\Product\Application\CreateCategory\CreateCategoryHandler;
-use App\Product\Application\CreateProduct\CreateProduct;
-use App\Product\Application\CreateProduct\CreateProductHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
 use App\Product\Application\ListProducts\ProductView;
-use App\Product\Domain\ProductKind;
 use App\Reporting\Application\ListEvents\EventSummaryView;
 use App\Reporting\Application\ListEvents\ListEventsHandler;
 use App\Stock\Application\ListStockChecks\ListStockChecksHandler;
@@ -52,11 +48,6 @@ trait SellsFromStock
     private function place(string $placedAt, array $lines): Order
     {
         return self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable($placedAt, new \DateTimeZone('Europe/Paris')), $lines));
-    }
-
-    private function flyer(): string
-    {
-        return (string) self::getContainer()->get(CreateProductHandler::class)(new CreateProduct('Flyer', 0, categoryId: (string) self::getContainer()->get(CreateCategoryHandler::class)('Papeterie')->id(), kind: ProductKind::Supply));
     }
 
     private function product(string $id): ProductView
