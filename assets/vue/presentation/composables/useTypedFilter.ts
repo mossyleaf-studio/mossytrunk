@@ -1,9 +1,10 @@
 import { ref } from 'vue';
 import { useFilter } from 'reka-ui';
 
-export function useTypedFilter() {
+export function useTypedFilter(closedText: () => string) {
     const open = ref(false);
     const term = ref('');
+    const search = ref('');
     const { contains } = useFilter({ sensitivity: 'base' });
 
     function clear() {
@@ -13,6 +14,7 @@ export function useTypedFilter() {
     function setOpen(value: boolean) {
         open.value = value;
         if (value) clear();
+        else search.value = closedText();
     }
 
     function type({ target }: Event) {
@@ -21,5 +23,5 @@ export function useTypedFilter() {
 
     const matches = (text: string) => contains(text, term.value);
 
-    return { open, setOpen, type, clear, matches };
+    return { open, search, setOpen, type, clear, matches };
 }

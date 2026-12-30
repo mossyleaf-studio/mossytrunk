@@ -17,7 +17,6 @@ import { useI18n } from 'vue-i18n';
 import { useTypedFilter } from '../../composables/useTypedFilter.ts';
 
 const { t } = useI18n();
-const { open, setOpen, type, matches } = useTypedFilter();
 
 defineOptions({ inheritAttrs: false });
 
@@ -30,6 +29,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: Value] }>();
 
 const optionOf = (value: unknown) => props.options.find((option) => option.value === value);
 const labelOf = (value: unknown) => optionOf(value)?.label ?? '';
+const { open, search, setOpen, type, matches } = useTypedFilter(() => labelOf(props.modelValue));
 
 function choose(value: unknown) {
     const option = optionOf(value);
@@ -38,9 +38,9 @@ function choose(value: unknown) {
 </script>
 
 <template>
-    <ComboboxRoot :model-value="modelValue" @update:model-value="choose" :open="open" @update:open="setOpen" ignore-filter open-on-click reset-search-term-on-select>
+    <ComboboxRoot :model-value="modelValue" @update:model-value="choose" :open="open" @update:open="setOpen" ignore-filter open-on-click reset-search-term-on-select :reset-search-term-on-blur="false">
         <ComboboxAnchor class="control combobox">
-            <ComboboxInput as-child :display-value="labelOf" v-bind="$attrs" @input="type" @keydown.enter.prevent>
+            <ComboboxInput v-model="search" as-child :display-value="labelOf" v-bind="$attrs" @input="type" @keydown.enter.prevent>
                 <input class="combobox__input" :placeholder="placeholder ?? t('ui.combobox.placeholder')">
             </ComboboxInput>
             <ComboboxTrigger class="combobox__trigger" :aria-label="t('ui.combobox.showChoices')">
