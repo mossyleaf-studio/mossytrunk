@@ -61,6 +61,25 @@ final class CommissionPdfApiTest extends WebTestCase
         self::assertStringContainsString($contact, $invoice);
     }
 
+    #[TestWith([null, '09.04.2026'])]
+    #[TestWith(['2026-03-20', '20.03.2026'])]
+    public function testABusinessInvoiceStatesItsPaymentDateAndLatePenalties(?string $paidOn, string $paymentDate): void
+    {
+        $client = self::ready();
+        self::upload($client, 'invoice', self::templateReplacing('${payment.date}', 'Pay day ${payment.date}'));
+        $id = self::commission($client, self::customer($client, 'business', 'Atelier'));
+        if (null !== $paidOn) {
+            $client->jsonRequest('POST', "/api/commissions/$id/payment", ['paidOn' => $paidOn]);
+            self::assertResponseIsSuccessful();
+        }
+
+        self::generate($client, $id, 'invoice', ['issuedOn' => '2026-03-10']);
+
+        $invoice = self::download($client, "/api/commissions/$id/invoices/41");
+        self::assertStringContainsString("Pay day $paymentDate", $invoice);
+        self::assertStringContainsString('Late-payment penalty rate: 12 %. Fixed compensation for recovery costs: €40.', $invoice);
+    }
+
     public function testAReplacementNamesTheInvoiceItReplacesAndBothStayUnchanged(): void
     {
         $client = self::ready();

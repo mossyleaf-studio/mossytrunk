@@ -15,10 +15,20 @@ use App\Event\Application\ScheduleEvent\ScheduleEvent;
 use App\Event\Application\ScheduleEvent\ScheduleEventHandler;
 use App\Event\Application\UpdateEvent\UpdateEvent;
 use App\Event\Application\UpdateEvent\UpdateEventHandler;
+use App\Order\Application\AddOrderSupplies\AddOrderSupplies;
+use App\Order\Application\AddOrderSupplies\AddOrderSuppliesHandler;
+use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\PlaceOrder\PlaceOrder;
 use App\Order\Application\PlaceOrder\PlaceOrderHandler;
 use App\Order\Application\RequestedLine;
+use App\Order\Application\StampOrder\StampOrderHandler;
+use App\Sales\Application\AddChannelCost\AddChannelCostHandler;
+use App\Sales\Application\OfferSupplies\OfferSuppliesHandler;
+use App\Sales\Domain\SalesChannelRepository;
+use App\Shared\Domain\ChannelCostKind;
 use App\Shared\Domain\DeclarationPeriodicity;
+use App\Stock\Application\Restock\Restock;
+use App\Stock\Application\Restock\RestockHandler;
 use App\Tests\Support\ActsAsUser;
 use App\Tests\Support\CreatesProducts;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -52,6 +62,24 @@ final class AccountingUseCasesTest extends KernelTestCase
         self::assertSame(1_600, $overview->yearTurnover);
         self::assertSame('inactive', $this->period($overview->periods, '2026-04')->status);
         self::assertSame(self::monthsFrom('2026-05'), array_column($overview->pending, 'key'));
+    }
+
+    public function testSuppliesAndChannelCostsNeverLowerTheTurnoverToDeclare(): void
+    {
+        $channel = (string) self::getContainer()->get(SalesChannelRepository::class)->main()->id();
+        self::getContainer()->get(AddChannelCostHandler::class)($channel, 'Commission', ChannelCostKind::Percent, 1_000);
+        $flyer = $this->flyer();
+        self::getContainer()->get(RestockHandler::class)(new Restock($flyer, null, 10, 500));
+        self::getContainer()->get(OfferSuppliesHandler::class)($channel, [$flyer]);
+        $order = $this->place('2026-07-10 15:00', 3);
+        self::getContainer()->get(AddOrderSuppliesHandler::class)(new AddOrderSupplies([$order], [new RequestedLine($flyer, null, 2)]));
+        self::getContainer()->get(StampOrderHandler::class)($order, 250);
+
+        $view = self::getContainer()->get(GetOrderHandler::class)($order);
+        self::assertSame([100, 370], [$view->suppliesCost, $view->channelCosts]);
+
+        $july = $this->period(self::getContainer()->get(GetUrssafOverviewHandler::class)(2026)->periods, '2026-07');
+        self::assertSame([1_200, ['none' => 1_200]], [$july->turnover, $july->payments]);
     }
 
     public function testADeclarationKeepsTheDeclaredAmountAndFlagsLaterChanges(): void
@@ -145,9 +173,9 @@ final class AccountingUseCasesTest extends KernelTestCase
         self::fail("No period $key");
     }
 
-    private function place(string $placedAt, int $quantity): void
+    private function place(string $placedAt, int $quantity): string
     {
-        self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable($placedAt, new \DateTimeZone('Europe/Paris')), [new RequestedLine($this->sticker, null, $quantity)]));
+        return (string) self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable($placedAt, new \DateTimeZone('Europe/Paris')), [new RequestedLine($this->sticker, null, $quantity)]))->id();
     }
 
     /**

@@ -7,8 +7,12 @@ namespace App\Tests\Functional\Sales\Application;
 use App\Integration\Application\ExportCatalogue\ExportCatalogueHandler;
 use App\Integration\Application\ImportSales\ImportSalesHandler;
 use App\Integration\Domain\UnknownItems;
+use App\Order\Application\GetOrder\GetOrderHandler;
 use App\Order\Application\ListOrders\ListOrdersHandler;
 use App\Order\Application\ListOrders\OrderSummaryView;
+use App\Order\Application\PlaceOrder\PlaceOrder;
+use App\Order\Application\PlaceOrder\PlaceOrderHandler;
+use App\Order\Application\RequestedLine;
 use App\Product\Application\BatchUpdateProducts\BatchUpdateProducts;
 use App\Product\Application\BatchUpdateProducts\BatchUpdateProductsHandler;
 use App\Product\Application\BatchUpdateProducts\ChannelPriceChange;
@@ -99,6 +103,19 @@ final class SalesChannelUseCasesTest extends KernelTestCase
 
         $this->expectException(ChannelHasOrdersWithoutEvent::class);
         self::getContainer()->get(UpdateChannelHandler::class)($etsy, 'Etsy', ChannelKind::Market, 'etsy');
+    }
+
+    public function testTheOrdersOfADeletedChannelKeepTheirLinesAndHaveNoChannel(): void
+    {
+        $etsy = $this->channel('Etsy');
+        $forest = self::createProduct('Forêt', 1_500);
+        $order = (string) self::getContainer()->get(PlaceOrderHandler::class)(new PlaceOrder(new \DateTimeImmutable('2026-07-10 15:00'), [new RequestedLine($forest, null, 2)], channelId: $etsy))->id();
+
+        self::getContainer()->get(DeleteChannelHandler::class)($etsy);
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $view = self::getContainer()->get(GetOrderHandler::class)($order);
+        self::assertSame([null, null, 1, 3_000], [$view->channelId, $view->channelName, \count($view->lines), $view->total]);
     }
 
     public function testProductsGetTheirOwnPriceOnAChannelUntilItIsDeleted(): void

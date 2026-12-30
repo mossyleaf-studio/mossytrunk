@@ -10,6 +10,7 @@ use App\Discount\Domain\DiscountTrigger;
 use App\Discount\Domain\TargetSpec;
 use App\Discount\Domain\ValidityPeriod;
 use App\Product\Domain\CategoryRepository;
+use App\Product\Domain\Exception\SupplyIsNotSold;
 use App\Product\Domain\ProductRepository;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\DiscountAction;
@@ -57,7 +58,12 @@ final readonly class DiscountRuleParts
     {
         $variant = $manual || null === $target->variant || '' === trim($target->variant) ? null : $target->variant;
         if (TargetDefinition::CATEGORY !== $target->kind) {
-            return DiscountTargets::product($this->products->get(Ulid::fromString($target->targetId)), $variant);
+            $product = $this->products->get(Ulid::fromString($target->targetId));
+            if ($product->isSupply()) {
+                throw new SupplyIsNotSold($product->displayName());
+            }
+
+            return DiscountTargets::product($product, $variant);
         }
 
         return DiscountTargets::category(

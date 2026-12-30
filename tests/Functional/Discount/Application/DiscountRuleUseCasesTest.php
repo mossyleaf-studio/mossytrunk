@@ -30,6 +30,7 @@ use App\Product\Application\CreateProduct\CreateProductHandler;
 use App\Product\Application\UpdateCategory\UpdateCategoryHandler;
 use App\Product\Application\UpdateProduct\UpdateProduct;
 use App\Product\Application\UpdateProduct\UpdateProductHandler;
+use App\Product\Domain\Exception\SupplyIsNotSold;
 use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\Exception\NotFound;
 use App\Tests\Support\ActsAsUser;
@@ -130,6 +131,31 @@ final class DiscountRuleUseCasesTest extends KernelTestCase
             $startsOn,
             $endsOn,
         ));
+    }
+
+    public function testARuleCannotTargetASupply(): void
+    {
+        $sticker = self::createProduct('Sticker', 400);
+        $flyer = $this->flyer();
+        $create = self::getContainer()->get(CreateDiscountRuleHandler::class);
+        $rules = self::getContainer()->get(ListDiscountRulesHandler::class);
+
+        DomainExceptions::assertThrown(new SupplyIsNotSold('Papeterie Flyer'), static fn () => $create(new DiscountRuleDefinition('Lot', [DiscountRules::product($flyer, 3)], 'fixedPrice', 1_000)));
+        self::assertCount(0, $rules());
+
+        $id = (string) $create(new DiscountRuleDefinition('Lot', [DiscountRules::product($sticker, 3)], 'fixedPrice', 1_000));
+        $update = self::getContainer()->get(UpdateDiscountRuleHandler::class);
+        foreach ([
+            [DiscountRules::anyOf(3, DiscountRules::productTarget($sticker), DiscountRules::productTarget($flyer))],
+            [DiscountRules::product($sticker, 1), DiscountRules::product($flyer, 1)],
+        ] as $conditions) {
+            DomainExceptions::assertThrown(new SupplyIsNotSold('Papeterie Flyer'), static fn () => $update($id, new DiscountRuleDefinition('Autre', $conditions, 'percentOff', 1_000)));
+        }
+        self::getContainer()->get('doctrine')->getManager()->clear();
+
+        $rule = self::getContainer()->get(ListDiscountRulesHandler::class)()[0];
+        self::assertSame(['Lot', ['kind' => 'fixedPrice', 'value' => 1_000]], [$rule->name, $rule->action]);
+        self::assertSame(['Sticker'], DiscountRules::names($rule));
     }
 
     public function testUnknownProductIsRejected(): void
