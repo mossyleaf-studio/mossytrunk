@@ -10,12 +10,12 @@ import { unique, uniqueDay } from './support/unique.ts';
 import { createEvent } from './support/api.ts';
 
 const shortDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
-const dayBefore = (iso: string, days: number) => shortDate.format(new Date(Date.parse(iso) - days * 86_400_000));
+const dayBefore = (iso: string, days: number) => shortDate.format(new Date(Date.parse(iso) - days * 86_400_000)).replace(/^1 /, '1er ');
 const span = (iso: string, from: number, to: number) => (from === to ? dayBefore(iso, from) : `${dayBefore(iso, from)} → ${dayBefore(iso, to)}`);
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 const inDays = (days: number) => new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
 const dayIn = (days: number) => dayBefore(inDays(days), 0);
-const dayMonthIn = (days: number) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(inDays(days)));
+const dayMonthIn = (days: number) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(inDays(days))).replace(/^1 /, '1er ');
 const between = (from: number, to: number) => `${dayIn(from)} → ${dayIn(to)}`;
 
 const MARGIN = "Jours de marge avant l'événement";

@@ -5,7 +5,7 @@ import { periodOf } from '../../../domain/eventCalendar.ts';
 import type { UnconfirmedEvent } from '../../../domain/eventApplication.ts';
 
 vi.mock('../../../i18n/index.ts', () => ({ t: (...args: unknown[]) => JSON.stringify(args) }));
-vi.mock('../../../i18n/useDate.ts', () => ({ capitalize: (text: string) => text, formatDayMonth: (day: string) => day, formatNearDay: (day: string) => day, formatDayRange: (from: string, to: string) => `${from} ${to}`, formatMonthName: (day: string) => day, fromToday: (day: string) => `from ${day}`,  formatDate: (day: string) => day, formatDateSpan: (from: string, to: string) => `${from} ${to}`, formatLongMonth: (month: string) => month, formatMonth: (month: string) => month }));
+vi.mock('../../../i18n/useDate.ts', () => ({ capitalize: (text: string) => text, formatDayMonth: (day: string) => day, formatNearDay: (day: string) => `near ${day}`, formatDayRange: (from: string, to: string) => `${from} ${to}`, formatMonthName: (day: string) => day, fromToday: (day: string) => `from ${day}`,  formatDate: (day: string) => day, formatDateSpan: (from: string, to: string) => `${from} ${to}`, formatLongMonth: (month: string) => month, formatMonth: (month: string) => month }));
 
 const TODAY = '2026-12-28';
 const PERIOD = periodOf('2026-12');
@@ -50,10 +50,21 @@ describe('calendar row', () => {
         expect(row({ closing: 'day', closesOn: TODAY }).reading).toBe(t('events.calendar.reading.lastDay'));
         expect(row({ closing: 'day', closesOn: '2026-12-29' }).reading).toBe(t('events.calendar.reading.daysLeft', { n: 1 }, 1));
         expect(row({ status: 'applied' }).reading).toBe(t('events.calendar.reading.waiting'));
-        expect(row({ status: 'applied', sentOn: '2026-11-22' }).reading).toBe(t('events.calendar.reading.sent', { day: '2026-11-22' }));
+        expect(row({ status: 'applied', sentOn: '2026-11-22' }).reading).toBe(t('events.calendar.reading.sent', { day: 'near 2026-11-22' }));
         expect(row({ status: 'confirmed' }).reading).toBe('from 2027-07-10');
         expect(row({ status: 'confirmed', startDate: TODAY }).reading).toBe(t('events.list.ongoing'));
         expect(row({ status: 'confirmed', startDate: '2026-12-01', endDate: '2026-12-02' }).reading).toBe('from 2026-12-02');
+    });
+
+    it('gives the opening day of the reading without its year when near', () => {
+        expect(row({ opensOn: '2027-03-01' }).reading).toBe(t('events.calendar.reading.opens', { day: 'near 2027-03-01' }));
+    });
+
+    it('greys the day beside a grey bar only', () => {
+        const over = { closing: 'day', closesOn: '2027-03-01' } as const;
+
+        expect(row(over).texts.map((text) => text.grey)).toEqual([false, false]);
+        expect(row({ ...over, status: 'applied' }).texts.map((text) => text.grey)).toEqual([false, true]);
     });
 
     it('keeps a closing shortly before the event at its own edge', () => {

@@ -12,7 +12,7 @@ import EventCalendar from '../components/events/EventCalendar.vue';
 import { reducedMotion, slideAcross } from '../composables/slide.ts';
 import { useCalendarEvents } from '../../application/useCalendarEvents.ts';
 import { queryText } from '../../application/useQueryState.ts';
-import { formatLongMonth } from '../../i18n/useDate.ts';
+import { capitalize, formatLongMonth } from '../../i18n/useDate.ts';
 import { monthOf, PERIOD_STEP, periodOf, shiftMonth, type Period } from '../../domain/eventCalendar.ts';
 import { daysBetween, localDay } from '../../domain/days.ts';
 
@@ -50,11 +50,11 @@ onMounted(load);
             <EmptyState v-if="!events.length">{{ t('events.calendar.none') }} <a href="/events">{{ t('events.calendar.toEvents') }}</a></EmptyState>
             <div v-else ref="board" class="event-calendar-page">
                 <div class="event-calendar-page__period">
-                    <h2 class="event-calendar-page__months" aria-live="polite">{{ t('events.calendar.period', { from: formatLongMonth(period.start), to: formatLongMonth(period.end) }) }}</h2>
+                    <h2 class="event-calendar-page__months" aria-live="polite">{{ capitalize(t('events.calendar.period', { from: formatLongMonth(period.start), to: formatLongMonth(period.end) })) }}</h2>
                     <div class="event-calendar-page__steps">
-                        <IconButton :icon="ChevronLeft" :label="t('events.calendar.previous', { n: PERIOD_STEP })" @click="move(-PERIOD_STEP)" />
+                        <IconButton variant="bordered" :icon="ChevronLeft" :label="t('events.calendar.previous', { n: PERIOD_STEP })" @click="move(-PERIOD_STEP)" />
                         <BaseButton variant="secondary" :disabled="period.month === opening" @click="show(opening)">{{ t('events.calendar.today') }}</BaseButton>
-                        <IconButton :icon="ChevronRight" :label="t('events.calendar.next', { n: PERIOD_STEP })" @click="move(PERIOD_STEP)" />
+                        <IconButton variant="bordered" :icon="ChevronRight" :label="t('events.calendar.next', { n: PERIOD_STEP })" @click="move(PERIOD_STEP)" />
                     </div>
                 </div>
                 <EventCalendar :events="events" :period="period" :today="today" />
@@ -67,5 +67,5 @@ onMounted(load);
 .event-calendar-page { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .event-calendar-page__period { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .event-calendar-page__months { margin: 0; min-width: 0; font-size: var(--font-size-lg); }
-.event-calendar-page__steps { display: flex; align-items: center; gap: var(--space-2); }
+.event-calendar-page__steps { display: flex; align-items: stretch; gap: var(--space-2); }
 </style>

@@ -21,6 +21,7 @@ export interface CalendarText extends TextPlace {
     key: string;
     text: string;
     shown: boolean;
+    grey: boolean;
 }
 
 function mark(period: Period, kind: CalendarMark['kind'], from: string, to: string, label: string, grey = false): CalendarMark {
@@ -65,12 +66,12 @@ function textsOf(event: UnconfirmedEvent, marks: CalendarMark[], period: Period)
         return { from, to: Math.max(inside(each.from + each.span), from + MARK_MIN_DAYS) };
     });
     const application = drawnApplication(event);
-    const wanted: (TextWanted & { key: string; shown: boolean; home: number })[] = [];
+    const wanted: (TextWanted & { key: string; shown: boolean; grey: boolean; home: number })[] = [];
     const days = marks.at(-1);
     const daysSpan = spans.at(-1);
     if (days && daysSpan) {
         const text = event.approximate ? formatMonthName(event.startDate) : formatDayRange(event.startDate, event.endDate);
-        wanted.push({ key: 'days', text, shown: days.shown, home: days.from + days.span, ...daysSpan, sides: ['right', 'left', 'above', 'below'] });
+        wanted.push({ key: 'days', grey: false, text, shown: days.shown, home: days.from + days.span, ...daysSpan, sides: ['right', 'left', 'above', 'below'] });
     }
     const [barSpan] = spans;
     const [bar] = marks;
@@ -79,18 +80,18 @@ function textsOf(event: UnconfirmedEvent, marks: CalendarMark[], period: Period)
         const edge = opening ? barSpan.from : Math.min(barSpan.to, daysSpan.from);
         const sides: Side[] = opening ? ['left', 'above', 'below'] : ['right', 'above', 'below'];
         const home = opening ? bar.from : bar.from + bar.span;
-        wanted.push({ key: 'application', text: formatDayMonth(application.day), shown: within(period, application.day), home, from: edge, to: edge, sides });
+        wanted.push({ key: 'application', grey: bar.grey, text: formatDayMonth(application.day), shown: within(period, application.day), home, from: edge, to: edge, sides });
     }
     const shown = wanted.filter((each) => each.shown);
     const places = placeTexts(spans.filter((_, index) => marks[index]?.shown), shown, period.days);
 
-    return wanted.map((each) => ({ key: each.key, text: each.text, shown: each.shown, ...(places[shown.indexOf(each)] ?? { side: 'right', at: each.home, end: false }) }));
+    return wanted.map((each) => ({ key: each.key, text: each.text, shown: each.shown, grey: each.grey, ...(places[shown.indexOf(each)] ?? { side: 'right', at: each.home, end: false }) }));
 }
 
 function readingText(reading: Reading, today: string): string {
     if (reading.kind === 'none') return '';
     if (reading.kind === 'sent') return t('events.calendar.reading.sent', { day: formatNearDay(reading.day, today) });
-    if (reading.kind === 'opens') return t('events.calendar.reading.opens', { day: formatDate(reading.day) });
+    if (reading.kind === 'opens') return t('events.calendar.reading.opens', { day: formatNearDay(reading.day, today) });
     if (reading.kind !== 'daysLeft') return t(`events.calendar.reading.${reading.kind}`);
 
     return reading.days === 0 ? t('events.calendar.reading.lastDay') : t('events.calendar.reading.daysLeft', { n: reading.days }, reading.days);

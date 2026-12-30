@@ -56,7 +56,7 @@ test('fix an imported selling price and date it, then record the price it had be
 
     await expect(history.getByRole('listitem')).toHaveCount(1);
     await expect(history.getByRole('listitem').first()).toContainText('4,50');
-    await expect(history.getByRole('listitem').first()).toContainText('1 sept. 2026');
+    await expect(history.getByRole('listitem').first()).toContainText('1er sept. 2026');
 
     await history.getByRole('button', { name: 'Ajouter un prix passé' }).click();
     await history.getByLabel('Prix', { exact: true }).fill('4');

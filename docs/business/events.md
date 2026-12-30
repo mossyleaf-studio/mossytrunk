@@ -63,6 +63,8 @@ Groups, in this order (an empty one has no heading):
 
 A reading is coloured: danger when applications are open and close within 14 days (the last day included), accent when open otherwise, warning in « À vérifier », muted for the rest.
 
+In the calendar's readings too, a day has its year only when a year or more from today, and in French the first of a month is « 1er » everywhere on the page.
+
 An event to apply for reads the first that is true, by today's Paris day:
 
 | Reading | When |

@@ -294,7 +294,15 @@ test('the calendar shows an application and its event on one row and keeps its p
     await expect(row.getByRole('img', { name: new RegExp(`^${name} :`) })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Calendrier', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(row).toContainText('Mêmes jours');
-    const covered = await page.locator('.event-calendar__row').evaluateAll((rows) => rows.flatMap((each) => {
+    await expect(row).toContainText(/Lyon, 1er \S+ \d{4}/);
+    await expect(page.getByRole('heading', { level: 2, name: /^\p{Lu}.+ \d{4} – / })).toBeVisible();
+    const closing = row.locator('.event-calendar__text--application');
+    await expect(closing).toHaveText(/^1er /);
+    await expect(closing).toHaveCSS('font-weight', '600');
+    await expect(page.getByRole('heading', { level: 2, name: 'À candidater' })).toHaveCSS('text-transform', 'none');
+    const months = await page.locator('.event-calendar__month-name').evaluateAll((names) => Math.max(...names.map((each) => each.getBoundingClientRect().bottom)));
+    expect((await page.locator('.event-calendar__today-label').boundingBox())?.y).toBeGreaterThanOrEqual(months);
+    const coveredTexts = () => page.locator('.event-calendar__row').evaluateAll((rows) => rows.flatMap((each) => {
         const boxes = (selector: string) => [...each.querySelectorAll(selector)].map((element) => ({ element, box: element.getBoundingClientRect() }));
         const texts = boxes('.event-calendar__text:not([data-hidden])');
         const others = [...boxes('.event-calendar__mark:not([aria-hidden])'), ...texts];
@@ -303,13 +311,15 @@ test('the calendar shows an application and its event on one row and keeps its p
             && box.left < other.box.right - 1 && other.box.left < box.right - 1 && box.top < other.box.bottom - 1 && other.box.top < box.bottom - 1))
             .map(({ element }) => element.textContent);
     }));
-    expect(covered).toEqual([]);
+    expect(await coveredTexts()).toEqual([]);
     const { violations } = await new AxeBuilder({ page }).include('.app-layout__main').analyze();
     expect(violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')).toEqual([]);
 
     const next = page.getByRole('button', { name: 'Avancer de 3 mois' });
     const now = page.getByRole('button', { name: "Aujourd'hui" });
     await expect(now).toBeDisabled();
+    const style = (element: Element) => [getComputedStyle(element).borderTop, getComputedStyle(element).borderRadius, element.getBoundingClientRect().height];
+    await expect.poll(() => next.evaluate(style)).toEqual(await now.evaluate(style));
     await next.click();
     await next.click();
     await now.click();
@@ -338,6 +348,8 @@ test('the calendar shows an application and its event on one row and keeps its p
 
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/events/calendar');
+    await expect(row).toBeVisible();
+    expect(await coveredTexts()).toEqual([]);
     const mark = row.getByRole('img', { name: new RegExp(`Candidatures de ${name}`) });
     await mark.evaluate((element) => {
         const scroller = element.closest('.event-calendar__viewport');
