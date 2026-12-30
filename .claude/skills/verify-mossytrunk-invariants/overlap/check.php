@@ -17,6 +17,8 @@ $options = getopt('', ['lane:', 'lanes:', 'first:', 'second:']);
 
 $one = new Request('test', false);
 $two = new Request('test', false);
+$one->failsOnLockWait = true;
+$two->failsOnLockWait = true;
 $one->boot();
 $two->boot();
 $shop = Shop::open($one);

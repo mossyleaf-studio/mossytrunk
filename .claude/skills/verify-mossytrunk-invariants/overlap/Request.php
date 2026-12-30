@@ -18,6 +18,7 @@ final class Request extends Kernel
 {
     public ?SecurityUser $user = null;
     public bool $catches = false;
+    public bool $failsOnLockWait = false;
     public string $answer = '';
     private ?KernelBrowser $client = null;
 
@@ -63,7 +64,9 @@ final class Request extends Kernel
         [$method, $url, $body, $sales] = $call;
         $this->services()->get(FakeWebsiteGateway::class)->willReturn($sales);
         $connection = $this->connection();
-        $connection->executeStatement("SET lock_timeout = '2ms'");
+        if ($this->failsOnLockWait) {
+            $connection->executeStatement("SET lock_timeout = '2ms'");
+        }
         $client = $this->client();
         try {
             $client->request($method, $url, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: null === $body ? null : json_encode($body, \JSON_THROW_ON_ERROR));
