@@ -2,6 +2,7 @@ import { createApp, h, nextTick, ref } from 'vue';
 import { createI18n } from 'vue-i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import TargetPicker from './TargetPicker.vue';
+import type { EventSummary } from '../../../domain/event.ts';
 
 vi.mock('../../../i18n/index.ts', () => ({ t: (key: string) => key }));
 
@@ -32,10 +33,10 @@ describe('TargetPicker', () => {
     it.each([[6, false], [7, true]])('marks the chosen one of %i events with a check, scrolling: %s', async (count, scrolls) => {
         host = document.createElement('div');
         document.body.append(host);
-        const events = Array.from({ length: count }, (_, i) => ({ id: `e${i}`, name: `Salon ${i}`, location: 'Lille', startDate: '2027-07-01', endDate: '2027-07-02', timing: 'upcoming' }));
+        const events = Array.from({ length: count }, (_, i) => ({ id: `e${i}`, name: `Salon ${i}`, location: 'Lille', startDate: '2027-07-01', endDate: '2027-07-02', timing: 'upcoming' }) as EventSummary);
         const i18n = createI18n({ legacy: false, locale: 'fr', missingWarn: false, fallbackWarn: false, messages: {} });
         createApp({
-            render: () => h(TargetPicker, { label: 'Cible', dayLabel: 'Jour', moment: 'event', eventId: 'e1', events: events, eventsLoaded: true }),
+            render: () => h(TargetPicker, { label: 'Cible', dayLabel: 'Jour', moment: 'event', eventId: 'e1', events, eventsLoaded: true }),
         }).use(i18n).mount(host);
         await nextTick();
 
