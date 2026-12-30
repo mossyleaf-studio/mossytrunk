@@ -52,7 +52,7 @@ describe.each([['BaseMoneyField', BaseMoneyField, 1250], ['BaseNumberField', Bas
 describe('in English', () => {
     beforeEach(() => { locale.current = 'en-GB'; });
 
-    it.each([['12.50', 1250], ['12,50', 1250], ['1,5', 150], ['0,925', 93], ['1,250', 125000], ['1,250.50', 125050]])('reads %s', async (text, cents) => {
+    it.each([['12.50', 1250], ['12,50', 1250], ['1,5', 150], ['0,925', 93], ['1,250', 125000], ['1,250.50', 125050], ['12.50,', 1250], ['1,250,', 125000], ['1,250,75', 125075]])('reads %s', async (text, cents) => {
         const { saved, type, leave } = await field(BaseMoneyField);
         type(text);
         await leave();
@@ -67,6 +67,25 @@ describe('in English', () => {
         await nextTick();
 
         expect(saved.at(-1)).toBe(1.5);
+    });
+
+    it('reads a non-grouping comma before an arrow key steps the value', async () => {
+        const { input, saved, type } = await field(BaseMoneyField);
+        type('12,50');
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        await nextTick();
+
+        expect(saved.at(-1)).toBe(1249);
+    });
+
+    it('reads a non-grouping comma before a stepper button steps the value', async () => {
+        const { input, saved, type } = await field(BaseNumberField);
+        type('1,5');
+        present(input.parentElement?.querySelector('.number-field__step:not(.number-field__step--decrement)')).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+        window.dispatchEvent(new PointerEvent('pointerup'));
+        await nextTick();
+
+        expect(saved.at(-1)).toBe(1.51);
     });
 
     it('keeps the thousands comma of a value the field shows', async () => {

@@ -4,9 +4,14 @@ const commaEntered = new WeakSet<HTMLInputElement>();
 const thousandsGrouped = /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/;
 
 export function enteredText(input: HTMLInputElement): string {
-    if (!commaEntered.has(input) || thousandsGrouped.test(input.value.replace(/[^\d.,]/g, ''))) return input.value;
+    if (!commaEntered.has(input)) return input.value;
+    const grouped = (part: string) => thousandsGrouped.test(part.replace(/[^\d.,]/g, ''));
+    const text = input.value.replace(/[.,](?=[^\d.,]*$)/, '');
+    if (grouped(text)) return text;
+    const at = text.lastIndexOf(',');
+    if (at !== -1 && grouped(text.slice(0, at))) return `${text.slice(0, at)}.${text.slice(at + 1)}`;
 
-    return input.value.replaceAll(',', '.');
+    return text.replaceAll(',', '.');
 }
 
 function readEntry(event: InputEvent): void {
@@ -23,14 +28,17 @@ function readEntry(event: InputEvent): void {
     input.dispatchEvent(new InputEvent('input', { bubbles: true }));
 }
 
-function readComma(event: Event): void {
-    const input = event.target as HTMLInputElement;
+export function readComma(input: HTMLInputElement): void {
     input.value = enteredText(input);
     commaEntered.delete(input);
 }
 
+const readTarget = (event: Event) => { readComma(event.target as HTMLInputElement); };
+const readingKeys = new Set(['Enter', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown']);
+
 export const decimalEntry = {
     onBeforeinput: readEntry,
-    onBlurCapture: readComma,
-    onKeydownCapture: (event: KeyboardEvent) => { if (event.key === 'Enter') readComma(event); },
+    onBlurCapture: readTarget,
+    onWheelCapture: readTarget,
+    onKeydownCapture: (event: KeyboardEvent) => { if (readingKeys.has(event.key)) readTarget(event); },
 };
