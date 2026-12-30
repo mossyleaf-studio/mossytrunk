@@ -32,9 +32,11 @@ const add = () => { steps.value = [...steps.value, { label: '', days: 1, perDesi
     <div class="step-list-editor">
         <ol v-if="steps.length" class="step-list-editor__steps">
             <li v-for="(step, index) in steps" :key="rowKey(step)" class="step-list-editor__step">
+                <span class="step-list-editor__line">
                 <input v-model="step.label" type="text" maxlength="255" class="control step-list-editor__label" :aria-label="t('planning.steps.label', { n: index + 1 })">
                 <BaseNumberField v-model="step.days" :min="0.5" :step="0.5" :label="t('planning.steps.days', { n: index + 1 })" class="step-list-editor__days" />
-                <span class="step-list-editor__unit">{{ t(step.perDesign ? 'planning.steps.unitPerDesign' : 'planning.steps.unit', step.days ?? 0) }}</span>
+                <span class="step-list-editor__unit">{{ t(step.perDesign ? 'planning.steps.unitPerDesign' : 'planning.steps.unit', step.days ?? 0) }}{{ step.waiting ? `, ${t('planning.steps.waitingUnit')}` : '' }}</span>
+                </span>
                 <label class="step-list-editor__per-design">
                     <BaseCheckbox v-model="step.perDesign" :aria-label="t('planning.steps.perDesignOf', { n: index + 1 })" />
                     {{ t('planning.steps.perDesign') }}
@@ -59,7 +61,8 @@ const add = () => { steps.value = [...steps.value, { label: '', days: 1, perDesi
 .step-list-editor { display: flex; flex-direction: column; gap: var(--space-3); }
 .step-list-editor__steps { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .step-list-editor__step { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.step-list-editor__label { flex: 1 1 12rem; width: auto; }
+.step-list-editor__line { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.step-list-editor__label { flex: 1 1 8rem; width: auto; }
 .step-list-editor__days { flex: none; width: 7rem; }
 .step-list-editor__unit { min-width: 6.5rem; color: var(--color-muted); font-size: var(--font-size-sm); }
 .step-list-editor__per-design { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-muted); font-size: var(--font-size-sm); }

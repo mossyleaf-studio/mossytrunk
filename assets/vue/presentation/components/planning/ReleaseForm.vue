@@ -64,7 +64,7 @@ watch(() => props.settings, (settings) => {
             <FormSection>
                 <TargetPicker v-model:moment="moment" v-model:day="day" v-model:event-id="eventId" :event="release?.event" :events="events" :unconfirmed="unconfirmed" :events-loaded="eventsLoaded" :load-error="eventsError" :label="t('planning.form.moment')" :day-label="t('planning.form.day')" @retry="emit('retry-events')" />
             </FormSection>
-            <FormSection :title="t('planning.form.steps')" :description="t('planning.form.stepsHint')">
+            <FormSection :title="t('planning.form.steps')">
                 <StepListEditor v-model="steps" />
             </FormSection>
             <FormActions sticky>

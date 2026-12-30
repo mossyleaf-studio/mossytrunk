@@ -184,7 +184,8 @@ test('plan a collection release on an event, tick a step, move it to a date, the
     await shelf.getByRole('button', { name: 'Planifier la sortie' }).click();
     const dialog = page.getByRole('dialog', { name: 'Planifier la sortie' });
     await dialog.getByRole('radio', { name: 'Un événement' }).click();
-    await choose(page, dialog.getByRole('combobox', { name: 'Événement' }), new RegExp(`^${event.name} `));
+    await dialog.getByRole('radiogroup', { name: 'Événement' }).getByRole('radio', { name: new RegExp(`^${event.name} `) }).click();
+    await expect(dialog).toContainText("3 jours avant l'événement.");
     await expect(dialog.getByRole('textbox', { name: "Nom de l'étape 1" })).toHaveValue('Dessins');
     await expect(dialog.getByRole('textbox', { name: "Nom de l'étape 3" })).toHaveValue('Photos');
     await dialog.getByRole('button', { name: 'Planifier la sortie', exact: true }).click();
@@ -534,7 +535,7 @@ test('the release form shows a domain error and keeps a past event when editing'
     await page.goto(`/designs/${design.id}`);
     await page.getByRole('region', { name: 'Planning de sortie' }).getByRole('button', { name: 'Modifier la sortie' }).click();
     const dialog = page.getByRole('dialog', { name: 'Modifier la sortie' });
-    await expect(dialog.getByRole('combobox', { name: 'Événement' })).toContainText(event.name);
+    await expect(dialog.getByRole('radio', { name: new RegExp(`^${event.name} `) })).toBeChecked();
 
     await dialog.getByRole('button', { name: 'Ajouter une étape' }).click();
     await dialog.getByRole('textbox', { name: "Nom de l'étape 2" }).fill('Croquis');

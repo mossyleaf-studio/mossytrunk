@@ -4,7 +4,8 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 
 const props = withDefaults(defineProps<{
     placeholder?: number | null | undefined;
-}>(), { placeholder: null });
+    brief?: boolean | undefined;
+}>(), { placeholder: null, brief: false });
 const days = defineModel<number | null | undefined>({ default: null });
 const { t } = useI18n();
 </script>
@@ -19,7 +20,7 @@ const { t } = useI18n();
             :placeholder="props.placeholder === null ? undefined : String(props.placeholder)"
             class="ready-margin-field__days"
         />
-        <span>{{ t('planning.readiness.unit', days ?? props.placeholder ?? 0) }}</span>
+        <span>{{ t(props.brief ? 'planning.readiness.unitShort' : 'planning.readiness.unit', days ?? props.placeholder ?? 0) }}</span>
     </span>
 </template>
 

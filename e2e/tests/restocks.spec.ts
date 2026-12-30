@@ -279,10 +279,10 @@ test('a restock targets an event still to apply, and moves to another one once i
     await page.getByRole('button', { name: 'Préparer un réassort' }).click();
     const dialog = page.getByRole('dialog', { name: 'Préparer un réassort' });
     await choose(page, dialog.getByRole('combobox', { name: 'Fournisseur' }), supplier.name);
-    await choose(page, dialog.getByRole('combobox', { name: 'Événement' }), new RegExp(`^${wanted.name} .*Non confirmé`));
+    await choose(page, dialog.getByRole('combobox', { name: 'Événement' }), new RegExp(`^${wanted.name} .*Pas confirmé`));
     await dialog.getByRole('button', { name: 'Préparer le réassort', exact: true }).click();
     await expect(page.getByTestId('toast').last()).toContainText(`Réassort chez ${supplier.name} préparé.`);
-    await expect(page.getByRole('region', { name: "Vue d'ensemble" }).getByRole('group', { name: `${wanted.name} · Non confirmé` })).toBeVisible();
+    await expect(page.getByRole('region', { name: "Vue d'ensemble" }).getByRole('group', { name: `${wanted.name} · Pas confirmé` })).toBeVisible();
 
     expect((await request.put(`/api/events/${id}`, { data: { ...wanted, status: 'refused' } })).ok()).toBe(true);
     await page.goto(`/events/${id}`);

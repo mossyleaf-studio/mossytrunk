@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from './support/test.ts';
 import { fillDate, fillDateRange } from './support/date.ts';
-import { choose } from './support/select.ts';
 import { unique, uniqueDay } from './support/unique.ts';
 import { hasId, readJson } from './support/json.ts';
 
@@ -242,12 +241,12 @@ test('an event to apply to is kept by month, then confirmed from its page', asyn
     const form = page.getByRole('dialog', { name: 'Nouveau marché ou salon' }).locator('form');
     await form.getByLabel('Nom').fill(name);
     await form.getByLabel('Lieu').fill('Villepinte');
-    await choose(page, form.getByRole('combobox', { name: 'Statut' }), 'À candidater');
-    await form.getByRole('button', { name: 'Un mois' }).click();
+    await form.getByRole('radio', { name: /^Pas encore confirmée/ }).click();
+    await form.getByRole('radio', { name: 'Un mois, jours à préciser' }).click();
     await form.getByRole('combobox', { name: 'Mois' }).click();
     await page.getByRole('option').last().click();
-    await choose(page, form.getByRole('combobox', { name: 'Clôture des candidatures' }), 'Un jour précis');
-    await fillDate(form.getByRole('group', { name: 'Jour de clôture' }), '2026-12-20');
+    await form.getByRole('radio', { name: 'À une date' }).click();
+    await fillDate(form.getByRole('group', { name: 'Date de fermeture' }), '2026-12-20');
     await form.getByRole('button', { name: "Créer l'événement" }).click();
 
     const row = page.getByRole('row', { name });
@@ -262,12 +261,15 @@ test('an event to apply to is kept by month, then confirmed from its page', asyn
     await page.getByRole('button', { name: 'Modifier', exact: true }).click();
     const edit = page.getByRole('dialog', { name: "Modifier l'événement" }).locator('form');
     const dates = edit.getByRole('group', { name: 'Dates', exact: true });
-    await edit.getByRole('button', { name: 'Jours exacts' }).click();
+    await edit.getByRole('radio', { name: 'Jours précis' }).click();
     await fillDateRange(dates, start, end);
-    await edit.getByRole('button', { name: 'Un mois' }).click();
-    await choose(page, edit.getByRole('combobox', { name: 'Statut' }), 'Confirmé');
-    await expect(dates.getByRole('spinbutton').first()).not.toHaveText(/\d/);
-    await fillDateRange(dates, start, end);
+    await edit.getByRole('radio', { name: 'Un mois, jours à préciser' }).click();
+    await edit.getByRole('radio', { name: /^Confirmée/ }).click();
+    await expect(dates.getByRole('alert')).toHaveText('Un événement confirmé a besoin de ses jours précis.');
+    await edit.getByRole('button', { name: "Enregistrer l'événement" }).click();
+    await expect(edit).toBeVisible();
+    await edit.getByRole('radio', { name: 'Jours précis' }).click();
+    await expect(dates.getByRole('alert')).toHaveCount(0);
     await edit.getByRole('button', { name: "Enregistrer l'événement" }).click();
 
     await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();

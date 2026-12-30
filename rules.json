@@ -346,7 +346,8 @@
         "assets/vue/presentation/components/ui/BaseMoneyField.vue": "forwards the placeholder prop to its input: the field that binds the value owns the aside",
         "assets/vue/presentation/components/ui/BaseNumberField.vue": "forwards the placeholder prop to its input: the field that binds the value owns the aside",
         "assets/vue/presentation/components/ui/CreatableSelect.vue": "forwards its placeholder props to the select and the name input: the field that binds the value owns the aside",
-        "assets/vue/presentation/components/planning/ReadyMarginField.vue": "forwards the placeholder prop to its input: EventForm binds the value and carries the aside",
+        "assets/vue/presentation/components/events/EventForm.vue": "the approved mockup (#860) has no aside: the sentence « Prêt … jours avant » around the field says what the grey number is",
+        "assets/vue/presentation/components/planning/ReadyMarginField.vue": "forwards the placeholder prop to its input: EventForm binds the value",
         "assets/vue/presentation/components/settings/ServiceForm.vue": "the placeholder of a secret field is the masked hint of the kept secret, not a default that the field would take when left empty"
     },
     "accentBorder": {
