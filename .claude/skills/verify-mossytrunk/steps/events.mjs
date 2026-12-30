@@ -42,9 +42,8 @@ export default async ({ page, shot }) => {
     dialog = page.getByRole('dialog', { name: 'Nouveau marché ou salon' });
     await dialog.getByLabel('Nom').fill('Verify Application');
     await dialog.getByLabel('Lieu').fill('Paris');
-    await dialog.getByRole('combobox', { name: 'Statut' }).click();
-    await page.getByRole('option', { name: 'À candidater', exact: true }).click();
-    await dialog.getByRole('button', { name: 'Un mois' }).click();
+    await dialog.getByRole('radio', { name: /^Pas encore confirmée/ }).click();
+    await dialog.getByRole('radio', { name: 'Un mois, jours à préciser' }).click();
     await dialog.getByRole('combobox', { name: 'Mois' }).click();
     await page.getByRole('option').last().click();
     await dialog.locator('input[aria-label="Priorité"]').fill('2');

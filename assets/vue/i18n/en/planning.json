@@ -12,7 +12,8 @@
         "add": "Add a step",
         "empty": "No steps.",
         "waiting": "Waiting",
-        "waitingOf": "Step {n} waiting"
+        "waitingOf": "Step {n} waiting",
+        "waitingUnit": "waiting"
     },
     "form": {
         "planTitle": "Plan the release",
@@ -24,9 +25,9 @@
         "event": "Event",
         "noEvent": "No upcoming event.",
         "steps": "Steps",
-        "stepsHint": "In order: the last step ends the day before the date, or on the day everything must be ready for an event.",
         "plan": "Plan the release",
-        "save": "Save the release"
+        "save": "Save the release",
+        "approximateDates": "{month} (days to be set)"
     },
     "timeline": {
         "label": "Release planning",
@@ -114,7 +115,8 @@
     "readiness": {
         "ready": "Ready",
         "days": "Days of margin before the event",
-        "unit": "day before the event | days before the event"
+        "unit": "day before the event | days before the event",
+        "unitShort": "day before | days before"
     },
     "preparation": {
         "title": "Preparation",
@@ -218,5 +220,14 @@
         "refused": "Event refused",
         "dropped": "Event dropped",
         "estimate": "Estimate"
+    },
+    "readyBy": {
+        "title": "Ready on {day}",
+        "estimate": "Ready on {day} (estimate)",
+        "before": "{n} day before the event. | {n} days before the event.",
+        "beforeUnconfirmed": "{n} day before the event, which is not confirmed yet. | {n} days before the event, which is not confirmed yet.",
+        "sameDay": "On the day of the event.",
+        "sameDayUnconfirmed": "On the day of the event, which is not confirmed yet.",
+        "fromMonth": "Counted from {day}. The release will follow the exact days once known."
     }
 }

@@ -131,7 +131,7 @@ export const pastEvents = (events: EventSummary[]) => events
     .filter((event) => event.timing === 'past')
     .sort((a, b) => b.startDate.localeCompare(a.startDate));
 
-export type EventChoice = Pick<EventSummary, 'id' | 'name' | 'startDate' | 'endDate' | 'timing'> & { status: EventStatus; approximate: boolean };
+export type EventChoice = Pick<EventSummary, 'id' | 'name' | 'location' | 'startDate' | 'endDate' | 'timing'> & { status: EventStatus; approximate: boolean };
 
 export const eventChoices = (confirmed: EventSummary[], unconfirmed: UnconfirmedEvent[]): EventChoice[] => [
     ...confirmed.map((event): EventChoice => ({ ...event, status: 'confirmed', approximate: false })),

@@ -12,7 +12,8 @@
         "add": "Ajouter une étape",
         "empty": "Aucune étape.",
         "waiting": "Attente",
-        "waitingOf": "Étape {n} en attente"
+        "waitingOf": "Étape {n} en attente",
+        "waitingUnit": "attente"
     },
     "form": {
         "planTitle": "Planifier la sortie",
@@ -24,9 +25,9 @@
         "event": "Événement",
         "noEvent": "Aucun événement à venir.",
         "steps": "Étapes",
-        "stepsHint": "Dans l'ordre : la dernière étape se termine la veille de la date, ou le jour où tout doit être prêt pour un événement.",
         "plan": "Planifier la sortie",
-        "save": "Enregistrer la sortie"
+        "save": "Enregistrer la sortie",
+        "approximateDates": "{month} (jours à préciser)"
     },
     "timeline": {
         "label": "Planning de sortie",
@@ -114,7 +115,8 @@
     "readiness": {
         "ready": "Prêt",
         "days": "Jours de marge avant l'événement",
-        "unit": "jour avant l'événement | jours avant l'événement"
+        "unit": "jour avant l'événement | jours avant l'événement",
+        "unitShort": "jour avant | jours avant"
     },
     "preparation": {
         "title": "Préparation",
@@ -214,9 +216,18 @@
         }
     },
     "mark": {
-        "unconfirmed": "Non confirmé",
+        "unconfirmed": "Pas confirmé",
         "refused": "Événement refusé",
         "dropped": "Événement abandonné",
         "estimate": "Estimation"
+    },
+    "readyBy": {
+        "title": "Prêt le {day}",
+        "estimate": "Prêt le {day} (estimation)",
+        "before": "{n} jour avant l'événement. | {n} jours avant l'événement.",
+        "beforeUnconfirmed": "{n} jour avant l'événement, qui n'est pas encore confirmé. | {n} jours avant l'événement, qui n'est pas encore confirmé.",
+        "sameDay": "Le jour même de l'événement.",
+        "sameDayUnconfirmed": "Le jour même de l'événement, qui n'est pas encore confirmé.",
+        "fromMonth": "Compté depuis le {day}. La sortie suivra les jours précis une fois connus."
     }
 }

@@ -77,6 +77,19 @@ export function formatMonthName(iso: string) {
     return monthNameFormatter().format(new Date(iso));
 }
 
+export function formatDateRange(from: string, to: string) {
+    return dateFormatter().formatRange(new Date(from), new Date(to));
+}
+
+const longDayFormatter = perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }));
+
+export function formatLongDay(iso: string) {
+    const formatter = longDayFormatter();
+    const text = formatter.format(new Date(iso));
+
+    return formatter.resolvedOptions().locale.startsWith('fr') ? text.replace(/^1 /, '1er ') : text;
+}
+
 const shortDayFormatters = {
     short: perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })),
     shortYear: perLocale((locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })),
