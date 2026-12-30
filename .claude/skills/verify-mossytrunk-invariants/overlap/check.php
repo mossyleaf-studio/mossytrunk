@@ -26,7 +26,7 @@ $overlap = new Overlap($database, $one, $two, $shop->calls());
 
 if (isset($options['first'], $options['second'])) {
     echo $overlap->explain($options['first'], $options['second']);
-    exit(0);
+    exit(null === $overlap->broken($options['first'], $options['second']) ? 0 : 1);
 }
 
 $names = array_keys($shop->calls());

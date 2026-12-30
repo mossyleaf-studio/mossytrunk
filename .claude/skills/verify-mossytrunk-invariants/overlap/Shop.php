@@ -56,6 +56,7 @@ final class Shop
     private string $sleeve;
     private string $target;
     private string $event;
+    private string $quietEvent;
     private string $discount;
     private string $supplier;
     private string $firstOrder;
@@ -95,6 +96,7 @@ final class Shop
         $restock(new Restock($shop->target, null, 3, 450));
         $restock(new Restock($shop->sleeve, null, 50, 250));
         $shop->event = (string) $c->get(ScheduleEventHandler::class)(new ScheduleEvent('Salon', 'Lyon', new \DateTimeImmutable('2026-07-09'), new \DateTimeImmutable('2026-07-12')));
+        $shop->quietEvent = (string) $c->get(ScheduleEventHandler::class)(new ScheduleEvent('Foire', 'Lille', new \DateTimeImmutable('2026-08-01'), new \DateTimeImmutable('2026-08-02')));
         $c->get(OfferSuppliesHandler::class)((string) $c->get(SalesChannelRepository::class)->main()->id(), [$shop->sleeve]);
         $shop->discount = (string) $c->get(CreateDiscountRuleHandler::class)(new DiscountRuleDefinition('Ami', [new ConditionDefinition(1, [new TargetDefinition(TargetDefinition::PRODUCT, $shop->mousse)])], 'amountOff', 100, manual: true));
         $shop->supplier = (string) $c->get(CreateSupplierHandler::class)(new CreateSupplier('Imprimerie'))->id();
@@ -135,10 +137,13 @@ final class Shop
     {
         $order = fn (string $product, int $quantity): array => ['placedAt' => '2026-07-10T15:00', 'lines' => [['productId' => $product, 'variant' => null, 'quantity' => $quantity]]];
         $sold = [$this->sale('W-1'), $this->unknownSale('W-2')];
+        $quietEvent = ['name' => 'Foire', 'location' => 'Lille', 'startDate' => '2026-08-01', 'endDate' => '2026-08-02'];
 
         return array_map(static fn (array $call): array => [$call[0], $call[1], $call[2] ?? null, $call[3] ?? $sold], [
             'place an order' => ['POST', '/api/orders', $order($this->mousse, 2)],
             'place an order for a never-stocked product' => ['POST', '/api/orders', $order($this->neverStocked, 1)],
+            'place an order at an event' => ['POST', '/api/orders', [...$order($this->mousse, 1), 'placedAt' => '2026-08-01T15:00', 'eventId' => $this->quietEvent]],
+            'unconfirm an event' => ['PUT', "/api/events/{$this->quietEvent}", [...$quietEvent, 'status' => 'applied']],
             'refund an order' => ['POST', "/api/orders/{$this->firstOrder}/refund"],
             'delete an order' => ['DELETE', "/api/orders/{$this->firstOrder}"],
             'merge two orders' => ['POST', "/api/orders/{$this->firstOrder}/merge", ['orderId' => $this->secondOrder]],
@@ -146,6 +151,7 @@ final class Shop
             'add supplies to an order' => ['POST', '/api/orders/supplies', ['orderIds' => [$this->firstOrder], 'supplies' => [['supplyId' => $this->sleeve, 'variant' => null, 'quantity' => 3]]]],
             'take a supply off an order' => ['DELETE', "/api/orders/{$this->suppliedOrder}/supplies/{$this->supplyLine}"],
             'link a product to a line' => ['PUT', "/api/orders/{$this->unknownOrder}/lines/{$this->unknownLine}/product", ['productId' => $this->mousse]],
+            'mark a line outside the catalogue' => ['PUT', "/api/orders/{$this->unknownOrder}/lines/{$this->unknownLine}/outside-catalogue"],
             'split a line' => ['POST', "/api/orders/{$this->unknownOrder}/lines/{$this->unknownLine}/split", ['lines' => [['productId' => $this->mousse, 'variant' => null, 'quantity' => 4]]]],
             'restock by hand' => ['POST', '/api/stock/restock', ['productId' => $this->mousse, 'variant' => null, 'quantity' => 6, 'totalPaid' => 900]],
             'receive a parcel' => ['POST', "/api/supplier-orders/{$this->orderedParcel}/reception", ['lines' => [['lineId' => $this->parcelLine, 'received' => 5]]]],
@@ -154,6 +160,7 @@ final class Shop
             'delete a parcel not received' => ['DELETE', "/api/supplier-orders/{$this->orderedParcel}"],
             'count the stock' => ['POST', "/api/events/{$this->event}/stock-checks", ['items' => [['productId' => $this->mousse, 'variant' => null, 'counted' => 6]]]],
             'import a new sale' => ['POST', '/api/services/website/import', null, [...$sold, $this->sale('W-3')]],
+            'import a refused sale beside a new one' => ['POST', '/api/services/website/import', null, [...$sold, $this->refusedSale('W-3'), $this->sale('W-4')]],
             'import a cancellation' => ['POST', '/api/services/website/import', null, [$this->sale('W-1', cancelled: true), $this->unknownSale('W-2')]],
             'move a product onto another' => ['POST', "/api/products/{$this->mousse}/move-variant", ['targetProductId' => $this->target]],
         ]);
@@ -186,6 +193,11 @@ final class Shop
     private function sale(string $id, bool $cancelled = false): ExternalSale
     {
         return new ExternalSale($id, $id, new \DateTimeImmutable('2026-07-20 10:00'), [new ExternalLine('WEB-MOUSSE', 'Mousse', Money::cents(400), 1, sku: 'WEB-MOUSSE')], Money::cents(400), Money::zero(), fee: Money::zero(), cancelledAt: $cancelled ? new \DateTimeImmutable('2026-07-21 10:00') : null);
+    }
+
+    private function refusedSale(string $id): ExternalSale
+    {
+        return new ExternalSale($id, $id, new \DateTimeImmutable('2026-07-20 10:30'), [new ExternalLine('WEB-MOUSSE', 'Mousse', Money::cents(400), 1, sku: 'WEB-MOUSSE')], Money::cents(400), Money::cents(-100), fee: Money::zero());
     }
 
     private function unknownSale(string $id): ExternalSale
