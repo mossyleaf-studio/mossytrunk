@@ -25,7 +25,7 @@ const { t } = useI18n();
             <Transition name="reveal">
                 <div v-if="closing === 'day'" class="reveal">
                     <div>
-                        <FormField as="group" :label="t('events.form.closesOn')" :error="errors['closesOn']">
+                        <FormField as="group" hide-label :label="t('events.form.closesOn')" :error="errors['closesOn']">
                             <BaseDatePicker :disabled="disabled" v-model="closesOn" />
                         </FormField>
                     </div>

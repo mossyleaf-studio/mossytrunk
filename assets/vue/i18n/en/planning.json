@@ -27,7 +27,7 @@
         "steps": "Steps",
         "plan": "Plan the release",
         "save": "Save the release",
-        "approximateDates": "{month} (days to be set)"
+        "approximateDates": "{month}, days to be set"
     },
     "timeline": {
         "label": "Release planning",

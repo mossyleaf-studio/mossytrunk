@@ -29,7 +29,7 @@ export const STATUS_TONES: Record<EventStatus, 'neutral' | 'warning' | 'danger' 
     dropped: 'neutral',
 };
 
-export const STATUS_ICONS = { to_apply: null, applied: Send, confirmed: Check, refused: X, dropped: X };
+export const STATUS_ICONS = { to_apply: false, applied: Send, confirmed: Check, refused: X, dropped: X } as const;
 
 export function shortReading(reading: Reading, today: string): string {
     if (reading.kind === 'opens' || reading.kind === 'sent') return t(`events.reading.${reading.kind}`, { day: formatNearDay(reading.day, today) });

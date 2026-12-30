@@ -180,7 +180,7 @@
         "dropped": "Dropped"
     },
     "dates": {
-        "approximate": "{month} (days to set)"
+        "approximate": "{month}, days to be set"
     },
     "unconfirmed": {
         "applications": "Application"

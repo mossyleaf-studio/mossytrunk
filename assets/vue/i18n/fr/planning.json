@@ -27,7 +27,7 @@
         "steps": "Étapes",
         "plan": "Planifier la sortie",
         "save": "Enregistrer la sortie",
-        "approximateDates": "{month} (jours à préciser)"
+        "approximateDates": "{month}, jours à préciser"
     },
     "timeline": {
         "label": "Planning de sortie",

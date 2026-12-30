@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { RadioGroupIndicator, RadioGroupItem } from 'reka-ui';
+import { Check } from '@lucide/vue';
 
-withDefaults(defineProps<{ description?: string | undefined }>(), { description: undefined });
+withDefaults(defineProps<{ description?: string | undefined; dot?: boolean }>(), { description: undefined, dot: true });
 </script>
 
 <template>
     <RadioGroupItem class="radio-card">
-        <span class="radio-card__ring"><RadioGroupIndicator class="radio-card__dot" /></span>
+        <span v-if="dot" class="radio-card__ring"><RadioGroupIndicator class="radio-card__dot" /></span>
         <span v-if="description" class="radio-card__text"><span class="radio-card__title"><slot /></span>{{ ' ' }}<span class="radio-card__description">{{ description }}</span></span>
         <slot v-else />
+        <span v-if="!dot" class="radio-card__check"><RadioGroupIndicator><Check size="1rem" aria-hidden="true" /></RadioGroupIndicator></span>
     </RadioGroupItem>
 </template>
 
@@ -48,5 +50,6 @@ withDefaults(defineProps<{ description?: string | undefined }>(), { description:
 }
 
 .radio-card[data-state='checked'] .radio-card__ring { border-color: var(--color-ink); }
+.radio-card__check { display: inline-flex; flex: none; width: 1rem; color: var(--color-ink); }
 .radio-card__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-ink); }
 </style>

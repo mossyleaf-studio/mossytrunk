@@ -180,7 +180,7 @@
         "dropped": "Abandonné"
     },
     "dates": {
-        "approximate": "{month} (jours à préciser)"
+        "approximate": "{month}, jours à préciser"
     },
     "unconfirmed": {
         "applications": "Candidature"

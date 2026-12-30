@@ -84,7 +84,7 @@ async function cancelDays() {
             <div>
                 <dt>{{ t('events.application.form') }}</dt>
                 <dd v-if="event.applicationLink">
-                    <a class="application-card__link" :href="event.applicationLink" target="_blank" rel="noopener noreferrer"><ExternalLink size="1rem" aria-hidden="true" /> {{ t('events.application.openForm') }}</a>
+                    <a class="application-card__link" :href="event.applicationLink" target="_blank" rel="noopener noreferrer">{{ t('events.application.openForm') }} <ExternalLink size="1rem" aria-hidden="true" /></a>
                 </dd>
                 <dd v-else>{{ t('events.application.unknownForm') }}</dd>
             </div>
@@ -94,7 +94,7 @@ async function cancelDays() {
 
 <style scoped>
 .application-card__answers { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
-.application-card__days { margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 0.0625rem solid var(--color-border); }
+.application-card__days { margin-bottom: var(--space-4); padding: var(--space-4); border-radius: var(--radius); background: var(--color-bg); }
 .application-card__question { margin: 0 0 var(--space-3); overflow-wrap: anywhere; }
 .application-card__facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: 0; overflow-wrap: anywhere; }
 .application-card__facts dt { color: var(--color-muted); font-size: var(--font-size-sm); }

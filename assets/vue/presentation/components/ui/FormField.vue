@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSlots } from 'vue';
-import { Label } from 'reka-ui';
+import { Label, VisuallyHidden } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import FieldError from './FieldError.vue';
 
@@ -11,6 +11,7 @@ const props = withDefaults(defineProps<{
     optional?: boolean;
     aside?: string | undefined;
     asideBelow?: boolean;
+    hideLabel?: boolean;
     as?: string;
 }>(), { error: undefined, hint: undefined, aside: undefined, as: 'label' });
 
@@ -35,7 +36,8 @@ const describedBy = () => [props.aside || slots['aside'] ? asideId : null, !prop
         </span>
     </Label>
     <div v-else :class="['form-field', { 'form-field--invalid': error }]" role="group" :aria-labelledby="id" :aria-describedby="describedBy()">
-        <div class="form-field__line">
+        <VisuallyHidden v-if="hideLabel" :id="id">{{ label }}</VisuallyHidden>
+        <div v-else class="form-field__line">
             <span class="form-field__title"><span :id="id" class="form-field__label">{{ label }}</span>{{ ' ' }}<span v-if="optional" class="form-field__optional">{{ t('ui.form.optional') }}</span></span>{{ ' ' }}
             <span v-if="aside || $slots['aside']" :id="asideId" :class="['form-field__aside', { 'form-field__aside--below': asideBelow }]"><slot name="aside">{{ aside }}</slot></span>
         </div>
