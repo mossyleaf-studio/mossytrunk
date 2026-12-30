@@ -79,12 +79,15 @@ describe('OrderForm refused lines', () => {
 
     it('says why once, at the top, for the preview and the save, until a preview is accepted', async () => {
         query.mockRejectedValue(refused());
-        await mountForm(async () => { throw refused(); });
+        const submit = vi.fn(async () => { throw refused(); });
+        await mountForm(submit);
         add();
         await vi.waitFor(() => expect(alerts()).toEqual([refusal]));
 
         find('form', host).dispatchEvent(new Event('submit'));
-        await vi.waitFor(() => expect(alerts()).toEqual([refusal]));
+        await vi.waitFor(() => expect(submit).toHaveBeenCalledOnce());
+        await new Promise((resolve) => setTimeout(resolve));
+        expect(alerts()).toEqual([refusal]);
         expect(find('output', host).textContent).toBe('1');
         expect(host.querySelector('.form-field--invalid')).toBeNull();
 

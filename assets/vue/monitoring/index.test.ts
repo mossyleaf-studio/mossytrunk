@@ -60,6 +60,10 @@ describe('monitoring', () => {
         capture(new Error('early'));
 
         await expect(startMonitoring({ sentryDsn: 'https://key@glitchtip.test/1' })).resolves.toBeUndefined();
+        vi.doMock('@sentry/vue', () => sentry);
+        await startMonitoring({ sentryDsn: 'https://key@glitchtip.test/1' });
+
+        expect(sentry.init).toHaveBeenCalledOnce();
         expect(sentry.captureException).not.toHaveBeenCalled();
     });
 });

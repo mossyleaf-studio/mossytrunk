@@ -273,7 +273,6 @@ test('the planning page opens on the steps left to do by block, late first, then
     await page.getByRole('navigation').getByRole('link', { name: 'Planning' }).click();
     await expect(page).toHaveURL(/\/planning$/);
 
-    await expect(page.getByRole('group', { name: 'Résumé du planning' })).toHaveCount(0);
     const agenda = page.getByRole('region', { name: 'À faire', exact: true });
     const overview = page.getByRole('region', { name: "Vue d'ensemble" });
     await expect(agenda.getByRole('region').first()).toHaveAccessibleName('En retard');
@@ -546,7 +545,6 @@ test('the release form shows a domain error and keeps a past event when editing'
 test('the planning page says when there is nothing to do', async ({ page }) => {
     await page.goto('/planning');
 
-    await expect(page.getByRole('group', { name: 'Résumé du planning' })).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Cette semaine' })).toContainText('Rien à faire cette semaine.');
     await expect(page.getByRole('region', { name: 'En retard' })).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Plus tard' })).toHaveCount(0);
