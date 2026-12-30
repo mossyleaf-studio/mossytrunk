@@ -11,7 +11,9 @@ use App\Event\Domain\EventScheduler;
 use App\Event\Domain\EventTerms;
 use App\Shared\Application\Transaction;
 use App\Shared\Application\WorkspaceContext;
+use App\Shared\Domain\BusinessTime;
 use App\Shared\Domain\DateRange;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Ulid;
 
 final readonly class ScheduleEventHandler
@@ -20,6 +22,7 @@ final readonly class ScheduleEventHandler
         private EventRepository $events,
         private EventScheduler $scheduler,
         private Transaction $transaction,
+        private ClockInterface $clock,
         private WorkspaceContext $workspace,
     ) {
     }
@@ -31,6 +34,7 @@ final readonly class ScheduleEventHandler
             $command->status,
             $command->approximate,
             EventApplication::of($command->opensOn, $command->closing, $command->closesOn, $command->applicationLink),
+            BusinessTime::midnightOf($this->clock->now()),
         );
         $event = $this->scheduler->schedule($this->workspace->current(), $command->name, $command->location, $terms);
         $event->planReadiness($command->readyDaysBefore);

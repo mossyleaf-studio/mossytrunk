@@ -125,7 +125,12 @@
         "sameDay": "le jour même",
         "releases": "Sorties",
         "restocks": "Réassorts",
-        "empty": "Rien à préparer pour cet événement pour l'instant."
+        "empty": "Rien à préparer pour cet événement pour l'instant.",
+        "editRelease": "Modifier la sortie",
+        "otherDate": "Choisir une autre date",
+        "refused": "L'événement est refusé. La sortie y est toujours liée.",
+        "dropped": "L'événement est abandonné. La sortie y est toujours liée.",
+        "readyEstimate": "Prêt le {day}, {margin} (estimation : le {start}, tant que les jours sont inconnus)"
     },
     "overview": {
         "title": "Vue d'ensemble",

@@ -57,6 +57,9 @@ class Event
     #[ORM\Embedded(class: EventApplication::class, columnPrefix: 'application_')]
     private EventApplication $application;
 
+    #[ORM\Column(type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $sentOn = null;
+
     /** @var Collection<int, Expense> */
     #[ORM\OneToMany(targetEntity: Expense::class, mappedBy: 'event', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['createdAt' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
@@ -105,6 +108,7 @@ class Event
     {
         $this->ensureExpensesFit($terms->period);
         $this->period = $terms->period;
+        $this->sentOn = $terms->status->sentOnAfter($this->status, $this->sentOn, $terms->today);
         $this->status = $terms->status;
         $this->approximate = $terms->approximate;
         $this->application = $terms->application;
@@ -123,6 +127,11 @@ class Event
     public function isApproximate(): bool
     {
         return $this->approximate;
+    }
+
+    public function sentOn(): ?\DateTimeImmutable
+    {
+        return $this->sentOn;
     }
 
     public function application(): EventApplication
@@ -253,11 +262,6 @@ class Event
     public function period(): DateRange
     {
         return $this->period;
-    }
-
-    public function startsIn(int $year): bool
-    {
-        return (int) $this->period->start()->format('Y') === $year;
     }
 
     /**

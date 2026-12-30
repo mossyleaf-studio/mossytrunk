@@ -16,4 +16,13 @@ enum EventStatus: string
     {
         return self::Refused === $this || self::Dropped === $this;
     }
+
+    public function sentOnAfter(self $from, ?\DateTimeImmutable $kept, ?\DateTimeImmutable $today): ?\DateTimeImmutable
+    {
+        return match ($this) {
+            self::ToApply => null,
+            self::Applied => $kept ?? (self::Applied === $from ? null : $today),
+            default => $kept,
+        };
+    }
 }

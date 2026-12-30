@@ -12,9 +12,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class EventStatusApiTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use SignsInClient;
 
     private const array JULY = ['name' => 'Japan Expo', 'location' => 'Villepinte', 'startDate' => '2027-07-01', 'endDate' => '2027-07-31', 'status' => 'to_apply', 'approximate' => true, 'closing' => 'day', 'closesOn' => '2026-12-20'];
@@ -51,6 +53,40 @@ final class EventStatusApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
         $event = self::read($client, "/api/events/$id");
         self::assertSame([0, null, null], [$event['priority'], $event['attendance'], $event['notes']]);
+    }
+
+    public function testTheDayAnApplicationIsSentIsTheParisDayKeptUntilItIsToApplyAgain(): void
+    {
+        self::mockTime('2026-07-01 22:30:00 UTC');
+        $client = self::signedInClient();
+        $id = self::schedule($client, ['status' => 'applied', 'sentOn' => '2020-01-01'] + self::JULY);
+        self::assertSame('2026-07-02', self::read($client, "/api/events/$id")['sentOn']);
+
+        self::mockTime('2026-07-10 12:00:00 UTC');
+        foreach (['applied', 'refused', 'applied', 'dropped', 'applied'] as $status) {
+            $client->jsonRequest('PUT', "/api/events/$id", ['status' => $status, 'sentOn' => null] + self::JULY);
+            self::assertResponseStatusCodeSame(204);
+            self::assertSame('2026-07-02', self::read($client, "/api/events/$id")['sentOn']);
+        }
+        $client->jsonRequest('PUT', "/api/events/$id", ['status' => 'to_apply', 'closesOn' => null] + self::JULY);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['2026-07-02'], array_column(self::read($client, '/api/events/unconfirmed'), 'sentOn'));
+
+        foreach (['to_apply' => null, 'applied' => '2026-07-10'] as $status => $day) {
+            $client->jsonRequest('PUT', "/api/events/$id", ['status' => $status] + self::JULY);
+            self::assertSame($day, self::read($client, "/api/events/$id")['sentOn']);
+        }
+    }
+
+    public function testAnEventAlreadyAppliedWithoutASendingDayStaysWithoutOne(): void
+    {
+        $client = self::signedInClient();
+        $id = self::schedule($client, ['status' => 'applied'] + self::JULY);
+        self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement('UPDATE event SET sent_on = NULL');
+
+        $client->jsonRequest('PUT', "/api/events/$id", ['status' => 'applied', 'name' => 'Renamed'] + self::JULY);
+
+        self::assertNull(self::read($client, "/api/events/$id")['sentOn']);
     }
 
     /**

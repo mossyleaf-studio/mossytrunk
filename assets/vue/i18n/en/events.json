@@ -34,9 +34,9 @@
             "applied": "I have applied",
             "dropped": "Drop",
             "confirmed": "Accepted",
-            "refused": "Refused"
+            "refused": "Refused",
+            "to_apply": "Back to “To apply”"
         },
-        "exactDays": "Exact days of the event",
         "confirm": "Confirm the event",
         "notes": "Notes"
     },
@@ -180,18 +180,28 @@
         "dropped": "Dropped"
     },
     "dates": {
-        "approximate": "{month} (approximate dates)"
+        "approximate": "{month} (days to set)"
     },
     "unconfirmed": {
-        "status": "Status",
-        "applications": "Applications"
+        "applications": "Application"
     },
     "application": {
         "opensOn": "Applications open on {day}",
         "closesOn": "Applications close on {day}",
         "until_event": "Applications open until the event",
         "not_announced": "Closing date to look up",
-        "link": "Application form"
+        "link": "Application form",
+        "title": "Application",
+        "opening": "Opening",
+        "closing": "Closing",
+        "sent": "Sent",
+        "form": "Form",
+        "openForm": "Open the form",
+        "unknownDay": "Unknown",
+        "unknownForm": "Unknown",
+        "notYet": "Not yet",
+        "untilTheEvent": "Until the event",
+        "askDays": "What days is {name}? The exact days are needed to confirm it."
     },
     "calendar": {
         "title": "Calendar",
@@ -217,7 +227,8 @@
             "untilEvent": "Open until the event",
             "openUnknown": "Open, closing day not announced",
             "unknown": "Dates not announced",
-            "waiting": "Waiting for an answer"
+            "waiting": "Waiting for an answer",
+            "sent": "Sent {day}"
         },
         "overlap": "Same days as {names}",
         "maybeOverlap": "May overlap {names}",
@@ -245,5 +256,17 @@
     "facts": {
         "priority": "Priority {value}",
         "attendance": "Attendance: {value}"
+    },
+    "reading": {
+        "closed": "applications closed",
+        "opens": "opens {day}",
+        "daysLeft": "closes in {n} days",
+        "lastDay": "closes today",
+        "tomorrow": "closes tomorrow",
+        "untilEvent": "until the event",
+        "openUnknown": "open, closing not announced",
+        "unknown": "dates not announced",
+        "sent": "sent {day}",
+        "waiting": "waiting for an answer"
     }
 }

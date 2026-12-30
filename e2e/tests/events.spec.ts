@@ -251,8 +251,8 @@ test('an event to apply to is kept by month, then confirmed from its page', asyn
 
     const row = page.getByRole('row', { name });
     await expect(row).toContainText('À candidater');
-    await expect(row).toContainText('dates approximatives');
-    await expect(row).toContainText("Candidatures jusqu'au");
+    await expect(row).toContainText('jours à préciser');
+    await expect(row).toContainText('candidatures closes');
     await row.getByRole('link', { name }).click();
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toHaveCount(0);
@@ -405,6 +405,51 @@ test('an application and its answer are each recorded in one click', async ({ pa
     for (const name of ["J'ai candidaté", 'Abandonner', 'Accepté', 'Refusé']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
 });
 
+test('an application is refused or dropped, taken back to apply, and the focus stays on the page', async ({ page, request }) => {
+    const day = uniqueDay();
+    const event = await readJson(await request.post('/api/events', { data: { name: unique('Salon'), location: 'Lyon', startDate: day, endDate: day, status: 'to_apply', applicationLink: 'https://example.org' } }), hasId);
+    await page.goto(`/events/${event.id}`);
+    const card = page.getByRole('region', { name: 'Candidature' });
+    const edit = page.getByRole('button', { name: 'Modifier', exact: true });
+    const answer = async (name: string) => {
+        await card.getByRole('button', { name, exact: true }).click();
+        await expect(edit).toBeFocused();
+    };
+    await expect(card.getByRole('link', { name: 'Ouvrir le formulaire' })).toHaveAttribute('target', '_blank');
+    await expect(card).toContainText('Pas encore');
+
+    await answer('Abandonner');
+    await answer('Revenir à « À candidater »');
+    await answer("J'ai candidaté");
+    await expect(card).not.toContainText('Pas encore');
+    await answer('Refusé');
+    await expect(card.getByRole('button')).toHaveCount(1);
+    await answer('Revenir à « À candidater »');
+    await expect(card).toContainText('Pas encore');
+});
+
+test('the view switch slides from one view to the other, and only then', async ({ page }) => {
+    await page.addInitScript(() => document.addEventListener('animationstart', (event) => {
+        if (event.animationName === 'segmented-slide') document.documentElement.dataset['slid'] = String(Number(document.documentElement.dataset['slid'] ?? 0) + 1);
+    }, true));
+    const slid = () => page.evaluate(() => Number(document.documentElement.dataset['slid'] ?? 0));
+    const view = (name: string) => page.getByRole('link', { name, exact: true });
+    await page.goto('/events/calendar');
+    await expect(view('Calendrier')).toHaveAttribute('aria-current', 'page');
+    expect(await slid()).toBe(0);
+
+    await view('Liste').click();
+    await expect.poll(slid).toBe(1);
+    await view('Calendrier').press('Enter');
+    await expect.poll(slid).toBe(2);
+    await page.goBack();
+    await expect(view('Liste')).toHaveAttribute('aria-current', 'page');
+    await expect.poll(slid).toBe(3);
+    await page.reload();
+    await expect(view('Liste')).toHaveAttribute('aria-current', 'page');
+    expect(await slid()).toBe(0);
+});
+
 test('accepting an event kept by month asks for its exact days', async ({ page, request }) => {
     const [taken, free] = [uniqueDay(), uniqueDay()];
     const other = unique('Salon pris');
@@ -441,4 +486,26 @@ test('accepting an event kept by month asks for its exact days', async ({ page, 
     release();
     await expect(page.getByRole('link', { name: "Faire l'inventaire" })).toBeVisible();
     await expect(confirm).toHaveCount(0);
+});
+
+test('a refused event says its release is still linked until another date is chosen', async ({ page, request }) => {
+    const [start, other] = [uniqueDay(), uniqueDay()];
+    const event = await readJson(await request.post('/api/events', { data: { name: unique('Foire'), location: 'Arras', startDate: start, endDate: start, status: 'applied' } }), hasId);
+    const design = await readJson(await request.post('/api/designs', { data: { name: unique('Renard'), collectionId: null, notes: '' } }), hasId);
+    expect((await request.post(`/api/designs/${design.id}/release`, { data: { eventId: event.id, steps: [{ label: 'Impression', days: 2 }] } })).status()).toBe(201);
+    await page.goto(`/events/${event.id}`);
+    const linked = page.getByText('L\'événement est refusé. La sortie y est toujours liée.');
+    await expect(page.getByRole('button', { name: 'Modifier la sortie' })).toBeVisible();
+    await expect(linked).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Refusé' }).click();
+    await expect(linked).toBeVisible();
+    await page.getByRole('button', { name: 'Choisir une autre date' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Modifier la sortie' });
+    await dialog.getByRole('radio', { name: 'Une date' }).click();
+    await fillDate(dialog.getByRole('group', { name: 'Date de sortie' }), other);
+    await dialog.getByRole('button', { name: 'Enregistrer la sortie', exact: true }).click();
+    await expect(linked).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => (document.activeElement === document.body ? '' : document.activeElement?.textContent.trim()))).toBeTruthy();
 });

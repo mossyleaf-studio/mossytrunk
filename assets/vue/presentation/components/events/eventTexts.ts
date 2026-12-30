@@ -1,7 +1,10 @@
+import { Check, Send, X } from '@lucide/vue';
 import { t } from '../../../i18n/index.ts';
-import { formatDate, formatDateSpan, formatLongMonth } from '../../../i18n/useDate.ts';
+import { formatDate, formatDateSpan, formatLongMonth, formatNearDay, fromToday } from '../../../i18n/useDate.ts';
 import { intlLocale } from '../../../i18n/locale.ts';
-import { isCalledOff, type EventApplication, type EventStatus } from '../../../domain/eventApplication.ts';
+import { readingOf, type Reading } from '../../../domain/eventCalendar.ts';
+import { toneOf } from '../../../domain/calendarMarks.ts';
+import { isCalledOff, type EventApplication, type EventStatus, type UnconfirmedEvent } from '../../../domain/eventApplication.ts';
 
 export const eventDates = (event: { startDate: string; endDate: string; approximate?: boolean }) => (event.approximate
     ? t('events.dates.approximate', { month: formatLongMonth(event.startDate) })
@@ -25,6 +28,27 @@ export const STATUS_TONES: Record<EventStatus, 'neutral' | 'warning' | 'danger' 
     refused: 'danger',
     dropped: 'neutral',
 };
+
+export const STATUS_ICONS = { to_apply: null, applied: Send, confirmed: Check, refused: X, dropped: X };
+
+export function shortReading(reading: Reading, today: string): string {
+    if (reading.kind === 'opens' || reading.kind === 'sent') return t(`events.reading.${reading.kind}`, { day: formatNearDay(reading.day, today) });
+    if (reading.kind === 'none') return '—';
+    if (reading.kind !== 'daysLeft') return t(`events.reading.${reading.kind}`);
+    if (reading.days > 1) return t('events.reading.daysLeft', { n: reading.days });
+
+    return t(reading.days === 0 ? 'events.reading.lastDay' : 'events.reading.tomorrow');
+}
+
+export function closingNoteOf(event: UnconfirmedEvent, today: string): { text: string; tone: 'muted' | 'danger' } | null {
+    if (event.status !== 'to_apply') return null;
+    const reading = readingOf(event, today);
+    if (reading.kind === 'closed') return { text: shortReading(reading, today), tone: 'muted' };
+    const { closesOn } = event;
+    if (closesOn === null || closesOn < today) return null;
+
+    return { text: fromToday(closesOn, new Date(`${today}T12:00:00Z`)), tone: toneOf({ ...event, opensOn: null }, today) === 'danger' ? 'danger' : 'muted' };
+}
 
 export function eventMark(status: EventStatus | null | undefined) {
     if (!status || status === 'confirmed') return null;

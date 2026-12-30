@@ -6,7 +6,7 @@ import { drawnApplication, toneOf } from './calendarMarks.ts';
 const TODAY = '2026-12-28';
 
 const event = (over: Partial<UnconfirmedEvent> = {}): UnconfirmedEvent => ({
-    id: 'a', name: 'A', location: 'Lyon', startDate: '2027-07-10', endDate: '2027-07-12', status: 'to_apply', approximate: false, opensOn: null, closing: 'not_announced', closesOn: null, timing: 'upcoming', priority: 0, ...over,
+    id: 'a', name: 'A', location: 'Lyon', startDate: '2027-07-10', endDate: '2027-07-12', status: 'to_apply', approximate: false, opensOn: null, closing: 'not_announced', closesOn: null, timing: 'upcoming', priority: 0, sentOn: null, ...over,
 });
 
 describe('event calendar', () => {
@@ -96,5 +96,14 @@ describe('event calendar', () => {
         expect(drawnApplication(event({ closing: 'day', closesOn: '2026-12-20' }))).toMatchObject({ shape: 'closing', from: '2026-11-05', to: '2026-12-20' });
         expect(drawnApplication(event({ opensOn: '2027-07-05' }))).toMatchObject({ shape: 'opening', to: '2027-07-09' });
         expect(drawnApplication(event())).toBeNull();
+    });
+});
+
+describe('the reading of an answered event', () => {
+    it('gives the sending day once sent, and says when it is unknown', () => {
+        expect(readingOf(event({ status: 'applied', sentOn: '2026-11-22' }), '2026-12-01')).toEqual({ kind: 'sent', day: '2026-11-22' });
+        expect(readingOf(event({ status: 'applied' }), '2026-12-01')).toEqual({ kind: 'waiting' });
+        expect(readingOf(event({ status: 'refused', sentOn: '2026-11-22' }), '2026-12-01')).toEqual({ kind: 'sent', day: '2026-11-22' });
+        expect(readingOf(event({ status: 'dropped' }), '2026-12-01')).toEqual({ kind: 'none' });
     });
 });

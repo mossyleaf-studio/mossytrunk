@@ -10,7 +10,11 @@ import EventEditor from '../components/events/EventEditor.vue';
 import PageMenu from '../components/layout/PageMenu.vue';
 import EventHeader from '../components/events/EventHeader.vue';
 import DonationForm from '../components/events/DonationForm.vue';
-import ExactDaysForm from '../components/events/ExactDaysForm.vue';
+import ApplicationCard from '../components/events/ApplicationCard.vue';
+import StatusBadge from '../components/ui/StatusBadge.vue';
+import ReleaseDialog from '../components/planning/ReleaseDialog.vue';
+import { STATUS_ICONS, STATUS_TONES } from '../components/events/eventTexts.ts';
+import type { Release } from '../../domain/planning.ts';
 import EventMoney from '../components/events/EventMoney.vue';
 import EventReport from '../components/events/EventReport.vue';
 import ExpenseForm from '../components/events/ExpenseForm.vue';
@@ -18,7 +22,7 @@ import EventPreparation from '../components/planning/EventPreparation.vue';
 import RestockEditor from '../components/planning/RestockEditor.vue';
 import StockDiscrepancies from '../components/stock/StockDiscrepancies.vue';
 import type { DonationPayload, EventDonation, EventExpense, EventPayload, ExpensePayload, EventDays } from '../../domain/event.ts';
-import { nextStatuses, type EventStatus } from '../../domain/eventApplication.ts';
+import type { EventStatus } from '../../domain/eventApplication.ts';
 import type { Restock } from '../../domain/planning.ts';
 import type { StockCheckLine } from '../../domain/stock.ts';
 import { useEvent } from '../../application/useEvent.ts';
@@ -62,9 +66,20 @@ const upcoming = computed(() => !calledOff.value && event.value?.timing === 'upc
 const hasPreparation = computed(() => event.value?.timing !== 'past'
     && (upcoming.value || (preparation.value?.releases.length ?? 0) > 0 || (preparation.value?.restocks.length ?? 0) > 0));
 
-const answers = computed(() => (event.value ? nextStatuses(event.value.status) : []));
 const askingDays = ref(false);
-const answerButtons = ref<HTMLElement | null>(null);
+const releaseOpen = ref(false);
+const editingRelease = ref<Release>();
+const calledOffAs = computed(() => (event.value?.status === 'refused' || event.value?.status === 'dropped' ? event.value.status : null));
+
+function openRelease(release: Release) {
+    editingRelease.value = release;
+    releaseOpen.value = true;
+}
+
+async function keepFocusAfterRelease() {
+    await nextTick();
+    if (document.activeElement === document.body) await focusEdit();
+}
 const updated = () => t('events.detail.updated', { name: event.value?.name ?? '' });
 
 async function focusOn(element: HTMLElement | null | undefined) {
@@ -95,11 +110,6 @@ async function confirmDays(days: EventDays) {
         if (changed) await done(updated());
         else await load();
     });
-}
-
-async function cancelDays() {
-    askingDays.value = false;
-    await focusOn(answerButtons.value?.querySelector('button'));
 }
 
 function openRestock(restock?: Restock) {
@@ -162,31 +172,25 @@ onMounted(reload);
             <template v-if="event">
                 <BaseButton class="event-detail-page__edit" variant="secondary" @click="editOpen = true">{{ t('common.edit') }}</BaseButton>
                 <Transition name="status-fade">
-                    <span v-if="answers.length" :key="event.status" ref="answerButtons" class="event-detail-page__actions">
-                        <BaseButton v-for="to in answers" :key="to" variant="secondary" :disabled="busy" :keep-focus="false" @click="$event.detail > 1 || answer(to)">{{ t(`events.detail.answer.${to}`) }}</BaseButton>
-                    </span>
-                </Transition>
-                <Transition name="status-fade">
                     <span v-if="confirmed" class="event-detail-page__actions">
                         <BaseButton variant="secondary" :href="`/events/${event.id}/stock-check`">{{ t('events.detail.stockCheck') }}</BaseButton>
                         <PageMenu :items="moreItems" />
                     </span>
                 </Transition>
-                <BaseButton @click="openExpense()">{{ t('events.detail.addExpense') }}</BaseButton>
+                <BaseButton v-if="confirmed" @click="openExpense()">{{ t('events.detail.addExpense') }}</BaseButton>
             </template>
+        </template>
+        <template #badge>
+            <Transition name="status-fade">
+                <span v-if="event && !confirmed" :key="event.status">
+                    <StatusBadge :tone="STATUS_TONES[event.status]" :icon="STATUS_ICONS[event.status]">{{ t(`events.status.${event.status}`) }}</StatusBadge>
+                </span>
+            </Transition>
         </template>
         <template v-if="event" #meta><EventHeader :event="event" /></template>
 
         <div v-if="event" class="event-detail-page">
-            <Transition name="reveal">
-                <div v-if="askingDays && event.status === 'applied'" class="reveal">
-                    <div>
-                        <BaseCard :title="t('events.detail.exactDays')">
-                            <ExactDaysForm :submit="confirmDays" @cancel="cancelDays" />
-                        </BaseCard>
-                    </div>
-                </div>
-            </Transition>
+            <ApplicationCard v-if="!confirmed" :event="event" :busy="busy" :asking-days="askingDays" :submit-days="confirmDays" @answer="answer" @cancel-days="askingDays = false" />
             <BaseCard v-if="event.notes" :title="t('events.detail.notes')">
                 <p class="event-detail-page__notes">{{ event.notes }}</p>
             </BaseCard>
@@ -196,7 +200,10 @@ onMounted(reload);
                 :preparation="preparation"
                 :can-prepare="upcoming"
                 :can-edit="event.timing === 'upcoming'"
-                :approximate="event.approximate"
+                :estimated-start="event.approximate ? event.startDate : null"
+                :called-off="calledOffAs"
+                :editable-releases="!confirmed"
+                @edit-release="openRelease"
                 @prepare="openRestock()"
                 @tick-step="(release, step, done) => run(() => tick(release.id, step, done))"
                 @tick-restock="(restock, done) => run(() => tickRestock(restock.id, done))"
@@ -210,6 +217,7 @@ onMounted(reload);
                 </template>
             </EventReport>
             <BaseCard v-else-if="!confirmed" :title="t('events.detail.expenses')">
+                <template #actions><BaseButton variant="secondary" @click="openExpense()">{{ t('events.detail.addExpense') }}</BaseButton></template>
                 <p class="event-detail-page__note">{{ t('events.detail.notCounted') }}</p>
                 <EventMoney :event="event" untitled @edit="openExpense" @remove-expense="onExpenseRemoved" @remove-donation="onDonationRemoved" />
             </BaseCard>
@@ -224,6 +232,7 @@ onMounted(reload);
         <BaseModal v-model:open="restockOpen" size="lg" :context="event?.name" :title="editingRestock ? t('planning.restock.editTitle') : t('planning.restock.prepare')">
             <RestockEditor v-if="event" v-bind="editingRestock ? { restock: editingRestock } : {}" :event="calledOff ? undefined : event" @saved="onRestockSaved" @cancel="restockOpen = false" />
         </BaseModal>
+        <ReleaseDialog v-model:open="releaseOpen" :release="editingRelease" :reload="load" @saved="keepFocusAfterRelease" />
         <BaseModal v-model:open="donationOpen" size="sm" :context="event?.name" :title="t('events.detail.newDonation')">
             <DonationForm :submit="submitDonation" @saved="onDonationSaved" @cancel="donationOpen = false" />
         </BaseModal>

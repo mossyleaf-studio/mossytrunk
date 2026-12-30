@@ -33,7 +33,7 @@ onMounted(() => root.value?.querySelector<HTMLElement>('[role="spinbutton"]')?.f
             </FormField>
             <FormActions>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
-                <BaseButton type="submit" variant="secondary" :loading="saving">{{ t('events.detail.confirm') }}</BaseButton>
+                <BaseButton type="submit" :loading="saving">{{ t('events.detail.confirm') }}</BaseButton>
             </FormActions>
         </fieldset>
     </form>

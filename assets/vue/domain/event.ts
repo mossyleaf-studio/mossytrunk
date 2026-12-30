@@ -57,6 +57,7 @@ export interface EventDetail extends EventApplication {
     priority: number;
     attendance: number | null;
     notes: string | null;
+    sentOn: string | null;
 }
 
 export interface SalesTarget {

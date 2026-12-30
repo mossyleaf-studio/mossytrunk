@@ -11,7 +11,7 @@ vi.mock('../infrastructure/api/planning.ts', () => ({ loadEventPreparation: vi.f
 const stored = (status: EventStatus): EventDetail => ({
     status, name: 'Renamed elsewhere', approximate: false, id: 'fair', location: 'Lyon', startDate: '2027-07-01', endDate: '2027-07-01',
     timing: 'upcoming', readyBy: '2027-06-28', readyDaysBefore: null, expenses: [], expensesTotal: 0 as Cents, donations: [], donationsTotal: 0 as Cents,
-    opensOn: null, closing: 'not_announced', closesOn: null, applicationLink: null, priority: 0, attendance: null, notes: null,
+    opensOn: null, closing: 'not_announced', closesOn: null, applicationLink: null, priority: 0, attendance: null, notes: null, sentOn: null,
 });
 
 describe('changeStatus', () => {

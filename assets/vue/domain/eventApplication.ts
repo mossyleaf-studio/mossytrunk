@@ -1,7 +1,7 @@
 export const EVENT_STATUSES = ['to_apply', 'applied', 'confirmed', 'refused', 'dropped'] as const;
 export type EventStatus = typeof EVENT_STATUSES[number];
 
-const NEXT_STATUSES: Partial<Record<EventStatus, EventStatus[]>> = { to_apply: ['applied', 'dropped'], applied: ['confirmed', 'refused'] };
+const NEXT_STATUSES: Partial<Record<EventStatus, EventStatus[]>> = { to_apply: ['dropped', 'applied'], applied: ['refused', 'confirmed'], refused: ['to_apply'], dropped: ['to_apply'] };
 
 export const nextStatuses = (status: EventStatus): EventStatus[] => NEXT_STATUSES[status] ?? [];
 
@@ -25,6 +25,7 @@ export interface UnconfirmedEvent extends Omit<EventApplication, 'applicationLin
     approximate: boolean;
     timing: 'upcoming' | 'ongoing' | 'past';
     priority: number;
+    sentOn: string | null;
 }
 
 export interface EventRef {

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppLayout from '../../layouts/AppLayout.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import EventEditor from './EventEditor.vue';
 import { useEvents } from '../../../application/useEvents.ts';
+import { slideFromLeftPage } from '../../composables/sharedMotion.ts';
 import { useEventsViews } from '../../composables/useEventsViews.ts';
 import { useSaved } from '../../../application/useSaved.ts';
 
@@ -16,6 +17,13 @@ const done = useSaved({ reload: () => props.reload() });
 const { askedNew, views } = useEventsViews();
 const modalOpen = ref(askedNew);
 
+const switcher = ref<HTMLElement | null>(null);
+
+onMounted(() => {
+    const current = switcher.value?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (current) slideFromLeftPage(current);
+});
+
 async function onSaved(name: string) {
     modalOpen.value = false;
     await done(t('events.page.created', { name }));
@@ -25,7 +33,7 @@ async function onSaved(name: string) {
 <template>
     <AppLayout :title="t('events.page.title')">
         <template #actions>
-            <nav class="segmented" :aria-label="t('events.calendar.views')">
+            <nav ref="switcher" data-slide-across class="segmented" :aria-label="t('events.calendar.views')">
                 <a v-for="each in views" :key="each.view" class="segmented__item events-layout__view" :href="each.href" :aria-current="each.view === view ? 'page' : undefined">{{ t(each.label) }}</a>
             </nav>
             <BaseButton @click="modalOpen = true">{{ t('events.page.new') }}</BaseButton>

@@ -19,7 +19,7 @@ final readonly class EventRanking
     {
         $rows = [];
         foreach ($events as $event) {
-            if (!$event->startsIn($year)) {
+            if (!$event->period()->startsIn($year)) {
                 continue;
             }
             $result = $figures[(string) $event->id()];
