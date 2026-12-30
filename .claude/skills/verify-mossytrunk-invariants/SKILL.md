@@ -23,11 +23,11 @@ SEED=7 HISTORIES=8000 sh check.sh edits                 the same for the edits (
 LANES=10 sh check.sh                                    on a quiet machine; 6 by default, more beside the browser tests of the gate makes these fail
 ```
 
-First see what moved in the covered code since the sync commit `25541b59` (see the coverage record below):
+First see what moved in the covered code since the sync commit `ad19eee8` (see the coverage record below):
 
 ```
-git diff --stat 25541b59 -- src migrations config
-git log --oneline 25541b59.. -- src migrations config
+git diff --stat ad19eee8 -- src migrations config
+git log --oneline ad19eee8.. -- src migrations config
 ```
 
 ## What is promised
@@ -79,7 +79,7 @@ Never loosen a promise or add a line to `known.txt` to get a pass. Only the owne
 
 ## Coverage record
 
-Sync commit: **`25541b59`** (main, 2026-12-30), for the four checks below. At that commit they were confirmed to describe the code: the covered files were diffed from the previous sync commit, each change was read, `check.sh` ran to the end (20 history tests and 1800 edit histories pass; 529 pairs, 2 broken by the bug under « Known findings », so the overlap fails until it is fixed), and the checks whose harness changed (overlap, OrderFiguresTest) were seen failing on a scratch break of the real code.
+Sync commit: **`ad19eee8`** (main, 2026-12-30), for the four checks below. At that commit they were confirmed to describe the code: the covered files were diffed from the previous sync commit, each change was read, `check.sh` passed (20 history tests; 1800 edit histories; 529 pairs, none broken), and the checks whose harness changed (overlap, OrderFiguresTest) were seen failing on a scratch break of the real code.
 
 Move the sync commit forward only after you confirmed that the verification describes the code at the new commit: diff the files below from the sync commit, read each change, mend the harness from the code (never to get a pass), run `check.sh`, and see each check you mended fail on a scratch break. Record a commit of `main`: branch commits are squashed away on merge. Leave the sync commit where it is for a check you could not bring back in line, and say so.
 
@@ -137,11 +137,12 @@ And what serializes them, in `src/Shared/Infrastructure/Persistence/Doctrine/`: 
 
 Found by it and fixed: a label typed again in another case left its stock under the old spelling, and the next sale opened a second item, from the product form and from the batch edit (the items already split are merged by `Version20261226090000`); a format renamed to the name of a variant made it a format without the product's channel price.
 
-Each check was seen failing on a broken copy of the code (the first three on 2026-12-30, the others earlier):
+Each check was seen failing on a broken copy of the code (the first four on 2026-12-30, the others earlier):
 
 | Break | What failed |
 | --- | --- |
 | `RequestWorkspaceLock` returns before `take()` | 216 of the 529 pairs, among them pairs of the four newest calls |
+| `ServiceSales::settle` without `forgetHeld()` (the code before #883) | `import a new sale` and `import a cancellation`, each with `import a refused sale beside a new one` |
 | a public method added to `OrderLines` | the list of public methods of `OrderFiguresTest` |
 | `OrderLine::markOutsideCatalogue` also adds a unit | the order total, history 61 (without `recordFigures()` nothing fails: the line had no known cost, so no figure moves) |
 | `OrderDiscountDesk::splitLine` without `recordFigures()` | order figures (subtotal recorded short) |
@@ -152,17 +153,11 @@ Each check was seen failing on a broken copy of the code (the first three on 202
 | `StockLot::consume` rounds each unit alone | cost of the units |
 | `recordFigures()` taken out of `splitLine`; postage not recorded; leftover cents dropped; shipping dropped by a merge | order figures |
 
-Every write request holds its workspace's advisory lock (`WorkspaceLock`), so 527 of the 529 pairs pass; the two others are the finding below. `overlap/known.txt` is empty: nobody accepted them.
+Every write request holds its workspace's advisory lock (`WorkspaceLock`), so all 529 pairs pass and `overlap/known.txt` is empty. The import reads its service before it takes the lock, then forgets what it had loaded (`ServiceSales::settle`).
 
 ## Known findings
 
-**Two imports of the same service at the same moment can leave a wrong « waiting since » date** (open, not accepted, so `check.sh` fails on it). Pairs: `import a new sale` or `import a cancellation`, with `import a refused sale beside a new one`.
-
-1. Import 1 loads the `ServiceConnection` (`waitingSince` null) and reads the service, before the lock.
-2. Import 2 runs whole: a sale is refused, it saves that sale's date in `waitingSince`.
-3. Import 1 takes the lock but keeps the connection it loaded. It has nothing waiting, sets null on a value it believes null, and Doctrine writes nothing: the date of import 2 stays.
-
-Harm: small. The next import may ask the service for older sales than needed (`ImportWindow`), then records the date again. No unit, order or price is wrong. The gap dates from `bea083d6` (#185), which added the lock after the connection is loaded. Forgetting the loaded aggregates first thing in `ImportSalesHandler::import` made both pairs pass on a scratch copy.
+None at the moment.
 
 ## Scope, bounds, assumptions
 
