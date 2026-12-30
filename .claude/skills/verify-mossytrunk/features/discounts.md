@@ -12,10 +12,10 @@ Rules that lower the price of an order: automatic ones apply to orders that meet
 - `action`: section "Alors": live "Prix normal … · économie …", Type d'action "Prix fixe" (Prix), "Remise en €" (Montant), "Remise en %" (Pourcentage), then a summary line ("2 Print et 1 Sticker → pour 15,00 €"); for manual rules "Prix de la commande".
 - `period`: "Début" and "Fin" ("Dès maintenant, sans fin").
 - `toggle`: the switch "Active" of the row, tooltip "Lancer : la remise commence aujourd'hui" / "Arrêter : dernier jour de la remise fixé à hier"; an expired rule has no switch, only "Expirée".
-- `edit`: "Modifier {nom}" dialog "Modifier la remise".
+- `edit`: "Modifier {nom}" dialog "Modifier la remise", "Enregistrer la remise".
 - `delete`: "Supprimer {nom}" with confirmation.
 - `limits`: a save above 50 targets, or a 201st rule, keeps the dialog and its values and shows the maximum in an error message.
-- `manual-use`: a manual rule shows as a chip under "Remises manuelles" in the new-order modal and under "Ajouter une remise" on an order.
+- `manual-use`: a manual rule shows as a chip under "Remises manuelles" in the new-order modal ; on an order, "Ajouter une remise" opens a dialog: pick it in "Remise", then "Appliquer la remise" (absent on a refunded order or without a manual rule).
 
 ## How to get to it (user POV)
 
@@ -30,7 +30,7 @@ Preconditions:
 
 - **Look at the list.** Menu "Remises". `await page.goto('/discounts')`. Heading "Remises", column header "En cours et à venir · n".
 - **Create an upcoming automatic rule.** `await page.getByRole('button', { name: 'Nouvelle remise' }).click()`; in the dialog `form.getByLabel('Nom').fill('Verify 2 stickers')`, `form.getByLabel('Quantité de la condition 1').fill('2')`, `form.getByRole('combobox', { name: /^Catégories et produits de la condition 1/ }).fill('Sticker')` then click the option named exactly "Sticker" (`getByRole('option', { name: 'Sticker', exact: true })`: product options show their category name too) (the menu stays open: `Escape` closes it), `form.getByRole('group', { name: "Type d'action" }).getByRole('button', { name: 'Remise en €' }).click()`, `form.getByRole('spinbutton', { name: 'Montant', exact: true }).fill('1')`, open `form.getByRole('button', { name: /^Période/ })` and `fillDate(form.getByRole('group', { name: /^Début/ }), '<today + 30 days>')`. The line "Prix normal … · économie …" appears (`discount-rule-pricing`) and the summary (`discount-rule-summary`). "Créer la remise": toast "Remise « Verify 2 stickers » créée." and the rule in "En cours et à venir" with the "À venir" badge.
-- **Edit.** `item.getByRole('button', { name: 'Modifier Verify 2 stickers' })` opens "Modifier la remise"; the amount becomes 2, "Enregistrer": toast "Remise « Verify 2 stickers » mise à jour." and "Économie client" shows 2,00.
+- **Edit.** `item.getByRole('button', { name: 'Modifier Verify 2 stickers' })` opens "Modifier la remise"; the amount becomes 2, "Enregistrer la remise": toast "Remise « Verify 2 stickers » mise à jour." and "Économie client" shows 2,00.
 - **Start.** `item.getByRole('switch').click()` on the upcoming rule. Toast "Remise « Verify 2 stickers » lancée à partir d'aujourd'hui." and, after a reload, the switch is on (`aria-checked`).
 - **Stop refused the same day.** Click the same switch again. The error toast "Cette remise commence aujourd'hui : modifiez ses dates ou supprimez-la pour l'arrêter." appears and, the rule's switch is still on. Then close the error toast (its « Fermer » button): while it shows, the next `Escape` in a pop-in goes to it instead of the open category list.
 - **Stop a rule that started earlier.** Create "Verify Passé" (category Sticker, "Remise en €" 1, "Début" today - 10 days), then click its switch. Toast "Remise « Verify Passé » arrêtée : elle s'est terminée hier."; the rule moves to "Passées" (collapsed: click its trigger "Passées"), shown "Expirée", no switch.

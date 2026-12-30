@@ -9,7 +9,7 @@ Commands run from a terminal, not from the interface. There is nothing to see in
 - `app:sumup:transaction <code> --workspace=<name>`: prints what SumUp answers for one transaction, with the workspace's SumUp key (debug of an import).
 - `app:etsy:receipt <number> --workspace=<name>`: prints the Etsy receipt, its payments and ledger entries for one order, and the fee the import reads (debug of an import).
 - `app:orders:settle-charge <reference> --workspace=<name> [--dry-run]`: reads what the service charged for an imported order and records the gap as the service's discount (I16); prints « already matches » when nothing differs.
-- `app:catalogue:publish <service> --workspace=<name>`: imports the service's sales, then publishes the catalogue with its stock and the upcoming events (W21, W22), as « Publier le catalogue » does; names the orders left to import to the website, which keeps their units off sale, and prints their references; prints each refused sale with its reference, day and reason (I21); publishes nothing and exits 1 only while an unreadable order has no id, exits 0 when another publication is in progress.
+- `app:catalogue:publish <service> --workspace=<name>`: imports the service's sales, then publishes the catalogue with its stock and the upcoming events (W21, W22), as « Publier le catalogue » does; names the orders left to import to the website, which keeps their units off sale, and prints their references; prints each refused sale with its reference, day and reason (I21); among the orders left to import, only an unreadable one without an id stops the publication; that and every other failure exit 1 with an error log (unknown workspace: 2), and a publication already in progress exits 0. Production runs it for the website every hour (`deploy/README.md`).
 
 ## How to get to it (user POV)
 
@@ -28,10 +28,11 @@ Preconditions:
 - **Refuse an unknown workspace.** `docker compose exec php php bin/console app:sumup:transaction TAAA0000 --workspace=Nowhere` and the same with `app:etsy:receipt 1 --workspace=Nowhere`. Both print `No workspace named "Nowhere".` and exit 2, before any call to a service.
 - **Refuse to publish for an unknown workspace.** `docker compose exec php php bin/console app:catalogue:publish website --workspace=Nowhere`. Prints `Catalogue publication to "website" for workspace "Nowhere" failed: no workspace of that name with a member.` (also logged as an error), exit 2, nothing sent.
 - **Refuse an unknown user.** `docker compose exec php php bin/console app:orders:cover-rule-discounts nobody@example.test`. Prints `No user with the email nobody@example.test.`, exit 1, nothing written.
-- **Proof.** The terminal output above, with `echo $?` for the exit codes (0, 2, 2, 2, 1 for the five runs after `list`); no screenshot, no `verify sql` row (nothing is written).
+- **Refuse to settle a charge.** `docker compose exec php php bin/console app:orders:settle-charge CMD-NOPE --workspace=Nowhere --dry-run` prints `No workspace named "Nowhere" with a member.`, exit 2; with `--workspace="Atelier Mousse"` it prints `Commande introuvable (CMD-NOPE).`, exit 1, before any call to a service.
+- **Proof.** The terminal output above, with `echo $?` for the exit codes (0, 2, 2, 2, 1, 2, 1 for the seven runs after `list`); no screenshot, no `verify sql` row (nothing is written).
 
 ## Gotchas
 
 - `app:sumup:transaction`, `app:etsy:receipt`, `app:orders:settle-charge` and `app:catalogue:publish` stay outside the console transaction (`ConsoleTransaction`): a refreshed token must be committed for real.
 - `--workspace` takes the workspace **name** ("Atelier Mousse"), not its id.
-- Not driven, missing precondition: `app:orders:cover-rule-discounts` with a real email (rewrites order discount data, `demo@mossytrunk.local` would change the fixtures), and the SumUp, Etsy, `settle-charge` and `catalogue:publish` commands with a real workspace (they call the live services and need a connected one with a real key, which the fixture workspace does not have: its Etsy and website keys are fake).
+- Not driven, missing precondition: `app:orders:cover-rule-discounts` with a real email (rewrites order discount data, `demo@mossytrunk.local` would change the fixtures), and the SumUp, Etsy, `settle-charge` (on an imported order) and `catalogue:publish` commands with a real workspace (they call the live services and need a connected one with a real key, which the fixture workspace does not have: its Etsy and website keys are fake).

@@ -8,7 +8,7 @@ Where products are sold (a market stall, an online shop, direct sales), each wit
 - `list`: `/channels` "Canaux de vente": name link, kind as muted text after the name (Marché, En ligne, Vente directe), "Canal principal" success pill with a star, "Lié à {service}" or "Lié à aucun service", costs summary "Frais : …", edit and delete icons.
 - `add`: "Ajouter un canal": Nom ("Boutique Etsy"), Type as a neutral segmented radio group (Marché, En ligne, Vente directe; the selected kind's hint sits on the label line), Service lié; toast "Canal « … » ajouté."
 - `edit-main`: editing the main channel "Marchés": the Type choices are disabled with the aside "Le canal principal reste un marché." (the API answers 422 to another kind).
-- `detail`: `/channels/{id}`: "Réglages" (Type, Service lié), "Modifier", and the red "Supprimer {nom}" first, set apart (trash icon, not on the main channel).
+- `detail`: `/channels/{id}`: the facts "Type" and "Service lié" ("Aucun" when none), "Modifier", and the red "Supprimer {nom}" first, set apart (trash icon, not on the main channel).
 - `costs`: card "Frais par commande": "Ajouter un frais" (Nom, placeholder "Ex. Frais de transaction Etsy", Montant "€ par commande" or "% de la commande"), edit, delete; empty "Aucun frais. Ajouter un frais" (the add button sits in that line, not in the card header, until a cost exists).
 - `supplies`: card "Fournitures": chips of the supplies offered on this channel (they can be added to its orders).
 - `prices`: card "Prix": search "Rechercher un produit", table Produit (one row per format of a product sold in formats), Prix {principal} (not on the main channel), Prix {canal} ("Suit le prix …"), edit pencil (dialog "Prix sur {canal}", described by the product name, "Suivre le prix …").
@@ -17,7 +17,7 @@ Where products are sold (a market stall, an online shop, direct sales), each wit
 
 ## How to get to it (user POV)
 
-- Menu "Canaux de vente"; a channel's name; the new-order modal's "Canal de vente" select; Paramètres services link a channel to a service.
+- Menu "Canaux de vente"; a channel's name; the new-order modal's "Canal de vente" select; a channel's "Modifier" dialog links it to a service.
 - Delete is hidden on the main channel.
 
 ## Driving it with verify
@@ -42,6 +42,6 @@ Preconditions:
 ## Gotchas
 
 - Fixture channels: "Marchés" (main), "Boutique Etsy", "Site web". The main channel can be edited (its Type is locked to "Marché") but never deleted; the other two can be edited and deleted.
-- "Service lié" is left on "Aucun": linking a channel to a service needs the service configured in Paramètres, and `verify` never configures a real connected service (the fake SumUp, Etsy and website gateways exist only in the e2e stack), so the "Lié à {service}" badge for a new channel is not driven.
+- "Service lié" is left on "Aucun": the fixtures already link "Etsy" to "Boutique Etsy" and "Site web" to its own channel, and a service serves one channel only. The badge "Lié à {service}" is read on those two.
 - Each batch or supply click reloads the page's data, and a supply save can take over 5 s on the dev stack: a click made before the chip shows its new state is lost. Wait for the save response, then for the chip's `data-state` to flip, as the journey does.
-- Not driven: the "Suivre le prix {principal}" switch of the price dialog (the batch gives every sticker its own price first), the batch mode "Suivre les prix …", and the empty states "Aucun frais." and "Aucun produit.".
+- Not driven: the "Suivre le prix {principal}" switch of the price dialog (the batch gives every sticker its own price first), the batch mode "Suivre les prix …", and the empty state "Aucun produit.".
