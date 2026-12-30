@@ -528,6 +528,17 @@ test('a release leaving a refused event puts the focus on the preparation headin
 
     const heading = page.getByRole('heading', { name: 'Préparation' });
     const dialog = page.getByRole('dialog', { name: 'Modifier la sortie' });
+    await expect(page.getByRole('button', { name: 'Choisir une autre date' }).first()).toBeVisible();
+    const kept = page.getByRole('button', { name: 'Modifier la sortie' }).first();
+    await kept.press('Enter');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(kept).toBeFocused();
+    await kept.press('Enter');
+    await dialog.getByRole('button', { name: 'Enregistrer la sortie', exact: true }).press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(kept).toBeFocused();
     for (const [opener, left] of [['Modifier la sortie', 1], ['Choisir une autre date', 0]] satisfies [string, number][]) {
         await page.getByRole('button', { name: opener }).first().press('Enter');
         await dialog.getByRole('radio', { name: 'Une date' }).click();
