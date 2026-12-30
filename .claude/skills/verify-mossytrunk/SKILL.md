@@ -17,7 +17,7 @@ When you verify a ticket, run every command from that ticket's worktree with `VE
 VERIFY_TICKET=662 VERIFY_REVIEWER=2 .claude/skills/verify-mossytrunk/verify up
 ```
 
-- The stack is the ticket's, `mossytrunk-ticket-<N>`, on ports `10000 + 10 × N` and up: +1 dev assets, +2 sign-in mock, +3 Postgres. A stack that already runs is used; `up` only starts what is missing.
+- The stack is the ticket's, `mossytrunk-ticket-<N>`, on ports `10000 + 10 × N` and up: +1 dev assets, +2 sign-in mock, +3 Postgres. A stack that already runs is used; `up` only starts what is missing, and recreates a container published on another port (the database volume is kept).
 - One server, `php-verify`, serves every reviewer: reviewer R has the address on port +3+R and the database `app_verifyR`. Nobody waits for anybody, and `reset` or a journey changes your database only.
 - The dev server writes to `public/verify/build`, so `make journeys` or `make gate` in the same worktree do not disturb you.
 - Your evidence is in `.claude/verify-evidence/ticket-<N>/reviewer-<R>/`.
