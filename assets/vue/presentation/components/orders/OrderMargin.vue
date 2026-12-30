@@ -29,7 +29,7 @@ const paidCharges = computed(() => props.charges.filter((charge) => charge.amoun
             <div class="order-margin__row"><dt>{{ t('orders.margin.buyingCost') }}</dt><dd>− <MoneyAmount :cents="costOfGoods" /></dd></div>
             <div v-if="chargesCost > 0" class="order-margin__row"><dt>{{ t('orders.margin.suppliesAndCharges') }}</dt><dd>− <MoneyAmount :cents="chargesCost" /></dd></div>
             <div v-for="(charge, index) in paidCharges" :key="`${charge.label}-${index}`" class="order-margin__row order-margin__row--detail"><dt>{{ charge.label }}</dt><dd>− <MoneyAmount :cents="charge.amount" /></dd></div>
-            <div v-if="postage > 0 || postageEditable" class="order-margin__row">
+            <div v-if="postage > 0 || postageEditable" class="order-margin__row order-margin__row--postage">
                 <dt class="order-margin__postage">
                     {{ t('orders.margin.postage') }}
                     <IconButton v-if="postageEditable" :icon="Pencil" :label="t('orders.postage.edit')" @click="emit('edit-postage')" />
@@ -48,7 +48,9 @@ const paidCharges = computed(() => props.charges.filter((charge) => charge.amoun
 .order-margin__row--detail { padding-left: var(--space-4); font-size: var(--font-size-sm); }
 .order-margin__note { margin: 0; font-size: var(--font-size-sm); }
 .order-margin__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.order-margin__row dd { margin: 0; }
+.order-margin__row dt { min-width: 0; overflow-wrap: anywhere; }
+.order-margin__row dd { margin: 0 0 0 auto; white-space: nowrap; }
+.order-margin__row--postage { flex-wrap: wrap; row-gap: 0; }
 .order-margin__postage { display: flex; align-items: center; gap: var(--space-1); }
 .order-margin__row--result { color: var(--color-ink); font-weight: 600; }
 </style>

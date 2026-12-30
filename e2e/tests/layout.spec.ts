@@ -362,6 +362,49 @@ test('a sales channel with a long name and long costs keeps its row buttons clea
     expect(await page.locator('.channel-costs').evaluate(offHeader)).toEqual([]);
 });
 
+const marginFaults = (margin: Element) => {
+    const card = margin.getBoundingClientRect();
+    const range = document.createRange();
+    const rectsOf = (element: Element) => {
+        range.selectNodeContents(element);
+        return [...range.getClientRects()];
+    };
+    const rows = [...margin.querySelectorAll('.order-margin__row')];
+    return rows.flatMap((row, index) => {
+        const label = row.querySelector('dt');
+        const amount = row.querySelector('dd');
+        if (!label || !amount) return ['a row without its label or its amount'];
+        const faults = [];
+        if (new Set(rectsOf(amount).map((rect) => Math.round(rect.top))).size !== 1) faults.push('amount on two lines');
+        if (rectsOf(amount).some((rect) => rect.right > card.right + 1)) faults.push('amount out of the card');
+        const beside = amount.getBoundingClientRect();
+        if (rectsOf(label).some((rect) => rect.right > beside.left + 1 && rect.bottom > beside.top + 1)) faults.push('label under its amount');
+        if (row.getBoundingClientRect().top < (rows[index - 1]?.getBoundingClientRect().bottom ?? 0) - 1) faults.push('row over the one above');
+        return faults.map((fault) => `${fault}: ${label.textContent}`);
+    });
+};
+
+test('the margin of an order wraps a long cost label and keeps each amount beside its minus sign', async ({ page, request }) => {
+    const channel = await create(request, '/api/sales-channels', { name: 'Boutique en ligne', kind: 'online' });
+    await send(request, 'post', `/api/sales-channels/${channel.id}/costs`, { label: UNBROKEN, kind: 'fixed', amount: 2_400_000 });
+    await send(request, 'post', `/api/sales-channels/${channel.id}/costs`, { label: 'Commission de la plateforme', kind: 'fixed', amount: 1_200 });
+    const product = await createProduct(request, { buyingPrice: 2_400_000 });
+    const order = await create(request, '/api/orders', { placedAt: '2026-03-07T10:00', channelId: channel.id, lines: [{ productId: product.id, variant: null, quantity: 1 }] });
+    await send(request, 'put', `/api/orders/${order.id}/postage`, { postage: 2_400_000 });
+    await page.goto(`/orders/${order.id}`);
+    const margin = page.locator('.order-margin');
+    await expect(margin.getByRole('term')).toHaveCount(6);
+    for (const viewport of AT_EACH_WIDTH) {
+        await page.setViewportSize(viewport);
+        await ready(page);
+        expect(await margin.evaluate(marginFaults), `${viewport.width} px`).toEqual([]);
+        await expectNoSideScroll(page, [viewport]);
+        expect((await margin.locator('dl').evaluate(splitWords)).filter((word) => word !== UNBROKEN && /\p{L}/u.test(word)), `${viewport.width} px`).toEqual([]);
+    }
+    await margin.getByRole('button', { name: "Modifier l'affranchissement" }).press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Affranchissement' })).toBeVisible();
+});
+
 const linesOf = (element: Element) => {
     const range = document.createRange();
     if (!element.firstChild) return NaN;
