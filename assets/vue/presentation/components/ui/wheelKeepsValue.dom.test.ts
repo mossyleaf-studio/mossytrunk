@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, h, nextTick } from 'vue';
+import { createApp, h, nextTick, type Component } from 'vue';
 import { present } from '../../../domain/present.ts';
 import BaseMoneyField from './BaseMoneyField.vue';
 import BaseNumberField from './BaseNumberField.vue';
@@ -17,7 +17,7 @@ describe.each([
     it.each([100, -100])('keeps its value and lets the page scroll (deltaY %i)', async (deltaY) => {
         const saved = vi.fn();
         const host = document.body.appendChild(document.createElement('div'));
-        createApp(() => h(Field, { ...props, 'onUpdate:modelValue': saved })).mount(host);
+        createApp(() => h(Field as Component, { ...props, 'onUpdate:modelValue': saved })).mount(host);
         await new Promise((resolve) => { setTimeout(resolve, 5); });
         const input = present(host.getElementsByTagName('input')[0]);
         input.focus();
