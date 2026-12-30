@@ -131,10 +131,10 @@ useFormDirty(dirty, () => [form, adjustBy.value, paid.value], { tracked: !!props
                 </FormRow>
                 <FormRow :tracks="received ? '1 1' : '1'">
                     <FormField as="group" :label="t('purchasing.form.orderedOn')" :error="errors['orderedOn']">
-                        <BaseDatePicker required v-model="form.orderedOn" :aria-label="t('purchasing.form.orderedOn')" />
+                        <BaseDatePicker :disabled="saving" required v-model="form.orderedOn" :aria-label="t('purchasing.form.orderedOn')" />
                     </FormField>
                     <FormField v-if="received" as="group" :label="t('purchasing.form.receivedOn')" :error="errors['receivedOn']">
-                        <BaseDatePicker required :model-value="form.receivedOn ?? ''" :aria-label="t('purchasing.form.receivedOn')" @update:model-value="form.receivedOn = $event" />
+                        <BaseDatePicker :disabled="saving" required :model-value="form.receivedOn ?? ''" :aria-label="t('purchasing.form.receivedOn')" @update:model-value="form.receivedOn = $event" />
                     </FormField>
                 </FormRow>
             </FormSection>

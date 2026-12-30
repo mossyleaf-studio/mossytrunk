@@ -30,7 +30,7 @@ const { t } = useI18n();
 const LabelledDatePickerCalendar: CalendarPart<typeof DatePickerCalendar> = DatePickerCalendar;
 const segmentAria = useDateSegmentAria();
 
-const props = withDefaults(defineProps<{ withTime?: boolean; required?: boolean }>(), { withTime: false, required: false });
+const props = withDefaults(defineProps<{ withTime?: boolean; required?: boolean; disabled?: boolean }>(), { withTime: false, required: false, disabled: false });
 const model = defineModel<string>({ default: '' });
 const open = ref(false);
 
@@ -59,6 +59,7 @@ function clear({ currentTarget }: MouseEvent) {
         @update:model-value="date = $event"
         v-model:open="open"
         prevent-deselect
+        :disabled="disabled"
         :granularity="withTime ? 'minute' : 'day'"
         :hour-cycle="24"
         :week-starts-on="1"
@@ -69,7 +70,7 @@ function clear({ currentTarget }: MouseEvent) {
                 <DatePickerInput v-if="item.part === 'literal'" :part="item.part" class="date-picker__literal">{{ item.value }}</DatePickerInput>
                 <DatePickerInput v-else v-bind="segmentAria(item)" :part="item.part" class="date-picker__segment">{{ item.value }}</DatePickerInput>
             </template>
-            <button v-if="!required && model" type="button" class="date-picker__trigger date-picker__clear" :aria-label="t('ui.datePicker.clear')" @click="clear">
+            <button v-if="!required && model" type="button" class="date-picker__trigger date-picker__clear" :disabled="disabled" :aria-label="t('ui.datePicker.clear')" @click="clear">
                 <X size="1rem" aria-hidden="true" />
             </button>
             <DatePickerTrigger class="date-picker__trigger" :aria-label="t('ui.datePicker.open')">

@@ -122,7 +122,7 @@ useFormDirty(dirty, () => form);
                                 </PopoverPortal>
                             </PopoverRoot>
                         </template>
-                        <BaseDatePicker :model-value="form.priceSince ?? ''" @update:model-value="form.priceSince = $event" :aria-label="t('products.batch.priceSince')" />
+                        <BaseDatePicker :disabled="saving" :model-value="form.priceSince ?? ''" @update:model-value="form.priceSince = $event" :aria-label="t('products.batch.priceSince')" />
                     </FormField>
                 </FormRow>
                 <FormRow :tracks="channelPriceable ? '1 1 1' : '1 1'">

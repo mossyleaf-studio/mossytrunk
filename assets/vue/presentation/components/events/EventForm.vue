@@ -140,7 +140,7 @@ useFormDirty(dirty, () => ({ ...form, ...period }));
                         <div v-if="approximate" class="reveal"><div><MonthFields v-model="period.month" /></div></div>
                     </Transition>
                     <Transition name="reveal">
-                        <div v-if="!approximate" class="reveal"><div><BaseDateRangePicker v-model:start="form.startDate" v-model:end="form.endDate" :invalid="Boolean(datesError)" /></div></div>
+                        <div v-if="!approximate" class="reveal"><div><BaseDateRangePicker :disabled="saving" v-model:start="form.startDate" v-model:end="form.endDate" :invalid="Boolean(datesError)" /></div></div>
                     </Transition>
                 </FormField>
             </FormSection>
@@ -149,6 +149,7 @@ useFormDirty(dirty, () => ({ ...form, ...period }));
                     <div>
                         <FormSection :title="t('events.form.application')" class="event-form__section">
                             <ApplicationFields
+                                :disabled="saving"
                                 v-model:opens-on="form.opensOn"
                                 v-model:closing="form.closing"
                                 v-model:closes-on="form.closesOn"

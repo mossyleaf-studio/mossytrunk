@@ -76,10 +76,10 @@ const onSubmit = () => run(async () => {
             </p>
             <FormRow>
                 <FormField as="group" :label="t('planning.commission.start')">
-                    <BaseDatePicker v-model="startDay" required />
+                    <BaseDatePicker :disabled="saving" v-model="startDay" required />
                 </FormField>
                 <FormField as="group" :label="t('planning.commission.delivery')" optional>
-                    <BaseDatePicker v-model="deliveryDay" />
+                    <BaseDatePicker :disabled="saving" v-model="deliveryDay" />
                 </FormField>
             </FormRow>
             <FormError v-if="error">{{ describeError(error).message }}</FormError>

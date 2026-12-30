@@ -79,7 +79,7 @@ useFormDirty(dirty, () => form);
                             <BaseNumberField v-model="form.sharedOverEvents" :min="2" :label="t('events.expenseForm.sharedOverEvents')" />
                         </FormField>
                         <FormField as="group" :label="t('events.expenseForm.sharedUntil')" :error="errors['sharedUntil']">
-                            <BaseDatePicker v-model="form.sharedUntil" :aria-label="t('events.expenseForm.sharedUntil')" />
+                            <BaseDatePicker :disabled="saving" v-model="form.sharedUntil" :aria-label="t('events.expenseForm.sharedUntil')" />
                         </FormField>
                     </FormRow>
                 </template>

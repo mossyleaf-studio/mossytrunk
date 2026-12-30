@@ -29,7 +29,7 @@ onMounted(() => root.value?.querySelector<HTMLElement>('[role="spinbutton"]')?.f
         <fieldset class="form-lock" :disabled="saving">
             <FormErrors :errors="errors" />
             <FormField as="group" :label="t('events.form.dates')" :error="datesError">
-                <BaseDateRangePicker v-model:start="startDate" v-model:end="endDate" :invalid="Boolean(datesError)" />
+                <BaseDateRangePicker :disabled="saving" v-model:start="startDate" v-model:end="endDate" :invalid="Boolean(datesError)" />
             </FormField>
             <FormActions>
                 <BaseButton variant="ghost" @click="emit('cancel')">{{ t('common.cancel') }}</BaseButton>
