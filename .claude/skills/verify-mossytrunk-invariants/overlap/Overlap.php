@@ -70,6 +70,9 @@ final class Overlap
             '',
             'Compared with request 1 then request 2 one after the other:',
             ...Database::differences($this->inTurn($first, $second), $result),
+            '',
+            'Compared with request 2 then request 1 one after the other:',
+            ...Database::differences($this->inTurn($second, $first), $result),
         ];
 
         return implode("\n", $lines)."\n";

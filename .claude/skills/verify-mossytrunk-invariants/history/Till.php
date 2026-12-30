@@ -149,6 +149,7 @@ final class Till
             'grant' => $this->quietly(fn () => $order->discounts()->grant($this->manual[$step[2]]->grantOn(...))),
             'withdraw' => $this->quietly(fn () => $order->discounts()->withdraw($this->manual[$step[2]]->id())),
             'identify' => $this->identify($order, $step[2], $step[3]),
+            'mark outside the catalogue' => $this->markOutsideCatalogue($order),
             'split' => $this->split($order, $step[2], $step[3]),
             'merge' => $this->merge($step[1], $step[2]),
             'move sales' => $this->kept($before, $order, 'moving a product', fn () => $this->moveSales($order, $step[2], $step[3], $step[4])),
@@ -295,9 +296,16 @@ final class Till
         return array_sum(array_map(static fn (OrderLine $line): int => $line->quantity(), $order->lines()));
     }
 
+    private function markOutsideCatalogue(Order $order): ?string
+    {
+        $unknown = $this->unknownLine($order);
+
+        return null === $unknown ? null : $this->kept($order->figures()->total(), $order, 'marking a line outside the catalogue', fn () => $order->lineSet()->markOutsideCatalogue($unknown->id()));
+    }
+
     private function unknownLine(Order $order): ?OrderLine
     {
-        return array_find($order->lines(), static fn (OrderLine $line): bool => null === $line->productId() && !$line->isOutsideCatalogue());
+        return array_find($order->lines(), static fn (OrderLine $line): bool => null === $line->productId());
     }
 
     private function automatic(Money $amount, string $covered, int $units = 1): AppliedDiscount
