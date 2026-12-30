@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<{
     unconfirmed?: UnconfirmedEvent[] | undefined;
     eventsLoaded?: boolean | undefined;
     loadError?: Error | null | undefined;
-    disabled: boolean;
+    disabled?: boolean | undefined;
 }>(), { event: null, eventsLoaded: false, loadError: null, unconfirmed: () => [] });
 const emit = defineEmits<{ retry: [] }>();
 const moment = defineModel<TargetMoment>('moment', { required: true });
