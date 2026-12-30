@@ -506,6 +506,24 @@ def within(path, globs):
     return any(fnmatch.fnmatch(path, glob) for glob in globs)
 
 
+INDEX = re.compile(r"\s*\[")
+ASSIGNMENT = re.compile(r"\s*(?:\+\+|--|(?:\*\*|<<|>>|\?\?|[-+.*/%&|^])?=(?![=>]))")
+MEMBER = re.compile(r"\s*->")
+COLLECTION_CHANGE = re.compile(r"->(?:add|removeElement|clear)\(")
+
+
+def first_write(body, names):
+    for match in re.finditer(r"(\+\+\s*|--\s*)?\$this->(?:%s)(?!\w)" % names, body):
+        end = match.end()
+        if COLLECTION_CHANGE.match(body, end):
+            return match.start()
+        while index := INDEX.match(body, end):
+            end = closing(body, index.end(), "[]")
+        if ASSIGNMENT.match(body, end) or (match.group(1) and not MEMBER.match(body, end)):
+            return match.start()
+    return None
+
+
 def rule_single_writer(root, files, config):
     for entry in config.get("singleWriter", []):
         path, why = entry["file"], entry["reason"]
@@ -514,16 +532,15 @@ def rule_single_writer(root, files, config):
             yield "rules.json", 1, "%s is gone: remove its singleWriter entry" % path
             continue
         names = "|".join(re.escape(name) for name in entry["props"])
-        write = re.compile(r"\$this->(?:%s)(?:\[[^\]]*\])?\s*[-+.]?=(?!=)|\$this->(?:%s)->(?:add|removeElement|clear)\(" % (names, names))
         mustCall = entry.get("mustCall")
         found = set()
         for name, offset, body in methods(text):
             found.add(name)
-            hit = write.search(body)
-            if hit and name not in entry["writers"]:
-                yield path, line_of(text, offset + hit.start()), "%s() changes %s, only %s may: %s" % (name, ", ".join(entry["props"]), ", ".join(entry["writers"]), why)
-            elif hit and mustCall and not re.search(r"\b%s\(" % re.escape(mustCall), body):
-                yield path, line_of(text, offset + hit.start()), "%s() must call %s(): %s" % (name, mustCall, why)
+            hit = first_write(body, names)
+            if hit is not None and name not in entry["writers"]:
+                yield path, line_of(text, offset + hit), "%s() changes %s, only %s may: %s" % (name, ", ".join(entry["props"]), ", ".join(entry["writers"]), why)
+            elif hit is not None and mustCall and not re.search(r"\b%s\(" % re.escape(mustCall), body):
+                yield path, line_of(text, offset + hit), "%s() must call %s(): %s" % (name, mustCall, why)
         for name in entry["writers"]:
             if name not in found:
                 yield "rules.json", 1, "%s::%s is gone: remove it from its singleWriter entry" % (path, name)
@@ -648,7 +665,7 @@ def rule_unique_conflicts(root, files, config):
 
 
 ENV_PROCESSORS = r"%env\(([^)]*)\)%"
-ENV_AUTOWIRE = r"#\[Autowire\(env:\s*'(\w+)'"
+ENV_AUTOWIRE = r"#\[Autowire\(\s*env:\s*['\"]([^'\"]+)['\"]"
 PACKAGE_ENV = {
     "mossyleaf-studio/sign-in-bundle": (
         "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_AUTHORIZE_URL", "OIDC_TOKEN_URL", "OIDC_USERINFO_URL", "OIDC_LOGOUT_URL",
@@ -676,11 +693,10 @@ def config_texts(root):
 def env_reads(root, files):
     sources = [(path, text) for path, text in files if path.startswith("src/") and path.endswith(".php")]
     for path, text in list(config_texts(root)) + sources:
-        for match in re.finditer(ENV_PROCESSORS, text):
-            *processors, name = match.group(1).split(":")
-            yield path, line_of(text, match.start()), name, "default" in processors
-        for match in re.finditer(ENV_AUTOWIRE, text):
-            yield path, line_of(text, match.start()), match.group(1), False
+        for pattern in (ENV_PROCESSORS, ENV_AUTOWIRE):
+            for match in re.finditer(pattern, text):
+                *processors, name = match.group(1).split(":")
+                yield path, line_of(text, match.start()), name, "default" in processors
     composer = read_text(root, "composer.json")
     for package, names in PACKAGE_ENV.items():
         if '"%s":' % package in composer:

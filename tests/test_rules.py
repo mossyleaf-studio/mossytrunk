@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "bin"))
 import rules
 import rules_local
 from tests.test_rules_labels import DialogWordingRuleTest, GoneLabelsRuleTest
+from tests.test_rules_refusals import RefusalRulesTest
 from tests.test_rules_selects import SelectValuesRuleTest
 from tests.test_rules_ui import UiComponentRulesTest
 from tests.test_rules_untyped import UntypedFrontRuleTest
@@ -834,6 +835,44 @@ class LocalRulesTest(unittest.TestCase):
             self.assertEqual(1, len(self.repo("single-writer", [(path, "function other() { %s }" % write)], {"singleWriter": [{**entry, "writers": []}]})))
         self.assertEqual([], self.repo("single-writer", [(path, "function addLine() { $this->lines[] = $l; }\nfunction read() { return $this->lines; }")], {"singleWriter": [entry]}))
 
+    def changes(self, statement, writers=(), must_call=None, props=("lines",)):
+        path = "src/Order/Domain/Order.php"
+        entry = {"file": path, "props": list(props), "writers": list(writers), "reason": "guarded"}
+        if must_call:
+            entry["mustCall"] = must_call
+        text = "".join("function %s() {}\n" % name for name in writers if name != "other")
+        return self.repo("single-writer", [(path, text + "function other() { %s }" % statement)], {"singleWriter": [entry]})
+
+    def test_single_writer_sees_increments_and_compound_assignments(self):
+        operators = ("+=", "-=", ".=", "*=", "/=", "%=", "**=", "&=", "|=", "^=", "<<=", ">>=", "??=")
+        statements = ["$this->lines %s $v;" % operator for operator in operators]
+        statements += ["$this->lines++;", "$this->lines --;", "++$this->lines;", "-- $this->lines;", "$this->lines=$v;"]
+        for statement in statements:
+            self.assertEqual(1, len(self.changes(statement)), statement)
+
+    def test_single_writer_sees_an_element_changed_at_any_depth(self):
+        for statement in ("$this->lines[$a][$b] = 1;", "$this->lines[$a][] = 1;", "$this->lines[$ids[0]] = 1;", "$this->lines[$a]++;", "--$this->lines[$a][$b];", "$this->lines[$a][$b] ??= 1;", "$this->lines [$a] [$b] = 1;"):
+            self.assertEqual(1, len(self.changes(statement)), statement)
+
+    def test_single_writer_lets_a_property_be_read(self):
+        reads = ["return [$this->lines => 1];", "return [$this->lines[$k] => 1];", "$x = $this->lines[$k];", "$map[$this->lines] = 1;", "$map[$this->lines]++;"]
+        reads += ["return $this->lines %s $v;" % operator for operator in ("==", "===", "!=", "!==", "<=", ">=", "<=>")]
+        reads += ["return $this->lines[$k] %s $v;" % operator for operator in ("==", "<=", ">=")]
+        for statement in reads:
+            self.assertEqual([], self.changes(statement), statement)
+
+    def test_single_writer_ignores_a_change_of_something_else(self):
+        for statement in ("++$this->lines->count;", "--$this->lines[$a]->count;", "$this->lines->count++;", "$this->lines->count = 1;", "$this->linesCount++;", "++$this->linesCount;", "$this->linesCount = 1;"):
+            self.assertEqual([], self.changes(statement), statement)
+
+    def test_single_writer_holds_the_new_forms_to_the_listed_writers_and_their_guard(self):
+        for statement in ("$this->lines++;", "++$this->lines;", "$this->lines ??= [];", "$this->lines[$a][$b] = 1;"):
+            self.assertEqual([], self.changes(statement, writers=("other",)), statement)
+            self.assertEqual([], self.changes("$this->assertOpen(); " + statement, writers=("other",), must_call="assertOpen"), statement)
+            unguarded = self.changes(statement, writers=("other",), must_call="assertOpen")
+            self.assertEqual(1, len(unguarded), statement)
+            self.assertIn("other() must call assertOpen()", unguarded[0])
+
     def test_single_writer_watches_every_property_of_an_entry(self):
         path = "src/Design/Domain/Design.php"
         entry = {"file": path, "props": ["status", "validatedAt", "current"], "writers": ["markValidated"], "reason": "together"}
@@ -1241,86 +1280,6 @@ class LocalRulesTest(unittest.TestCase):
         self.assertEqual([1], [number for number, _ in problems])
         self.assertEqual([], self.repo("restricted", [("src/A.php", "function a() {\n if ($x) { $r->findOneBy([]); }\n $m->persist($x);\n}\n")], config))
 
-class RefusalRulesTest(unittest.TestCase):
-    REFUSALS = [
-        ("src/Order/Domain/Exception/InvalidOrder.php", "<?php\nabstract class InvalidOrder extends DomainException\n{\n}\n"),
-        ("src/Order/Domain/Exception/EmptyOrder.php", "<?php\nfinal class EmptyOrder extends InvalidOrder\n{\n}\n"),
-    ]
-
-    def proven(self, unit, allowed=None, functional=""):
-        with tempfile.TemporaryDirectory() as directory:
-            target = Path(directory, "tests/Functional/OrderTest.php")
-            target.parent.mkdir(parents=True)
-            target.write_text(functional, encoding="utf-8")
-            files = self.REFUSALS + [("tests/Unit/OrderTest.php", unit)]
-            return list(rules_local.rule_refusal_proven(directory, files, {"unprovenRefusals": allowed or {}}))
-
-    def test_a_refusal_named_by_a_unit_test_is_proven(self):
-        for unit in (
-            "$this->expectException(EmptyOrder::class);",
-            "$this->expectExceptionObject(new EmptyOrder());",
-            "yield 'empty' => [new EmptyOrder()];",
-            "} catch (EmptyOrder $refusal) {",
-        ):
-            self.assertEqual([], self.proven(unit), unit)
-
-    def test_an_import_does_not_prove_a_refusal(self):
-        problems = self.proven("use App\\Order\\Domain\\Exception\\EmptyOrder;\n")
-
-        self.assertEqual(["src/Order/Domain/Exception/EmptyOrder.php"], [path for path, _, _ in problems])
-
-    def test_an_unproven_refusal_is_allowed_with_a_reason_and_the_test_naming_it(self):
-        entry = {"EmptyOrder": {"reason": "thrown by a handler", "test": "tests/Functional/OrderTest.php"}}
-
-        self.assertEqual([], self.proven("", entry, "$this->expectException(EmptyOrder::class);"))
-        self.assertEqual(1, len(self.proven("", entry, "")))
-        self.assertEqual(1, len(self.proven("new EmptyOrder()", entry, "new EmptyOrder()")))
-
-    def test_an_abstract_refusal_is_never_expected(self):
-        precise = [("tests/Unit/OrderTest.php", "$this->expectException(EmptyOrder::class);"), ("tests/Support/DomainExceptions.php", "catch (InvalidOrder $e)")]
-        vague = "$this->expectException(InvalidOrder::class);\ncatch (\\RuntimeException | InvalidOrder $e) {}\n"
-
-        self.assertEqual([], list(rules_local.rule_precise_refusal("", self.REFUSALS + precise, {})))
-        self.assertEqual([1, 2], [line for _, line, _ in rules_local.rule_precise_refusal("", self.REFUSALS + [("tests/Unit/OrderTest.php", vague)], {})])
-
-    UNIT = "tests/Unit/Order/OrderTest.php"
-    APPLICATION = "tests/Functional/Order/Application/OrderUseCasesTest.php"
-    NOT_FOUND = ("src/Shared/Domain/Exception/NotFound.php", "<?php\nfinal class NotFound extends DomainException\n{\n}\n")
-
-    def run_rule(self, name, files, config=None):
-        return list(rules_local.PER_REPO[name](".", self.REFUSALS + [self.NOT_FOUND] + files, config or {}))
-
-    def test_a_refusal_is_asserted_in_one_layer(self):
-        unit = (self.UNIT, "new EmptyOrder(); new NotFound();")
-        api = ("tests/Functional/Order/Presentation/OrderApiTest.php", "new EmptyOrder();")
-        both = [unit, (self.APPLICATION, "$this->expectException(EmptyOrder::class); new NotFound();")]
-        entry = {"layeredRefusals": {"EmptyOrder": "the handler saves nothing"}}
-
-        self.assertEqual([], self.run_rule("layered-refusal", [unit, api]))
-        self.assertEqual([self.APPLICATION], [path for path, _, _ in self.run_rule("layered-refusal", both)])
-        self.assertEqual([], self.run_rule("layered-refusal", both, entry))
-        self.assertEqual(["rules.json"], [path for path, _, _ in self.run_rule("layered-refusal", [unit], entry)])
-
-    def test_a_refusal_has_one_owner(self):
-        one = (self.UNIT, "new EmptyOrder(); new NotFound();")
-        two = [one, ("tests/Unit/Order/BasketTest.php", "EmptyOrder::class; new NotFound();")]
-
-        self.assertEqual([], self.run_rule("refusal-owner", [one]))
-        self.assertEqual(1, len(self.run_rule("refusal-owner", two)))
-        self.assertEqual([], self.run_rule("refusal-owner", two, {"refusalOwners": {"EmptyOrder": 2}}))
-        self.assertEqual(["rules.json"], [path for path, _, _ in self.run_rule("refusal-owner", [one], {"refusalOwners": {"EmptyOrder": 2}})])
-
-    def test_an_isolation_test_lives_in_the_shared_one(self):
-        method = "public function testAnOrderOfAnotherWorkspaceIsHidden(): void {}\n"
-        shared = [("tests/Functional/Identity/Application/WorkspaceFiltersTest.php", method)]
-        own = [(self.APPLICATION, method)]
-        entry = {"isolationTests": {"OrderUseCasesTest::testAnOrderOfAnotherWorkspaceIsHidden": "foreign id given to a creation"}}
-
-        self.assertEqual([], self.run_rule("isolation-test", shared))
-        self.assertEqual([(self.APPLICATION, 1)], [(path, line) for path, line, _ in self.run_rule("isolation-test", own)])
-        self.assertEqual([], self.run_rule("isolation-test", own, entry))
-        self.assertEqual(["rules.json"], [path for path, _, _ in self.run_rule("isolation-test", shared, entry)])
-
 class WorkspaceRulesTest(unittest.TestCase):
     REPOSITORY = "src/Stock/Infrastructure/Persistence/Doctrine/DoctrineStockRepository.php"
     ROWS = "tests/Functional/Identity/Application/WorkspaceFiltersTest.php"
@@ -1399,6 +1358,36 @@ class DeployEnvRuleTest(unittest.TestCase):
         self.assertEqual([], self.problems(sources=source, dist="NEW_VAR=x\n", required="NEW_VAR"))
         bundle = {"composer.json": '{"require": {\n"mossyleaf-studio/sign-in-bundle": "^1.0"}}\n'}
         self.assertEqual([("composer.json", 2)] * 6, [problem[:2] for problem in self.problems(config_files=bundle)])
+
+    def autowired(self, attribute):
+        return {"src/A/B.php": "<?php\n%s\n" % attribute}
+
+    def test_an_autowired_env_with_processors_is_read_by_its_name(self):
+        for expression in ("bool:X", "resolve:X", "int:resolve:X"):
+            source = self.autowired("#[Autowire(env: '%s')]" % expression)
+            missing = self.problems(sources=source)
+            self.assertEqual([("src/A/B.php", 2)], [problem[:2] for problem in missing], expression)
+            self.assertTrue(missing[0][2].startswith("X is read here"), missing[0][2])
+            self.assertEqual([], self.problems({"envOutsideDeploy": {"X": "dev"}}, sources=source), expression)
+            self.assertEqual([], self.problems(sources=source, dist="X=\n", required="X"), expression)
+            unnamed = self.problems(sources=source, dist="X=\n")
+            self.assertEqual([(self.ENTRYPOINT, 1)], [problem[:2] for problem in unnamed], expression)
+            self.assertTrue(unnamed[0][2].startswith("X is read by the app"), unnamed[0][2])
+
+    def test_an_autowired_env_with_a_default_is_read_but_not_required(self):
+        for expression in ("default::X", "bool:default::X"):
+            source = self.autowired("#[Autowire(env: '%s')]" % expression)
+            self.assertEqual([], self.problems(sources=source), expression)
+            self.assertEqual([], self.problems({"envOutsideDeploy": {"X": "dev"}}, sources=source), expression)
+
+    def test_an_autowire_split_over_lines_is_read_at_its_first_line(self):
+        for argument in ("env: 'X'", "env: 'X',", "env: 'bool:X'", "env: 'bool:X',"):
+            source = self.autowired("#[Autowire(\n    %s\n)]" % argument)
+            self.assertEqual([("src/A/B.php", 2)], [problem[:2] for problem in self.problems(sources=source)], argument)
+
+    def test_only_the_env_argument_of_autowire_is_read(self):
+        for attribute in ("#[Autowire(service: 'app.x')]", "#[Autowire(param: 'kernel.debug')]", "#[Autowire('%kernel.project_dir%')]", "#[When(env: 'prod')]", "#[Autowire(service: 'x')]\n#[When(env: 'prod')]"):
+            self.assertEqual([], self.problems(sources=self.autowired(attribute)), attribute)
 
     def test_optional_reads_are_skipped_and_resolve_is_unwrapped(self):
         for expression in ("default::X", "bool:default::X", "default:param:X"):

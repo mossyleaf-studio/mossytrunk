@@ -249,7 +249,7 @@
         "tests/Unit/Order/Domain/OrderTest.php": 733,
         "tests/Unit/Purchasing/Domain/SupplierOrderTest.php": 532,
         "tests/Unit/Stock/Domain/StockItemTest.php": 474,
-        "tests/test_rules.py": 1439
+        "tests/test_rules.py": 1428
     },
     "claudeMdMaxBytes": 20000,
     "fileLimitReasons": {
