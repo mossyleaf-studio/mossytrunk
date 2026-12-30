@@ -507,5 +507,51 @@ test('a refused event says its release is still linked until another date is cho
     await dialog.getByRole('button', { name: 'Enregistrer la sortie', exact: true }).click();
     await expect(linked).toHaveCount(0);
     await expect(dialog).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => (document.activeElement === document.body ? '' : document.activeElement?.textContent.trim()))).toBeTruthy();
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a release leaving a refused event puts the focus on the preparation heading', async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    const start = uniqueDay();
+    const event = await readJson(await request.post('/api/events', { data: { name: unique('Foire'), location: 'Arras', startDate: start, endDate: start, status: 'applied' } }), hasId);
+    for (const name of [unique('Renard'), unique('Loutre')]) {
+        const design = await readJson(await request.post('/api/designs', { data: { name, collectionId: null, notes: '' } }), hasId);
+        expect((await request.post(`/api/designs/${design.id}/release`, { data: { eventId: event.id, steps: [{ label: 'Impression', days: 2 }] } })).status()).toBe(201);
+    }
+    const supplier = await readJson(await request.post('/api/suppliers', { data: { name: unique('Imprimerie') } }), hasId);
+    expect((await request.post('/api/restocks', { data: { supplierId: supplier.id, note: null, eventId: event.id, leadDays: 7 } })).status()).toBe(201);
+    await page.goto(`/events/${event.id}`);
+    await page.getByRole('button', { name: 'Refusé' }).click();
+
+    const heading = page.getByRole('heading', { name: 'Préparation' });
+    const dialog = page.getByRole('dialog', { name: 'Modifier la sortie' });
+    await expect(page.getByRole('button', { name: 'Choisir une autre date' }).first()).toBeVisible();
+    const kept = page.getByRole('button', { name: 'Modifier la sortie' }).first();
+    await kept.press('Enter');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(kept).toBeFocused();
+    await kept.press('Enter');
+    await dialog.getByRole('button', { name: 'Enregistrer la sortie', exact: true }).press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(kept).toBeFocused();
+    for (const [opener, left] of [['Modifier la sortie', 1], ['Choisir une autre date', 0]] satisfies [string, number][]) {
+        await page.getByRole('button', { name: opener }).first().press('Enter');
+        await dialog.getByRole('radio', { name: 'Une date' }).click();
+        await fillDate(dialog.getByRole('group', { name: 'Date de sortie' }), uniqueDay());
+        await dialog.getByRole('button', { name: 'Enregistrer la sortie', exact: true }).press('Enter');
+        await expect(page.getByRole('button', { name: opener })).toHaveCount(left);
+        await expect(dialog).toHaveCount(0);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        await expect(heading).toHaveCSS('outline-style', 'solid');
+    }
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('checkbox', { name: 'Commandé' })).not.toBeChecked();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('region', { name: 'Préparation' }).locator(':focus')).toHaveCount(1);
 });
