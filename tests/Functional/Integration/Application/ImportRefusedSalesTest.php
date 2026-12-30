@@ -19,6 +19,7 @@ use App\Integration\Infrastructure\Connector\Website\FakeWebsiteGateway;
 use App\Order\Application\MergeOrders\MergeOrdersHandler;
 use App\Product\Application\CreateCategory\CreateCategoryHandler;
 use App\Product\Application\ListProducts\ListProductsHandler;
+use App\Shared\Application\AtomicChange;
 use App\Shared\Application\IsolatedChange;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\Money;
@@ -27,6 +28,7 @@ use App\Tests\Support\ImportsSumUpSales;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Uid\Ulid;
 
 final class ImportRefusedSalesTest extends KernelTestCase
 {
@@ -198,12 +200,37 @@ final class ImportRefusedSalesTest extends KernelTestCase
         $serviceSales = self::getContainer()->get(ServiceSales::class);
         $attempts = new SaleAttempts($isolated);
         $fetched = $serviceSales->settle($opened, $serviceSales->read($opened), $attempts);
+        $forgottenBefore = $isolated->forgotten;
         $run = self::getContainer()->get(ImportRuns::class)->start($fetched, $opened->connector);
 
         $outcomes = array_map(static fn (ExternalSale $sale): SaleOutcome => $run->attempt($sale, $attempts), array_values($fetched->toImport));
 
-        self::assertSame([2, 201], [$isolated->forgotten, \count(array_keys($outcomes, SaleOutcome::Imported, true))]);
+        self::assertSame([2, 201], [$isolated->forgotten - $forgottenBefore, \count(array_keys($outcomes, SaleOutcome::Imported, true))]);
         self::assertSame(1, $run->growth()->createdCount());
+    }
+
+    public function testAnImportReplacesTheWaitingDateAnotherOneSavedWhileItReadTheService(): void
+    {
+        $this->willSell();
+        $connection = self::getContainer()->get(Connection::class);
+        $afterAnotherImport = new class(self::getContainer()->get(AtomicChange::class), $connection) implements AtomicChange {
+            public function __construct(private readonly AtomicChange $real, private readonly Connection $connection)
+            {
+            }
+
+            public function apply(callable $change, ?Ulid $workspace = null): mixed
+            {
+                $this->connection->executeStatement("UPDATE service_connection SET waiting_since = '2030-01-10 10:00'");
+
+                return $this->real->apply($change, $workspace);
+            }
+        };
+        $container = self::getContainer();
+        $import = new ImportSalesHandler($container->get(ConnectionOpening::class), $container->get(ServiceSales::class), $container->get(ImportRuns::class), $afterAnotherImport, $container->get(IsolatedChange::class));
+
+        $import('sumup');
+
+        self::assertSame([null], $connection->fetchFirstColumn('SELECT waiting_since FROM service_connection'));
     }
 
     public function testEveryUnknownLineOfAWaitingSaleIsKeptToBeLinked(): void

@@ -2,7 +2,7 @@
 
 Read it before touching a handler, a repository, a controller, a transaction, a lock, a reference or a connected service. The layers and bounded-context rules are in [`CLAUDE.md`](../../CLAUDE.md).
 
-An import applies each sale (and each fee or cancellation of an imported one) through `IsolatedChange::attempt()`: a savepoint inside the atomic change. A `DomainException` rolls it back, clears the entity manager and resets the `ForgottenWithRefusal` services, so every entity read before the attempt is detached and must be read again. Any other error propagates and cancels the whole import.
+An import reads the service before it takes the workspace lock, then forgets every entity it had loaded: what another import saved meanwhile is read again. It applies each sale (and each fee or cancellation of an imported one) through `IsolatedChange::attempt()`: a savepoint inside the atomic change. A `DomainException` rolls it back, clears the entity manager and resets the `ForgottenWithRefusal` services, so every entity read before the attempt is detached and must be read again. Any other error propagates and cancels the whole import.
 
 ## Recorded order figures
 
