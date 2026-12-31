@@ -1,10 +1,11 @@
 import { BRIEF, perDayIn } from './lib/profit.js';
-import { about, h, plural } from './dom.js';
+import { about, h, outside, plural } from './dom.js';
 import { mine, pastEvents } from './figures.js';
 import { saved } from './store.js';
 
 const share = (part, whole) => (whole ? `${Math.round((part / whole) * 100)} %` : null);
 const count = (kind, statuses) => Object.values(saved[kind]).filter(({ status }) => statuses.includes(status)).length;
+const ANKORSTORE = 'https://support.ankorstore.com/fr/articles/6190500476-ankorstore-pricing-model-update-january-5-2027';
 const line = (label, value, note) => h('div', { class: 'measure' }, h('dt', {}, label), h('dd', {}, h('b', {}, value), note ? h('small', {}, note) : null));
 
 function hidden(checks) {
@@ -13,7 +14,7 @@ function hidden(checks) {
     }
 
     return [
-        h('dl', { class: 'measures' }, checks.lines.map(({ label, right, of, note }) => line(label, `${right} of ${of}`, [share(right, of), note].filter(Boolean).join('. ')))),
+        h('dl', { class: 'measures' }, checks.lines.map(({ label, right, of, note }) => line(label, `${right} of ${of}`, [share(right, of), note].filter(Boolean).join(', ')))),
         h('p', { class: 'soft' }, checks.note),
     ];
 }
@@ -38,6 +39,12 @@ export function checksView({ events, shops, checks, built }) {
                     line('Reorders per 100 shops contacted', contacted ? String(Math.round((reordered / contacted) * 100)) : 'None contacted yet', contacted ? `${plural(reordered, 'shop')} of ${contacted}` : null)),
                 h('p', { class: 'soft' }, 'These follow the statuses you set on events and shops, and the past events you add.')),
             h('section', {}, h('h2', {}, 'Against the hidden check'), hidden(checks)),
+            h('section', {}, h('h2', {}, 'Beside what exists'),
+                h('dl', { class: 'measures' },
+                    line('Shops you write to yourself', 'No commission', 'Also on Ankorstore, when the shop signs up with your own link'),
+                    line('Shops that Ankorstore brings', '25 %, then 15 %', 'First order, then reorders. For 30 shops ordering €150 three times a year: about €2,475 the first year'),
+                    line('evous.fr event calendar', 'Not compared', 'The site refuses automatic reading, so nothing here comes from it')),
+                h('p', { class: 'soft' }, outside(ANKORSTORE, 'Ankorstore’s prices for brands from 5 January 2027'))),
             h('section', {}, h('h2', {}, 'How far the lists go'),
                 h('dl', { class: 'measures' },
                     line('Events', plural(events.length, 'event'), `${looked(events)} looked up one by one`),
