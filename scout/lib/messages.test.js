@@ -67,3 +67,8 @@ test('an order link holds the shop, its language and its selection, and nothing 
     assert.equal(readOrderLink('#k-%%%'), null);
     assert.equal(readOrderLink(''), null);
 });
+
+test('an event with no known town leaves a visible gap in its application', () => {
+    assert.match(application({ ...EVENT, city: null }, FACTS, 'fr').body, /à \[ville\]/);
+    assert.match(application({ ...EVENT, city: null }, FACTS, 'en').body, /in \[town\]/);
+});
