@@ -68,7 +68,7 @@ const { settle } = useFormDirty(dirty, () => chosen.value);
                     <span class="merge-supplier-order-form__reference">{{ other.reference }}</span>
                     <span class="merge-supplier-order-form__meta">{{ formatDate(other.orderedOn) }}, {{ t('purchasing.merge.units', other.orderedUnits) }}</span>
                 </span>
-                <MoneyAmount class="merge-supplier-order-form__total" :cents="other.total" />
+                <MoneyAmount class="merge-supplier-order-form__total" :cents="other.total" :currency="other.currency" />
             </RadioCard>
         </RadioGroupRoot>
         <FormActions sticky>
