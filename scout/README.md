@@ -22,7 +22,7 @@ Run it again on the same output folder: it reads the previous lists there to kee
 
 ## Data
 
-`<folder>/events/*.jsonl` and `<folder>/shops/*.jsonl` hold one record per line, with the fields listed in `collect/`. Later and better-documented records win when two describe the same event or shop. A record with `"drop": "reason"`, or a shop that has closed, takes its older copies off the list. `sample/` is made up. The real lists, sales and contacts are never committed: this repository is public.
+`<folder>/events/*.jsonl` and `<folder>/shops/*.jsonl` hold one record per line, with the fields listed in `collect/`. Later and better-documented records win when two describe the same event or shop. A record with `"drop": "reason"`, or a shop that has closed, takes its older copies off the list. `"wrong": {"start": "2027-05-08"}` removes that value, and only that one, from the older copies. `sample/` is made up. The real lists, sales and contacts are never committed: this repository is public.
 
 `collect/` holds the briefs given to the agents that search: `rules.md` for all of them, then `events.md` or `shops.md`. They read pages with `node bin/read.js <https address>`, which follows each site's `robots.txt` and waits between two pages of one site.
 

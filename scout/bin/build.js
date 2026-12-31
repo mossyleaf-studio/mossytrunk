@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, cpSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { cleanEvent, cleanShop, keepIds, merge, place } from '../lib/records.js';
+import { cleanAll, cleanEvent, cleanShop, keepIds, merge, place } from '../lib/records.js';
 
 const [collected, out, townsPackage] = process.argv.slice(2);
 if (!collected || !out) {
@@ -17,7 +17,7 @@ const today = new Date().toISOString().slice(0, 10);
 const read = (kind, clean) => {
     const raw = readdirSync(join(collected, kind)).filter((file) => file.endsWith('.jsonl')).sort()
         .flatMap((file) => readFileSync(join(collected, kind, file), 'utf8').split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line)));
-    const cleaned = raw.map(clean).filter(Boolean);
+    const cleaned = cleanAll(raw, clean);
     const before = join(out, `${kind}.json`);
     const merged = place(keepIds(merge(cleaned), existsSync(before) ? JSON.parse(readFileSync(before, 'utf8')) : []), towns);
     console.log(`${kind}: ${raw.length} read, ${raw.length - cleaned.length} dropped, ${merged.length} kept, ${merged.filter(({ lat }) => lat === null).length} not placed`);

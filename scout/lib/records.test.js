@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanEvent, cleanShop, keepIds, merge, place, townName } from './records.js';
+import { cleanAll, cleanEvent, cleanShop, keepIds, merge, place, townName } from './records.js';
 
 const RAW = { name: ' Marché des Lucioles ', kind: 'creators_market', city: 'Lyon', area: '69', country: 'FR', start: '2027-05-01', end: '2027-05-02', date_status: 'announced', sources: ['https://example.test/a'] };
 
@@ -99,4 +99,19 @@ test('of two records checked on the same day, the one read last wins', () => {
     assert.equal(fits(40, 70), 70);
     assert.equal(fits(70, 40), 40);
     assert.equal(fits(40, 55, 70), 70);
+});
+
+test('a value reported as wrong is removed from every record of the event, and only that value', () => {
+    const old = { ...RAW, application_closes: '2027-01-31', checked: '2026-12-01' };
+    const report = { ...RAW, start: null, end: null, date_status: 'unknown', wrong: { start: '2027-05-01', application_closes: '2027-01-31' }, checked: '2026-12-31' };
+    const [event, ...rest] = merge(cleanAll([old, report], cleanEvent));
+
+    assert.deepEqual(rest, []);
+    assert.deepEqual([event.start, event.end, event.date_status, event.application_closes], [null, null, 'unknown', null]);
+
+    const [later] = merge(cleanAll([old, report, { ...RAW, start: '2027-06-05', end: null, checked: '2027-01-07' }], cleanEvent));
+    assert.equal(later.start, '2027-06-05');
+
+    const elsewhere = { ...old, city: 'Nantes' };
+    assert.equal(merge(cleanAll([elsewhere, report], cleanEvent)).find(({ city }) => city === 'Nantes').application_closes, '2027-01-31');
 });

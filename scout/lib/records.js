@@ -109,6 +109,17 @@ export function sameThing(one, other) {
     return few.size > 0 && [...few].every((word) => many.has(word)) && (few.size > 1 || many.size === 1);
 }
 
+export function cleanAll(raw, clean) {
+    const corrections = raw.filter(({ wrong }) => wrong).map((record) => ({ about: clean(record), wrong: Object.entries(record.wrong) })).filter(({ about }) => about);
+
+    return raw.map((record) => {
+        const cleaned = clean(record);
+        const wrong = corrections.filter(({ about }) => cleaned && sameThing(about, cleaned)).flatMap((correction) => correction.wrong).filter(([key, value]) => cleaned[key] === value);
+
+        return wrong.length ? clean({ ...record, ...Object.fromEntries(wrong.map(([key]) => [key, null])) }) : cleaned;
+    }).filter(Boolean);
+}
+
 export function merge(records) {
     const kept = [];
     for (const record of records.toReversed().sort((a, b) => rank(b).localeCompare(rank(a)))) {
