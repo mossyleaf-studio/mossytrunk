@@ -127,7 +127,6 @@ export function figuresView({ towns, onchange }) {
                     }),
                     entry('km', 'Cost per kilometre, €', mine().km ?? BRIEF.km, put('km', number), { mode: 'decimal', hint: 'Fuel, tolls and wear' }),
                     entry('night', 'One night away, €', mine().night ?? BRIEF.night, put('night', number), { mode: 'decimal' }),
-                    entry('train', 'Train to London and back, €', mine().train ?? BRIEF.train, put('train', number), { mode: 'decimal', hint: 'One person. My guess: fares move a lot, so put what you really pay' }),
                     entry('ferry', 'Ferry to Corsica and back, €', mine().ferry ?? BRIEF.ferry, put('ferry', number), { mode: 'decimal', hint: 'With the car. My guess' }),
                     entry('urssaf', 'URSSAF, %', Math.round((mine().urssaf ?? BRIEF.urssaf) * 1000) / 10, put('urssaf', (text) => (number(text) === null ? null : number(text) / 100)), { mode: 'decimal', hint: '12.8 % in MossyTrunk’s rules' })),
                 found),

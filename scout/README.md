@@ -48,7 +48,8 @@ The hidden folder holds `truth-events*.jsonl` and `truth-shops*.jsonl`, written 
 
 - An event already done, recognised by its name and season, is counted with its own sales, goods and expenses.
 - **VAT**: none in France (small-business exemption). Abroad, sales are counted with the local VAT inside (`VAT`), and URSSAF on what is left. Stand prices are counted with VAT, since it cannot be reclaimed.
-- **Travel**: by car from the home town, with nights away beyond a day trip. Great Britain adds a train ticket to London and counts the kilometres from there; Corsica adds the ferry. Both fares are typed in "Your figures".
+- **Travel**: by car from the home town, with nights away beyond a day trip. Great Britain adds a train ticket to London and counts the kilometres from there; Corsica adds the ferry, whose fare is typed in "Your figures".
+- **British events** are collected but not shown (`HIDDEN_COUNTRIES` in `page/events.js`): nobody on the stand may legally sell in the United Kingdom.
 - An unpublished stand price is shown as such and replaced, in the sum only, by the share of sales that your own stands took at events of that kind, or by the usual price of similar events when there is none.
 
 ## Limits

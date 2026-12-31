@@ -20,6 +20,7 @@ const SELLING = {
     GB: () => ['A visitor may not sell to the public there: someone on the stand needs the right to work in the United Kingdom. Read ', outside(VISITOR_RULES, 'rule V 4.4'), ' before you apply.'],
     CH: () => ['Declare what you bring to sell at the border. The VAT is paid at customs, on what you sell.'],
 };
+const HIDDEN_COUNTRIES = ['GB'];
 const PHASES = { can: 'You can still apply', open: 'Open now', later: 'Opens later', ask: 'Ask the organiser', closed: 'Closed', mine: 'The ones you follow' };
 const SORTS = { profit: 'Expected profit', perDay: 'Profit per day', start: 'Date', closes: 'Closing date' };
 
@@ -49,7 +50,7 @@ function chosen({ search, kind, country, phase: wanted, sort }, events) {
 }
 
 export function rankEvents(events, figures, market, today) {
-    return events.map((event) => ({
+    return events.filter(({ country }) => !HIDDEN_COUNTRIES.includes(country)).map((event) => ({
         ...event,
         forecast: forecast(event, figures, market),
         phase: phase(event, today),
