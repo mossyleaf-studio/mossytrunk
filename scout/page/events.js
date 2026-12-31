@@ -92,7 +92,7 @@ function standText({ price_status, stand_price, stand_price_text, forecast: { st
         return [money(stand_price), stand_price_text ? h('small', {}, stand_price_text) : null];
     }
 
-    return ['Not published', h('small', {}, `Counted at ${about(stand)}: ${guessText(guess)}. Worth taking below ${about(Math.max(0, standWorth))} for ${plural(manned, 'day')}.`)];
+    return ['No published price found', h('small', {}, `Counted at ${about(stand)}: ${guessText(guess)}. Worth taking below ${about(Math.max(0, standWorth))} for ${plural(manned, 'day')}.`)];
 }
 
 function travelText({ lat, forecast: { travel, km, crossing } }) {
@@ -129,7 +129,7 @@ function detail(event, facts, repaint) {
                 h('dl', {},
                     fact('Dates', dateText(event)),
                     fact('Place', [event.venue, placeOf(event)].filter(Boolean).join(', ')),
-                    fact('Visitors', event.attendance_text ?? (event.attendance ? count(event.attendance) : 'Not published')),
+                    fact('Visitors', event.attendance_text ?? (event.attendance ? count(event.attendance) : 'No published figure found')),
                     fact('Stand', standText(event)),
                     fact('Application', applyText(event)),
                     fact('Selling there', ...(SELLING[event.country]?.() ?? [])),
