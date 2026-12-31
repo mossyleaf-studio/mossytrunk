@@ -52,6 +52,33 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual((0, ""), (code, error))
         return calls.splitlines()
 
+    def journeys(self, *files, **settings):
+        skill = self.root / "skill"
+        skill.mkdir(exist_ok=True)
+        shutil.copy(VERIFY, skill / "under-test")
+        (skill / "verify").write_text('#!/bin/sh\necho "$@" >> "$CALLS"\n[ "$2" != stops.mjs ] || touch "$GATE_STOP"\n[ "$2" != fails.mjs ]\n')
+        (skill / "verify").chmod(0o755)
+        calls = self.root / "calls"
+        calls.write_text("")
+        env = {**os.environ, "CALLS": str(calls), "VERIFY_JOURNEYS": "1", "GATE_STOP": str(self.root / "stop"), **settings}
+        result = subprocess.run([skill / "under-test", "journeys", *files], env=env, capture_output=True, text=True)
+        return result.returncode, calls.read_text().splitlines(), result.stdout
+
+    def test_each_journey_is_replayed_on_fresh_fixtures_and_the_stack_taken_down(self):
+        code, calls, _ = self.journeys("a.mjs", "b.mjs")
+        self.assertEqual((0, ["up", "reset", "run a.mjs", "reset", "run b.mjs", "down"]), (code, calls))
+
+    def test_a_failed_journey_is_named_and_the_others_still_run(self):
+        code, calls, output = self.journeys("fails.mjs", "b.mjs")
+        self.assertEqual((1, ["up", "reset", "run fails.mjs", "reset", "run b.mjs", "down"]), (code, calls))
+        self.assertIn("FAIL journey fails", output)
+
+    def test_the_journeys_left_once_a_step_failed_are_stopped_not_passed(self):
+        code, calls, output = self.journeys("stops.mjs", "b.mjs")
+        self.assertEqual((3, ["up", "reset", "run stops.mjs", "down"]), (code, calls))
+        self.assertIn("journeys not replayed: b.mjs", output)
+        self.assertEqual((3, []), self.journeys("b.mjs")[:2])
+
     def test_a_ticket_container_published_on_another_port_is_removed_before_the_start(self):
         calls = self.start_services(VERIFY_TICKET="7", PUBLISHED_OIDC="0.0.0.0:8092", PUBLISHED_DATABASE="0.0.0.0:5433")
         start = calls.index("compose up -d --wait --no-recreate database oidc gotenberg")

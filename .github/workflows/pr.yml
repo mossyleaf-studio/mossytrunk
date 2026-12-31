@@ -177,7 +177,7 @@ jobs:
       contents: read
     strategy:
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
 
@@ -187,7 +187,7 @@ jobs:
 
       - run: make ci-build
 
-      - run: make ci-e2e PLAYWRIGHT_ARGS="--shard=${{ matrix.shard }}/3"
+      - run: make ci-e2e PLAYWRIGHT_ARGS="--shard=${{ matrix.shard }}/${{ strategy.job-total }}"
 
       - if: failure()
         uses: actions/upload-artifact@v7

@@ -3,3 +3,5 @@ e2e/tests/support/layout.js
 e2e/tests/support/measure.js
 e2e/tests/support/focus.js
 e2e/tests/support/focus-watch.js
+eslint.base.js
+vitest.setup.js

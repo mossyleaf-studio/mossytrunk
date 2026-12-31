@@ -5,3 +5,4 @@ parameters:
     shipmonkDeadCode:
         detect:
             deadMethods: false
+    reportUnmatchedIgnoredErrors: false

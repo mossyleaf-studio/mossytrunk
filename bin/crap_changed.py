@@ -6,14 +6,15 @@ import check
 
 
 def problems(output, sources):
-    names = [" %s:" % check.php_name(path) for path in sources]
+    classes = ["App\\" + path[len("src/"):-len(".php")].replace("/", "\\") for path in sources]
+    names = [" %s%s" % (name, end) for name in classes for end in (":", " is gone:")]
     return [line for line in output.splitlines() if any(name in line for name in names)]
 
 
 def main(*sources):
     result = subprocess.run([*check.PHP, "php", "bin/crap", "var/coverage/crap4j.xml"], capture_output=True, text=True)
-    if result.returncode not in (0, 1):
-        print(result.stdout + result.stderr)
+    if result.returncode != 0 and not (result.returncode == 1 and "method(s) above CRAP" in result.stderr):
+        print(result.stdout + result.stderr + "bin/crap did not run: nothing was checked.")
         return 2
     found = problems(result.stdout, sources)
     print("\n".join(found) or "The %d changed files are within the CRAP limits." % len(sources))

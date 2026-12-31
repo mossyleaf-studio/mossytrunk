@@ -28,17 +28,75 @@ SUITE = re.compile(
 HEX = re.compile(r"(^\s*[\w-]+\(|:\s)[^;{}]*(?<!url\()#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?=[\s;,)]|$)")
 BUILD_FILES = ("Makefile", "common.mk", "android.mk")
 SYNCED = BUILD_FILES + (
-    "cliff.toml", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "e2e/tests/support/layout.js", "e2e/tests/support/measure.js",
+    "cliff.toml", "eslint.base.js", "vitest.setup.js", "bin/ci_plan.py", "bin/crap", "bin/rules.py", "bin/mutation", "bin/mutation-changed", "bin/changed-lines", "bin/gate.py", "bin/check.py", "bin/qa-source", "bin/crap_changed.py", "bin/mutation-phpstan/phpstan.neon", "infection.changed.json5",
+    "e2e/tests/support/layout.js", "e2e/tests/support/measure.js",
     "e2e/tests/support/focus.js", "e2e/tests/support/focus-watch.js", "deptrac.yaml", "phpunit.dist.xml",
     ".github/workflows/pr.yml", ".github/workflows/main.yml", ".github/workflows/release.yml", ".github/workflows/audit.yml",
     ".github/actions/dev-stack/action.yml", ".github/actions/docker-hub/action.yml", ".github/actions/prod-image/action.yml",
 )
 REMOVED = (".github/workflows/ci.yml",)
 TEST_FILE = re.compile(r"\.(test|spec)\.|(^|/)tests?/|/mock")
+LAYER_FIRST = "src/<Layer>/<Context>"
+CONTEXT_FIRST = "src/<Context>/<Layer>"
+MAX_LINES = {"src/": {".php": 300}, "tests/": {".php": 300, ".py": 300}, "assets/": {".vue": 250, ".js": 150, ".ts": 150}}
+MAX_HANDLER_LINES = 120
+MAX_PARAMS = 7
+MAX_PUBLIC_METHODS = 5
+REFUSAL_CLASS = re.compile(r"^(abstract |final )?(?:readonly )?class (\w+)", re.M)
+REFUSAL_NAMED = re.compile(r"\bnew\s+(?:[\w\\]*\\)?(\w+)|\b(\w+)::class\b|\bcatch\s*\(([^)$]*)")
+ENV_PROCESSORS = r"%env\(([^)]*)\)%"
+ENV_AUTOWIRE = r"#\[Autowire\(\s*env:\s*'([^']+)'"
+PACKAGE_ENV = {
+    "mossyleaf-studio/sign-in-bundle": (
+        "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_AUTHORIZE_URL", "OIDC_TOKEN_URL", "OIDC_USERINFO_URL", "OIDC_LOGOUT_URL",
+    ),
+}
+ENTRYPOINT = "docker/php/docker-entrypoint.sh"
 
 
 def matches(path, globs):
     return any(fnmatch.fnmatch(path, glob) for glob in globs)
+
+
+LAYERS = ("Domain", "Application", "Infrastructure", "Presentation")
+WRAPPERS = ("Api", "Web", "Console", "Mail", "Persistence", "Doctrine")
+
+
+def context_of(source):
+    folders = [part for part in source.split("/")[1:-1] if part not in LAYERS]
+    while len(folders) > 1 and folders[0] in WRAPPERS:
+        folders = folders[1:]
+    return folders[0] if folders and folders[0] not in WRAPPERS[:-1] else None
+
+
+def context_tests(root, context, table):
+    named = {
+        os.path.relpath(folder, root)
+        for suite in ("Unit", "Functional")
+        for folder, _, _ in os.walk(os.path.join(root, "tests", suite))
+        if os.path.basename(folder) == context and any(name.endswith("Test.php") for _, _, names in os.walk(folder) for name in names)
+    }
+    return named | {path for path in table.get(context, ()) if os.path.exists(os.path.join(root, path))}
+
+
+def rule_tested_by(root, config):
+    table = config.get("gate", {}).get("testedBy")
+    if table is None:
+        return []
+    found = [
+        ("rules.json", 1, "gate.testedBy.%s names %s, which does not exist" % (context, path))
+        for context, paths in table.items() for path in paths if not os.path.exists(os.path.join(root, path))
+    ]
+    contexts = {}
+    for folder, _, names in os.walk(os.path.join(root, "src")):
+        for name in sorted(names):
+            path = os.path.relpath(os.path.join(folder, name), root)
+            if name.endswith(".php") and context_of(path):
+                contexts.setdefault(context_of(path), path)
+    return found + [
+        (path, 1, "no test folder is named %s: add its tests to gate.testedBy in rules.json" % context)
+        for context, path in sorted(contexts.items()) if not context_tests(root, context, table)
+    ]
 
 
 def is_test(path):
@@ -47,6 +105,15 @@ def is_test(path):
 
 def ext(path):
     return os.path.splitext(path)[1]
+
+
+def line_of(text, offset):
+    return text.count("\n", 0, offset) + 1
+
+
+def layer(config, names):
+    context = "[^/]+/" if config.get("layout") == CONTEXT_FIRST else ""
+    return re.compile("src/%s(?:%s)/" % (context, names))
 
 
 def production_lines(path, text):
@@ -125,7 +192,7 @@ def rule_phpstan_suppression(path, text, config):
 
 
 def rule_json_decode(path, text, config):
-    if not path.endswith(".php") or not path.startswith("src/") or path.startswith(("src/Infrastructure/", "src/Presentation/")):
+    if not path.endswith(".php") or not path.startswith("src/") or layer(config, "Infrastructure|Presentation").match(path):
         return
     for match in re.finditer(r"\bjson_decode\s*\(", text):
         yield text.count("\n", 0, match.start()) + 1, "decode JSON in Infrastructure or Presentation, not in Domain or Application"
@@ -235,7 +302,7 @@ def rule_translations(root):
 
 
 def rule_file_limits(root, config):
-    for path, limit in config.get("fileLimits", {}).items():
+    for path, limit in dict(config.get("fileLimits", {})).items():
         if os.path.isfile(os.path.join(root, path)):
             with open(os.path.join(root, path), encoding="utf-8") as handle:
                 lines = len(handle.read().splitlines())
@@ -266,6 +333,8 @@ def rule_crates(root, files):
 
 
 def read_text(root, path):
+    if not os.path.isfile(os.path.join(root, path)):
+        return ""
     with open(os.path.join(root, path), encoding="utf-8") as handle:
         return handle.read()
 
@@ -378,8 +447,10 @@ def changed_files(root):
     )
     if base.returncode:
         return []
-    git = lambda *args: subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.split()
-    changed = git("diff", "--name-only", base.stdout.strip()) + git("ls-files", "-o", "--exclude-standard")
+    git = lambda *args: [
+        path for path in subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.split("\0") if path
+    ]
+    changed = git("diff", "--name-only", "-z", base.stdout.strip()) + git("ls-files", "-z", "-o", "--exclude-standard")
     return [path for path in changed if "__pycache__/" not in path]
 
 
@@ -390,6 +461,276 @@ def rule_build(root):
     if build and not all(synced(path) for path in changed):
         for path in build:
             yield path, 1, "change Makefile and common.mk in a pull request of their own, with no other file"
+
+
+def default_limit(path, config):
+    if path.endswith("Handler.php") and layer(config, "Application").match(path):
+        return MAX_HANDLER_LINES
+    return next((limits.get(ext(path)) for folder, limits in MAX_LINES.items() if path.startswith(folder)), None)
+
+
+def rule_file_size(root, files, config):
+    limits = dict(config["fileLimits"])
+    texts = dict(files)
+    for path in [*files_under(root, "tests", (".py",)), *limits]:
+        if path not in texts and os.path.isfile(os.path.join(root, path)):
+            texts[path] = read_text(root, path)
+    for path, text in texts.items():
+        lines = len(text.splitlines())
+        limit, default = limits.get(path), default_limit(path, config)
+        if limit is None:
+            if default and lines > default:
+                yield path, 1, "%d lines, %d allowed: split it" % (lines, default)
+        elif default and path.startswith("tests/") and lines <= default:
+            yield "rules.json", 1, "%s has %d lines, %d allowed: remove its fileLimits entry" % (path, lines, default)
+        elif lines < limit:
+            yield "rules.json", 1, "%s has %d lines: lower its fileLimits entry from %d" % (path, lines, limit)
+    for path in limits:
+        if path not in texts:
+            yield "rules.json", 1, "%s is gone: remove its fileLimits entry" % path
+
+
+def closing(text, start, pair="()"):
+    depth, end = 1, start
+    while depth and end < len(text):
+        depth += {pair[0]: 1, pair[1]: -1}.get(text[end], 0)
+        end += 1
+    return end
+
+
+def signatures(text):
+    for match in re.finditer(r"\bfunction\s+(\w+)\s*\(", text):
+        end = closing(text, match.end())
+        yield match.group(1), line_of(text, match.start()), text[match.end():end - 1]
+
+
+def methods(text, signed=False):
+    for match in re.finditer(r"\bfunction\s+(\w+)\s*\(", text):
+        tail = re.compile(r"[^{;]*([{;])").match(text, closing(text, match.end()))
+        if tail and tail.group(1) == "{":
+            start = match.start() if signed else tail.end()
+            yield match.group(1), start, text[start:closing(text, tail.end(), "{}") - 1]
+
+
+def counted(name, signature):
+    if name == "__construct" and re.search(r"\b(public|protected|private)\b", signature):
+        return len(re.findall(r"\bprivate\b(?:\s+readonly)?\s+[^$,]*\$\w+", signature)), "injected services"
+    return len(re.findall(r"\$\w+", signature)), "parameters"
+
+
+def rule_params(root, files, config):
+    limits = dict(config["paramLimits"])
+    for path, text in files:
+        if not path.startswith("src/") or not path.endswith(".php"):
+            continue
+        for name, number, signature in signatures(text):
+            key = "%s::%s" % (path, name)
+            count, what = counted(name, signature)
+            limit = limits.pop(key, None)
+            if limit is None and count > MAX_PARAMS:
+                yield path, number, "%d %s, %d allowed: split the class or group them in a value object" % (count, what, MAX_PARAMS)
+            elif limit is not None and count > limit:
+                yield path, number, "%d %s, the ratchet allows %d: split the class or group them in a value object, never raise the entry" % (count, what, limit)
+            elif limit is not None and count < limit:
+                yield "rules.json", 1, "%s has %d %s: lower its paramLimits entry from %d" % (key, count, what, limit)
+    for key in limits:
+        yield "rules.json", 1, "%s is gone: remove its paramLimits entry" % key
+
+
+def public_methods(text):
+    return [name for name in re.findall(r"\bpublic\s+(?:static\s+)?function\s+(\w+)", text) if name not in ("__construct", "__invoke")]
+
+
+def rule_public_methods(root, files, config):
+    limits = dict(config["publicMethodLimits"])
+    application = layer(config, "Application")
+    for path, text in files:
+        if not application.match(path) or not path.endswith(".php") or path.endswith("Handler.php"):
+            continue
+        count = len(public_methods(text))
+        limit = limits.pop(path, {}).get("max")
+        if limit is None and count > MAX_PUBLIC_METHODS:
+            yield path, 1, "%d public methods, %d allowed: a service answers one question, split it" % (count, MAX_PUBLIC_METHODS)
+        elif limit is not None and count > limit:
+            yield path, 1, "%d public methods, the ratchet allows %d: split the service, never raise the entry" % (count, limit)
+        elif limit is not None and count < limit:
+            yield "rules.json", 1, "%s has %d public methods: lower its publicMethodLimits entry from %d" % (path, count, limit)
+    for path in limits:
+        yield "rules.json", 1, "%s is gone: remove its publicMethodLimits entry" % path
+
+
+def rule_single_writer(root, files, config):
+    for entry in config["singleWriter"]:
+        path, why = entry["file"], entry["reason"]
+        text = dict(files).get(path)
+        if text is None:
+            yield "rules.json", 1, "%s is gone: remove its singleWriter entry" % path
+            continue
+        names = "|".join(re.escape(name) for name in entry["props"])
+        index = r"(?:\[(?:[^][]|\[[^][]*\])*\])*"
+        assign = r"(?:\+\+|--|(?:\?\?|\*\*|<<|>>|[-+.*/%|&^])?=(?![=>]))"
+        write = re.compile(r"(?:\+\+|--)\$this->(?:%s)\b|\$this->(?:%s)\b%s\s*%s|\$this->(?:%s)->(?:add|removeElement|clear)\(" % (names, names, index, assign, names))
+        guard = entry.get("mustCall")
+        found = set()
+        for name, offset, body in methods(text):
+            found.add(name)
+            hit = write.search(body)
+            if hit and name not in entry["writers"]:
+                yield path, line_of(text, offset + hit.start()), "%s() changes %s, which only %s may: call one of them (%s)" % (name, ", ".join(entry["props"]), ", ".join(entry["writers"]), why)
+            elif hit and guard and not re.search(r"\b%s\(" % re.escape(guard), body):
+                yield path, line_of(text, offset + hit.start()), "%s() must call %s(): %s" % (name, guard, why)
+        for name in entry["writers"]:
+            if name not in found:
+                yield "rules.json", 1, "%s::%s is gone: remove it from its singleWriter entry" % (path, name)
+
+
+def rule_must_call(root, files, config):
+    for entry in config["mustCall"]:
+        path, call, why = entry["file"], entry["call"], entry["reason"]
+        text = dict(files).get(path)
+        if text is None:
+            yield "rules.json", 1, "%s is gone: remove its mustCall entry" % path
+            continue
+        bodies = {name: (offset, body) for name, offset, body in methods(text)}
+        for name in entry["methods"]:
+            if name not in bodies:
+                yield "rules.json", 1, "%s::%s is gone: remove it from its mustCall entry" % (path, name)
+            elif not re.search(r"\b%s\(" % re.escape(call), bodies[name][1]):
+                yield path, line_of(text, bodies[name][0]), "%s() must call %s(): %s" % (name, call, why)
+
+
+def rule_only_callers(root, files, config):
+    for entry in config["onlyCallers"]:
+        pattern = entry.get("pattern", r"(?:->|::)%s\(" % re.escape(entry["method"]))
+        why = "%s() may only be called from %s, go through one of them: %s" % (entry["method"], ", ".join(entry["allowed"]), entry["reason"])
+        for path, text in files:
+            if not matches(path, entry["allowed"]):
+                for hit in re.finditer(pattern, text, re.M):
+                    yield path, line_of(text, hit.start()), why
+
+
+def refused_at(entry, text):
+    pattern, unless = re.compile(entry["pattern"], re.M), entry.get("unless")
+    scopes = methods(text, entry.get("withSignature", False)) if entry.get("perMethod") else [("", 0, text)]
+    for _, offset, body in scopes:
+        hit = pattern.search(body)
+        if hit and not (unless and re.search(unless, body, re.M)):
+            yield offset + hit.start()
+
+
+def rule_restricted(root, files, config):
+    for entry in config["restricted"]:
+        for path, text in files:
+            if not matches(path, entry["paths"]) or matches(path, entry.get("allow", [])):
+                continue
+            for offset in refused_at(entry, text):
+                yield path, line_of(text, offset), "%s: %s" % (entry["pattern"], entry["reason"])
+
+
+def rule_restricted_exceptions(root, files, config):
+    for entry in config["restricted"]:
+        allow = entry.get("allow", [])
+        for exception in allow:
+            covered = (text for path, text in files if matches(path, [exception]) and matches(path, entry["paths"]))
+            if not any(next(refused_at(entry, text), None) is not None for text in covered):
+                yield "rules.json", 1, "%s no longer needs its exception to %s: remove it" % (exception, entry["pattern"])
+        for exception in entry.get("allowReasons", {}):
+            if exception not in allow:
+                yield "rules.json", 1, "%s has a reason but no exception to %s: remove its allowReasons entry" % (exception, entry["pattern"])
+
+
+def refusals(files, config):
+    exception = re.compile(layer(config, "Domain").pattern + r"(?:[^/]+/)*Exception/.+\.php$")
+    for path, text in files:
+        found = REFUSAL_CLASS.search(text) if exception.match(path) else None
+        if found:
+            yield found.group(2), path, found.group(1) == "abstract "
+
+
+def named_classes(text):
+    for match in REFUSAL_NAMED.finditer(text):
+        for name in re.findall(r"\w+", match.group(match.lastindex)):
+            yield name, match.start()
+
+
+def rule_refusal_proven(root, files, config):
+    concrete = {name: path for name, path, abstract in refusals(files, config) if not abstract}
+    proven = {name for path, text in files if path.startswith("tests/Unit/") for name, _ in named_classes(text)}
+    allowed = dict(config["unprovenRefusals"])
+    for name, path in sorted(concrete.items()):
+        if name not in proven and name not in allowed:
+            yield path, 1, "%s is asserted by no test of tests/Unit: add one on the object that throws it" % name
+    for name, entry in allowed.items():
+        if name not in concrete or name in proven:
+            yield "rules.json", 1, "%s no longer needs its unprovenRefusals entry: remove it" % name
+        elif not entry.get("reason") or name not in {found for found, _ in named_classes(read_text(root, entry.get("test", "")))}:
+            yield "rules.json", 1, "unprovenRefusals %s needs a reason and a test file that names it: add both" % name
+
+
+def rule_precise_refusal(root, files, config):
+    abstract = {name for name, _, is_abstract in refusals(files, config) if is_abstract}
+    for path, text in files:
+        if not path.startswith("tests/") or not path.endswith("Test.php"):
+            continue
+        for name, offset in named_classes(text):
+            if name in abstract:
+                yield path, line_of(text, offset), "%s is abstract, any refusal of its family passes: expect the concrete exception" % name
+
+
+def config_texts(root):
+    for path in files_under(root, "config", (".yaml", ".php")):
+        yield path, read_text(root, path)
+
+
+def env_reads(root, files):
+    sources = [(path, text) for path, text in files if path.startswith("src/") and path.endswith(".php")]
+    for path, text in list(config_texts(root)) + sources:
+        for pattern in (ENV_PROCESSORS, ENV_AUTOWIRE):
+            for match in re.finditer(pattern, text):
+                *processors, name = match.group(1).split(":")
+                yield path, line_of(text, match.start()), name, "default" in processors
+    composer = read_text(root, "composer.json")
+    for package, names in PACKAGE_ENV.items():
+        if '"%s":' % package in composer:
+            for name in names:
+                yield "composer.json", line_of(composer, composer.index('"%s":' % package)), name, False
+
+
+def rule_deploy_env(root, files, config):
+    reads = list(env_reads(root, files))
+    required = {name for _, _, name, optional in reads if not optional}
+    deployed = set(re.findall(r"^(\w+)=", read_text(root, "deploy/.env.dist"), re.M))
+    outside = config["envOutsideDeploy"]
+    for path, number, name, optional in reads:
+        if not optional and name not in deployed and name not in outside:
+            yield path, number, "%s is read here but deploy/.env.dist does not list it: add it there (empty for a secret) or to rules.json envOutsideDeploy with the reason prod does not need it" % name
+    for name in sorted(set(outside) - {name for _, _, name, _ in reads}):
+        yield "rules.json", 1, "%s is listed in envOutsideDeploy but nothing reads it: take it off the list" % name
+    script = read_text(root, ENTRYPOINT)
+    line = re.search(r'^\s*REQUIRED_ENV="([^"]*)"', script, re.M)
+    named = set(line.group(1).split()) if line else set()
+    for name in sorted((required & deployed) - named):
+        yield ENTRYPOINT, line_of(script, line.start()) if line else 1, "%s is read by the app and listed in deploy/.env.dist: name it in REQUIRED_ENV so the production container refuses to start without it" % name
+
+
+def rule_layout_setting(config):
+    if config.get("layout", LAYER_FIRST) not in (LAYER_FIRST, CONTEXT_FIRST):
+        yield "rules.json", 1, 'unknown layout "%s": use "%s" (the default) or "%s"' % (config["layout"], LAYER_FIRST, CONTEXT_FIRST)
+
+
+PER_REPO = {
+    "file-size": ("fileLimits", rule_file_size),
+    "params": ("paramLimits", rule_params),
+    "public-methods": ("publicMethodLimits", rule_public_methods),
+    "single-writer": ("singleWriter", rule_single_writer),
+    "must-call": ("mustCall", rule_must_call),
+    "only-callers": ("onlyCallers", rule_only_callers),
+    "restricted": ("restricted", rule_restricted),
+    "restricted-exceptions": ("restricted", rule_restricted_exceptions),
+    "refusal-proven": ("unprovenRefusals", rule_refusal_proven),
+    "precise-refusal": ("unprovenRefusals", rule_precise_refusal),
+    "deploy-env": ("envOutsideDeploy", rule_deploy_env),
+}
 
 
 def local_rules(root):
@@ -406,9 +747,9 @@ def check(root):
     with open(os.path.join(root, "rules.json"), encoding="utf-8") as handle:
         config = json.load(handle)
     listed = subprocess.run(
-        ["git", "ls-files", "-co", "--exclude-standard", "--"] + config["roots"],
+        ["git", "ls-files", "-z", "-co", "--exclude-standard", "--"] + config["roots"],
         cwd=root, check=True, capture_output=True, text=True,
-    ).stdout.split("\n")
+    ).stdout.split("\0")
     files = []
     for path in listed:
         if ext(path) in set(STYLED + MARKUP + SCRIPTS) | set(COMMENT) and os.path.isfile(os.path.join(root, path)):
@@ -416,23 +757,28 @@ def check(root):
                 files.append((path, open(os.path.join(root, path), encoding="utf-8").read()))
     found = []
     local_per_file, local_per_repo = local_rules(root)
-    per_file = {**PER_FILE, **local_per_file}
+    local = {*local_per_file, *local_per_repo}
+    per_file = {**{rule: scan for rule, scan in PER_FILE.items() if rule not in local}, **local_per_file}
     for rule, scan in per_file.items():
         allowed = config.get("allow", {}).get(rule, [])
         for path, text in files:
             if not matches(path, allowed):
                 found += [(path, number, rule, why) for number, why in scan(path, text, config)]
-    found += [(path, number, "banned", why) for path, number, why in rule_banned(files, config)]
-    found += [(path, number, "comments", why) for path, number, why in rule_comments(files, config)]
-    found += [(path, number, "ci", why) for path, number, why in rule_ci(root)]
-    found += [(path, number, "crates", why) for path, number, why in rule_crates(root, files)]
-    found += [(path, number, "map", why) for path, number, why in rule_map(root, files, config)]
-    found += [(path, number, "translations", why) for path, number, why in rule_translations(root)]
-    found += [(path, number, "file-limit", why) for path, number, why in rule_file_limits(root, config)]
-    found += [(path, number, "build", why) for path, number, why in rule_build(root)]
-    found += [(path, number, "docs-references", why) for path, number, why in rule_docs_references(root, files, config)]
-    found += [(path, number, "stale-exception", why) for path, number, why in rule_stale_allow(files, config, per_file)]
-    for rule, scan in local_per_repo.items():
+    shared = [(path, number, "banned", why) for path, number, why in rule_banned(files, config)]
+    shared += [(path, number, "comments", why) for path, number, why in rule_comments(files, config)]
+    shared += [(path, number, "ci", why) for path, number, why in rule_ci(root)]
+    shared += [(path, number, "crates", why) for path, number, why in rule_crates(root, files)]
+    shared += [(path, number, "map", why) for path, number, why in rule_map(root, files, config)]
+    shared += [(path, number, "translations", why) for path, number, why in rule_translations(root)]
+    shared += [(path, number, "file-limit", why) for path, number, why in rule_file_limits(root, config)]
+    shared += [(path, number, "build", why) for path, number, why in rule_build(root)]
+    shared += [(path, number, "docs-references", why) for path, number, why in rule_docs_references(root, files, config)]
+    shared += [(path, number, "stale-exception", why) for path, number, why in rule_stale_allow(files, config, per_file)]
+    shared += [(path, number, "layout-setting", why) for path, number, why in rule_layout_setting(config)]
+    shared += [(path, number, "tested-by", why) for path, number, why in rule_tested_by(root, config)]
+    found += [problem for problem in shared if problem[2] not in local]
+    enabled = {rule: scan for rule, (key, scan) in PER_REPO.items() if key in config and rule not in local}
+    for rule, scan in {**enabled, **local_per_repo}.items():
         found += [(path, number, rule, why) for path, number, why in scan(root, files, config)]
     return found
 
