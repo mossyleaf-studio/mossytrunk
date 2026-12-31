@@ -38,7 +38,12 @@ The hidden folder holds `truth-events*.jsonl` and `truth-shops*.jsonl`, written 
 
 ## How the profit is worked out
 
-`lib/profit.js`: with no past event entered, every estimate starts from the average sales per event of the brief, adjusted for days, kind and attendance. Past events replace that average with the middle of their real sales, as soon as there is one. Goods, URSSAF, stand, travel and nights are then taken off. An unpublished stand price is shown as such and replaced, in the sum only, by the usual price of similar events.
+`lib/profit.js`: with no past event entered, every estimate starts from the average sales per event of the brief, adjusted for days, kind and attendance. Past events replace that average with the middle of their real sales, as soon as there is one. Goods, URSSAF, stand, travel and nights are then taken off.
+
+- An event already done, recognised by its name and season, is counted with its own sales, goods and expenses.
+- **VAT**: none in France (small-business exemption). Abroad, sales are counted with the local VAT inside (`VAT`), and URSSAF on what is left. Stand prices are counted with VAT, since it cannot be reclaimed.
+- **Travel**: by car from the home town, with nights away beyond a day trip. Great Britain adds a train ticket to London and counts the kilometres from there; Corsica adds the ferry. Both fares are typed in "Your figures".
+- An unpublished stand price is shown as such and replaced, in the sum only, by the share of sales that your own stands took at events of that kind, or by the usual price of similar events when there is none.
 
 ## Limits
 

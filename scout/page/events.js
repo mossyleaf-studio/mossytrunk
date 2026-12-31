@@ -1,6 +1,6 @@
 import { application } from './lib/messages.js';
 import { forecast, phase } from './lib/profit.js';
-import { about, choice, count, days, h, money, plural } from './dom.js';
+import { about, choice, count, days, h, money, outside, plural } from './dom.js';
 import { countryName, fact, followUp, lazyRow, messagePanel, pager, placeOf, reach, sources } from './parts.js';
 import { saved } from './store.js';
 
@@ -14,6 +14,11 @@ const KINDS = {
 const KIND = {
     convention: 'convention', creators_market: 'creator market', illustration_fair: 'illustration fair', craft_fair: 'craft fair',
     fantasy_fair: 'fantasy or medieval fair', christmas_market: 'Christmas market', other_fair: 'fair',
+};
+const VISITOR_RULES = 'https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-v-visitor';
+const SELLING = {
+    GB: () => ['A visitor may not sell to the public there: someone on the stand needs the right to work in the United Kingdom. Read ', outside(VISITOR_RULES, 'rule V 4.4'), ' before you apply.'],
+    CH: () => ['Declare what you bring to sell at the border. The VAT is paid at customs, on what you sell.'],
 };
 const PHASES = { can: 'You can still apply', open: 'Open now', later: 'Opens later', ask: 'Ask the organiser', closed: 'Closed', mine: 'The ones you follow' };
 const SORTS = { profit: 'Expected profit', perDay: 'Profit per day', start: 'Date', closes: 'Closing date' };
@@ -71,7 +76,15 @@ function applyText(event) {
     return event.phase === 'later' ? `Opens ${days(event.application_opens)}` : 'Ask the organiser';
 }
 
-function standText({ price_status, stand_price, stand_price_text, forecast: { stand, standWorth, manned } }) {
+function guessText({ standPaid, standShare }) {
+    if (standPaid !== null) {
+        return 'your own expenses there, less the travel';
+    }
+
+    return standShare === null ? 'the middle price of the events that publish one' : `${Math.round(standShare * 100)} % of the sales, the share your own stands took at events of this kind`;
+}
+
+function standText({ price_status, stand_price, stand_price_text, forecast: { stand, standWorth, manned, ...guess } }) {
     if (price_status === 'free') {
         return 'Free';
     }
@@ -79,29 +92,39 @@ function standText({ price_status, stand_price, stand_price_text, forecast: { st
         return [money(stand_price), stand_price_text ? h('small', {}, stand_price_text) : null];
     }
 
-    return ['Not published', h('small', {}, `Counted at ${about(stand)}, the middle price of the events that publish one. Worth taking below ${about(Math.max(0, standWorth))} for ${plural(manned, 'day')}.`)];
+    return ['Not published', h('small', {}, `Counted at ${about(stand)}: ${guessText(guess)}. Worth taking below ${about(Math.max(0, standWorth))} for ${plural(manned, 'day')}.`)];
 }
 
-function sums(event, figures) {
-    const { sales, stand, standKnown, travel, km, profit, low, high, perDay, days: length, manned, crowdKnown } = event.forecast;
+function travelText({ lat, forecast: { travel, km, crossing } }) {
+    if (travel === null) {
+        return Number.isFinite(lat) ? h('a', { href: '#figures' }, 'Not counted: add your home town') : 'Not counted: its town was not found';
+    }
+    const way = { train: `train to London${km >= 1 ? `, then ${count(Math.round(km))} km` : ''}`, ferry: `ferry and ${count(Math.round(km))} km` }[crossing] ?? `${count(Math.round(km))} km away`;
+
+    return `− ${about(travel)}, ${way}`;
+}
+
+function sums(event) {
+    const { sales, been, goods, vat, vatRate, urssaf, stand, standKnown, profit, low, high, perDay, days: length, manned, crowdKnown } = event.forecast;
 
     return h('section', { class: 'sums' },
         h('h3', {}, 'What it should bring'),
         h('dl', {},
-            fact('Sales', about(sales)),
-            fact('Cost of goods', `− ${about(sales * figures.costRate)}`),
-            fact('URSSAF', `− ${about(sales * figures.urssaf)}`),
+            fact('Sales', about(sales), been && h('small', {}, `What you sold at ${been.name}`)),
+            vat > 0 && fact(`VAT in ${countryName(event.country)}`, `− ${about(vat)}, ${Number((vatRate * 100).toFixed(1))} % on the price before tax`),
+            fact('Cost of goods', `− ${about(goods)}`),
+            fact('URSSAF', `− ${about(urssaf)}`),
             fact(standKnown ? 'Stand' : 'Stand, guessed', `− ${about(stand)}`),
-            fact('Travel and nights', travel === null ? h('a', { href: '#figures' }, 'Not counted: add your home town') : `− ${about(travel)}, ${count(Math.round(km))} km away`)),
+            fact('Travel and nights', travelText(event))),
         h('p', { class: 'total' }, h('b', {}, about(profit)), ` profit, somewhere between ${about(low)} and ${about(high)}`),
         h('p', { class: 'soft' }, `${about(perDay)} a day over ${plural(manned, 'day')}${length > manned ? `, counting only ${manned} of its ${length} days` : ''}. `,
-            crowdKnown ? 'Uses the published number of visitors.' : 'The number of visitors is not published, so it is guessed from the kind of event and the size of the town.'));
+            been ? 'Uses what you sold there last time.' : crowdKnown ? 'Uses the published number of visitors.' : 'The number of visitors is not published, so it is guessed from the kind of event and the size of the town.'));
 }
 
-function detail(event, figures, facts, repaint) {
+function detail(event, facts, repaint) {
     return h('div', { class: 'detail' },
         h('div', {},
-            sums(event, figures),
+            sums(event),
             h('section', {}, h('h3', {}, 'What is known'),
                 h('dl', {},
                     fact('Dates', dateText(event)),
@@ -109,6 +132,7 @@ function detail(event, figures, facts, repaint) {
                     fact('Visitors', event.attendance_text ?? (event.attendance ? count(event.attendance) : 'Not published')),
                     fact('Stand', standText(event)),
                     fact('Application', applyText(event)),
+                    fact('Selling there', ...(SELLING[event.country]?.() ?? [])),
                     fact('For creators', { yes: 'Yes', no: 'No sign that creators can apply', unknown: 'Not said' }[event.for_creators]),
                     fact('Rules', event.rules),
                     fact('Themes', event.themes.join(', ')),
@@ -122,7 +146,7 @@ function detail(event, figures, facts, repaint) {
                 fact('Website', reach(event.website)))));
 }
 
-export function eventsView({ events, figures, facts, today, focus, onstatus }) {
+export function eventsView({ events, facts, today, focus, onstatus }) {
     const box = h('div', { class: 'list' });
     const paint = [];
     const row = (event) => {
@@ -142,7 +166,7 @@ export function eventsView({ events, figures, facts, today, focus, onstatus }) {
                 h('span', { class: 'when' }, dateText(event)),
                 h('span', { class: `state ${event.phase}` }, applyText(event)),
                 mine),
-            () => detail(event, figures, facts, () => {
+            () => detail(event, facts, () => {
                 repaint();
                 onstatus();
             }));

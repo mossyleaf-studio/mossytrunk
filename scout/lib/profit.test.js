@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BRIEF, forecast, learn, market, phase, shopProfit, perDayIn, resultOf } from './profit.js';
+import { BRIEF, VAT, forecast, learn, market, phase, shopProfit, perDayIn, resultOf } from './profit.js';
 
 const TODAY = '2027-01-10';
 const HOME = { lat: 45.76, lon: 4.84 };
@@ -59,6 +59,77 @@ test('travel is left out and flagged until the home town is given, then counted 
     assert.equal(near.travel, 0);
     assert.ok(far.km > 450 && far.km < 560);
     assert.equal(Math.round(far.travel), Math.round(far.km * 2 * 0.5 + 2 * 80));
+});
+
+test('VAT is taken off the takings abroad and never in France, and URSSAF counts only what is left', () => {
+    const figures = learn({});
+    const french = forecast(event(), figures, market([]));
+    const belgian = forecast(event({ country: 'BE' }), figures, market([]));
+
+    assert.equal(french.vat, 0);
+    assert.equal(Math.round(belgian.vat), Math.round(belgian.sales - belgian.sales / 1.21));
+    assert.equal(Math.round(belgian.urssaf), Math.round((belgian.sales - belgian.vat) * BRIEF.urssaf));
+    assert.equal(Math.round(belgian.profit), Math.round(belgian.sales - belgian.vat - belgian.urssaf - belgian.sales * BRIEF.costRate - 200));
+});
+
+test('every country of the lists has its VAT rate', () => {
+    assert.deepEqual(Object.keys(VAT).sort(), ['BE', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'LU', 'NL']);
+});
+
+test('Great Britain is reached by train, with only the way from London counted by the kilometre', () => {
+    const figures = learn({ home: HOME, km: 0.5, night: 80, train: 170 });
+    const london = forecast(event({ country: 'GB', lat: 51.51, lon: -0.13 }), figures, market([]));
+    const brighton = forecast(event({ country: 'GB', lat: 50.83, lon: -0.14 }), figures, market([]));
+
+    assert.equal(london.crossing, 'train');
+    assert.equal(Math.round(london.travel), 170 + 2 * 80);
+    assert.ok(brighton.km > 80 && brighton.km < 120);
+    assert.equal(Math.round(brighton.travel), Math.round(170 + 2 * 80 + brighton.km * 2 * 0.5));
+});
+
+test('Corsica adds the ferry to the road, and the mainland has no crossing', () => {
+    const figures = learn({ home: HOME, km: 0.5, night: 80, ferry: 300 });
+    const bastia = forecast(event({ area: '2B', lat: 42.7, lon: 9.45 }), figures, market([]));
+
+    assert.equal(bastia.crossing, 'ferry');
+    assert.equal(Math.round(bastia.travel), Math.round(300 + 2 * 80 + bastia.km * 2 * 0.5));
+    assert.equal(forecast(event(), figures, market([])).crossing, null);
+});
+
+const DONE = { name: 'Geek Fest Hiver 2026', kind: 'convention', date: '2026-05-08', days: 2, attendance: 9000, sales: 1000, costs: 150, expenses: 600 };
+const geekFest = (over = {}) => event({ name: 'Geek Fest Lyon', city: 'Lyon', stand_price: null, price_status: 'not_published', ...over });
+
+test('an event already done is counted with its own sales, goods and expenses', () => {
+    const figures = learn({ home: HOME, past: [DONE], events: [geekFest()] });
+    const result = forecast(geekFest(), figures, market([]));
+
+    assert.equal(result.been, DONE);
+    assert.equal(result.sales, 1000);
+    assert.equal(Math.round(result.profit), Math.round(resultOf(DONE, BRIEF.urssaf)));
+    assert.equal(Math.round(forecast(geekFest({ stand_price: 200 }), figures, market([])).stand), 200);
+});
+
+test('an event is recognised by its name and its season', () => {
+    const been = (over, past = {}) => Boolean(forecast(geekFest(over), learn({ past: [{ ...DONE, ...past }] }), market([])).been);
+
+    assert.ok(been());
+    assert.ok(been({}, { name: 'Geek Fest Lyon' }));
+    assert.ok(!been({ start: '2027-10-01', end: '2027-10-02' }));
+    assert.ok(!been({ name: 'Geek Fest Sud', city: 'Nice' }, { name: 'Geek Fest Lyon' }));
+    assert.ok(!been({ name: 'Marché de Noël' }, { name: 'Marché de Noël 2026' }));
+    assert.ok(!been({ name: 'Manga Village' }, { name: 'Manga' }));
+    assert.ok(been({ name: 'Podada' }, { name: 'PODADA 2026' }));
+});
+
+test('an unpublished stand is guessed from the share of sales that your own stands took, for the kinds you did', () => {
+    const figures = learn({ home: HOME, past: [DONE], events: [geekFest()] });
+    const convention = forecast(event({ name: 'Other Con', stand_price: null }), figures, market([event()]));
+    const market2 = forecast(event({ name: 'Craft Day', kind: 'creators_market', stand_price: null }), figures, market([event({ kind: 'creators_market', stand_price: 90 })]));
+
+    assert.equal(Math.round(convention.stand), Math.round(convention.sales * 0.6));
+    assert.equal(convention.standShare, 0.6);
+    assert.equal(market2.stand, 90);
+    assert.equal(market2.standShare, null);
 });
 
 test('the range is wider when attendance is not published', () => {

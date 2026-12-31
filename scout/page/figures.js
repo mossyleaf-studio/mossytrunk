@@ -62,7 +62,7 @@ function pastEvent(id, onchange) {
         entry(`visitors-${id}`, 'Visitors in all, if known', event().attendance, put('attendance', number), { mode: 'numeric' }),
         entry(`sales-${id}`, 'Sales, €', event().sales, put('sales', number), { mode: 'decimal' }),
         entry(`costs-${id}`, 'Cost of the goods sold, €', event().costs, put('costs', number), { mode: 'decimal' }),
-        entry(`expenses-${id}`, 'Stand, travel and nights, €', event().expenses, put('expenses', number), { mode: 'decimal' }),
+        entry(`expenses-${id}`, 'Stand, travel and nights, €', event().expenses, put('expenses', number), { mode: 'decimal', hint: 'Add the VAT you paid abroad, if any' }),
         result,
         h('button', {
             type: 'button', class: 'pill quiet', onclick: () => {
@@ -127,6 +127,8 @@ export function figuresView({ towns, onchange }) {
                     }),
                     entry('km', 'Cost per kilometre, €', mine().km ?? BRIEF.km, put('km', number), { mode: 'decimal', hint: 'Fuel, tolls and wear' }),
                     entry('night', 'One night away, €', mine().night ?? BRIEF.night, put('night', number), { mode: 'decimal' }),
+                    entry('train', 'Train to London and back, €', mine().train ?? BRIEF.train, put('train', number), { mode: 'decimal', hint: 'One person. My guess: fares move a lot, so put what you really pay' }),
+                    entry('ferry', 'Ferry to Corsica and back, €', mine().ferry ?? BRIEF.ferry, put('ferry', number), { mode: 'decimal', hint: 'With the car. My guess' }),
                     entry('urssaf', 'URSSAF, %', Math.round((mine().urssaf ?? BRIEF.urssaf) * 1000) / 10, put('urssaf', (text) => (number(text) === null ? null : number(text) / 100)), { mode: 'decimal', hint: '12.8 % in MossyTrunk’s rules' })),
                 found),
             h('section', { id: 'figures-contact' }, h('h2', {}, 'For your applications'),
@@ -141,7 +143,7 @@ export function figuresView({ towns, onchange }) {
                 h('div', { class: 'grid' },
                     entry('wholesale', 'Trade price, % of the shop price', mine().wholesale, put('wholesale', number), { mode: 'decimal', hint: 'Shops usually pay about half' }),
                     entry('minimum', 'Minimum order, €', mine().minimum, put('minimum', number), { mode: 'decimal' })),
-                h('p', { class: 'soft' }, 'Tell me once these two are set: I then put them on the order page and remove its “draft prices” line. Tell me too which other designs to add. It shows the 20 original designs of your website, and none based on licensed characters.'))),
+                h('p', { class: 'soft' }, 'Tell me once these two are set: I then put them on the order page and remove its “draft prices” line. Tell me too which other designs to add. It shows the original designs of your website, and none based on licensed characters.'))),
     };
 }
 

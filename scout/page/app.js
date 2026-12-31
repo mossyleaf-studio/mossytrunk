@@ -28,8 +28,8 @@ const load = async (name) => {
 };
 
 function count() {
-    const { person, siret, insurance, email, phone, stand, home, urssaf, km, night } = mine();
-    figures = { ...learn({ past: pastEvents(), home: home ?? null, urssaf: urssaf ?? undefined, km: km ?? undefined, night: night ?? undefined }), facts: { person, siret, insurance, email, phone, stand } };
+    const { person, siret, insurance, email, phone, stand, home, urssaf, km, night, train, ferry } = mine();
+    figures = { ...learn({ past: pastEvents(), events: lists.events, home: home ?? null, urssaf: urssaf ?? undefined, km: km ?? undefined, night: night ?? undefined, train: train ?? undefined, ferry: ferry ?? undefined }), facts: { person, siret, insurance, email, phone, stand } };
     ranked = rankEvents(lists.events, figures, lists.market, today());
 }
 
@@ -63,7 +63,7 @@ function show() {
     }
     const onstatus = paintGoal;
     view = {
-        events: () => eventsView({ events: ranked, figures, facts: figures.facts, today: today(), focus: id, onstatus }),
+        events: () => eventsView({ events: ranked, facts: figures.facts, today: today(), focus: id, onstatus }),
         shops: () => shopsView({ shops: lists.shops, facts: figures.facts, trade: lists.about.trade, focus: id, onstatus }),
         figures: () => figuresView({ towns: lists.towns, onchange: () => { count(); paintGoal(); } }),
         checks: () => checksView({ events: ranked, shops: lists.shops, checks: lists.about.checks, built: lists.about.built }),

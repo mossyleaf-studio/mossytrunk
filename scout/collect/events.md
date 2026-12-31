@@ -8,7 +8,7 @@ Not wanted: flea markets, trade-only shows, food-only markets, events that take 
    - date of the next edition (after today). Several weekends or a monthly market: the next date, and the rhythm in "note". Only the last edition known: its dates, with date_status "last_edition".
    - attendance: visitors of one whole edition, as a number, with the source's words and the year in attendance_text. Not a social-network count, not the number of exhibitors.
    - the page or form where a small creator applies, and its opening and closing dates.
-   - the price a small creator pays for the smallest stand for the whole event. Look in the exhibitor pages and PDFs. Found: price_status "published", the exact offer, size, tax and year in stand_price_text. Free: "free". Looked for and not found: "not_published" and stand_price null.
+   - the price a small creator pays for the smallest stand for the whole event. Look in the exhibitor pages and PDFs. Found: price_status "published", the exact offer, size, tax and year in stand_price_text. stand_price includes VAT: when the source gives a price before tax, add the VAT of that country. Free: "free". Looked for and not found: "not_published" and stand_price null.
    - whether outside creators are accepted, the selection rules that matter (original work only, no AI images, professional status, insurance), the organiser's public contact, the website.
    Drop a record that is cancelled, ended for good, outside the wanted list or closed to small creators: keep the line and add "drop":"the reason in a few words, with what shows it".
 2. Then add the events of your area that are missing from it, the best attended first. An event counts when a page shows it took place in the last two years or is announced.
