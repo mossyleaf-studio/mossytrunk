@@ -150,7 +150,13 @@ export function keepIds(records, previous) {
     });
 }
 
-const OTHER_NAMES = { ghent: 'gent', lucerne: 'luzern', antwerp: 'antwerpen', bruxelles: 'brussels', munchen: 'munich' };
+const OTHER_NAMES = {
+    ghent: 'gent', lucerne: 'luzern', antwerp: 'antwerpen', bruxelles: 'brussels', munchen: 'munich', geneva: 'geneve', padua: 'padova',
+    'vitoria-gasteiz': 'gasteiz', 'donostia-san-sebastian': 'donostia', 'san-sebastian': 'donostia',
+    'st-ouen-sur-seine': 'st-ouen', 'cherbourg-en-cotentin': 'cherbourg-octeville', cherbourg: 'cherbourg-octeville',
+    'lamballe-armor': 'lamballe', 'perigny-sur-yerres': 'perigny',
+};
+const VILLAGE = 1000;
 export const townName = (town) => {
     const name = plain(town.replace(/\(.*?\)|\/.*$/g, '')).replace(/\bsaint(e?)\b/g, 'st$1');
 
@@ -172,7 +178,7 @@ export function place(records, towns) {
         const town = byName.get(townKey(record.country, record.city ?? ''));
         const [lon, lat] = town?.loc.coordinates ?? [null, null];
 
-        return { ...record, lat, lon, people: town?.population || null };
+        return { ...record, lat, lon, people: town ? town.population || null : record.city && VILLAGE };
     });
 
     return located.map((record) => {

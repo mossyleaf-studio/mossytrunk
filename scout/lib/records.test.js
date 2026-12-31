@@ -60,6 +60,13 @@ test('a town is placed by its name, then by its area', () => {
     assert.deepEqual(placed.map(({ lat, near }) => [lat, near]), [[45.76, undefined], [45.76, true], [null, undefined]]);
 });
 
+test('a town that the list of towns lacks counts as a village, no town at all counts as unknown', () => {
+    const towns = [{ country: 'FR', name: 'Lyon', altName: '', population: 500000, loc: { coordinates: [4.84, 45.76] } }];
+    const people = (city) => place([cleanEvent({ ...RAW, city })], towns)[0].people;
+
+    assert.deepEqual([people('Lyon'), people('Hameau Perdu'), people(null)], [500000, 1000, null]);
+});
+
 test('a closed or dropped record takes its older copies with it, and a fit outside 0 to 100 is brought back', () => {
     const shop = { name: 'La Loutre', city: 'Lyon', country: 'FR', kind: 'gift_shop', fit: 140, pick: ['sticker', 'car'], sources: ['https://example.test/a'], open_status: 'open' };
 
@@ -81,6 +88,8 @@ test('a record found again keeps the id the owner notes hang on, even when its n
 test('a contact that only repeats the town is no contact, and a town has one name in every language', () => {
     assert.equal(cleanEvent({ ...RAW, contact: 'Lyon' }).contact, null);
     assert.equal(townName('Bruxelles'), townName('Brussels'));
+    assert.equal(townName('Geneva'), townName('Genève'));
+    assert.equal(townName('Donostia-San Sebastián'), townName('Donostia / San Sebastián'));
 });
 
 test('of two records checked on the same day, the one read last wins', () => {
