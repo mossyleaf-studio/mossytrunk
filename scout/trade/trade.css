@@ -1,0 +1,36 @@
+.tongue { grid-column: 1/-1; max-width: 12rem; }
+main > section { margin-top: 2.25rem; }
+.intro { max-width: 38rem; margin-bottom: 1rem; }
+.notice { width: fit-content; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 1.75rem 1rem; margin-top: 1rem; padding: 0; list-style: none; }
+.card { display: grid; grid-template-rows: auto 1fr auto auto; gap: .5rem; align-content: start; }
+.card img, .card .photo { width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; border-radius: .5rem; background: var(--fur); }
+.card h3 { font: 400 1.125rem/1.3 Huninn, sans-serif; }
+.card p { line-height: 1.4; }
+.card p b { font: 400 1.3rem/1.2 Quicksand, sans-serif; }
+.count { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; border: 1px solid var(--edge); border-radius: 99rem; background: var(--card); overflow: hidden; }
+.count:focus-within { border-color: var(--ink); }
+.count input { padding: 0; border: 0; border-radius: 0; background: none; text-align: center; appearance: textfield; }
+.count input::-webkit-inner-spin-button { appearance: none; }
+.step { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--ink); font: 400 1.3rem Quicksand, sans-serif; cursor: pointer; transition: background-color 180ms ease; }
+.step:hover { background: var(--hover); }
+.count :focus-visible { outline-offset: -3px; border-radius: 99rem; }
+.gone { display: grid; align-items: center; min-height: 2.875rem; color: var(--soft); }
+.order { max-width: 60rem; scroll-margin-top: 1rem; }
+.order:focus { outline: none; }
+.order > p { max-width: 42rem; margin-top: .5rem; }
+.order .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.written { display: grid; gap: .75rem; justify-items: start; }
+.written[hidden] { display: none; }
+.written .field { width: 100%; }
+.bar { position: sticky; bottom: 0; z-index: 1; padding: .6rem 0; border-top: 1px solid var(--edge); background: var(--paper); }
+.bar .inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.bar p { line-height: 1.35; font-variant-numeric: tabular-nums; }
+.bar b { font: 400 1.4rem/1.2 Quicksand, sans-serif; }
+.bar .pill { flex: none; }
+.said { bottom: 5.5rem; }
+@media (min-width: 48rem) {
+    .tongue { grid-column: auto; justify-self: end; width: 12rem; }
+    .head .inner { grid-template-columns: 6.5rem minmax(0, 1fr) auto; }
+    .cards { grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 2.25rem 1.5rem; }
+}

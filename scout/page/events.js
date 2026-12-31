@@ -1,0 +1,180 @@
+import { application } from './lib/messages.js';
+import { forecast, phase } from './lib/profit.js';
+import { about, choice, count, days, h, money, plural } from './dom.js';
+import { countryName, fact, followUp, lazyRow, messagePanel, pager, placeOf, reach, sources } from './parts.js';
+import { saved } from './store.js';
+
+const PAGE = 40;
+const SOON_DAYS = 30;
+export const EVENT_STATUS = { none: 'Not started', to_apply: 'To apply', applied: 'Applied', accepted: 'Accepted', refused: 'Refused', skipped: 'Not interested' };
+const KINDS = {
+    all: 'Every kind', convention: 'Conventions', creators_market: 'Creator markets', illustration_fair: 'Illustration fairs', craft_fair: 'Craft fairs',
+    fantasy_fair: 'Fantasy and medieval', christmas_market: 'Christmas markets', other_fair: 'Other fairs',
+};
+const KIND = {
+    convention: 'convention', creators_market: 'creator market', illustration_fair: 'illustration fair', craft_fair: 'craft fair',
+    fantasy_fair: 'fantasy or medieval fair', christmas_market: 'Christmas market', other_fair: 'fair',
+};
+const PHASES = { can: 'You can still apply', open: 'Open now', later: 'Opens later', ask: 'Ask the organiser', closed: 'Closed', mine: 'The ones you follow' };
+const SORTS = { profit: 'Expected profit', perDay: 'Profit per day', start: 'Date', closes: 'Closing date' };
+
+export const eventFilters = { search: '', kind: 'all', country: 'all', phase: 'can', sort: 'profit' };
+
+const byProfit = (a, b) => b.forecast.profit - a.forecast.profit;
+const ORDER = {
+    profit: byProfit,
+    perDay: (a, b) => b.forecast.perDay - a.forecast.perDay,
+    start: (a, b) => (nextDate(a) ?? '9').localeCompare(nextDate(b) ?? '9') || byProfit(a, b),
+    closes: (a, b) => (a.application_closes ?? '9').localeCompare(b.application_closes ?? '9') || byProfit(a, b),
+};
+const nextDate = ({ date_status, start }) => (date_status === 'announced' ? start : null);
+const statusOf = ({ id }) => saved.events[id]?.status ?? 'none';
+
+function chosen({ search, kind, country, phase: wanted, sort }, events) {
+    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    const inPhase = {
+        can: (event) => ['open', 'later', 'ask'].includes(event.phase) && event.for_creators !== 'no' && statusOf(event) !== 'skipped',
+        mine: (event) => !['none', 'skipped'].includes(statusOf(event)),
+    }[wanted] ?? ((event) => event.phase === wanted);
+
+    return events.filter((event) => inPhase(event)
+        && (kind === 'all' || event.kind === kind)
+        && (country === 'all' || event.country === country)
+        && words.every((word) => event.text.includes(word))).sort(ORDER[sort]);
+}
+
+export function rankEvents(events, figures, market, today) {
+    return events.map((event) => ({
+        ...event,
+        forecast: forecast(event, figures, market),
+        phase: phase(event, today),
+        text: [event.name, event.city, event.area, countryName(event.country), event.themes.join(' ')].join(' ').toLowerCase(),
+    })).filter((event) => event.phase !== 'past');
+}
+
+function dateText(event) {
+    if (event.date_status === 'announced') {
+        return days(event.start, event.end);
+    }
+
+    return event.start ? `Next date not announced, last held ${days(event.start, event.end)}` : 'Date not found';
+}
+
+function applyText(event) {
+    if (event.phase === 'closed') {
+        return 'Applications closed';
+    }
+    if (event.phase === 'open') {
+        return event.application_closes ? `Open until ${days(event.application_closes)}` : 'Open now';
+    }
+
+    return event.phase === 'later' ? `Opens ${days(event.application_opens)}` : 'Ask the organiser';
+}
+
+function standText({ price_status, stand_price, stand_price_text, forecast: { stand, standWorth, manned } }) {
+    if (price_status === 'free') {
+        return 'Free';
+    }
+    if (stand_price) {
+        return [money(stand_price), stand_price_text ? h('small', {}, stand_price_text) : null];
+    }
+
+    return ['Not published', h('small', {}, `Counted at ${about(stand)}, the middle price of the events that publish one. Worth taking below ${about(Math.max(0, standWorth))} for ${plural(manned, 'day')}.`)];
+}
+
+function sums(event, figures) {
+    const { sales, stand, standKnown, travel, km, profit, low, high, perDay, days: length, manned, crowdKnown } = event.forecast;
+
+    return h('section', { class: 'sums' },
+        h('h3', {}, 'What it should bring'),
+        h('dl', {},
+            fact('Sales', about(sales)),
+            fact('Cost of goods', `− ${about(sales * figures.costRate)}`),
+            fact('URSSAF', `− ${about(sales * figures.urssaf)}`),
+            fact(standKnown ? 'Stand' : 'Stand, guessed', `− ${about(stand)}`),
+            fact('Travel and nights', travel === null ? h('a', { href: '#figures' }, 'Not counted: add your home town') : `− ${about(travel)}, ${count(Math.round(km))} km away`)),
+        h('p', { class: 'total' }, h('b', {}, about(profit)), ` profit, somewhere between ${about(low)} and ${about(high)}`),
+        h('p', { class: 'soft' }, `${about(perDay)} a day over ${plural(manned, 'day')}${length > manned ? `, counting only ${manned} of its ${length} days` : ''}. `,
+            crowdKnown ? 'Uses the published number of visitors.' : 'The number of visitors is not published, so it is guessed from the kind of event and the size of the town.'));
+}
+
+function detail(event, figures, facts, repaint) {
+    return h('div', { class: 'detail' },
+        h('div', {},
+            sums(event, figures),
+            h('section', {}, h('h3', {}, 'What is known'),
+                h('dl', {},
+                    fact('Dates', dateText(event)),
+                    fact('Place', [event.venue, placeOf(event)].filter(Boolean).join(', ')),
+                    fact('Visitors', event.attendance_text ?? (event.attendance ? count(event.attendance) : 'Not published')),
+                    fact('Stand', standText(event)),
+                    fact('Application', applyText(event)),
+                    fact('For creators', { yes: 'Yes', no: 'No sign that creators can apply', unknown: 'Not said' }[event.for_creators]),
+                    fact('Rules', event.rules),
+                    fact('Themes', event.themes.join(', ')),
+                    fact('Note', event.note),
+                    fact('Found in', sources(event)))),
+            followUp('events', event, EVENT_STATUS, repaint)),
+        messagePanel(event, 'Your application', (language) => application(event, facts, language),
+            h('dl', {},
+                fact('Apply at', event.application_url ? reach(event.application_url) : 'No form found: write to the organiser'),
+                fact('Contact', reach(event.contact)),
+                fact('Website', reach(event.website)))));
+}
+
+export function eventsView({ events, figures, facts, today, focus, onstatus }) {
+    const box = h('div', { class: 'list' });
+    const paint = [];
+    const row = (event) => {
+        const mine = h('span', { class: 'mine' });
+        const repaint = () => {
+            const status = statusOf(event);
+            mine.textContent = status === 'none' ? '' : EVENT_STATUS[status];
+            mine.dataset.status = status;
+        };
+        repaint();
+        paint.push(repaint);
+
+        return lazyRow(`event-${event.id}`, event.id === focus,
+            h('summary', { class: 'row' },
+                h('b', { class: 'sum' }, about(event.forecast.profit)),
+                h('span', { class: 'name' }, event.name, h('small', {}, `${placeOf(event)} · ${KIND[event.kind]}`)),
+                h('span', { class: 'when' }, dateText(event)),
+                h('span', { class: `state ${event.phase}` }, applyText(event)),
+                mine),
+            () => detail(event, figures, facts, () => {
+                repaint();
+                onstatus();
+            }));
+    };
+    const list = () => {
+        const found = chosen(eventFilters, events);
+        paint.length = 0;
+        box.replaceChildren(
+            h('p', { class: 'found', role: 'status' }, found.length ? `${plural(found.length, 'event')}, best first by ${SORTS[eventFilters.sort].toLowerCase()}` : 'No event matches. Clear the search or pick another state.'),
+            ...pager(found, row, PAGE, focus ? found.findIndex(({ id }) => id === focus) + 1 : 0));
+    };
+    const pick = (name) => (value) => {
+        eventFilters[name] = value;
+        list();
+    };
+    const countries = Object.fromEntries([['all', 'Every country'], ...[...new Set(events.map(({ country }) => country))].sort().map((code) => [code, countryName(code)])]);
+    const limit = new Date(Date.parse(today) + SOON_DAYS * 86400000).toJSON().slice(0, 10);
+    const soon = events.filter((event) => event.application_closes >= today && event.application_closes <= limit && event.for_creators !== 'no' && !['applied', 'accepted', 'refused', 'skipped'].includes(statusOf(event))).sort(ORDER.closes);
+    list();
+
+    return {
+        node: h('div', {},
+            soon.length ? h('section', { class: 'soon' }, h('h2', {}, `Closing within ${SOON_DAYS} days`),
+                h('ul', {}, soon.map((event) => h('li', {}, h('a', { href: `#event-${event.id}` }, event.name), ` ${placeOf(event)}, closes ${days(event.application_closes)}, about ${about(event.forecast.profit)}`)))) : null,
+            h('form', { class: 'filters', onsubmit: (submit) => submit.preventDefault() },
+                h('label', { class: 'field wide', for: 'search-events' }, h('span', {}, 'Search'),
+                    h('input', { id: 'search-events', type: 'search', placeholder: 'Name, town, theme', value: eventFilters.search, oninput: ({ target }) => pick('search')(target.value) })),
+                choice('filter-phase', 'Application', PHASES, eventFilters.phase, pick('phase')),
+                choice('filter-kind', 'Kind', KINDS, eventFilters.kind, pick('kind')),
+                choice('filter-country', 'Country', countries, eventFilters.country, pick('country')),
+                choice('filter-sort', 'Best first by', SORTS, eventFilters.sort, pick('sort'))),
+            box),
+        repaint: () => paint.forEach((one) => one()),
+    };
+}

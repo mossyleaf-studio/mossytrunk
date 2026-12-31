@@ -15,6 +15,7 @@ e2e
 tests
 deploy
 docs
+scout
 Dockerfile
 compose*.yaml
 public/build-e2e
