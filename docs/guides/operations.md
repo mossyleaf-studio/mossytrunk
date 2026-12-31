@@ -75,7 +75,7 @@ A pull request runs only the tools that read what it changed:
 | `Prepare` | `bin/ci_plan.py` reads the changed files and the app's `CHECKS` (`make -s print-CHECKS`) and picks the jobs; the dev image and the dependencies are built here, once, when the cache does not have them |
 | `Assets`, during linting | the front end, built once for the jobs that need `public/build` (PHPUnit and e2e), and not at all when the cache holds it: its key covers everything the build reads (`.github/actions/dev-stack`), so a new file the build reads outside `assets/` is added there |
 | `lint` | PHP-CS-Fixer, PHPStan, Deptrac (PHP), ESLint and typecheck (JS, TS, Vue), PHP audit (`composer.lock`), JS audit (`package-lock.json`) |
-| `test` and `e2e`, once linting has passed | PHPUnit with the CRAP limits (its coverage is kept as the `coverage` artifact), Vitest, e2e in 3 shards |
+| `test` and `e2e`, once linting has passed | PHPUnit with the CRAP limits (its coverage is kept as the `coverage` artifact), Vitest, e2e in 5 shards |
 | `Mutation`, once the tests have passed | Infection on the lines of `src` the pull request changes, with the `coverage` artifact; only when a PHP file of `src` changed, and only in an app whose `Makefile` names its target in `MUTATION` |
 
 Documentation only (`docs/`, `*.md`, `.claude/`) runs the first line. A file no tool is known to read (`Makefile`, `Dockerfile`, `compose.yaml`, a workflow, a new kind of file) runs everything. When a tool starts reading files outside its usual folders (a PHP test that opens a file of `assets/`), declare them in `rules.json`, `"ci": {"crap": ["assets/vue/i18n/*"]}`, or a pull request that changes them skips it. `python3 bin/ci_plan.py origin/main` prints what a branch would run.

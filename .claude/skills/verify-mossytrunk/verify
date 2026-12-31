@@ -7,6 +7,15 @@ cd "$ROOT"
 
 die() { echo "verify: $*" >&2; exit 1; }
 
+if [ "${1:-}" = journeys ] && [ -z "${VERIFY_JOURNEYS:-}" ]; then
+  export VERIFY_JOURNEYS=1
+  unset APP_SOURCE
+  if [[ "$(basename "$ROOT")" =~ ^ticket-([1-9][0-9]*)$ ]]; then
+    exec env VERIFY_TICKET="${BASH_REMATCH[1]}" VERIFY_REVIEWER=4 "$SKILL/verify" "$@"
+  fi
+  exec lockf -k -t 1800 "${TMPDIR:-/tmp}/ticket-verify-mossytrunk.lock" env -u VERIFY_TICKET -u VERIFY_REVIEWER "$SKILL/verify" "$@"
+fi
+
 TICKET="${VERIFY_TICKET:-}"
 REVIEWER="${VERIFY_REVIEWER:-}"
 ACCEPTED="VERIFY_TICKET is a number from 1 to 1099, VERIFY_REVIEWER a number from 1 to 4 and only given with VERIFY_TICKET"
@@ -162,9 +171,37 @@ down() {
   fi
 }
 
+stopped() { [ -n "${GATE_STOP:-}" ] && [ -e "$GATE_STOP" ]; }
+
+journeys() {
+  local file failed="" skipped=""
+  [ $# -gt 0 ] || { echo "no journey to replay"; return 0; }
+  if stopped; then
+    echo "journeys not replayed: $*"
+    return 3
+  fi
+  trap '"$SKILL/verify" down' EXIT
+  "$SKILL/verify" up
+  for file; do
+    if stopped; then skipped="$skipped $file"; continue; fi
+    "$SKILL/verify" reset
+    "$SKILL/verify" run "$file" || { failed="$failed $file"; echo "FAIL journey $(basename "$file" .mjs)"; }
+  done
+  [ -z "$failed" ] || echo "journeys failed:$failed"
+  [ -z "$skipped" ] || echo "journeys not replayed:$skipped"
+  [ -z "$failed" ] || return 1
+  [ -z "$skipped" ] || return 3
+}
+
+if [ "${1:-}" = journeys ]; then
+  shift
+  journeys "$@"
+  exit
+fi
+
 case "${1:-}" in
   up|doctor|run|reset|sql|down|start-services) guard "$1" ;;
-  *) die "usage: verify up | doctor | reset | run <steps.mjs> | sql '<query>' | down" ;;
+  *) die "usage: verify up | doctor | reset | run <steps.mjs> | sql '<query>' | down | journeys <steps files>" ;;
 esac
 command="$1"
 shift

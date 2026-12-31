@@ -38,8 +38,12 @@ $name = static fn (array $mutant): string => sprintf('%s:%d: %s', $file($mutant)
 
 $problems = [];
 $hung = $hungFiles = [];
+$acceptedHung = 0;
 foreach ($log['timeouted'] ?? [] as $mutant) {
-    if ('' !== trim((string) ($config['mutationTimeouts'][$file($mutant)][$mutant['mutator']['mutatorName']] ?? ''))) {
+    $reason = trim((string) ($config['mutationTimeouts'][$file($mutant)][$mutant['mutator']['mutatorName']] ?? ''));
+    if ('' !== $reason) {
+        echo $name($mutant), " (accepted: $reason)\n";
+        ++$acceptedHung;
         continue;
     }
     if (isset($hungFiles[$file($mutant)])) {
@@ -77,7 +81,7 @@ foreach ($log['escaped'] ?? [] as $mutant) {
     $mutant['diff'] .= "\nits key in mutationEscapes: ".json_encode($key, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
     $missed[] = $mutant;
 }
-$accepted = count($log['escaped'] ?? []) - count($missed);
+$accepted = $acceptedHung + count($log['escaped'] ?? []) - count($missed);
 $log['escaped'] = $missed;
 foreach (['escaped' => 'its tests still pass', 'uncovered' => 'no test runs this line', 'timeouted' => 'timed out twice'] as $list => $why) {
     foreach ($log[$list] ?? [] as $mutant) {

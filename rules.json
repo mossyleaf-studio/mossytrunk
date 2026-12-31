@@ -1544,5 +1544,147 @@
     ],
     "ci": {
         "lint-js": ["e2e/*"]
+    },
+    "layout": "src/<Context>/<Layer>",
+    "gate": {
+        "image": "mossytrunk-dev",
+        "testsNeedAssets": false,
+        "frontSpecs": [
+            "e2e/tests/layout.spec.ts",
+            "e2e/tests/layout-measure.spec.ts"
+        ],
+        "invariants": {
+            "command": "make invariants",
+            "folders": [
+                "src/Stock/Domain/*",
+                "src/Stock/Application/*",
+                "src/Order/Domain/*",
+                "src/Order/Application/*",
+                "src/Purchasing/Domain/*",
+                "src/Purchasing/Application/*",
+                "src/Discount/Domain/*",
+                "src/Product/Application/MoveVariant/*",
+                "src/Product/Application/Variants/*",
+                "src/Product/Application/UpdateCategory/*",
+                "src/Product/Application/UpdateProduct/*",
+                "src/Product/Application/BatchUpdateProducts/*",
+                "src/Product/Application/OfferedVariants.php",
+                "src/Product/Application/CategoryFormats.php",
+                "src/Product/Domain/*",
+                "src/Product/Infrastructure/Persistence/Doctrine/DoctrineVariantRelabelling.php",
+                "src/Shared/Domain/VariantLabel.php",
+                "src/Design/Application/AddDesignVariant/*",
+                "src/Design/Application/RenameDesignVariant/*",
+                "src/Design/Application/RemoveDesignVariant/*",
+                "src/Integration/Application/ImportSales/*",
+                "src/Shared/Infrastructure/Persistence/Doctrine/*",
+                "migrations/*",
+                ".claude/skills/verify-mossytrunk-invariants/*"
+            ]
+        },
+        "journeys": {
+            "command": ".claude/skills/verify-mossytrunk/verify journeys",
+            "scripts": ".claude/skills/verify-mossytrunk/steps/*",
+            "folders": [
+                ".claude/skills/verify-mossytrunk/verify",
+                ".claude/skills/verify-mossytrunk/drive.mjs",
+                ".claude/skills/verify-mossytrunk/widths.mjs",
+                ".claude/skills/verify-mossytrunk/compose.ticket.yaml",
+                ".claude/skills/verify-mossytrunk/compose.verify.yaml",
+                ".claude/skills/verify-mossytrunk/Caddyfile.verify"
+            ]
+        },
+        "testedBy": {
+            "Accounting": [
+                "tests/Functional/Order/Presentation/Api/OrderAmountLimitApiTest.php",
+                "tests/Functional/Shared/Presentation/Api/MissingFieldApiTest.php"
+            ],
+            "Commission": [
+                "tests/Functional/Shared/Presentation/Web/PagePreloadTest.php"
+            ],
+            "Design": [
+                "tests/Functional/Identity/Application/WorkspaceFilteredUseCasesTest.php",
+                "tests/Functional/Order/Application/OrderSuppliesTest.php",
+                "tests/Functional/Planning/Application/PlanningUseCasesTest.php",
+                "tests/Functional/Shared/Presentation/Api/MissingFieldApiTest.php",
+                "tests/Functional/Shared/Presentation/Web/PagePreloadTest.php"
+            ],
+            "Discount": [
+                "tests/Functional/Product/Application/CategoryVariantsTest.php",
+                "tests/Functional/Product/Application/DeleteCategoryTest.php",
+                "tests/Functional/Product/Application/DeleteProductTest.php",
+                "tests/Functional/Shared/Infrastructure/Persistence/TargetedAggregatesTest.php",
+                "tests/Functional/Shared/Presentation/Api/InputLimitApiTest.php",
+                "tests/Functional/Shared/Presentation/Web/PagePreloadTest.php"
+            ],
+            "Event": [
+                "tests/Functional/Shared/Presentation/Web/PagePreloadTest.php"
+            ],
+            "Identity": [
+                "tests/Functional/Accounting/Application/AccountingUseCasesTest.php",
+                "tests/Functional/Accounting/Presentation/Api/ContributionRatesApiTest.php",
+                "tests/Functional/Integration/Application/ImportEtsySalesTest.php"
+            ],
+            "Integration": [
+                "tests/Functional/Accounting/Application/AccountingUseCasesTest.php"
+            ],
+            "Order": [
+                "tests/Functional/Integration/Application/ImportSumUpItemsTest.php",
+                "tests/Functional/Purchasing/Application/PurchasingUseCasesTest.php",
+                "tests/Functional/Sales/Presentation/Api/SalesChannelApiTest.php",
+                "tests/Functional/Shared/Presentation/Api/ListLimitApiTest.php",
+                "tests/Functional/Shared/Presentation/Web/PagePreloadTest.php",
+                "tests/Functional/Stock/Application/DeletedMergedOrderStockTest.php"
+            ],
+            "Planning": [
+                "tests/Functional/Stock/Presentation/Api/RestockApiTest.php"
+            ],
+            "Product": [
+                "tests/Functional/Design/Application/DesignUseCasesTest.php",
+                "tests/Functional/Design/Application/DesignVariantRenamingRecordsTest.php",
+                "tests/Functional/Design/Application/DesignVariantsTest.php",
+                "tests/Functional/Design/Presentation/Api/DesignApiTest.php",
+                "tests/Functional/Identity/Presentation/Web/AuthenticationTest.php",
+                "tests/Functional/Order/Presentation/Api/MissingMoneyApiTest.php",
+                "tests/Functional/Purchasing/Application/PurchasingUseCasesTest.php",
+                "tests/Functional/Reference/Application/ReferenceUseCasesTest.php",
+                "tests/Functional/Sales/Application/SalesChannelUseCasesTest.php",
+                "tests/Functional/Sales/Presentation/Api/SalesChannelApiTest.php",
+                "tests/Functional/Shared/Presentation/Api/InputLimitApiTest.php",
+                "tests/Functional/Shared/Presentation/Api/ListLimitApiTest.php",
+                "tests/Functional/Shared/Presentation/Api/RefreshAfterWriteTest.php"
+            ],
+            "Purchasing": [
+                "tests/Functional/Order/Presentation/Api/MissingMoneyApiTest.php",
+                "tests/Functional/Shared/Presentation/Api/NumericOverflowTest.php",
+                "tests/Functional/Shared/Presentation/Web/PagePreloadTest.php",
+                "tests/Functional/Stock/Application/MergedParcelStockTest.php"
+            ],
+            "Reference": [
+                "tests/Functional/Identity/Application/AccountUseCasesTest.php"
+            ],
+            "Reporting": [
+                "tests/Functional/Accounting/Presentation/Api/ContributionRatesApiTest.php",
+                "tests/Functional/Event/Presentation/Api/EventApiTest.php",
+                "tests/Functional/Shared/Presentation/Api/QueryCountTest.php",
+                "tests/Functional/Shared/Presentation/Web/HeavyPagesBudgetTest.php"
+            ],
+            "Sales": [
+                "tests/Functional/Order/Presentation/Api/OrderApiTest.php",
+                "tests/Functional/Shared/Presentation/Web/PagePreloadTest.php"
+            ],
+            "Shared": [
+                "tests/Functional/Accounting/Application/ArtistAuthorUseCasesTest.php",
+                "tests/Functional/Design/Application/DesignVariantSpelledLikeAFormatTest.php",
+                "tests/Functional/Integration/Application/ImportEtsySalesTest.php",
+                "tests/Functional/Integration/Application/ImportRefusedSalesTest.php",
+                "tests/Functional/Planning/Application/MossyDewFailureTest.php",
+                "tests/Functional/Product/Presentation/Api/CategoryApiTest.php"
+            ],
+            "Stock": [
+                "tests/Functional/Design/Application/DesignOfARemovedProductTest.php",
+                "tests/Functional/Shared/Presentation/Api/QueryCountTest.php"
+            ]
+        }
     }
 }

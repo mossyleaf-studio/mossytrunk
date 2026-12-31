@@ -78,6 +78,7 @@ Every helper is executable and runs from anywhere in the repo:
 | `verify doctor` | read-only health check (containers, sign-in redirect, dev assets, fixtures); ends with `doctor ok` |
 | `verify reset` | reload the fixtures |
 | `verify run <steps.mjs>` | sign in and run a steps file in headless Chromium; `VERIFY_ACCOUNT=autre` or `volume` for another workspace |
+| `verify journeys <steps files>` | replay journeys, each on fresh fixtures, then `down`: the gate's `journeys` step and `make journeys`. On the ticket's stack (reviewer 4) in a `ticket-<N>` worktree, else on the shared one, one run at a time. Exit 0 passed, 1 failed, 3 stopped by the file named in `GATE_STOP` |
 | `verify sql '<query>'` | one psql query on the app database, rows as `a\|b` |
 | `verify down` | remove the stack and its database (for a ticket: your database only); keeps the evidence |
 | `drive.mjs` | what `verify run` executes: sign-in, `shot`, `widths`, `fillDate`, `choose`, the browser log |

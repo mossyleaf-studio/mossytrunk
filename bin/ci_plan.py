@@ -18,7 +18,10 @@ READS = {
     "audit-js": ["package-lock.json"],
     "lint-js": JS_LINT,
     "crap": PHP + ["templates/*", "translations/*", "tests/Fixtures/*", "phpunit.dist.xml", ".env", ".env.test", "assets/controllers.json"],
-    "test-js": JS_LINT + ["vitest.config.*", "tests/Fixtures/*"],
+    "test-js": JS_LINT + ["vitest.config.*", "vitest.setup.js", "tests/Fixtures/*"],
+    "depcruise": JS,
+    "crap-js": JS,
+    "mutation-js": JS,
     "e2e": APP + JS + ["templates/*", "translations/*", "tests/Support/*", "tests/Fixtures/*", "public/*", "e2e/*", ".env", ".env.test"],
 }
 READ_BY_NO_TOOL = ["docs/*", "*.md", ".claude/*", "LICENSE", ".gitignore", "tests/*.py"]
@@ -29,10 +32,13 @@ LINT = {
     "audit-php": ("PHP audit", "php", "make ci-lint LINT=audit-php"),
     "audit-js": ("JS audit", "node", "make audit-js"),
     "lint-js": ("ESLint and typecheck", "node", "make ci-node lint-js"),
+    "depcruise": ("Dependency cruiser", "node", "make ci-node depcruise"),
 }
 TEST = {
     "crap": ("PHPUnit", "full", "make ci-build ci-warmup && make crap"),
     "test-js": ("Vitest", "node", "make ci-node test-js"),
+    "crap-js": ("Vitest and JS CRAP", "node", "make ci-node crap-js"),
+    "mutation-js": ("JS mutation", "node", "make ci-node mutation-js"),
 }
 
 
