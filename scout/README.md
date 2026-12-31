@@ -22,11 +22,19 @@ Run it again on the same output folder: it reads the previous lists there to kee
 
 ## Data
 
-`<folder>/events/*.jsonl` and `<folder>/shops/*.jsonl` hold one record per line, with the fields listed in `collect/`. Later and better-documented records win when two describe the same event or shop. `sample/` is made up. The real lists, sales and contacts are never committed: this repository is public.
+`<folder>/events/*.jsonl` and `<folder>/shops/*.jsonl` hold one record per line, with the fields listed in `collect/`. Later and better-documented records win when two describe the same event or shop. A record with `"drop": "reason"`, or a shop that has closed, takes its older copies off the list. `sample/` is made up. The real lists, sales and contacts are never committed: this repository is public.
 
-`collect/` holds the four briefs given to the agents that search: find events, find shops, check events, check shops.
+`collect/` holds the briefs given to the agents that search: `rules.md` for all of them, then `events.md` or `shops.md`. They read pages with `node bin/read.js <https address>`, which follows each site's `robots.txt` and waits between two pages of one site.
 
-`photos.json`, beside the trade page, maps a product id to its picture. Without it the page shows no picture.
+`photos.json`, beside the trade page, maps a product id to its picture (`photos/<id>.webp`). Without it the page shows no picture. `first: true` in `trade/catalogue.js` puts a design in the suggested first order.
+
+## Hidden check
+
+```bash
+node bin/score.js <hidden folder> <built folder> <collected folder>/checks.json
+```
+
+The hidden folder holds `truth-events*.jsonl` and `truth-shops*.jsonl`, written by people or agents who take no part in the search and kept away from those who do. The command prints totals only. Build again afterwards to show them in the page.
 
 ## How the profit is worked out
 
