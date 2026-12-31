@@ -154,7 +154,7 @@ const OTHER_NAMES = {
     ghent: 'gent', lucerne: 'luzern', antwerp: 'antwerpen', bruxelles: 'brussels', munchen: 'munich', geneva: 'geneve', padua: 'padova',
     'vitoria-gasteiz': 'gasteiz', 'donostia-san-sebastian': 'donostia', 'san-sebastian': 'donostia',
     'st-ouen-sur-seine': 'st-ouen', 'cherbourg-en-cotentin': 'cherbourg-octeville', cherbourg: 'cherbourg-octeville',
-    'lamballe-armor': 'lamballe', 'perigny-sur-yerres': 'perigny',
+    'lamballe-armor': 'lamballe', 'perigny-sur-yerres': 'perigny', 'evry-courcouronnes': 'evry',
 };
 const VILLAGE = 1000;
 export const townName = (town) => {
