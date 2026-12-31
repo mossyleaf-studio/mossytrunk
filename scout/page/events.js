@@ -95,13 +95,13 @@ function standText({ price_status, stand_price, stand_price_text, forecast: { st
     return ['No published price found', h('small', {}, `Counted at ${about(stand)}: ${guessText(guess)}. Worth taking below ${about(Math.max(0, standWorth))} for ${plural(manned, 'day')}.`)];
 }
 
-function travelText({ lat, forecast: { travel, km, crossing } }) {
+function travelText({ lat, near, forecast: { travel, km, crossing } }) {
     if (travel === null) {
         return Number.isFinite(lat) ? h('a', { href: '#figures' }, 'Not counted: add your home town') : 'Not counted: its town was not found';
     }
     const way = { train: `train to London${km >= 1 ? `, then ${count(Math.round(km))} km` : ''}`, ferry: `ferry and ${count(Math.round(km))} km` }[crossing] ?? `${count(Math.round(km))} km away`;
 
-    return `− ${about(travel)}, ${way}`;
+    return `− ${about(travel)}, ${way}${near ? '. Rough: its town is not known, only its area' : ''}`;
 }
 
 function sums(event) {

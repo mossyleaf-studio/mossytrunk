@@ -60,6 +60,17 @@ test('a town is placed by its name, then by its area', () => {
     assert.deepEqual(placed.map(({ lat, near }) => [lat, near]), [[45.76, undefined], [45.76, true], [null, undefined]]);
 });
 
+test('a town known with its area wins over a larger namesake elsewhere, and is not used outside that area', () => {
+    const towns = [
+        { country: 'FR', name: 'Merville', altName: '', population: 9000, loc: { coordinates: [2.64, 50.64] } },
+        { country: 'FR', area: '31', name: 'Merville', altName: '', population: 5000, loc: { coordinates: [1.3, 43.72] } },
+        { country: 'FR', area: '14', name: 'Vaucelles', altName: '', population: 200, loc: { coordinates: [-0.7, 49.3] } },
+    ];
+    const lat = (city, area) => place([cleanEvent({ ...RAW, city, area })], towns)[0].lat;
+
+    assert.deepEqual([lat('Merville', '31'), lat('Merville', '59'), lat('Vaucelles', '14'), lat('Vaucelles', '59')], [43.72, 50.64, 49.3, null]);
+});
+
 test('a town that the list of towns lacks counts as a village, no town at all counts as unknown', () => {
     const towns = [{ country: 'FR', name: 'Lyon', altName: '', population: 500000, loc: { coordinates: [4.84, 45.76] } }];
     const people = (city) => place([cleanEvent({ ...RAW, city })], towns)[0].people;

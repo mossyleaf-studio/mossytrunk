@@ -16,7 +16,13 @@ node bin/build-trade.js /tmp/scout-trade
 python3 -m http.server -d /tmp/scout 8000
 ```
 
-`build.js` takes the folder of collected records, the output folder and, optionally, the folder of the [`all-the-cities`](https://www.npmjs.com/package/all-the-cities) npm package. Without that package no place is located, so the travel cost is left out. `TRADE_URL` is the address of the trade catalogue, put in the messages to shops.
+`build.js` takes the folder of collected records, the output folder and, optionally, the folder of the [`all-the-cities`](https://www.npmjs.com/package/all-the-cities) npm package. Without that package no place is located, so the travel cost is left out. Two files in `<folder>` complete it, because it lacks most villages: `communes.json`, the official list of French towns, and `places.json`, places abroad added by hand as `[{"country": "BE", "name": "Lasne", "loc": {"coordinates": [4.484, 50.686]}}]`. The build prints the towns it did not find: add them there.
+
+```bash
+curl "https://geo.api.gouv.fr/communes?fields=nom,codeDepartement,centre,population" -o <folder>/communes.json
+```
+
+`TRADE_URL` is the address of the trade catalogue, put in the messages to shops.
 
 Run it again on the same output folder: it reads the previous lists there to keep each record's address, so statuses and notes stay on the right event or shop.
 

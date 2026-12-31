@@ -169,28 +169,31 @@ const OTHER_NAMES = {
     ghent: 'gent', lucerne: 'luzern', antwerp: 'antwerpen', bruxelles: 'brussels', munchen: 'munich', geneva: 'geneve', padua: 'padova',
     'vitoria-gasteiz': 'gasteiz', 'donostia-san-sebastian': 'donostia', 'san-sebastian': 'donostia',
     'st-ouen-sur-seine': 'st-ouen', 'cherbourg-en-cotentin': 'cherbourg-octeville', cherbourg: 'cherbourg-octeville',
+    'valence-d-agen': 'valence', 'ingrandes-sur-loire': 'ingrandes-le-fresne-sur-loire', montrichard: 'montrichard-val-de-cher',
+    chalmazel: 'chalmazel-jeansagniere', 'colmars-les-alpes': 'colmars', laissac: 'laissac-severac-l-eglise', kaysersberg: 'kaysersberg-vignoble',
+    'les-mathes-la-palmyre': 'les-mathes', trentemoult: 'reze', 'port-leucate': 'leucate', 'paris-15e': 'paris',
     'lamballe-armor': 'lamballe', 'perigny-sur-yerres': 'perigny', 'evry-courcouronnes': 'evry',
 };
-const VILLAGE = 1000;
+export const VILLAGE = 1000;
 export const townName = (town) => {
     const name = plain(town.replace(/\(.*?\)|\/.*$/g, '')).replace(/\bsaint(e?)\b/g, 'st$1');
 
     return OTHER_NAMES[name] ?? name;
 };
-const townKey = (country, town) => country + townName(town);
+const townKey = (country, town, area = '') => `${country}${area}/${townName(town)}`;
 
 export function place(records, towns) {
     const byName = new Map();
     for (const town of towns) {
         for (const name of [town.name, ...town.altName.split(',')].filter(Boolean)) {
-            const key = townKey(town.country, name);
+            const key = townKey(town.country, name, town.area);
             if (!byName.has(key) || byName.get(key).population < town.population) {
                 byName.set(key, town);
             }
         }
     }
     const located = records.map((record) => {
-        const town = byName.get(townKey(record.country, record.city ?? ''));
+        const town = byName.get(townKey(record.country, record.city ?? '', record.area ?? '')) ?? byName.get(townKey(record.country, record.city ?? ''));
         const [lon, lat] = town?.loc.coordinates ?? [null, null];
 
         return { ...record, lat, lon, people: town ? town.population || null : record.city && VILLAGE };
