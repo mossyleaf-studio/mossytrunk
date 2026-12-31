@@ -6,6 +6,9 @@ import { saved } from './store.js';
 
 const PAGE = 40;
 const SOON_DAYS = 30;
+const SOON_PAGE = 6;
+const DAY_LENGTH = 86400000;
+const COUNTDOWN = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 export const EVENT_STATUS = { none: 'Not started', to_apply: 'To apply', applied: 'Applied', accepted: 'Accepted', refused: 'Refused', skipped: 'Not interested' };
 const KINDS = {
     all: 'Every kind', convention: 'Conventions', creators_market: 'Creator markets', illustration_fair: 'Illustration fairs', craft_fair: 'Craft fairs',
@@ -147,6 +150,11 @@ function detail(event, facts, repaint) {
                 fact('Website', reach(event.website)))));
 }
 
+const soonRow = (event, today) => h('a', { class: 'row', href: `#event-${event.id}` },
+    h('b', { class: 'sum' }, COUNTDOWN.format((Date.parse(event.application_closes) - Date.parse(today)) / DAY_LENGTH, 'day'), h('small', {}, days(event.application_closes))),
+    h('span', { class: 'name' }, event.name, h('small', {}, placeOf(event))),
+    h('span', { class: 'when' }, `${about(event.forecast.profit)} profit`));
+
 export function eventsView({ events, facts, today, focus, onstatus }) {
     const box = h('div', { class: 'list' });
     const paint = [];
@@ -184,14 +192,15 @@ export function eventsView({ events, facts, today, focus, onstatus }) {
         list();
     };
     const countries = Object.fromEntries([['all', 'Every country'], ...[...new Set(events.map(({ country }) => country))].sort().map((code) => [code, countryName(code)])]);
-    const limit = new Date(Date.parse(today) + SOON_DAYS * 86400000).toJSON().slice(0, 10);
+    const limit = new Date(Date.parse(today) + SOON_DAYS * DAY_LENGTH).toJSON().slice(0, 10);
     const soon = events.filter((event) => event.application_closes >= today && event.application_closes <= limit && event.for_creators !== 'no' && !['applied', 'accepted', 'refused', 'skipped'].includes(statusOf(event))).sort(ORDER.closes);
     list();
 
     return {
         node: h('div', {},
-            soon.length ? h('section', { class: 'soon' }, h('h2', {}, `Closing within ${SOON_DAYS} days`),
-                h('ul', {}, soon.map((event) => h('li', {}, h('a', { href: `#event-${event.id}` }, event.name), ` ${placeOf(event)}, closes ${days(event.application_closes)}, about ${about(event.forecast.profit)}`)))) : null,
+            soon.length ? h('section', { class: 'soon list' },
+                h('h2', {}, `${plural(soon.length, 'application')} closing within ${SOON_DAYS} days`),
+                ...pager(soon, (event) => soonRow(event, today), SOON_PAGE)) : null,
             h('form', { class: 'filters', onsubmit: (submit) => submit.preventDefault() },
                 h('label', { class: 'field wide', for: 'search-events' }, h('span', {}, 'Search'),
                     h('input', { id: 'search-events', type: 'search', placeholder: 'Name, town, theme', value: eventFilters.search, oninput: ({ target }) => pick('search')(target.value) })),

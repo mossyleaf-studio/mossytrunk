@@ -52,8 +52,9 @@ main { padding-block: 1.5rem 5rem !important; }
 
 .soon { margin-bottom: 1.75rem; padding: 1.1rem 1.25rem; border-radius: 1rem; background: var(--fur); }
 .soon h2 { font-size: 1.4rem; margin-bottom: .5rem; }
-.soon ul { padding-left: 1.1rem; }
-.soon li + li { margin-top: .35rem; }
+.soon .row { grid-template-columns: 6.5rem minmax(0, 1fr); border-top: 1px solid var(--edge); text-decoration: none; }
+.soon .sum { grid-row: span 2; font-size: 1.125rem; }
+.soon .sum::first-letter { text-transform: uppercase; }
 
 .filters, .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; align-items: start; }
 .wide { grid-column: 1/-1; }
@@ -113,6 +114,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
     .wide { grid-column: auto; }
     .row { grid-template-columns: 7rem minmax(0, 2.2fr) minmax(0, 1.6fr) minmax(0, 1.2fr) 7.5rem; align-items: baseline; padding-inline: .75rem; }
     .row .sum { grid-row: auto; }
+    .soon .row { grid-template-columns: 8.5rem minmax(0, 1fr) 8rem; }
+    .soon .row .when { text-align: right; }
     .detail { padding-inline: .75rem; }
 }
 @media (min-width: 62rem) {
