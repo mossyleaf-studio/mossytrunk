@@ -21,7 +21,7 @@ export function shown(pick, products) {
 }
 
 export const starter = (pick, products, terms) =>
-    Object.fromEntries(shown(pick, products)[0].filter(({ soldOut }) => !soldOut).map(({ id, kind }) => [id, terms.starter[kind]]));
+    Object.fromEntries(shown(pick, products)[0].filter(({ first, soldOut }) => first && !soldOut).map(({ id, kind }) => [id, terms.starter[kind]]));
 
 export function orderText(quantities, { shop, person, address, note }, products, terms, language) {
     const text = TEXTS[language];

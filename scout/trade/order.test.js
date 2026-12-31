@@ -5,9 +5,10 @@ import { orderText, shown, starter, tally, tradePrice } from './order.js';
 
 const terms = { draft: true, share: .5, minimum: 8000, starter: { sticker: 5, print: 4 } };
 const products = [
-    { id: 'a', kind: 'sticker', retail: 300, name: { en: 'Fox' } },
-    { id: 'b', kind: 'print', retail: 500, name: { en: 'Tanuki' } },
-    { id: 'c', kind: 'sticker', retail: 300, name: { en: 'Deer' }, soldOut: true },
+    { id: 'a', kind: 'sticker', retail: 300, name: { en: 'Fox' }, first: true },
+    { id: 'b', kind: 'print', retail: 500, name: { en: 'Tanuki' }, first: true },
+    { id: 'c', kind: 'sticker', retail: 300, name: { en: 'Deer' }, first: true, soldOut: true },
+    { id: 'd', kind: 'sticker', retail: 300, name: { en: 'Marten' } },
 ];
 
 test('a shop pays its share of the retail price, to the cent', () => {
@@ -21,15 +22,15 @@ test('the total counts whole positive quantities of what can be ordered', () => 
     assert.equal(tally({ b: 40 }, products, terms).missing, 0);
 });
 
-test('a starter order holds the kinds chosen for the shop and nothing sold out', () => {
+test('a starter order holds the first designs of the kinds chosen for the shop and nothing sold out', () => {
     assert.deepEqual(starter(['sticker'], products, terms), { a: 5 });
     assert.deepEqual(starter([], products, terms), { a: 5, b: 4 });
 });
 
 test('the kinds chosen for the shop come first', () => {
-    assert.deepEqual(shown(['print'], products).map((group) => group.map(({ id }) => id)), [['b'], ['a', 'c']]);
-    assert.deepEqual(shown([], products).map((group) => group.map(({ id }) => id)), [['a', 'b', 'c']]);
-    assert.deepEqual(shown(['keychain'], products).map((group) => group.length), [3]);
+    assert.deepEqual(shown(['print'], products).map((group) => group.map(({ id }) => id)), [['b'], ['a', 'c', 'd']]);
+    assert.deepEqual(shown([], products).map((group) => group.map(({ id }) => id)), [['a', 'b', 'c', 'd']]);
+    assert.deepEqual(shown(['keychain'], products).map((group) => group.length), [4]);
 });
 
 test('the order text lists each line, the total and that prices are a draft', () => {
@@ -47,6 +48,12 @@ test('the real range has unique ids, a name in every language and no licensed ch
         assert.ok(TERMS.starter[kind], id);
         assert.ok(Number.isInteger(retail) && retail > 0, id);
         assert.deepEqual(Object.keys(name), ['fr', 'en', 'nl', 'de'], id);
-        assert.doesNotMatch(Object.values(name).join(' '), /[ée]voli|eevee|pok[ée]mon/i, id);
+        assert.doesNotMatch([id, ...Object.values(name)].join(' '), /[ée]voli|eevee|aquali|givrali|mentali|noctali|nymphali|phyllali|pyroli|voltali|pok[ée]mon|calcifer|ghibli|toothless|krokmou|derpy|suss/i, id);
     }
+});
+
+test('the starter order of a shop that takes everything reaches the minimum and stays a small first order', () => {
+    const { total, missing } = tally(starter([], PRODUCTS, TERMS), PRODUCTS, TERMS);
+    assert.equal(missing, 0);
+    assert.ok(total <= 20000, String(total));
 });
