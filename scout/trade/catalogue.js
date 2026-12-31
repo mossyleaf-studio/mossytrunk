@@ -55,8 +55,6 @@ export const PRODUCTS = [
 ];
 
 export const TERMS = {
-    draft: true,
-    share: .5,
-    minimum: 8000,
-    starter: { sticker: 5, stickersheet: 4, print: 4, keychain: 2, phonestrap: 2 },
+    share: 1,
+    starter: { sticker: 3, stickersheet: 2, print: 2, keychain: 1, phonestrap: 1 },
 };

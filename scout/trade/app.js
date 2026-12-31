@@ -28,7 +28,7 @@ function card(product, text, money, inputs) {
     return h('li', { class: 'card' },
         photos[id] ? h('img', { src: photos[id], alt: name, width: 451, height: 600, loading: 'lazy' }) : h('span', { class: 'photo' }),
         h('h3', {}, product.name[state.language], h('small', {}, text.kinds[kind])),
-        h('p', {}, h('b', {}, money(tradePrice(product, TERMS))), ` ${text.yours}`, h('small', {}, text.resale(money(retail)))),
+        h('p', {}, h('b', {}, money(tradePrice(product, TERMS))), TERMS.share < 1 ? [` ${text.yours}`, h('small', {}, text.resale(money(retail)))] : null),
         soldOut ? h('p', { class: 'gone' }, text.soldOut) : h('div', { class: 'count' }, step(-1, text.less, '−'), input, step(1, text.more, '+')));
 }
 
@@ -58,12 +58,10 @@ function draw() {
             },
         }));
     refresh = () => {
-        const { pieces, total, missing } = tally(state.quantities, PRODUCTS, TERMS);
+        const { pieces, total } = tally(state.quantities, PRODUCTS, TERMS);
         inputs.forEach((input, id) => (input.value = state.quantities[id] ?? 0));
         madeFor.textContent = buyer.shop ? text.madeFor(buyer.shop) : '';
-        const least = money(TERMS.minimum);
-        const towards = missing ? text.missing(money(missing), least) : text.reached;
-        summary.replaceChildren(h('b', {}, money(total)), ` · ${text.pieces(pieces)}`, h('small', {}, pieces ? towards : text.least(least)));
+        summary.replaceChildren(h('b', {}, money(total)), ` · ${text.pieces(pieces)}`);
         written.value = orderText(state.quantities, buyer, PRODUCTS, TERMS, language);
         ready.hidden = !pieces;
         nothing.hidden = Boolean(pieces);
@@ -85,7 +83,6 @@ function draw() {
             })))),
         h('main', { class: 'inner' },
             h('p', { class: 'intro' }, text.intro),
-            TERMS.draft ? h('p', { class: 'notice' }, text.draft) : null,
             h('div', { class: 'buttons' },
                 h('button', { type: 'button', class: 'pill', onclick: () => { state.quantities = starter(linked.pick, PRODUCTS, TERMS); refresh(); } }, text.starter),
                 h('button', { type: 'button', class: 'pill quiet', onclick: () => { state.quantities = {}; refresh(); } }, text.empty)),

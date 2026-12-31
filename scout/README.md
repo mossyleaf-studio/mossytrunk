@@ -55,5 +55,5 @@ The hidden folder holds `truth-events*.jsonl` and `truth-shops*.jsonl`, written 
 ## Limits
 
 - Statuses, notes and figures are kept in the page's own database on claude.ai. Elsewhere they last until the page is closed.
-- Trade prices are drafts, half the shop price, until `TERMS` in `trade/catalogue.js` is confirmed.
+- Shops pay the full website price, with no minimum order: `TERMS` in `trade/catalogue.js`. `BRIEF.wholesale` in `lib/profit.js` and the sentence in `page/figures.js` repeat it.
 - Only original designs are in `PRODUCTS`. A design based on a licensed character must not be added.

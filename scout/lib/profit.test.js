@@ -151,12 +151,8 @@ test('an event is past, closed, open, to come or to ask about', () => {
     assert.equal(phase(event(), TODAY), 'ask');
 });
 
-test('thirty shops ordering three times 150 euros and five events of 2300 make about 13,000 a year', () => {
-    const events = 5 * 2300 * (1 - BRIEF.urssaf - BRIEF.costRate);
-    const shops = 30 * shopProfit(3 * 150, learn({}));
-
-    assert.ok(shops > 0 && shops < 30 * 450);
-    assert.ok(Math.abs(events + shops - 13000) < 2500, String(events + shops));
+test('an order from a shop at the full website price keeps the same share as a sale at an event', () => {
+    assert.equal(Math.round(shopProfit(3 * 150, learn({}))), Math.round(450 * (1 - BRIEF.urssaf - BRIEF.costRate)));
 });
 
 test('a market of several weeks is counted for the four days a studio can man', () => {

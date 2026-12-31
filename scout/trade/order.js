@@ -11,7 +11,7 @@ export function tally(quantities, products, terms) {
     const lines = linesOf(quantities, products);
     const total = lines.reduce((sum, { product, count }) => sum + count * tradePrice(product, terms), 0);
 
-    return { pieces: lines.reduce((sum, { count }) => sum + count, 0), total, missing: Math.max(0, terms.minimum - total) };
+    return { pieces: lines.reduce((sum, { count }) => sum + count, 0), total };
 }
 
 export function shown(pick, products) {
@@ -37,7 +37,7 @@ export function orderText(quantities, { shop, person, address, note }, products,
         `${text.orderFor} ${shop}`.trim(),
         [person && line('Contact', person), address && line(text.address, address)].filter(Boolean).join('\n'),
         lines.join('\n'),
-        [line(text.total, money(tally(quantities, products, terms).total)), terms.draft && text.draft].filter(Boolean).join('\n'),
+        line(text.total, money(tally(quantities, products, terms).total)),
         note && line(text.note, note),
     ].filter(Boolean).join('\n\n');
 }

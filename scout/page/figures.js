@@ -28,14 +28,13 @@ export const pastEvents = () => Object.values(saved.past);
 export const findTown = (towns, name) => towns.find((town) => townName(town.name) === townName(name)) ?? null;
 
 export function needs() {
-    const { person, siret, insurance, email, phone, home, wholesale, minimum } = mine();
+    const { person, siret, insurance, email, phone, home } = mine();
     const past = pastEvents().filter(({ sales, days }) => sales > 0 && days > 0);
 
     return [
         past.length < 2 && ['past', 'What your past events sold and cost', `Two events at least. Without them every amount rests on the ${money(BRIEF.sales)} per event of the brief.`],
         !home && ['home', 'The town you leave from', 'Without it, travel and nights away are not taken off the profit.'],
         !(person && siret && insurance && email && phone) && ['contact', 'Your name, SIRET, insurance, email and phone', 'They fill the gaps in every application and message.'],
-        !(wholesale && minimum) && ['trade', 'Your trade price and minimum order', 'The order page shows draft prices at half the shop price.'],
     ].filter(Boolean);
 }
 
@@ -139,10 +138,8 @@ export function figuresView({ towns, onchange }) {
                     entry('phone', 'Phone', mine().phone, put('phone'), { type: 'tel', complete: 'tel' }),
                     entry('stand', 'Stand you need', mine().stand, put('stand'), { hint: 'Left empty, the messages ask for about 2 m and one table' }))),
             h('section', { id: 'figures-trade' }, h('h2', {}, 'For the shops'),
-                h('div', { class: 'grid' },
-                    entry('wholesale', 'Trade price, % of the shop price', mine().wholesale, put('wholesale', number), { mode: 'decimal', hint: 'Shops usually pay about half' }),
-                    entry('minimum', 'Minimum order, €', mine().minimum, put('minimum', number), { mode: 'decimal' })),
-                h('p', { class: 'soft' }, 'Tell me once these two are set: I then put them on the order page and remove its “draft prices” line. Tell me too which other designs to add. It shows the original designs of your website, and none based on licensed characters.'))),
+                h('p', {}, 'Shops pay your full website price, with no minimum order.'),
+                h('p', { class: 'soft' }, 'Tell me to change either, or to add designs. The order page shows the original designs of your website, and none based on licensed characters.'))),
     };
 }
 

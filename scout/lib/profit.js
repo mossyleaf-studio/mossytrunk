@@ -1,6 +1,6 @@
 import { plain, words } from './records.js';
 
-export const BRIEF = { sales: 2300, days: 2, crowd: 5000, costRate: 0.25, urssaf: 0.128, km: 0.35, night: 75, train: 160, ferry: 250, wholesale: 0.5 };
+export const BRIEF = { sales: 2300, days: 2, crowd: 5000, costRate: 0.25, urssaf: 0.128, km: 0.35, night: 75, train: 160, ferry: 250, wholesale: 1 };
 export const VAT = { FR: 0, BE: 0.21, CH: 0.081, DE: 0.19, ES: 0.21, GB: 0.2, IT: 0.22, LU: 0.17, NL: 0.21 };
 
 const APPETITE = {
