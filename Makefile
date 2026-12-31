@@ -4,10 +4,11 @@ DEPLOY_DIR ?= /mnt/mossytrunk
 SMOKE_URL ?= https://mossytrunk.mossyleaf.studio
 CHECKS = cs phpstan deptrac audit crap lint-js test-js
 MUTATION = mutation-changed
+BRANCH_CHECKS = gate check
+RULES_TESTS = tests/test_rules.py tests/test_changed_lines.py tests/test_check.py tests/test_gate.py
+MUTATION_BEFORE = db-test-copies
 lint-js:
 	npm run lint
-rules-test:
-	python3 -m unittest tests/test_rules.py tests/test_changed_lines.py tests/test_check.py tests/test_gate.py
 E2E_SERVICES = php-e2e oidc
 E2E_ENV = -e TEST_TOKEN=1
 E2E_RESET = $(DC) --profile e2e restart php-e2e && \
@@ -22,7 +23,6 @@ E2E_RESET = $(DC) --profile e2e restart php-e2e && \
 	done
 E2E_SEED =
 E2E_LANES ?= $(if $(CI),4,6)
-RULES_BEFORE = rules-test
 PHPUNIT_PROCESSES ?= $(if $(CI),4,6)
 MUTATION_BASE ?= $(or $(BASE),origin/main)
 FILES ?=
@@ -33,7 +33,7 @@ QA_AFTER = $(QA_ENV) bin/qa-source down
 
 include common.mk
 
-.PHONY: check gate gate-alone invariants journeys qa-source lint-js rules-test db-test-copies test-timing mutation-changed soak smoke-prod
+.PHONY: invariants journeys qa-source lint-js db-test-copies test-timing soak smoke-prod
 
 crap: PHPUNIT = $(if $(CI),env APP_DEBUG=0 )php -d pcov.enabled=1 vendor/bin/paratest --functional --processes=$(PHPUNIT_PROCESSES) --passthru-php='-d pcov.enabled=1'
 test: db-test-copies
@@ -44,36 +44,19 @@ db-test-copies: db-test ## One copy of the test database per parallel PHPUnit pr
 		process=$$((process + 1)); \
 	done
 
-check: ## Only what the branch changed: style, types, related tests (BASE=<commit> after a fix, TESTS=<paths> to add tests)
-	python3 bin/check.py --base $(or $(BASE),origin/main) $(TESTS)
-
-gate: ## What a branch changed, checked in full before its pull request, every failure in one run: types, tests, mutants, e2e specs, journey scripts, stock and order promises (CI checks the rest)
-	mkdir -p var && lockf -k -t 3600 var/gate.lock $(MAKE) gate-alone
-
-gate-alone:
-	$(QA_ENV) APP_SOURCE=./ python3 bin/check.py --style --base $(MUTATION_BASE)
-	$(QA_ENV) python3 bin/gate.py $(MUTATION_BASE); status=$$?; $(QA_AFTER); exit $$status
-
 invariants: ## Stock and order promises (verify-mossytrunk-invariants)
 	sh .claude/skills/verify-mossytrunk-invariants/check.sh
 
 VERIFY = .claude/skills/verify-mossytrunk/verify
 JOURNEYS ?=
-STOP ?=
-TICKET = $(patsubst ticket-%,%,$(filter ticket-%,$(notdir $(CURDIR))))
-JOURNEYS_ENV = $(if $(TICKET),env VERIFY_TICKET=$(TICKET) VERIFY_REVIEWER=4,lockf -t 1800 $(or $(TMPDIR),/tmp)/ticket-verify-mossytrunk.lock env -u VERIFY_TICKET -u VERIFY_REVIEWER)
 journeys: ## Replay the JOURNEYS scripts of verify-mossytrunk, each on fresh fixtures (on the stack of the ticket in a ticket-<N> worktree, else on the shared one, one run at a time)
-	$(JOURNEYS_ENV) env -u APP_SOURCE sh -ec 'stopped() { [ -e "$(STOP)" ] && echo "stopped: another step of the gate failed"; }; stopped && exit; trap "$(VERIFY) down" EXIT; $(VERIFY) up; status=0; for journey in $(JOURNEYS); do stopped && break; $(VERIFY) reset; $(VERIFY) run $$journey || status=1; done; exit $$status'
+	$(VERIFY) journeys $(JOURNEYS)
 
 qa-source: ## Copy the checkout into the volume the gate runs on (its own compose project, away from the slow bind mount) and start that stack
 	$(QA_ENV) bin/qa-source up
 
 test-timing: db-test ## Wall-clock budgets of the heavy pages (#[Group('timing')]), without coverage
 	$(PHP) php bin/phpunit --group timing
-
-mutation-changed: $(if $(CI)$(COVERED),,crap) db-test-copies ## Infection on the lines of src changed since MUTATION_BASE, in FILES only when given (files or folders), against all PHPUnit tests (CI and make gate reuse the coverage of the PHPUnit run before it)
-	$(CONSOLE) cache:warmup --env=test
-	lines="$$(bin/changed-lines $(MUTATION_BASE) $(FILES))" && printf '%s\n' "$$lines" | $(DC) exec -T php bin/mutation-changed $(PHPUNIT_PROCESSES)
 
 soak: assets-e2e ## Soak one never-restarted e2e worker (SOAK_BATCHES, default 25); on demand, not in qa or CI
 	$(MAKE) e2e-run E2E_LANES=1 PLAYWRIGHT_ARGS="--config soak.config.js"

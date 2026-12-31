@@ -18,10 +18,14 @@ CI_SERVICES ?= php database oidc
 CHECKS ?= cs phpstan deptrac audit crap test-js
 CHECKS_AFTER ?=
 MUTATION ?=
+BRANCH_CHECKS ?=
 RULES_BEFORE ?=
+MUTATION_BEFORE ?=
+RULES_TESTS ?=
 QA_BEFORE ?=
 QA_AFTER ?= :
 QA_ENV ?=
+LINT_JS_PATHS ?= assets e2e
 PHPUNIT = php bin/phpunit
 PHPUNIT_ARGS ?=
 CRAP_MAX ?= 10
@@ -43,7 +47,7 @@ OUTPUT_SYNC = $(if $(filter output-sync,$(.FEATURES)),--output-sync=target)
 BUILD = docker buildx build --platform $(PLATFORM) --target prod -t $(IMAGE):$(TAG) -t $(IMAGE):latest
 NEEDS_DEPLOY_TARGET = @test -n "$(DEPLOY_HOST)" -a -n "$(DEPLOY_DIR)" || { echo "Set DEPLOY_HOST and DEPLOY_DIR (e.g. in .deploy.env)"; exit 1; }
 
-.PHONY: rules up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-deps ci-node ci-assets ci-lint ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
+.PHONY: rules up down build install assets assets-e2e db db-test fixtures migration test crap test-unit test-functional test-js lint-js deptrac phpstan cs cs-fix audit audit-php audit-js e2e e2e-run qa ci ci-up ci-deps ci-node ci-assets ci-lint ci-build ci-warmup ci-checks ci-e2e image push release deploy deploy-files
 
 up: ## Start the dev stack (URLs at the top of the Makefile)
 	$(DC) up -d --wait $(UP_SERVICES)
@@ -95,11 +99,50 @@ test-functional: db-test
 test-js: ## Vitest (pure JS modules)
 	$(RUN) --no-deps node npx vitest run
 
+ifeq ($(shell grep -E '^lint-js[[:space:]]*:' $(firstword $(MAKEFILE_LIST))),)
+lint-js: ## ESLint on LINT_JS_PATHS, then vue-tsc when the app has a tsconfig.json
+	$(RUN) --no-deps node npx --no-install eslint --max-warnings 0 $(LINT_JS_PATHS)
+	$(if $(wildcard tsconfig.json),$(RUN) --no-deps node npx --no-install vue-tsc --noEmit)
+endif
+
+ifneq ($(MUTATION),)
+ifeq ($(shell grep -E '^mutation-changed[[:space:]]*:' $(firstword $(MAKEFILE_LIST))),)
+.PHONY: mutation-changed
+mutation-changed: $(if $(CI)$(COVERED),,crap) $(MUTATION_BEFORE) ## Infection on the lines of src changed since MUTATION_BASE or BASE (origin/main), in FILES only when given, with PHPUNIT_PROCESSES processes (4); CI and COVERED reuse the coverage of the PHPUnit run before it
+	$(CONSOLE) cache:warmup --env=test
+	lines="$$(bin/changed-lines $(or $(MUTATION_BASE),$(BASE),origin/main) $(FILES))" && printf '%s\n' "$$lines" | $(DC) exec -T php bin/mutation-changed $(or $(PHPUNIT_PROCESSES),4)
+endif
+endif
+
+ifneq ($(filter check,$(BRANCH_CHECKS)),)
+ifeq ($(shell grep -E '^check[[:space:]]*:' $(firstword $(MAKEFILE_LIST))),)
+.PHONY: check
+check: ## Only what the branch changed: style, types and related tests (BASE=<commit>, default origin/main; TESTS=<paths> to add tests)
+	python3 bin/check.py --base $(or $(BASE),origin/main) $(TESTS)
+endif
+endif
+
+ifneq ($(filter gate,$(BRANCH_CHECKS)),)
+ifeq ($(shell grep -E '^gate[[:space:]]*:' $(firstword $(MAKEFILE_LIST))),)
+.PHONY: gate
+GATE_PROJECT = $(shell n=$$(basename '$(CURDIR)' | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-' | sed 's/^[_-]*//'); echo "$${n:-app}-$$(printf '%s' '$(CURDIR)' | cksum | cut -d' ' -f1)-gate")
+GATE_PORTS = $(addsuffix =0,$(shell grep -ohE '\$$\{[A-Z0-9_]*_PORT' compose.yaml compose.override.yaml 2>/dev/null | tr -d '$${' | LC_ALL=C sort -u))
+gate: ## Before the pull request: what its CI will run for what the branch changed, without the steps that passed on the same files (BASE=<commit>, default origin/main)
+	mkdir -p var && lockf -k -t 3600 var/gate.lock env COMPOSE_PROJECT_NAME=$(GATE_PROJECT) $(GATE_PORTS) python3 bin/gate.py $(or $(BASE),origin/main)
+endif
+endif
+
 deptrac: ## Check onion layer dependencies
 	$(PHP) vendor/bin/deptrac analyse --no-progress
 
-rules: $(RULES_BEFORE) ## House rules (rules.json holds the exceptions, RULES_BEFORE runs first)
+rules: $(if $(RULES_TESTS),rules-test) $(RULES_BEFORE) ## House rules (rules.json holds the exceptions; the tests of RULES_TESTS and RULES_BEFORE run first)
 	python3 bin/rules.py
+
+ifneq ($(RULES_TESTS),)
+.PHONY: rules-test
+rules-test: ## The app's own tests of its house rules and tooling (RULES_TESTS)
+	python3 -m unittest $(RULES_TESTS)
+endif
 
 cs: ## Coding standard check
 	$(EXEC) php vendor/bin/php-cs-fixer fix --dry-run --diff
