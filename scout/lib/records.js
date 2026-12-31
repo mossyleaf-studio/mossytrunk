@@ -22,7 +22,7 @@ const base = (raw) => {
     const city = cityOf(raw.city);
 
     return name && COUNTRIES.includes(raw.country) && sources.length
-        ? { name, city, area: text(raw.area), country: raw.country, website: link(raw.website), contact: contactOf(raw.contact, city), sources, note: text(raw.note), ...openings(raw) }
+        ? { name, city, area: text(raw.area), country: raw.country, website: link(raw.website), contact: contactOf(raw.contact, city), sources, note: text(raw.note), drop: text(raw.drop), ...openings(raw) }
         : null;
 };
 
@@ -61,7 +61,7 @@ export function cleanEvent(raw) {
 export function cleanShop(raw) {
     const common = base(raw);
 
-    return common && raw.open_status !== 'closed'
+    return common
         ? {
             id: plain(`${common.name} ${common.city ?? ''}`),
             ...common,
@@ -72,6 +72,7 @@ export function cleanShop(raw) {
             buys: oneOf(raw.buys, ['wholesale', 'deposit', 'rents_shelf'], 'unknown'),
             buys_text: text(raw.buys_text),
             open_status: text(raw.open_status),
+            drop: raw.open_status === 'closed' ? 'closed' : common.drop,
             fit: Math.round(Math.min(100, Math.max(0, Number(raw.fit) || 0))),
             fit_reason: text(raw.fit_reason),
             pick: texts(raw.pick).filter((ware) => WARES.includes(ware)),
@@ -81,22 +82,22 @@ export function cleanShop(raw) {
 }
 
 const known = (value) => value !== null && value !== undefined && value !== 'unknown' && value !== 'not_published' && !(Array.isArray(value) && value.length === 0);
-const rank = (record) => `${record.checked ?? ''}|${record.date_status === 'announced' ? 1 : 0}|${record.start ?? ''}`;
+const rank = (record) => `${record.checked ?? '0000-00-00'}|${record.date_status === 'announced' ? 1 : 0}|${record.start ?? ''}`;
 const DATES = ['start', 'end', 'date_status', 'application_opens', 'application_closes', 'application_state'];
 
 function joined(best, other) {
-    const filled = Object.fromEntries(Object.entries(other).filter(([key, value]) => !known(best[key]) && known(value) && !(DATES.includes(key) && best.start)));
+    const filled = Object.fromEntries(Object.entries(other).filter(([key, value]) => !known(best[key]) && known(value) && key !== 'drop' && !(DATES.includes(key) && best.start)));
 
     return { ...best, ...filled, sources: [...new Set([...best.sources, ...other.sources])] };
 }
 
 const sameEdition = (one, other) =>
-    one.date_status !== 'announced' || other.date_status !== 'announced' || Math.abs(Date.parse(one.start) - Date.parse(other.start)) < 15 * 86400000;
+    one.drop || other.drop || one.date_status !== 'announced' || other.date_status !== 'announced' || Math.abs(Date.parse(one.start) - Date.parse(other.start)) < 15 * 86400000;
 
 const COMMON_WORDS = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'the', 'of', 'et', 'and', 'a', 'au', 'aux', 'en', 'in', 'edition', 'marche', 'salon', 'festival', 'market', 'fair', 'foire', 'convention', 'noel']);
-const words = (record) => new Set(plain(record.name.replace(/\b20\d\d\b/g, '')).split('-').filter((word) => word.length > 1 && !COMMON_WORDS.has(word) && !plain(record.city ?? '').split('-').includes(word)));
+export const words = (record) => new Set(plain(record.name.replace(/\b20\d\d\b/g, '')).split('-').filter((word) => word.length > 1 && !COMMON_WORDS.has(word) && !plain(record.city ?? '').split('-').includes(word)));
 
-function sameThing(one, other) {
+export function sameThing(one, other) {
     if (one.id === other.id) {
         return true;
     }
@@ -120,7 +121,7 @@ export function merge(records) {
     }
     const taken = new Set();
 
-    return kept.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '')).map((record) => {
+    return kept.filter(({ drop }) => !drop).sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '')).map(({ drop, ...record }) => {
         const id = taken.has(record.id) ? `${record.id}-${record.start?.slice(0, 7) ?? taken.size}` : record.id;
         taken.add(id);
 

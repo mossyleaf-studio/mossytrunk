@@ -60,10 +60,12 @@ test('a town is placed by its name, then by its area', () => {
     assert.deepEqual(placed.map(({ lat, near }) => [lat, near]), [[45.76, undefined], [45.76, true], [null, undefined]]);
 });
 
-test('a closed shop is dropped and a fit outside 0 to 100 is brought back', () => {
+test('a closed or dropped record takes its older copies with it, and a fit outside 0 to 100 is brought back', () => {
     const shop = { name: 'La Loutre', city: 'Lyon', country: 'FR', kind: 'gift_shop', fit: 140, pick: ['sticker', 'car'], sources: ['https://example.test/a'], open_status: 'open' };
 
-    assert.equal(cleanShop({ ...shop, open_status: 'closed' }), null);
+    assert.deepEqual(merge([cleanShop(shop), cleanShop({ ...shop, open_status: 'closed', checked: '2026-12-31' })]), []);
+    assert.deepEqual(merge([cleanEvent(RAW), cleanEvent({ ...RAW, start: '2026-05-02', drop: 'ended for good', checked: '2026-12-31' })]), []);
+    assert.equal(merge([cleanEvent({ ...RAW, drop: 'not found' }), cleanEvent({ ...RAW, checked: '2026-12-31' })]).length, 1);
     assert.equal(cleanShop(shop).fit, 100);
     assert.deepEqual(cleanShop(shop).pick, ['sticker']);
 });
