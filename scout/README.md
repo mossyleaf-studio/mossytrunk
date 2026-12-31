@@ -52,6 +52,10 @@ The hidden folder holds `truth-events*.jsonl` and `truth-shops*.jsonl`, written 
 - **British events** are collected but not shown (`HIDDEN_COUNTRIES` in `page/events.js`): nobody on the stand may legally sell in the United Kingdom.
 - An unpublished stand price is shown as such and replaced, in the sum only, by the share of sales that your own stands took at events of that kind, or by the usual price of similar events when there is none.
 
+## Favourites and hidden records
+
+The star and the Hide button of an event or shop put it in the Favourites or Hidden list (`lib/marks.js`). A record carries one mark at a time: hiding a favourite takes its star off. A hidden record leaves the main list and the closing-soon list, never the data, and its status still counts in the totals.
+
 ## Limits
 
 - Statuses, notes and figures are kept in the page's own database on claude.ai. Elsewhere they last until the page is closed.

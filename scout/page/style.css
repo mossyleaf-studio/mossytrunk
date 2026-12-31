@@ -69,7 +69,17 @@ textarea { line-height: 1.55; resize: vertical; }
 .list > .pill { margin: 1.5rem auto 0; display: flex; }
 .list > .pill[hidden] { display: none; }
 details { border-top: 1px solid var(--edge); }
-.rows > details:last-child { border-bottom: 1px solid var(--edge); }
+.rows > .item:last-child { border-bottom: 1px solid var(--edge); }
+.soon .rows > .item:last-child { border-bottom: 0; }
+.item { position: relative; }
+.item .row { padding-right: 3.5rem; }
+.marks { position: absolute; top: .5rem; right: 0; display: grid; }
+.marks button { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .3rem; border: 0; border-radius: .5rem; background: none; color: var(--soft); font: inherit; font-size: .9375rem; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.marks button:hover { background: var(--card); color: var(--ink); }
+.marks .star { font-size: 1.5rem; line-height: 1; text-decoration: none; }
+.marks .star[aria-pressed='true'] { color: var(--star); }
+.tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+.tabs [aria-pressed='true'] { background: var(--meadow); color: #583e2f; border-color: #583e2f; }
 summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 .row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: .1rem 1rem; padding: .85rem .25rem; transition: background-color 180ms ease; }
@@ -82,7 +92,7 @@ summary::-webkit-details-marker { display: none; }
 .row .state.open { color: var(--leaf); }
 .row .mine:empty { display: none; }
 .mine { width: fit-content; height: fit-content; padding: .05rem .6rem; border-radius: 99rem; background: var(--meadow); color: #583e2f; }
-.mine[data-status='refused'], .mine[data-status='skipped'] { background: var(--edge); color: var(--ink); }
+.mine[data-status='refused'] { background: var(--edge); color: var(--ink); }
 
 .detail { display: grid; gap: 2rem; padding: 1rem .25rem 2.25rem; }
 .detail > div, .message, .follow, .figures > section, .checks > section { display: grid; gap: .75rem; align-content: start; }
@@ -114,6 +124,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
     .wide { grid-column: auto; }
     .row { grid-template-columns: 7rem minmax(0, 2.2fr) minmax(0, 1.6fr) minmax(0, 1.2fr) 7.5rem; align-items: baseline; padding-inline: .75rem; }
     .row .sum { grid-row: auto; }
+    .marks { top: .45rem; display: flex; }
+    .item .row { min-height: 3.75rem; padding-right: 6.75rem; }
     .soon .row { grid-template-columns: 8.5rem minmax(0, 1fr) 8rem; }
     .soon .row .when { text-align: right; }
     .detail { padding-inline: .75rem; }

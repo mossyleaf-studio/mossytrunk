@@ -1,5 +1,6 @@
+import { inList, press } from './lib/marks.js';
 import { LANGUAGES, languageOf } from './lib/messages.js';
-import { choice, copyButton, h, isMail, isWeb, outside } from './dom.js';
+import { choice, copyButton, h, isMail, isWeb, outside, say } from './dom.js';
 import { save, saved } from './store.js';
 
 const COUNTRY = new Intl.DisplayNames('en', { type: 'region' });
@@ -109,3 +110,48 @@ export const lazyRow = (id, open, summary, detail) => {
 
     return row;
 };
+
+const LISTS = { all: 'All', favorite: 'Favourites', hidden: 'Hidden' };
+const markOf = (kind, { id }) => saved[kind][id]?.mark ?? null;
+export const listed = (kind, record, list) => inList(markOf(kind, record), list);
+export const homeList = (kind, record) => (listed(kind, record, 'all') ? 'all' : 'hidden');
+
+export function listTabs(kind, records, current, onpick) {
+    const buttons = Object.keys(LISTS).map((list) => h('button', { type: 'button', class: 'pill', onclick: () => onpick(list) }));
+    const repaint = () => Object.entries(LISTS).forEach(([list, name], index) => {
+        buttons[index].textContent = list === 'all' ? name : `${name} (${records.filter((record) => listed(kind, record, list)).length})`;
+        buttons[index].ariaPressed = String(list === current());
+    });
+    repaint();
+
+    return { node: h('div', { class: 'tabs', role: 'group', 'aria-label': 'Which list' }, buttons), repaint };
+}
+
+export function markable(kind, record, row, belongs, onchange) {
+    const mark = (pressed) => () => {
+        const now = press(markOf(kind, record), pressed);
+        say(now ? `${record.name} is now in ${LISTS[now]}.` : `${record.name} is out of ${LISTS[pressed]}.`);
+        save(kind, record.id, { ...saved[kind][record.id], mark: now });
+        onchange();
+        if (item.hidden) {
+            const others = [...item.parentElement.children].filter((other) => other === item || !other.hidden);
+            const place = others.indexOf(item);
+            (others[place + 1] ?? others[place - 1])?.querySelector('summary, a').focus({ preventScroll: true });
+        }
+    };
+    const star = h('button', { type: 'button', class: 'star', 'aria-label': `Favourite: ${record.name}`, onclick: mark('favorite') });
+    const hide = h('button', { type: 'button', onclick: mark('hidden') });
+    const item = h('div', { class: 'item' }, row, h('div', { class: 'marks' }, star, hide));
+    const repaint = () => {
+        const favorite = markOf(kind, record) === 'favorite';
+        star.textContent = favorite ? '★' : '☆';
+        star.ariaPressed = String(favorite);
+        star.title = favorite ? 'Take out of favourites' : 'Add to favourites';
+        hide.textContent = markOf(kind, record) === 'hidden' ? 'Show' : 'Hide';
+        hide.ariaLabel = `${hide.textContent} ${record.name}`;
+        item.hidden = !belongs(record);
+    };
+    repaint();
+
+    return { item, repaint };
+}

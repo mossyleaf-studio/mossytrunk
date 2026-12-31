@@ -1,7 +1,7 @@
 import { application } from './lib/messages.js';
 import { forecast, phase } from './lib/profit.js';
 import { about, choice, count, days, h, money, outside, plural } from './dom.js';
-import { countryName, fact, followUp, lazyRow, messagePanel, pager, placeOf, reach, sources } from './parts.js';
+import { countryName, fact, followUp, homeList, lazyRow, listed, listTabs, markable, messagePanel, pager, placeOf, reach, sources } from './parts.js';
 import { saved } from './store.js';
 
 const PAGE = 40;
@@ -9,7 +9,7 @@ const SOON_DAYS = 30;
 const SOON_PAGE = 6;
 const DAY_LENGTH = 86400000;
 const COUNTDOWN = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
-export const EVENT_STATUS = { none: 'Not started', to_apply: 'To apply', applied: 'Applied', accepted: 'Accepted', refused: 'Refused', skipped: 'Not interested' };
+export const EVENT_STATUS = { none: 'Not started', to_apply: 'To apply', applied: 'Applied', accepted: 'Accepted', refused: 'Refused' };
 const KINDS = {
     all: 'Every kind', convention: 'Conventions', creators_market: 'Creator markets', illustration_fair: 'Illustration fairs', craft_fair: 'Craft fairs',
     fantasy_fair: 'Fantasy and medieval', christmas_market: 'Christmas markets', other_fair: 'Other fairs',
@@ -24,10 +24,11 @@ const SELLING = {
     CH: () => ['Declare what you bring to sell at the border. The VAT is paid at customs, on what you sell.'],
 };
 const HIDDEN_COUNTRIES = ['GB'];
-const PHASES = { can: 'You can still apply', open: 'Open now', later: 'Opens later', ask: 'Ask the organiser', closed: 'Closed', mine: 'The ones you follow' };
+const PHASES = { can: 'You can still apply', open: 'Open now', later: 'Opens later', ask: 'Ask the organiser', closed: 'Closed', mine: 'The ones you follow', any: 'Any state' };
 const SORTS = { profit: 'Expected profit', perDay: 'Profit per day', start: 'Date', closes: 'Closing date' };
 
-export const eventFilters = { search: '', kind: 'all', country: 'all', phase: 'can', sort: 'profit' };
+const EVERY = { search: '', kind: 'all', country: 'all', phase: 'any' };
+export const eventFilters = { ...EVERY, phase: 'can', sort: 'profit', list: 'all' };
 
 const byProfit = (a, b) => b.forecast.profit - a.forecast.profit;
 const ORDER = {
@@ -39,14 +40,16 @@ const ORDER = {
 const nextDate = ({ date_status, start }) => (date_status === 'announced' ? start : null);
 const statusOf = ({ id }) => saved.events[id]?.status ?? 'none';
 
-function chosen({ search, kind, country, phase: wanted, sort }, events) {
+function chosen({ search, kind, country, phase: wanted, sort, list }, events) {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     const inPhase = {
-        can: (event) => ['open', 'later', 'ask'].includes(event.phase) && event.for_creators !== 'no' && statusOf(event) !== 'skipped',
-        mine: (event) => !['none', 'skipped'].includes(statusOf(event)),
+        can: (event) => ['open', 'later', 'ask'].includes(event.phase) && event.for_creators !== 'no',
+        any: () => true,
+        mine: (event) => statusOf(event) !== 'none',
     }[wanted] ?? ((event) => event.phase === wanted);
 
-    return events.filter((event) => inPhase(event)
+    return events.filter((event) => listed('events', event, list)
+        && inPhase(event)
         && (kind === 'all' || event.kind === kind)
         && (country === 'all' || event.country === country)
         && words.every((word) => event.text.includes(word))).sort(ORDER[sort]);
@@ -155,52 +158,80 @@ const soonRow = (event, today) => h('a', { class: 'row', href: `#event-${event.i
     h('span', { class: 'name' }, event.name, h('small', {}, placeOf(event))),
     h('span', { class: 'when' }, `${about(event.forecast.profit)} profit`));
 
+const EMPTY = {
+    all: 'No event matches. Clear the search or pick another state.',
+    favorite: 'No favourite here. Press the star of an event to add it.',
+    hidden: 'No hidden event here. Press Hide on an event to move it here.',
+};
+
 export function eventsView({ events, facts, today, focus, onstatus }) {
+    const aimed = events.find(({ id }) => id === focus);
+    if (aimed && !chosen(eventFilters, [aimed]).length) {
+        Object.assign(eventFilters, EVERY, { list: homeList('events', aimed) });
+    }
     const box = h('div', { class: 'list' });
-    const paint = [];
+    const body = h('div', {});
+    const heading = h('h2', {});
+    const soonBox = h('section', { class: 'soon list' });
+    const limit = new Date(Date.parse(today) + SOON_DAYS * DAY_LENGTH).toJSON().slice(0, 10);
+    const belongs = (event) => listed('events', event, eventFilters.list);
+    const isSoon = (event) => event.application_closes >= today && event.application_closes <= limit && event.for_creators !== 'no'
+        && !['applied', 'accepted', 'refused'].includes(statusOf(event)) && belongs(event);
+    const said = h('p', { class: 'found', role: 'status' });
+    let paint = [];
+    let soonPaint = [];
+    const repaint = () => {
+        [...paint, ...soonPaint].forEach((one) => one());
+        const found = chosen(eventFilters, events).length;
+        said.textContent = found ? `${plural(found, 'event')}, best first by ${SORTS[eventFilters.sort].toLowerCase()}` : EMPTY[eventFilters.list];
+        const soon = eventFilters.list === 'hidden' ? 0 : events.filter(isSoon).length;
+        heading.textContent = `${plural(soon, 'application')} closing within ${SOON_DAYS} days`;
+        soonBox.hidden = !soon;
+        tabs.repaint();
+        onstatus();
+    };
     const row = (event) => {
         const mine = h('span', { class: 'mine' });
-        const repaint = () => {
-            const status = statusOf(event);
-            mine.textContent = status === 'none' ? '' : EVENT_STATUS[status];
-            mine.dataset.status = status;
-        };
-        repaint();
-        paint.push(repaint);
-
-        return lazyRow(`event-${event.id}`, event.id === focus,
+        const marked = markable('events', event, lazyRow(`event-${event.id}`, event.id === focus,
             h('summary', { class: 'row' },
                 h('b', { class: 'sum' }, about(event.forecast.profit)),
                 h('span', { class: 'name' }, event.name, h('small', {}, `${placeOf(event)} · ${KIND[event.kind]}`)),
                 h('span', { class: 'when' }, dateText(event)),
                 h('span', { class: `state ${event.phase}` }, applyText(event)),
                 mine),
-            () => detail(event, facts, () => {
-                repaint();
-                onstatus();
-            }));
+            () => detail(event, facts, repaint)), belongs, repaint);
+        const paintStatus = () => {
+            const status = statusOf(event);
+            mine.textContent = status === 'none' ? '' : EVENT_STATUS[status];
+            mine.dataset.status = status;
+        };
+        paintStatus();
+        paint.push(paintStatus, marked.repaint);
+
+        return marked.item;
+    };
+    const markedSoon = (event) => {
+        const marked = markable('events', event, soonRow(event, today), isSoon, repaint);
+        soonPaint.push(marked.repaint);
+
+        return marked.item;
     };
     const list = () => {
         const found = chosen(eventFilters, events);
-        paint.length = 0;
-        box.replaceChildren(
-            h('p', { class: 'found', role: 'status' }, found.length ? `${plural(found.length, 'event')}, best first by ${SORTS[eventFilters.sort].toLowerCase()}` : 'No event matches. Clear the search or pick another state.'),
-            ...pager(found, row, PAGE, focus ? found.findIndex(({ id }) => id === focus) + 1 : 0));
+        paint = [];
+        box.replaceChildren(said, ...pager(found, row, PAGE, focus ? found.findIndex(({ id }) => id === focus) + 1 : 0));
+        repaint();
     };
     const pick = (name) => (value) => {
         eventFilters[name] = value;
         list();
     };
     const countries = Object.fromEntries([['all', 'Every country'], ...[...new Set(events.map(({ country }) => country))].sort().map((code) => [code, countryName(code)])]);
-    const limit = new Date(Date.parse(today) + SOON_DAYS * DAY_LENGTH).toJSON().slice(0, 10);
-    const soon = events.filter((event) => event.application_closes >= today && event.application_closes <= limit && event.for_creators !== 'no' && !['applied', 'accepted', 'refused', 'skipped'].includes(statusOf(event))).sort(ORDER.closes);
-    list();
-
-    return {
-        node: h('div', {},
-            soon.length ? h('section', { class: 'soon list' },
-                h('h2', {}, `${plural(soon.length, 'application')} closing within ${SOON_DAYS} days`),
-                ...pager(soon, (event) => soonRow(event, today), SOON_PAGE)) : null,
+    const draw = () => {
+        soonPaint = [];
+        soonBox.replaceChildren(heading, ...pager(events.filter(isSoon).sort(ORDER.closes), markedSoon, SOON_PAGE));
+        body.replaceChildren(
+            soonBox,
             h('form', { class: 'filters', onsubmit: (submit) => submit.preventDefault() },
                 h('label', { class: 'field wide', for: 'search-events' }, h('span', {}, 'Search'),
                     h('input', { id: 'search-events', type: 'search', placeholder: 'Name, town, theme', value: eventFilters.search, oninput: ({ target }) => pick('search')(target.value) })),
@@ -208,7 +239,14 @@ export function eventsView({ events, facts, today, focus, onstatus }) {
                 choice('filter-kind', 'Kind', KINDS, eventFilters.kind, pick('kind')),
                 choice('filter-country', 'Country', countries, eventFilters.country, pick('country')),
                 choice('filter-sort', 'Best first by', SORTS, eventFilters.sort, pick('sort'))),
-            box),
-        repaint: () => paint.forEach((one) => one()),
+            box);
+        list();
     };
+    const tabs = listTabs('events', events, () => eventFilters.list, (picked) => {
+        Object.assign(eventFilters, EVERY, { list: picked, phase: picked === 'all' ? 'can' : 'any' });
+        draw();
+    });
+    draw();
+
+    return { node: h('div', {}, tabs.node, body), repaint };
 }

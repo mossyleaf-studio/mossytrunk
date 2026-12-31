@@ -58,9 +58,6 @@ function show() {
         return;
     }
     count();
-    if (id && name === 'events' && !ranked.some((event) => event.id === id && ['open', 'later', 'ask'].includes(event.phase))) {
-        eventFilters.phase = 'closed';
-    }
     const onstatus = paintGoal;
     view = {
         events: () => eventsView({ events: ranked, facts: figures.facts, today: today(), focus: id, onstatus }),
