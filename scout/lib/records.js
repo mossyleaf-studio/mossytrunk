@@ -111,7 +111,7 @@ export function sameThing(one, other) {
 
 export function merge(records) {
     const kept = [];
-    for (const record of [...records].sort((a, b) => (rank(a) < rank(b) ? 1 : -1))) {
+    for (const record of records.toReversed().sort((a, b) => rank(b).localeCompare(rank(a)))) {
         const index = kept.findIndex((other) => sameThing(other, record) && sameEdition(other, record));
         if (index >= 0) {
             kept[index] = joined(kept[index], record);

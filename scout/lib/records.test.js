@@ -82,3 +82,12 @@ test('a contact that only repeats the town is no contact, and a town has one nam
     assert.equal(cleanEvent({ ...RAW, contact: 'Lyon' }).contact, null);
     assert.equal(townName('Bruxelles'), townName('Brussels'));
 });
+
+test('of two records checked on the same day, the one read last wins', () => {
+    const shop = { name: 'La Noisette', city: 'Metz', area: '57', country: 'FR', kind: 'gift_shop', sources: ['https://example.test/n'], checked: '2026-12-31' };
+    const fits = (...values) => merge(values.map((fit) => cleanShop({ ...shop, fit })))[0].fit;
+
+    assert.equal(fits(40, 70), 70);
+    assert.equal(fits(70, 40), 40);
+    assert.equal(fits(40, 55, 70), 70);
+});
