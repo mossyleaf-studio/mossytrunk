@@ -115,3 +115,9 @@ test('a value reported as wrong is removed from every record of the event, and o
     const elsewhere = { ...old, city: 'Nantes' };
     assert.equal(merge(cleanAll([elsewhere, report], cleanEvent)).find(({ city }) => city === 'Nantes').application_closes, '2027-01-31');
 });
+
+test('a listing whose terms forbid copying is no source', () => {
+    const fair = { name: 'Fair', city: 'Lille', country: 'FR' };
+    assert.equal(cleanEvent({ ...fair, sources: ['https://www.les-echoppes.fr/marche/fair'] }), null);
+    assert.deepEqual(cleanEvent({ ...fair, sources: ['https://www.les-echoppes.fr/marche/fair', 'https://fair.example/'] }).sources, ['https://fair.example/']);
+});

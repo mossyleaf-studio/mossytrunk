@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { allowed, readable } from '../lib/page.js';
+import { allowed, readable, siteOf } from '../lib/page.js';
 
 const [address, ...options] = process.argv.slice(2);
 if (!address || !URL.canParse(address) || !/^https?:$/.test(new URL(address).protocol)) {
@@ -13,6 +13,8 @@ if (!address || !URL.canParse(address) || !/^https?:$/.test(new URL(address).pro
 const wanted = options.includes('--find') ? new RegExp(options[options.indexOf('--find') + 1], 'i') : null;
 const LONGEST = options.includes('--long') ? 14000 : 4500;
 const PAUSE = 1500;
+const REFUSALS = [401, 403, 429];
+const CLOSED_FOR = 7 * 86400000;
 const cache = process.env.SCOUT_CACHE || join(tmpdir(), 'scout-pages');
 mkdirSync(cache, { recursive: true });
 const fileOf = (key) => join(cache, createHash('sha256').update(key).digest('hex').slice(0, 24));
@@ -49,6 +51,11 @@ function robotsOf({ origin }) {
     return readFileSync(file, 'utf8');
 }
 
+const closed = fileOf(`closed ${siteOf(address)}`);
+if (existsSync(closed) && Date.now() - statSync(closed).mtimeMs < CLOSED_FOR) {
+    console.log(`SITE CLOSED TO US: ${siteOf(address)} refused an earlier visit. Leave all its addresses alone and use another source.`);
+    process.exit(0);
+}
 const url = new URL(address);
 if (!allowed(robotsOf(url), url.pathname + url.search)) {
     console.log(`REFUSED BY THE SITE'S RULES (robots.txt): ${address}. Leave this page alone and use another source.`);
@@ -62,7 +69,12 @@ try {
     process.exit(0);
 }
 if (answer.status !== 200) {
-    console.log(`ANSWERED ${answer.status}: ${answer.url}. ${[401, 403, 429].includes(answer.status) ? 'The site refuses automated visits: leave it alone and use another source.' : ''}`);
+    const refused = REFUSALS.includes(answer.status);
+    if (refused) {
+        writeFileSync(fileOf(`closed ${siteOf(answer.url)}`), String(answer.status));
+        writeFileSync(closed, String(answer.status));
+    }
+    console.log(`ANSWERED ${answer.status}: ${answer.url}. ${refused ? 'The site refuses automated visits: leave it alone and use another source.' : ''}`);
     process.exit(0);
 }
 const page = /pdf/.test(answer.type)

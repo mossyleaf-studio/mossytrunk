@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { allowed, readable } from './page.js';
+import { allowed, readable, siteOf } from './page.js';
 
 test('robots rules: the longest matching rule wins', () => {
     const robots = 'User-agent: *\nDisallow: /private\nAllow: /private/exposants\nDisallow: /*.pdf$\n';
@@ -22,4 +22,11 @@ test('a page becomes text and its useful links', () => {
     assert.equal(page.title, 'Salon & co');
     assert.equal(page.text, 'Stand : 90€\n7 mars\nDevenir exposant Photos Écrire');
     assert.deepEqual(page.links, ['Devenir exposant -> https://salon.fr/exposants', 'Écrire -> mailto:pro@salon.fr']);
+});
+
+test('all the addresses of a site count as one site', () => {
+    assert.equal(siteOf('https://exhibitors.fair.it/apply'), siteOf('https://www.fair.it/'));
+    assert.equal(siteOf('https://shop.market.co.uk/'), siteOf('https://market.co.uk/'));
+    assert.notEqual(siteOf('https://one.co.uk/'), siteOf('https://two.co.uk/'));
+    assert.notEqual(siteOf('https://one.wixsite.com/fair'), siteOf('https://two.wixsite.com/fair'));
 });

@@ -1,6 +1,9 @@
+import { siteOf } from './page.js';
+
 const COUNTRIES = ['FR', 'BE', 'CH', 'LU', 'DE', 'NL', 'ES', 'IT', 'GB'];
 const EVENT_KINDS = ['convention', 'creators_market', 'craft_fair', 'illustration_fair', 'fantasy_fair', 'christmas_market', 'other_fair'];
 const SHOP_KINDS = ['creators_shop', 'stationer', 'gift_shop', 'kawaii_shop', 'bookshop', 'cafe_shop', 'nature_shop', 'museum_shop', 'other'];
+const NOT_TO_COPY = ['les-echoppes.fr', 'festivalenfrance.com', 'fetes-medievales.com', 'marques-de-france.fr', 'pabloestunefille.com'];
 const WARES = ['sticker', 'print', 'keychain', 'stickersheet', 'phonestrap'];
 
 export const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -9,6 +12,7 @@ const oneOf = (value, allowed, otherwise) => (allowed.includes(value) ? value : 
 const amount = (value) => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null);
 const link = (value) => (typeof value === 'string' && URL.canParse(value) && /^https?:$/.test(new URL(value).protocol) ? value : null);
 const links = (values) => [...new Set((Array.isArray(values) ? values : []).map(link).filter(Boolean))];
+const sourcesOf = (values) => links(values).filter((source) => !NOT_TO_COPY.includes(siteOf(source)));
 const day = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value ?? '') && new Date(`${value}T00:00:00Z`).toJSON()?.startsWith(value) ? value : null);
 const texts = (values) => (Array.isArray(values) ? values : []).map(text).filter(Boolean);
 const openings = (raw) => Object.fromEntries(Object.entries(raw).filter(([key, value]) => /^opening_[a-z]{2}$/.test(key) && text(value)));
@@ -17,7 +21,7 @@ const cityOf = (value) => (/unknown|not seen/i.test(value ?? '') ? null : text(v
 const contactOf = (value, city) => (plain(text(value) ?? '') === plain(city ?? '') ? null : text(value));
 
 const base = (raw) => {
-    const sources = links(raw.sources);
+    const sources = sourcesOf(raw.sources);
     const name = text(raw.name);
     const city = cityOf(raw.city);
 

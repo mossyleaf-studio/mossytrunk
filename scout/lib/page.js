@@ -1,4 +1,5 @@
 const NAMES = ['sales-scout', 'claude-user', '*'];
+const SHARED_ADDRESSES = ['gouv.fr', 'wixsite.com', 'wordpress.com', 'blogspot.com', 'canalblog.com', 'e-monsite.com', 'myshopify.com', 'google.com'];
 const TRADE_WORDS = /expos|stand|candidat|inscri|createur|créateur|artisan|artist|dealer|vendor|trader|apply|application|dossier|reglement|règlement|tarif|pric|preis|aussteller|anmeld|haendler|händler|deelnem|kraam|standhouder|solicitud|expositor|espositor|billet|ticket|date|info|contact|pro\b|professionn|revendeur|wholesale|grossiste|depot|dépôt|a-propos|about/i;
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', euro: '€', eacute: 'é', egrave: 'è', agrave: 'à', ecirc: 'ê', ccedil: 'ç', rsquo: '’', ndash: '–', uuml: 'ü', auml: 'ä', ouml: 'ö', szlig: 'ß' };
 
@@ -36,6 +37,16 @@ function groups(robots) {
 }
 
 const matcher = (path) => new RegExp(`^${path.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\?\$$/, '$')}`);
+
+export function siteOf(address) {
+    const { hostname } = new URL(address);
+    const parts = hostname.split('.');
+    if (SHARED_ADDRESSES.includes(parts.slice(-2).join('.'))) {
+        return hostname;
+    }
+
+    return parts.slice(parts.at(-2)?.length > 3 ? -2 : -3).join('.').replace(/^www\./, '');
+}
 
 export function allowed(robots, path) {
     const all = groups(robots);
